@@ -1,0 +1,45 @@
+import { type BounceLimits } from './bounce-limits.js';
+import { type Scene } from './scene.js';
+declare const modules: {
+    render: string;
+    random: string;
+    noise: string;
+    vectors: string;
+    camera: string;
+    materials: string;
+    environment: string;
+    pathTrace: string;
+    rayMarch: string;
+    sdf: string;
+    bsdf: string;
+    diffuse: string;
+    reflectance: string;
+    normalDistribution: string;
+    geometricAttenuation: string;
+    map: string;
+    surfaceMaterial: string;
+    cutFace: string;
+    displayTransform: string;
+};
+interface ShaderOptions extends BounceLimits {
+    modules?: Partial<typeof modules>;
+}
+export declare function assembleShader(source: string, options?: ShaderOptions): string;
+export interface Shaders {
+    vert: {
+        quad: string;
+    };
+    pass: {
+        draw: string;
+        view: string;
+        post: string;
+    };
+}
+export interface PresentationOptions {
+    /** GLSL vec3 displayTransform(vec4 hdr). RGB is linear radiance, alpha is the accumulated facing ratio. */
+    displayTransform?: string;
+    /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
+    postShader?: string;
+}
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits, { displayTransform, postShader }?: PresentationOptions): Shaders;
+export {};

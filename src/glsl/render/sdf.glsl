@@ -1,0 +1,119 @@
+struct SDF {
+    float dist;
+    vec3 matID;
+};
+
+float sdPlane(vec3 p, vec3 n, float h) { return dot(p, n) + h; }
+
+float sdPlane(vec3 p, vec4 v) { return sdPlane(p, v.xyz, v.w); }
+
+float sdSphere(vec3 p, float s) { return length(p) - s; }
+
+float sdBox(vec3 p, vec3 b) {
+    vec3 q = abs(p) - b;
+    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+
+float sdCappedCylinder(vec3 p, float h, float r) {
+    vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+
+float udQuad(in vec3 v1, in vec3 v2, in vec3 v3, in vec3 v4, in vec3 p) {
+
+    if (dot(cross(v2 - v1, v4 - v1), cross(v4 - v3, v2 - v3)) < 0.0) {
+        vec3 tmp = v3;
+        v3 = v4;
+        v4 = tmp;
+    }
+
+    vec3 v21 = v2 - v1;
+    vec3 p1 = p - v1;
+    vec3 v32 = v3 - v2;
+    vec3 p2 = p - v2;
+    vec3 v43 = v4 - v3;
+    vec3 p3 = p - v3;
+    vec3 v14 = v1 - v4;
+    vec3 p4 = p - v4;
+    vec3 nor = cross(v21, v14);
+
+    return sqrt((sign(dot(cross(v21, nor), p1)) + sign(dot(cross(v32, nor), p2)) + sign(dot(cross(v43, nor), p3)) + sign(dot(cross(v14, nor), p4)) < 3.0) ? min(min(dot2(v21 * clamp(dot(v21, p1) / dot2(v21), 0.0, 1.0) - p1), dot2(v32 * clamp(dot(v32, p2) / dot2(v32), 0.0, 1.0) - p2)), min(dot2(v43 * clamp(dot(v43, p3) / dot2(v43), 0.0, 1.0) - p3), dot2(v14 * clamp(dot(v14, p4) / dot2(v14), 0.0, 1.0) - p4))) : dot(nor, p1) * dot(nor, p1) / dot2(nor));
+}
+
+// Transforms
+mat3 rotmat(vec3 axis, float angle) {
+    axis = normalize(axis);
+    float s = sin(angle);
+    float c = cos(angle);
+    float oc = 1.0 - c;
+    return mat3(oc * axis.x * axis.x + c, oc * axis.x * axis.y - axis.z * s, oc * axis.z * axis.x + axis.y * s, oc * axis.x * axis.y + axis.z * s, oc * axis.y * axis.y + c, oc * axis.y * axis.z - axis.x * s, oc * axis.z * axis.x - axis.y * s, oc * axis.y * axis.z + axis.x * s, oc * axis.z * axis.z + c);
+}
+
+vec3 opRotate(in vec3 p, vec3 axis, float angle) {
+    mat3 m = rotmat(axis, angle);
+    p *= m;
+    return p;
+}
+
+vec2 rotate(vec2 v, float a) {
+    float s = sin(a);
+    float c = cos(a);
+    mat2 m = mat2(c, -s, s, c);
+    return m * v;
+}
+
+// HG RAY
+
+vec2 pMod2(inout vec2 p, vec2 size) {
+    vec2 c = floor((p + size * 0.5) / size);
+    p = mod(p + size * 0.5, size) - size * 0.5;
+    return c;
+}
+
+vec2 pModMirror2(inout vec2 p, vec2 size) {
+    vec2 halfsize = size * 0.5;
+    vec2 c = floor((p + halfsize) / size);
+    p = mod(p + halfsize, size) - halfsize;
+    p *= mod(c, vec2(2.0)) * 2.0 - vec2(1.0);
+    return c;
+}
+
+float fOpUnionStairs(float a, float b, float r, float n) {
+    float s = r / n;
+    float u = b - r;
+    return min(min(a, b), 0.5 * (u + a + abs((mod(u - a + s, 2.0 * s)) - s)));
+}
+
+// Boolean
+SDF opUnion(SDF a, SDF b) {
+    if (a.dist < b.dist)
+        return a;
+    return b;
+}
+
+SDF opUnionSmooth(SDF a, SDF b, float k) {
+    float h = clamp(0.5 + 0.5 * (b.dist - a.dist) / k, 0.0, 1.0);
+    float dist = mix(b.dist, a.dist, h) - k * h * (1.0 - h);
+    vec3 mat = mix(b.matID, a.matID, h);
+    return SDF(dist, mat);
+}
+
+SDF opUnionStairs(SDF a, SDF b, float r, float n, float k) {
+    float h = clamp(0.5 + 0.5 * (b.dist - a.dist) / k, 0.0, 1.0);
+    float dist = fOpUnionStairs(a.dist, b.dist, r, n);
+    vec3 mat = mix(b.matID, a.matID, h);
+    return SDF(dist, mat);
+}
+
+SDF opIntersection(SDF a, SDF b) {
+    if (a.dist > b.dist)
+        return a;
+    return b;
+}
+
+SDF opIntersectionSmooth(SDF a, SDF b, float k) {
+    float h = clamp(0.5 - 0.5 * (b.dist - a.dist) / k, 0.0, 1.0);
+    float dist = mix(b.dist, a.dist, h) + k * h * (1.0 - h);
+    vec3 mat = mix(b.matID, a.matID, h);
+    return SDF(dist, mat);
+}

@@ -1,0 +1,103 @@
+struct Trace {
+    bool isRefracted;
+    bool hasBeenRefracted;
+    float lastIOR;
+};
+
+#include <rayMarch>
+
+#include <bsdf>
+
+vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection, inout uint rngState) {
+
+    Trace trace;
+    trace.isRefracted = false;
+    trace.hasBeenRefracted = false;
+    trace.lastIOR = 1.0;
+
+    int steps = 0;
+    float facingRatio = 0.0;
+    vec3 accumulate = vec3(0.0);
+    vec3 throughput = vec3(1.0);
+
+    vec3 mediumAbsorption = vec3(0.0);
+    int bounce = 0;
+    for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
+        Ray ray = rayMarch(rayOrigin, rayDirection);
+
+        // Attenuate the segment before collecting light at its endpoint.
+        if (trace.isRefracted)
+            throughput *= exp(-ray.dist * mediumAbsorption);
+
+        if (!ray.hit) {
+            accumulate += environment(rayDirection) * throughput;
+            break;
+        }
+
+        facingRatio += dot(-rayDirection, ray.normal);
+
+#ifdef DEBUG_DRAW_NORMALS
+        accumulate = gammaToLinear((ray.normal + 1.0) * 0.5);
+        break;
+#endif
+
+#ifdef DEBUG_DRAW_FACING
+        accumulate = vec3(facingRatio);
+        break;
+#endif
+
+        if (trace.isRefracted)
+            ray.normal = -ray.normal;
+
+        Material mat = getMaterial(ray.matID, steps, facingRatio, ray.point, ray.normal);
+
+#ifdef DEBUG_DRAW_MATIDS
+        accumulate = mat.matID;
+        break;
+#endif
+
+        // BSDF
+        vec3 outDirection;
+        vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace, rngState);
+
+        // Emission
+        accumulate += mat.emission * throughput;
+
+        // A rejected BSDF sample ends the path after any emission at this hit.
+        if (!(bsdf.a > 0.0)) break;
+        throughput *= bsdf.rgb / bsdf.a;
+
+        // An entry sets the medium for subsequent segments, including internal reflections.
+        if (trace.isRefracted && !trace.hasBeenRefracted)
+            mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
+
+        // Offset into the hemisphere of the outgoing ray, including internal reflections.
+        rayDirection = outDirection;
+        vec3 offsetNormal = dot(rayDirection, ray.normal) >= 0.0 ? ray.normal : -ray.normal;
+        rayOrigin = ray.point + offsetNormal * NUDGE;
+
+        steps += ray.steps;
+
+#ifndef DISABLE_RUSSIAN_ROULETTE
+        float peak = max(throughput.r, max(throughput.g, throughput.b));
+        if (!(peak > 0.0)) break;
+        int surfaceHits = bounce + 1;
+        if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS) {
+            // Air surrounds the single tracked medium. Its entry radiance factor is
+            // reversed on exit, so remove it only when estimating survival.
+            float etaScale = trace.isRefracted ? trace.lastIOR * trace.lastIOR : 1.0;
+            float survival = min(1.0, peak * etaScale);
+            if (survival < 1.0) {
+                if (rand(rngState) >= survival) break;
+                throughput /= survival;
+            }
+        }
+#endif
+    }
+
+#ifdef DEBUG_DRAW_STEPS
+    accumulate = vec3(SSCL01(float(steps) / (float(MAX_STEPS * MAX_SURFACE_HITS) * STEP_SCALE)));
+#endif
+
+    return vec4(accumulate, facingRatio);
+}

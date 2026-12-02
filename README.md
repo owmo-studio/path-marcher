@@ -1,0 +1,64 @@
+# Path Marcher
+
+A WebGL 2 path tracer that renders signed distance field scenes using ray marching.
+
+## Getting started
+
+Install the tested Git tag with npm.
+
+```sh
+npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-1
+```
+
+```js
+import {createRenderer, defineScene} from '@owmo/path-marcher';
+
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true});
+const scene = defineScene(); // Grey sphere, broad sun and sky.
+const renderer = createRenderer(gl, {scene, samples: 32, tileSize: 64});
+
+function draw(elapsedTimeMs) {
+    if (renderer.step(elapsedTimeMs)) {
+        renderer.dispose();
+    } else {
+        requestAnimationFrame(draw);
+    }
+}
+requestAnimationFrame(draw);
+```
+
+Set the canvas backing size before creating the renderer. Use a dedicated WebGL 2
+context with floating-point color buffers. Each tick draws at most one tile sample.
+A completed step signals that the canvas is ready to capture. Dispose the renderer
+on completion, cancellation, or error.
+
+Pass GLSL strings to `defineScene` to override any of the defaults.
+
+| Option | GLSL function or setting |
+| --- | --- |
+| `map` | `SDF map(vec3 point)` returns signed distance and a material ID. |
+| `surfaceMaterial` | `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)` builds on `newMaterial(id)`. |
+| `environment` | `vec3 environment(vec3 direction)` returns linear RGB radiance on a miss. |
+| `nextCutFace` | Optional `vec4 nextCutFace(vec3 point, vec3 direction)` supplies a cell-plane normal and forward distance for discontinuous geometry. |
+| `camera` | Position, look-at point, focal length, sensor height, f-stop and optional orthographic scale. |
+
+The package includes renderer GLSL, default display and full-image post passes,
+and TypeScript declarations. Supply a display transform or post shader through
+the renderer's `presentation` option.
+
+## Host adapters
+
+Adapters connect a host’s render loop and capture lifecycle to the renderer’s
+`step()` and `dispose()` methods. For `@owmo/engine`, import `attachToEngine`
+from `@owmo/path-marcher/attach-to-engine` and call
+`attachToEngine(engine, () => scene, options)` between `engine.init()` and
+`engine.run()`.
+
+## Development
+
+Run `npm ci`, then `npm run dev` to open the full browser suite at
+`/tests/materials.html`. Append `?case=unit-sphere` for a single check. The suite
+uses self-contained material and geometry fixtures and requires hardware WebGL 2.
+Run `npm run build` and commit the resulting `dist/` alongside source changes so
+Git installations include the compiled ES modules, bundled GLSL, and declarations.

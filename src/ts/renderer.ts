@@ -1,0 +1,119 @@
+import type {BounceLimits} from './bounce-limits.js';
+import type {PrintView} from './camera.js';
+import {makeDrawPass} from './passes/draw';
+import {makeViewPass} from './passes/view';
+import {renderBuckets} from './render-buckets';
+import {defineScene, type Scene} from './scene.js';
+import {makeShaders, type PresentationOptions} from './shaders.js';
+import {countSweeps, tileSamples} from './tile-schedule';
+
+export interface RenderProgress {
+    sample: number;
+    samplesPerTile: number;
+    tileIndex: number;
+    tileCount: number;
+    sweep: number;
+    totalSweeps: number;
+    sweepStart: number;
+    sweepEnd: number;
+}
+
+export interface RenderOptions {
+    scene?: Partial<Scene>;
+    samples: number;
+    tileSize?: number;
+    progressive?: boolean;
+    printView?: PrintView;
+    bounceLimits?: BounceLimits;
+    presentation?: PresentationOptions;
+    onProgress?: (progress: RenderProgress) => void;
+}
+
+export interface Renderer {
+    /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
+    step(elapsedTimeMs: number): boolean;
+    dispose(): void;
+}
+
+/** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
+export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
+    const {samples, tileSize = 64, progressive = true, printView, bounceLimits, onProgress} = options;
+    if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
+    const samplesPerTile = Math.max(1, Math.ceil(samples));
+    if (!Number.isSafeInteger(samplesPerTile)) throw Error('Invalid sample count');
+
+    const scene = defineScene(options.scene);
+    const SHADERS = makeShaders(scene, bounceLimits, options.presentation);
+    const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
+    const buckets = renderBuckets(resolution, tileSize);
+    if (!buckets.length) throw Error('Invalid tile count');
+
+    let draw: ReturnType<typeof makeDrawPass>;
+    let view: ReturnType<typeof makeViewPass>;
+    try {
+        draw = makeDrawPass({
+            GL, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
+            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1,
+        });
+        view = makeViewPass({GL, SHADERS});
+    } catch (error) {
+        // A pass constructor can fail before it returns its resource handles.
+        GL.getExtension('WEBGL_lose_context')?.loseContext();
+        throw error;
+    }
+
+    const schedule = tileSamples(buckets, samplesPerTile, progressive);
+    const totalSweeps = countSweeps(samplesPerTile, progressive);
+    let finalFence: WebGLSync | null = null;
+    let captureReady = false;
+    let disposed = false;
+
+    return {
+        step(elapsedTimeMs: number): boolean {
+            if (disposed) throw Error('Renderer has been disposed');
+            if (GL.isContextLost()) throw Error('WebGL context lost during render');
+            if (captureReady) return true;
+            if (finalFence) {
+                const status = GL.clientWaitSync(finalFence, 0, 0);
+                if (status === GL.TIMEOUT_EXPIRED) return false;
+                if (status !== GL.ALREADY_SIGNALED && status !== GL.CONDITION_SATISFIED) {
+                    throw Error('Could not verify final canvas draw');
+                }
+                GL.deleteSync(finalFence);
+                finalFence = null;
+                captureReady = true;
+                return true;
+            }
+
+            const step = schedule.next();
+            if (step.done) throw Error('Render schedule ended without a completed GPU fence');
+            const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
+            const tileTexture = draw.execute({...step.value, elapsedTime: elapsedTimeMs});
+            if (present) {
+                if (sweep === 1 && tileIndex === 0) {
+                    GL.clearColor(0, 0, 0, 1);
+                    GL.clear(GL.COLOR_BUFFER_BIT);
+                }
+                view.execute(bucket, tileTexture, tileIndex === buckets.length - 1);
+            }
+            if (final) {
+                finalFence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+                if (!finalFence) throw Error('Could not fence final canvas draw');
+                GL.flush();
+            }
+            onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
+            return false;
+        },
+        dispose() {
+            if (disposed) return;
+            disposed = true;
+            if (GL.isContextLost()) return;
+            if (finalFence) GL.deleteSync(finalFence);
+            try {
+                view.destroy();
+            } finally {
+                draw.destroy();
+            }
+        },
+    };
+}

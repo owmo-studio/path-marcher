@@ -1,0 +1,121 @@
+import {testUnitSphere} from './unit-sphere';
+import {testCameraRegistration} from './camera-registration';
+import {testSceneDefaults} from './scene-defaults';
+import {testPresentation} from './presentation';
+import {testCameraJitter} from './camera-jitter';
+import {testSeamNormals} from './seam-normals';
+import {testSubsurfaceBlend} from './subsurface-blend';
+import {testMaterialColors} from './material-colors';
+import {testSheenFurnace} from './sheen-furnace';
+import {testMixedCoat} from './mixed-coat';
+import {testMetalBlend} from './metal-blend';
+import {testRoulette} from './roulette';
+import {testDielectricSubsurfaceSlab, testSubsurfaceSlab} from './subsurface-slab';
+import {testSheen} from './sheen';
+import {testClearcoat} from './clearcoat';
+import {readMaterialSamples} from './read-material-samples';
+import {testAnisotropicMetal} from './anisotropic-metal';
+import {testIsotropicMetal} from './isotropic-metal';
+import {testEonGrazing} from './eon-grazing';
+import {testDielectricEntry} from './dielectric-entry';
+import {testGlassAbsorption} from './glass-absorption';
+import {testGlassExit} from './glass-exit';
+import {testDiffuseWeights} from './diffuse-weights';
+import {makeShaders} from '../ts/shaders';
+
+function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
+    const {vert: {quad}, pass: {draw}} = makeShaders({
+        map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0)); }',
+        surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+            Material m = newMaterial(id);
+            m.emission = vec3(8.0);
+            return m;
+        }`,
+        environment: 'vec3 environment(vec3 d) { return vec3(0); }',
+    }, {maxSurfaceHits: 1});
+    const fragment = draw.replace('void main()', 'void originalMain()') + `
+        void main() {
+            uvec2 pixel = uvec2(vTexcoord * 32.0);
+            uint seed = 18727u + pixel.x + 32u * pixel.y;
+            vec3 n = vec3(0.0, 0.0, 1.0);
+            vec3 direction = cosineSampleHemisphere(n, seed);
+            float cosine = dot(n, direction);
+            vec3 emitter = pathTrace(vec3(0, 1, 0), vec3(0, -1, 0), seed).rgb;
+            out_rgba = vec4(emitter, abs(length(direction) - 1.0) < 1e-5 ? cosine : -1.0);
+        }`;
+    const pixels = readMaterialSamples(gl, quad, fragment);
+
+    let insideCone = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+        for (const radiance of pixels.subarray(i, i + 3)) {
+            if (radiance !== 8) throw Error(`Expected plane emission 8, received ${radiance}`);
+        }
+        const cosine = pixels[i + 3];
+        if (!(cosine >= 0 && cosine <= 1)) throw Error(`Invalid hemisphere sample at pixel ${i / 4}`);
+        if (cosine >= 0.5) insideCone++;
+    }
+    // A cosine-weighted hemisphere has P(theta <= 60 degrees) = sin²(60 degrees) = 0.75.
+    const count = pixels.length / 4;
+    const fraction = insideCone / count;
+    const sigma = Math.sqrt(0.75 * 0.25 / count);
+    if (Math.abs(fraction - 0.75) > 4 * sigma) throw Error(`Unexpected cosine distribution: ${fraction}`);
+    return `Plane emission and cosine-sampled hemisphere passed (${insideCone}/${count} inside the cone).`;
+}
+
+function testMaterials() {
+    const size = 32;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const gl = canvas.getContext('webgl2');
+    if (!gl) throw Error('WebGL 2 is required');
+    try {
+        if (!gl.getExtension('EXT_color_buffer_float')) throw Error('Floating-point readback is required');
+        const shaders = makeShaders();
+        const {vert: {quad}, pass: {draw}} = shaders;
+        const cases = new Map<string, () => string>([
+            ['emitter', () => testEmitterAndHemisphere(gl)],
+            ['scene-defaults', () => testSceneDefaults(gl)],
+            ['presentation', () => testPresentation(gl)],
+            ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
+            ['camera-jitter', () => testCameraJitter(gl, shaders)],
+            ['unit-sphere', () => testUnitSphere(gl)],
+            ['seam-normals', () => testSeamNormals(gl)],
+            ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
+            ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],
+            ['material-colors', () => testMaterialColors(gl, quad, draw)],
+            ['metal-blend', () => testMetalBlend(gl, quad, draw)],
+            ['ggx', () => testIsotropicMetal(gl, quad, draw)],
+            ['ggx-anisotropic', () => testAnisotropicMetal(gl, quad, draw)],
+            ['dielectric-entry', () => testDielectricEntry(gl, quad, draw)],
+            ['glass-exit', () => testGlassExit(gl, quad, draw)],
+            ['glass-absorption', () => testGlassAbsorption(gl, quad)],
+            ['clearcoat', () => testClearcoat(gl, quad, draw)],
+            ['mixed-coat', () => testMixedCoat(gl, quad, draw)],
+            ['sheen', () => testSheen(gl, quad, draw)],
+            ['sheen-furnace', () => testSheenFurnace(gl, quad, draw)],
+            ['diffuse-furnace', () => testSheenFurnace(gl, quad, draw, 'rough white')],
+            ['subsurface-slab', () => testSubsurfaceSlab(gl, quad)],
+            ['subsurface-blend', () => testSubsurfaceBlend(gl, quad)],
+            ['subsurface-ior', () => testDielectricSubsurfaceSlab(gl, quad)],
+        ]);
+
+        const name = new URLSearchParams(location.search).get('case');
+        if (!name || name === 'all') return Array.from(cases.values(), run => run()).join('\n');
+        const key = name === 'dielectric-reflection' || name === 'dielectric-transmission' ? 'dielectric-entry' : name;
+        const run = cases.get(key);
+        if (!run) throw Error(`Unknown shader test: ${name}`);
+        return run();
+    } finally {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+}
+
+const result = document.querySelector('#result')!;
+try {
+    result.textContent = testMaterials();
+    result.setAttribute('data-status', 'passed');
+} catch (error) {
+    result.textContent = String(error);
+    result.setAttribute('data-status', 'failed');
+    throw error;
+}

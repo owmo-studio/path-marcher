@@ -1,0 +1,31 @@
+import type { BounceLimits } from './bounce-limits.js';
+import type { PrintView } from './camera.js';
+import { type Scene } from './scene.js';
+import { type PresentationOptions } from './shaders.js';
+export interface RenderProgress {
+    sample: number;
+    samplesPerTile: number;
+    tileIndex: number;
+    tileCount: number;
+    sweep: number;
+    totalSweeps: number;
+    sweepStart: number;
+    sweepEnd: number;
+}
+export interface RenderOptions {
+    scene?: Partial<Scene>;
+    samples: number;
+    tileSize?: number;
+    progressive?: boolean;
+    printView?: PrintView;
+    bounceLimits?: BounceLimits;
+    presentation?: PresentationOptions;
+    onProgress?: (progress: RenderProgress) => void;
+}
+export interface Renderer {
+    /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
+    step(elapsedTimeMs: number): boolean;
+    dispose(): void;
+}
+/** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
+export declare function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer;

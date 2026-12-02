@@ -1,0 +1,39 @@
+uniform vec3 uCameraPosition;
+uniform vec3 uCameraLookAt;
+uniform float uFocalLength;
+uniform float uSensorHeight;
+uniform float uApertureRadius;
+uniform float uFocusDistance;
+uniform float uOrthoScale;
+uniform float uViewOffset;
+uniform float uFilmShift;
+
+void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection, inout uint rngState) {
+    vec3 forward = normalize(uCameraLookAt - uCameraPosition);
+    vec3 worldUp = (forward.x == 0.0 && forward.z == 0.0) ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec3 right = normalize(cross(forward, worldUp));
+    vec3 up = normalize(cross(right, forward));
+    if (uOrthoScale > 0.0) {
+        rayOrigin = uCameraPosition + right * uv.x * uOrthoScale + up * uv.y * uOrthoScale;
+        rayDirection = normalize(forward);
+        return;
+    }
+
+    float fov = 2.0 * atan(uSensorHeight / (2.0 * uFocalLength));
+    vec2 film = uv * fov;
+    mat3 cameraToWorld = mat3(right, up, -forward);
+    if (uApertureRadius <= 0.0) {
+        // Translate the eye along the image axis. The opposite film shift registers the print plane.
+        rayOrigin = uCameraPosition + right * uViewOffset;
+        film.x += uFilmShift;
+        rayDirection = cameraToWorld * normalize(vec3(film, -1.0));
+        return;
+    }
+
+    vec3 direction = cameraToWorld * normalize(vec3(film, -1.0));
+    vec2 lens = randHexagonalDisk(rngState) * uApertureRadius;
+    vec3 apertureOffset = -right * lens.x + up * lens.y;
+    rayOrigin = uCameraPosition + apertureOffset;
+    vec3 focalPoint = uCameraPosition + direction * uFocusDistance;
+    rayDirection = normalize(focalPoint - rayOrigin);
+}
