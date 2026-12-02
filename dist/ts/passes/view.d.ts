@@ -1,11 +1,12 @@
+import type { GLResources } from '../gl-resources';
 import type { RenderTile } from '../render-buckets.js';
 import type { Shaders } from '../shaders.js';
 interface Params {
-    GL: WebGL2RenderingContext;
+    resources: GLResources;
     SHADERS: Shaders;
 }
-export declare const makeViewPass: ({ GL, SHADERS }: Params) => {
+export declare const makeViewPass: ({ resources, SHADERS }: Params) => {
     execute: (bucket: RenderTile, texture: WebGLTexture, sweepComplete: boolean) => void;
-    destroy: () => void;
+    finishPreview: () => void;
 };
 export {};

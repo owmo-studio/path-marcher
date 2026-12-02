@@ -1,0 +1,137 @@
+// Keep the handles so WebGL itself can confirm they are dead, even when delete was called while bound.
+function trackHandles(gl) {
+    const methods = {};
+    const handles = new Map();
+    const deleted = new Set();
+    for (const kind of ['Texture', 'Framebuffer', 'Buffer', 'VertexArray', 'Shader', 'Program', 'Sync']) {
+        const create = kind === 'Sync' ? 'fenceSync' : 'create' + kind;
+        const destroy = 'delete' + kind;
+        methods[create] = (...args) => {
+            const handle = gl[create](...args);
+            if (handle) handles.set(handle, kind);
+            return handle;
+        };
+        methods[destroy] = handle => {
+            if (handle) {
+                if (!handles.has(handle) || deleted.has(handle)) throw Error('Unexpected ' + destroy);
+                deleted.add(handle);
+            }
+            gl[destroy](handle);
+        };
+    }
+    // Setup failures must also be recoverable when this optional extension is unavailable.
+    methods.getExtension = name => name === 'WEBGL_lose_context' ? null : gl.getExtension(name);
+    const context = new Proxy(gl, {
+        get(target, key) {
+            const value = methods[key] ?? target[key];
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
+    return {
+        context, methods,
+        assertReleased(stage) {
+            if (gl.isContextLost() || gl.getParameter(gl.CURRENT_PROGRAM)) throw Error(stage + ': context lost or program still bound');
+            for (const [handle, kind] of handles) {
+                if (!deleted.has(handle) || gl['is' + kind](handle)) throw Error(stage + ': surviving ' + kind);
+            }
+            if (gl.getError() !== gl.NO_ERROR) throw Error(stage + ': unexpected GL error');
+            handles.clear();
+            deleted.clear();
+        },
+    };
+}
+
+export async function testLifecycle(createRenderer) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 17;
+    canvas.height = 13;
+    const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true});
+    if (!gl) throw Error('WebGL 2 required');
+    const {context, methods, assertReleased} = trackHandles(gl);
+    const options = {
+        samples: 3, tileSize: 8,
+        scene: {
+            map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
+            environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0); }',
+        },
+    };
+    const draws = Math.ceil(canvas.width / options.tileSize) * Math.ceil(canvas.height / options.tileSize) * options.samples;
+
+    async function render(stage, progressive, steps, complete) {
+        const renderer = createRenderer(context, {...options, progressive});
+        try {
+            for (let i = 0; i < steps; i++) {
+                if (renderer.step(0)) throw Error(stage + ': premature completion');
+            }
+            if (complete) {
+                const deadline = performance.now() + 5000;
+                while (!renderer.step(0)) {
+                    if (performance.now() > deadline) throw Error('Final fence did not signal');
+                    await new Promise(resolve => setTimeout(resolve, 5));
+                }
+                const rgba = new Uint8Array(4);
+                gl.readPixels(16, 12, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+                if (![124, 188, 231, 255].every((v, i) => Math.abs(rgba[i] - v) <= 1)) throw Error(stage + ': wrong final pixel');
+            }
+        } finally {
+            renderer.dispose();
+            renderer.dispose();
+        }
+        assertReleased(stage);
+    }
+
+    function expectSetupFailure(stage, overrides, expected, failAt) {
+        let original;
+        if (failAt) {
+            const {method, occurrence, value} = failAt;
+            original = methods[method];
+            const run = original ?? gl[method].bind(gl);
+            let calls = 0;
+            methods[method] = (...args) => ++calls === occurrence ? value : run(...args);
+        }
+        let error, renderer;
+        try {
+            renderer = createRenderer(context, {...options, ...overrides});
+        } catch (cause) {
+            error = cause;
+        } finally {
+            if (failAt) methods[failAt.method] = original;
+            renderer?.dispose();
+        }
+        if (!expected.test(error?.message ?? '')) throw Error(stage + ': unexpected setup outcome: ' + error);
+        assertReleased(stage);
+    }
+
+    try {
+        for (let session = 0; session < 3; session++) {
+            await render('progressive completion', true, draws, true);
+            await render('serial completion', false, draws, true);
+            await render('cancel before first draw', true, 0, false);
+            await render('cancel mid-sweep', true, 1, false);
+            await render('cancel with final fence outstanding', true, draws, false);
+        }
+        expectSetupFailure('invalid sample count', {samples: Infinity}, /Invalid sample count/);
+        expectSetupFailure('invalid camera', {printView: {offset: 0, distance: 0}}, /Print views require/);
+        expectSetupFailure('fragment compilation', {presentation: {postShader: 'invalid shader'}}, /createShader/);
+        expectSetupFailure('tile history allocation', {}, /texture/, {method: 'createTexture', occurrence: 2, value: null});
+        expectSetupFailure('last buffer allocation', {}, /buffer/, {method: 'createBuffer', occurrence: 9, value: null});
+        expectSetupFailure('progressive framebuffer', {}, /progressive preview history/,
+            {method: 'checkFramebufferStatus', occurrence: 1, value: gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT});
+        expectSetupFailure('display framebuffer', {}, /post-processing image/,
+            {method: 'checkFramebufferStatus', occurrence: 2, value: gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT});
+        // bufferData and texture storage can report allocation errors without throwing in JavaScript.
+        const bufferData = gl.bufferData.bind(gl);
+        methods.bufferData = (target, data) => bufferData(target, data, gl.TRIANGLES);
+        try {
+            expectSetupFailure('buffer storage', {}, /WebGL setup failed/);
+            expectSetupFailure('GL error during failed allocation', {}, /buffer .*WebGL 0x500/,
+                {method: 'createBuffer', occurrence: 9, value: null});
+        } finally {
+            delete methods.bufferData;
+        }
+        await render('reuse after failed setup', true, draws, true);
+        return 'Repeated completion, cancellation, partial setup failures, and same-context recovery passed.';
+    } finally {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+}

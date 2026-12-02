@@ -1,10 +1,11 @@
+import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
 import type {Shaders} from '../shaders.js';
 import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../../js/webgl2';
 
 interface Params {
-    GL: WebGL2RenderingContext;
+    resources: GLResources;
     SHADERS: Shaders;
     resolution: RenderSize;
     tileSize: number;
@@ -21,10 +22,11 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({GL, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView}: Params) => {
-    const frameBuffer = makeFrameBuffer(GL, []);
+export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView}: Params) => {
+    const GL = resources.gl;
+    const frameBuffer = makeFrameBuffer(resources, []);
     const program: any = makeProgram(
-        GL,
+        resources,
         SHADERS.vert.quad,
         SHADERS.pass.draw,
         ['aPosition', 'aTexcoord'],
@@ -35,10 +37,10 @@ export const makeDrawPass = ({GL, SHADERS, resolution, tileSize, keepSweepHistor
     );
 
     const tileResolution = {width: tileSize, height: tileSize};
-    const history = makeTileHistory(GL, tileResolution);
+    const history = makeTileHistory(resources, tileResolution);
 
     // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
-    const sweepHistory = keepSweepHistory ? makeFloatTexture(GL, resolution) : null;
+    const sweepHistory = keepSweepHistory ? makeFloatTexture(resources, resolution) : null;
     if (keepSweepHistory) {
         GL.bindFramebuffer(GL.FRAMEBUFFER, frameBuffer);
         GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, sweepHistory, 0);
@@ -126,11 +128,6 @@ export const makeDrawPass = ({GL, SHADERS, resolution, tileSize, keepSweepHistor
 
             history.swap();
             return outTexture;
-        },
-        destroy: () => {
-            if (sweepHistory) GL.deleteTexture(sweepHistory);
-            history.destroy();
-            program.dispose();
         },
     };
 };

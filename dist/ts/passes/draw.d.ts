@@ -1,8 +1,9 @@
+import type { GLResources } from '../gl-resources';
 import type { RenderSize, RenderTile } from '../render-buckets.js';
 import type { CameraSettings, PrintView } from '../camera.js';
 import type { Shaders } from '../shaders.js';
 interface Params {
-    GL: WebGL2RenderingContext;
+    resources: GLResources;
     SHADERS: Shaders;
     resolution: RenderSize;
     tileSize: number;
@@ -17,9 +18,8 @@ interface DrawSample {
     restoreHistory: boolean;
     saveHistory: boolean;
 }
-export declare const makeDrawPass: ({ GL, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView }: Params) => {
+export declare const makeDrawPass: ({ resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView }: Params) => {
     beginView: (settings: CameraSettings, view?: PrintView) => void;
     execute: ({ bucket, sample, elapsedTime, restoreHistory, saveHistory }: DrawSample) => any;
-    destroy: () => void;
 };
 export {};

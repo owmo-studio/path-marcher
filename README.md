@@ -7,7 +7,7 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 Install the tested Git tag with npm.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-1
+npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-2
 ```
 
 ```js
@@ -60,5 +60,7 @@ from `@owmo/path-marcher/attach-to-engine` and call
 Run `npm ci`, then `npm run dev` to open the full browser suite at
 `/tests/materials.html`. Append `?case=unit-sphere` for a single check. The suite
 uses self-contained material and geometry fixtures and requires hardware WebGL 2.
+Open `/tests/lifecycle.html` to check repeated teardown, cancellation, and recovery
+from partial setup failures on one WebGL context.
 Run `npm run build` and commit the resulting `dist/` alongside source changes so
 Git installations include the compiled ES modules, bundled GLSL, and declarations.

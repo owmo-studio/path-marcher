@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8">
+    <title>Path Marcher lifecycle test</title>
+    <pre id="result">Running…</pre>
+    <script type="module">
+        import {createRenderer} from '../path-marcher.ts';
+        import {testLifecycle} from './lifecycle.js';
+        const result = document.querySelector('#result');
+        try {
+            result.textContent = await testLifecycle(createRenderer);
+            result.dataset.status = 'passed';
+        } catch (error) {
+            result.textContent = String(error);
+            result.dataset.status = 'failed';
+            throw error;
+        }
+    </script>
+</html>

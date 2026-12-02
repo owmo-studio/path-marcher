@@ -1,16 +1,17 @@
+import type {GLResources} from '../gl-resources';
 import type {RenderTile} from '../render-buckets.js';
 import type {Shaders} from '../shaders.js';
 import {makeFrameBuffer, makeProgram} from '../../js/webgl2';
 
 interface Params {
-    GL: WebGL2RenderingContext;
+    resources: GLResources;
     SHADERS: Shaders;
 }
 
-export const makeViewPass = ({GL, SHADERS}: Params) => {
+export const makeViewPass = ({resources, SHADERS}: Params) => {
+    const GL = resources.gl;
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
-    const image = GL.createTexture();
-    if (!image) throw Error('Could not create the post-processing texture');
+    const image = resources.texture();
     GL.bindTexture(GL.TEXTURE_2D, image);
     GL.texStorage2D(GL.TEXTURE_2D, 1, GL.RGBA8, resolution.width, resolution.height);
     GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.LINEAR);
@@ -19,9 +20,9 @@ export const makeViewPass = ({GL, SHADERS}: Params) => {
     GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, GL.CLAMP_TO_EDGE);
     GL.bindTexture(GL.TEXTURE_2D, null);
 
-    const framebuffer = makeFrameBuffer(GL, [image]);
+    const framebuffer = makeFrameBuffer(resources, [image]);
     const attributes = ['aPosition', 'aTexcoord'];
-    const program: any = makeProgram(GL, SHADERS.vert.quad, SHADERS.pass.view, attributes,
+    const program: any = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.view, attributes,
         ['uTexture', 'uCanvasResolution'], [GL.COLOR_ATTACHMENT0], framebuffer);
     program.prep();
     if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
@@ -31,7 +32,7 @@ export const makeViewPass = ({GL, SHADERS}: Params) => {
     GL.clear(GL.COLOR_BUFFER_BIT);
     program.post();
 
-    const post: any = makeProgram(GL, SHADERS.vert.quad, SHADERS.pass.post, attributes, ['uTexture']);
+    const post: any = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, attributes, ['uTexture']);
     const fullFrame = {resolution};
     const present = (region: {resolution: typeof resolution; x?: number; y?: number}) => {
         post.prep();
@@ -62,12 +63,9 @@ export const makeViewPass = ({GL, SHADERS}: Params) => {
             needsFullRefresh = !sweepComplete;
             present(sweepComplete ? fullFrame : tile);
         },
-        destroy: () => {
+        finishPreview: () => {
             // Escape retains the canvas, including effects that read across unfinished tiles.
             if (needsFullRefresh) present(fullFrame);
-            post.dispose();
-            program.dispose();
-            GL.deleteTexture(image);
         },
     };
 };

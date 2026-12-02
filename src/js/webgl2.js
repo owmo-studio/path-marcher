@@ -1,5 +1,6 @@
-const createShader = (gl, type, source) => {
-    const shader = gl.createShader(type);
+const createShader = (resources, type, source) => {
+    const {gl} = resources;
+    const shader = resources.shader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
 
@@ -9,14 +10,13 @@ const createShader = (gl, type, source) => {
     }
 
     const shaderInfoLog = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
 
     throw new Error(`createShader: ${type === gl.VERTEX_SHADER ? 'VERTEX' : 'FRAGMENT'}: ${shaderInfoLog}`);
 };
 
-export const makeFloatTexture = (gl, resolution) => {
-    const t = gl.createTexture();
-    if (!t) throw new Error('Could not create a float texture');
+export const makeFloatTexture = (resources, resolution) => {
+    const {gl} = resources;
+    const t = resources.texture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, resolution.width, resolution.height, 0, gl.RGBA, gl.FLOAT, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -25,9 +25,9 @@ export const makeFloatTexture = (gl, resolution) => {
     return t;
 };
 
-export const makeFrameBuffer = (gl, textures) => {
-    const frameBuffer = gl.createFramebuffer();
-    if (!frameBuffer) throw new Error('Could not create a framebuffer');
+export const makeFrameBuffer = (resources, textures) => {
+    const {gl} = resources;
+    const frameBuffer = resources.framebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, frameBuffer);
     textures.forEach((texture, i) => {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, texture, 0);
@@ -36,13 +36,13 @@ export const makeFrameBuffer = (gl, textures) => {
     return frameBuffer;
 };
 
-export const makeProgram = (gl, vert, frag, attribs, unis, attachments, fb = null) => {
-    const frameBuffer = fb;
+export const makeProgram = (resources, vert, frag, attribs, unis, attachments, frameBuffer = null) => {
+    const {gl} = resources;
 
-    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vert);
-    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, frag);
+    const vertexShader = createShader(resources, gl.VERTEX_SHADER, vert);
+    const fragmentShader = createShader(resources, gl.FRAGMENT_SHADER, frag);
 
-    const program = gl.createProgram();
+    const program = resources.program();
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
@@ -50,10 +50,6 @@ export const makeProgram = (gl, vert, frag, attribs, unis, attachments, fb = nul
     const success = gl.getProgramParameter(program, gl.LINK_STATUS);
     if (!success) {
         const programInfoLog = gl.getProgramInfoLog(program);
-
-        gl.deleteShader(vertexShader);
-        gl.deleteShader(fragmentShader);
-        gl.deleteProgram(program);
 
         throw new Error(`createProgram: ${programInfoLog}`);
     }
@@ -71,17 +67,17 @@ export const makeProgram = (gl, vert, frag, attribs, unis, attachments, fb = nul
         uniforms[u] = gl.getUniformLocation(program, u);
     });
 
-    const vertexArray = gl.createVertexArray();
+    const vertexArray = resources.vertexArray();
     gl.bindVertexArray(vertexArray);
 
-    const vertexBuffer = gl.createBuffer();
+    const vertexBuffer = resources.buffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0]), gl.STATIC_DRAW);
 
     gl.enableVertexAttribArray(attributes.aPosition);
     gl.vertexAttribPointer(attributes.aPosition, 3, gl.FLOAT, false, 0, 0);
 
-    const texcoordBuffer = gl.createBuffer();
+    const texcoordBuffer = resources.buffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, texcoordBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 1, 0, 0, 1, 0, 1, 1]), gl.STATIC_DRAW);
     if (attributes.aTexcoord >= 0) {
@@ -89,7 +85,7 @@ export const makeProgram = (gl, vert, frag, attribs, unis, attachments, fb = nul
         gl.vertexAttribPointer(attributes.aTexcoord, 2, gl.FLOAT, false, 0, 0);
     }
 
-    const indexBuffer = gl.createBuffer();
+    const indexBuffer = resources.buffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW);
 
@@ -114,31 +110,18 @@ export const makeProgram = (gl, vert, frag, attribs, unis, attachments, fb = nul
     };
     post();
 
-    const dispose = _ => {
-        post();
-        gl.deleteVertexArray(vertexArray);
-        gl.deleteFramebuffer(frameBuffer);
-        gl.deleteBuffer(vertexBuffer);
-        gl.deleteBuffer(texcoordBuffer);
-        gl.deleteBuffer(indexBuffer);
-        gl.deleteShader(vertexShader);
-        gl.deleteShader(fragmentShader);
-        gl.deleteProgram(program);
-    };
-
     return {
         ...attributes,
         ...uniforms,
         prep,
         draw,
         post,
-        dispose,
     };
 };
 
-export function makeTileHistory(gl, resolution) {
-    let input = makeFloatTexture(gl, resolution);
-    let output = makeFloatTexture(gl, resolution);
+export function makeTileHistory(resources, resolution) {
+    let input = makeFloatTexture(resources, resolution);
+    let output = makeFloatTexture(resources, resolution);
     return {
         get input() { return input; },
         get output() { return output; },
@@ -146,10 +129,6 @@ export function makeTileHistory(gl, resolution) {
             const previous = input;
             input = output;
             output = previous;
-        },
-        destroy() {
-            gl.deleteTexture(input);
-            gl.deleteTexture(output);
         },
     };
 }

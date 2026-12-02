@@ -1,3 +1,4 @@
+import {GLResources} from './gl-resources';
 import type {BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import {makeDrawPass} from './passes/draw';
@@ -48,17 +49,29 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
 
+    const resources = new GLResources(GL);
     let draw: ReturnType<typeof makeDrawPass>;
     let view: ReturnType<typeof makeViewPass>;
     try {
         draw = makeDrawPass({
-            GL, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
+            resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
             keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1,
         });
-        view = makeViewPass({GL, SHADERS});
+        view = makeViewPass({resources, SHADERS});
+        const error = GL.getError();
+        if (error !== GL.NO_ERROR) throw Error(`WebGL setup failed (0x${error.toString(16)})`);
     } catch (error) {
-        // A pass constructor can fail before it returns its resource handles.
-        GL.getExtension('WEBGL_lose_context')?.loseContext();
+        resources.dispose();
+        // A failed allocation can both return null and set GL error flags. Report those
+        // flags here so they do not reject a subsequent setup on the same context.
+        const flags: string[] = [];
+        for (let code = GL.getError(); code !== GL.NO_ERROR; code = GL.getError()) {
+            flags.push(`0x${code.toString(16)}`);
+        }
+        if (flags.length) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw Error(`${message} (WebGL ${flags.join(', ')})`);
+        }
         throw error;
     }
 
@@ -107,12 +120,11 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         dispose() {
             if (disposed) return;
             disposed = true;
-            if (GL.isContextLost()) return;
-            if (finalFence) GL.deleteSync(finalFence);
             try {
-                view.destroy();
+                if (!GL.isContextLost()) view.finishPreview();
             } finally {
-                draw.destroy();
+                if (finalFence) GL.deleteSync(finalFence);
+                resources.dispose();
             }
         },
     };

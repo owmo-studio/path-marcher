@@ -1,13 +1,15 @@
+import {GLResources} from '../ts/gl-resources';
 import {makeFrameBuffer, makeProgram, makeFloatTexture} from '../js/webgl2';
 
 export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, fragment: string, batches = 1) {
     const resolution = {width: gl.drawingBufferWidth, height: gl.drawingBufferHeight};
     const stride = resolution.width * resolution.height * 4;
     const pixels = new Float32Array(batches * stride);
-    const texture = makeFloatTexture(gl, resolution);
-    const framebuffer = makeFrameBuffer(gl, [texture]);
-    const program = makeProgram(gl, vertex, fragment, ['aPosition', 'aTexcoord'], [], [gl.COLOR_ATTACHMENT0], framebuffer);
+    const resources = new GLResources(gl);
     try {
+        const texture = makeFloatTexture(resources, resolution);
+        const framebuffer = makeFrameBuffer(resources, [texture]);
+        const program = makeProgram(resources, vertex, fragment, ['aPosition', 'aTexcoord'], [], [gl.COLOR_ATTACHMENT0], framebuffer);
         program.prep();
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('Incomplete test framebuffer');
         const batchIndex = gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uSample');
@@ -19,7 +21,6 @@ export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, 
         }
         return pixels;
     } finally {
-        program.dispose();
-        gl.deleteTexture(texture);
+        resources.dispose();
     }
 }

@@ -1,3 +1,4 @@
+import {GLResources} from '../ts/gl-resources';
 import type {CameraSettings} from '../path-marcher.js';
 import {makeShaders} from '../ts/shaders';
 import {makeDrawPass} from '../ts/passes/draw';
@@ -24,23 +25,24 @@ export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
     shaders.pass.draw = shaders.pass.draw.replace('vec4 result = pathTrace(rayOrigin, rayDirection, rngState);', probe);
     const resolution = {width: size, height: size, aspectRatio: 1, devicePixelRatio: 1};
     const [bucket] = renderBuckets(resolution, size);
-    const draw = makeDrawPass({GL: gl, SHADERS: shaders, resolution, camera, tileSize: size, keepSweepHistory: false});
-    const fb = gl.createFramebuffer();
-    const distance = Math.sqrt(7500), scale = 2 * Math.atan(24 / 320);
-    const toPixels = size / (scale * distance);
-    function capture(offset: number) {
-        draw.beginView(camera, {offset});
-        const tex = draw.execute({bucket, sample: 1, elapsedTime: 0, restoreHistory: false, saveHistory: false});
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
-        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-        gl.readBuffer(gl.COLOR_ATTACHMENT0);
-        const data = new Float32Array(size * size * 4);
-        gl.readPixels(0, 0, size, size, gl.RGBA, gl.FLOAT, data);
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-        if (gl.getError() || gl.isContextLost() || !data.every(Number.isFinite)) throw Error('Invalid camera-plane readback');
-        return data;
-    }
+    const resources = new GLResources(gl);
     try {
+        const draw = makeDrawPass({resources, SHADERS: shaders, resolution, camera, tileSize: size, keepSweepHistory: false});
+        const fb = resources.framebuffer();
+        const distance = Math.sqrt(7500), scale = 2 * Math.atan(24 / 320);
+        const toPixels = size / (scale * distance);
+        function capture(offset: number) {
+            draw.beginView(camera, {offset});
+            const tex = draw.execute({bucket, sample: 1, elapsedTime: 0, restoreHistory: false, saveHistory: false});
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+            gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+            gl.readBuffer(gl.COLOR_ATTACHMENT0);
+            const data = new Float32Array(size * size * 4);
+            gl.readPixels(0, 0, size, size, gl.RGBA, gl.FLOAT, data);
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+            if (gl.getError() || gl.isContextLost() || !data.every(Number.isFinite)) throw Error('Invalid camera-plane readback');
+            return data;
+        }
         const centre = capture(0);
         let horizontal = 0, vertical = 0, disparityError = 0;
         for (const offset of [-3, 3]) {
@@ -59,7 +61,6 @@ export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
         }
         return {size, horizontal, vertical, disparityError};
     } finally {
-        gl.deleteFramebuffer(fb);
-        draw.destroy();
+        resources.dispose();
     }
 }
