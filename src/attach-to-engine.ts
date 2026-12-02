@@ -4,15 +4,10 @@ import {createRenderer, type Renderer, type RenderOptions, type RenderProgress, 
 interface EngineHost {
     readonly canvas: HTMLCanvasElement;
     readonly config: {
-        fitMode: string;
-        width: number;
-        height: number;
-        devicePixelRatio: number;
         samples: number;
         logRenderInfo: boolean;
     };
     entityManager: {register(entity: {
-        resize?(): void;
         start?(): void;
         execute?(frame: {elapsedTime: number}): void;
         destroy?(): void;
@@ -22,32 +17,10 @@ interface EngineHost {
     shutdown(): void;
 }
 
-function lockInitialFit(engine: EngineHost) {
-    const {canvas, config} = engine;
-    if (config.fitMode === 'exact') return;
-
-    // init() has already applied the requested aspect, pixel ratio, padding, and rounding.
-    // Pin those integer buffer dimensions before run() performs its first resize.
-    const {width, height} = canvas.style;
-    config.width = canvas.width;
-    config.height = canvas.height;
-    config.devicePixelRatio = 1;
-    config.fitMode = 'exact';
-
-    // Exact mode also writes CSS dimensions. Keep the initial display size independent of the buffer.
-    engine.entityManager.register({
-        resize: () => {
-            canvas.style.width = width;
-            canvas.style.height = height;
-        },
-    });
-}
-
 export type AdapterOptions = Pick<RenderOptions, 'tileSize' | 'progressive' | 'printView' | 'bounceLimits' | 'presentation'>;
 
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
 export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions = {}) {
-    lockInitialFit(engine);
     const {progressive = true} = options;
     let renderer: Renderer | undefined;
     let restoreConfig: (() => void) | undefined;

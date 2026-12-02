@@ -80,6 +80,26 @@ export async function testLifecycle(createRenderer) {
         assertReleased(stage);
     }
 
+    function checkResize(axis, steps) {
+        const initial = canvas[axis];
+        const renderer = createRenderer(context, options);
+        try {
+            for (let i = 0; i < steps; i++) renderer.step(0);
+            canvas[axis] = initial + 1;
+            // A mismatched render must neither present another tile nor accept a pending fence.
+            methods.drawElements = methods.clientWaitSync = () => { throw Error('GPU work after resize'); };
+            let error;
+            try { renderer.step(0); } catch (cause) { error = cause; }
+            if (!error?.message.startsWith('Drawing buffer resized')) throw Error('Resize was not rejected: ' + error);
+            assertReleased('drawing-buffer resize');
+        } finally {
+            delete methods.drawElements;
+            delete methods.clientWaitSync;
+            renderer.dispose();
+            canvas[axis] = initial;
+        }
+    }
+
     function expectSetupFailure(stage, overrides, expected, failAt) {
         let original;
         if (failAt) {
@@ -110,6 +130,8 @@ export async function testLifecycle(createRenderer) {
             await render('cancel mid-sweep', true, 1, false);
             await render('cancel with final fence outstanding', true, draws, false);
         }
+        checkResize('width', 1);
+        checkResize('height', draws);
         expectSetupFailure('invalid sample count', {samples: Infinity}, /Invalid sample count/);
         expectSetupFailure('invalid camera', {printView: {offset: 0, distance: 0}}, /Print views require/);
         expectSetupFailure('fragment compilation', {presentation: {postShader: 'invalid shader'}}, /createShader/);

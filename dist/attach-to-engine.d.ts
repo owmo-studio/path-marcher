@@ -2,16 +2,11 @@ import { type RenderOptions, type Scene } from './path-marcher.js';
 interface EngineHost {
     readonly canvas: HTMLCanvasElement;
     readonly config: {
-        fitMode: string;
-        width: number;
-        height: number;
-        devicePixelRatio: number;
         samples: number;
         logRenderInfo: boolean;
     };
     entityManager: {
         register(entity: {
-            resize?(): void;
             start?(): void;
             execute?(frame: {
                 elapsedTime: number;

@@ -7,7 +7,7 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 Install the tested Git tag with npm.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-2
+npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-3
 ```
 
 ```js
@@ -31,7 +31,9 @@ requestAnimationFrame(draw);
 Set the canvas backing size before creating the renderer. Use a dedicated WebGL 2
 context with floating-point color buffers. Each tick draws at most one tile sample.
 A completed step signals that the canvas is ready to capture. Dispose the renderer
-on completion, cancellation, or error.
+on completion, cancellation, or error. If the drawing-buffer dimensions change,
+`step()` releases the render resources and throws. Create a new renderer to
+start a render at the new size.
 
 Pass GLSL strings to `defineScene` to override any of the defaults.
 
@@ -50,7 +52,8 @@ the renderer's `presentation` option.
 ## Host adapters
 
 Adapters connect a host’s render loop and capture lifecycle to the renderer’s
-`step()` and `dispose()` methods. For `@owmo/engine`, import `attachToEngine`
+`step()` and `dispose()` methods. For offline stills, `@owmo/engine` 0.8.x keeps
+the dimensions chosen at initialization. Import `attachToEngine`
 from `@owmo/path-marcher/attach-to-engine` and call
 `attachToEngine(engine, () => scene, options)` between `engine.init()` and
 `engine.run()`.

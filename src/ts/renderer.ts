@@ -81,10 +81,30 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let captureReady = false;
     let disposed = false;
 
+    function hasInitialSize() {
+        return GL.drawingBufferWidth === resolution.width && GL.drawingBufferHeight === resolution.height;
+    }
+
+    function dispose() {
+        if (disposed) return;
+        disposed = true;
+        try {
+            if (!GL.isContextLost() && hasInitialSize()) view.finishPreview();
+        } finally {
+            if (finalFence) GL.deleteSync(finalFence);
+            resources.dispose();
+        }
+    }
+
     return {
         step(elapsedTimeMs: number): boolean {
             if (disposed) throw Error('Renderer has been disposed');
             if (GL.isContextLost()) throw Error('WebGL context lost during render');
+            if (!hasInitialSize()) {
+                const message = `Drawing buffer resized from ${resolution.width}×${resolution.height} to ${GL.drawingBufferWidth}×${GL.drawingBufferHeight} during render`;
+                dispose();
+                throw Error(message);
+            }
             if (captureReady) return true;
             if (finalFence) {
                 const status = GL.clientWaitSync(finalFence, 0, 0);
@@ -117,15 +137,6 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
             return false;
         },
-        dispose() {
-            if (disposed) return;
-            disposed = true;
-            try {
-                if (!GL.isContextLost()) view.finishPreview();
-            } finally {
-                if (finalFence) GL.deleteSync(finalFence);
-                resources.dispose();
-            }
-        },
+        dispose,
     };
 }
