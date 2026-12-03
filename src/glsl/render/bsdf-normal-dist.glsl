@@ -5,12 +5,14 @@ Normal Distribution Function "D"
 - Blinn, Beckmann, GGX are all popular models for NDF functions
 */
 
-vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, inout uint rngState) {
+vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
     vec3 v = normalize(vec3(viewLocal.x * roughnessX, viewLocal.y * roughnessY, viewLocal.z));
     float lensq = v.x * v.x + v.y * v.y;
     vec3 t = lensq > 0. ? vec3(-v.y, v.x, 0) * inversesqrt(lensq) : vec3(1, 0, 0);
     vec3 b = cross(v, t);
-    vec2 r = randDiskDistribution(rngState);
+    float radius = sqrt(sampleUV.x);
+    float phi = 2.0 * PI * sampleUV.y;
+    vec2 r = vec2(radius * cos(phi), radius * sin(phi));
     float hemisphereBlend = 0.5 * (1.0 + v.z);
     r.y = (1.0 - hemisphereBlend) * sqrt(1.0 - r.x * r.x) + hemisphereBlend * r.y;
     vec3 h = r.x * t + r.y * b + sqrt(max(0.0, 1.0 - r.x * r.x - r.y * r.y)) * v;

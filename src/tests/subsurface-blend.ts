@@ -32,9 +32,9 @@ function slabFragment(strength: number, {albedo = 'vec3(1)', tint = 'vec3(1)', i
         #include <pathTrace>
         void main() {
             uvec2 pixel = uvec2(gl_FragCoord.xy);
-            uint seed = 18727u + uint(uSample) * 1024u + 32u * pixel.y + pixel.x;
+            startSobol(pixel, uint(uSample));
             vec3 direction = vec3(${Math.sin(incidence).toFixed(12)}, 0, -${Math.cos(incidence).toFixed(12)});
-            vec3 light = pathTrace(vec3(0, 0, 0.5), direction, seed).rgb;
+            vec3 light = pathTrace(vec3(0, 0, 0.5), direction).rgb;
             out_rgba = vec4(light, exitSide);
         }`, {modules: {map}});
 }

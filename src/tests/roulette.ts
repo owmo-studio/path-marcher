@@ -1,4 +1,5 @@
 import type {BounceLimits} from '../path-marcher.js';
+import pathTrace from '../glsl/render/path-trace.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
 import {assembleShader} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
@@ -6,18 +7,18 @@ import {readMaterialSamples} from './read-material-samples';
 function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
     const map = 'SDF map(vec3 p) { return SDF(max(p.z, -1.0 - p.z), vec3(0)); }';
     const observed = bsdf.replace('vec4 BSDF(', 'vec4 materialSample(') + `
-        vec4 BSDF(vec3 incoming, out vec3 outgoing, inout Ray ray, in Material mat, inout Trace trace, inout uint seed) {
+        vec4 BSDF(vec3 incoming, out vec3 outgoing, inout Ray ray, in Material mat, inout Trace trace) {
             hits++;
             // Send the depth probe straight back into the slab at every interface.
             if (control == 4) {
                 outgoing = -ray.normal;
-                return vec4(vec3(0.5), 1.0);
+                return vec4(vec3(hits == 1 ? 0.5 : 1.0), 1.0);
             }
             if (control >= 2) {
                 outgoing = ray.normal;
                 return vec4(vec3(control == 2 ? 0.0 : 1.0), 1.0);
             }
-            vec4 s = materialSample(incoming, outgoing, ray, mat, trace, seed);
+            vec4 s = materialSample(incoming, outgoing, ray, mat, trace);
             if (hits == 1 && s.a > 0.0) firstWeight = s.r / s.a;
             return s;
         }`;
@@ -26,6 +27,7 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
         in vec2 vTexcoord;
         layout(location = 0) out vec4 out_rgba;
         int hits = 0, control;
+        bool sampledRoulette = false;
         float firstWeight = 0.0;
         #include <random>
         #include <vectors>
@@ -48,16 +50,16 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
         void main() {
             uvec2 xy = uvec2(vTexcoord * 32.0);
             control = ${depthProbe ? '4' : 'int(xy.x % 4u)'};
-            uint seed = 18727u + uint(uSample) * 1024u + xy.y * 32u + xy.x;
-            uint initialSeed = seed;
-            vec3 rgb = pathTrace(vec3(0, 0, 1), vec3(0, 0, -1), seed).rgb;
+            startSobol(xy, uint(uSample));
+            vec3 rgb = pathTrace(vec3(0, 0, 1), vec3(0, 0, -1)).rgb;
             if (control == 4) {
-                out_rgba = vec4(float(hits), float(seed != initialSeed), 0.0, 1.0);
+                out_rgba = vec4(float(hits), float(sampledRoulette), 0.0, 1.0);
             } else {
                 // Flag glass paths that transmitted at entry and reached the next interface.
                 out_rgba = vec4(rgb, control == 1 && firstWeight > 0.4 && firstWeight < 0.5 ? float(hits) : firstWeight);
             }
-        }`, {...(depthProbe ?? {rouletteDepth: 1, maxSurfaceHits: 4}), modules: {map, bsdf: observed}});
+        }`, {...(depthProbe ?? {rouletteDepth: 1, maxSurfaceHits: 4}), modules: {map, bsdf: observed,
+            pathTrace: pathTrace.replace('if (survival < 1.0) {', 'if (survival < 1.0) { sampledRoulette = true;')}});
 }
 
 function testBounceLimits(gl: WebGL2RenderingContext, vertex: string) {
@@ -76,7 +78,7 @@ function testBounceLimits(gl: WebGL2RenderingContext, vertex: string) {
         for (let i = 0; i < pixels.length; i += 4) {
             shortest = Math.min(shortest, pixels[i]);
             longest = Math.max(longest, pixels[i]);
-            // The synthetic material uses no random numbers, so only roulette can change the seed.
+            // The synthetic material uses no random numbers, so only roulette can set the flag.
             if (pixels[i + 1] !== Number(first < last)) throw Error(`Unexpected roulette draw for "${JSON.stringify(limits)}"`);
         }
         if (shortest !== first || longest !== last) throw Error(`"${JSON.stringify(limits)}" visited ${shortest}–${longest} hits, expected ${first}–${last}`);

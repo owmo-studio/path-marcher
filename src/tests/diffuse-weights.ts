@@ -21,8 +21,8 @@ function sphereFragment(lambert: boolean, roulette: boolean) {
         #include <pathTrace>
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
-            uint seed = 18727u + uint(uSample) * 1024u + pixel.y * 32u + pixel.x;
-            out_rgba = pathTrace(vec3(0.0, 0.0, 2.0), vec3(0.0, 0.0, -1.0), seed);
+            startSobol(pixel, uint(uSample));
+            out_rgba = pathTrace(vec3(0.0, 0.0, 2.0), vec3(0.0, 0.0, -1.0));
         }`, {rouletteDepth: 1, modules: {map}});
 }
 

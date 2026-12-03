@@ -18,7 +18,7 @@ export function testMixedCoat(gl: WebGL2RenderingContext, vertex: string, drawSh
             const fragment = observed + `
                 void main() {
                     uvec2 xy = uvec2(vTexcoord * 32.0);
-                    uint seed = 18727u + uint(uSample) * 1024u + xy.x + 32u * xy.y;
+                    startSobol(xy, uint(uSample));
                     Material m = newMaterial();
                     m.albedo = vec3(${albedo.join(', ')});
                     m.roughness = ${roughness};
@@ -29,7 +29,7 @@ export function testMixedCoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                     ray.normal = vec3(0, 0, 1);
                     Trace trace = Trace(false, false, 1.0);
                     vec3 outgoing;
-                    vec4 s = BSDF(vec3(${Math.sin(radians).toFixed(12)}, 0, ${viewZ.toFixed(12)}), outgoing, ray, m, trace, seed);
+                    vec4 s = BSDF(vec3(${Math.sin(radians).toFixed(12)}, 0, ${viewZ.toFixed(12)}), outgoing, ray, m, trace);
                     out_rgba = vec4(s.a == 0.0 ? vec3(0) : s.rgb / s.a, float(trace.hasBeenRefracted));
                 }`;
             const paths = readMaterialSamples(gl, vertex, fragment, 64);

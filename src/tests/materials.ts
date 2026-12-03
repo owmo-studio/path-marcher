@@ -36,11 +36,11 @@ function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
     const fragment = draw.replace('void main()', 'void originalMain()') + `
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
-            uint seed = 18727u + pixel.x + 32u * pixel.y;
+            startSobol(pixel, uint(uSample));
             vec3 n = vec3(0.0, 0.0, 1.0);
-            vec3 direction = cosineSampleHemisphere(n, seed);
+            vec3 direction = cosineSampleHemisphere(n, surfacePair(DIFFUSE_DIRECTION, 4u));
             float cosine = dot(n, direction);
-            vec3 emitter = pathTrace(vec3(0, 1, 0), vec3(0, -1, 0), seed).rgb;
+            vec3 emitter = pathTrace(vec3(0, 1, 0), vec3(0, -1, 0)).rgb;
             out_rgba = vec4(emitter, abs(length(direction) - 1.0) < 1e-5 ? cosine : -1.0);
         }`;
     const pixels = readMaterialSamples(gl, quad, fragment);

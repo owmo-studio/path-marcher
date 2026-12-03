@@ -35,7 +35,7 @@ export function testMaterialColors(gl: WebGL2RenderingContext, vertex: string, d
         const fragment = drawShader.replace('void main()', 'void originalMain()') + `
             void main() {
                 uvec2 p = uvec2(gl_FragCoord.xy);
-                uint seed = 18727u + 32u * p.y + p.x;
+                startSobol(p, 0u);
                 bool reference = uSample == 1;
                 Ray ray = newRay();
                 ray.normal = vec3(0, 0, 1);
@@ -44,7 +44,7 @@ export function testMaterialColors(gl: WebGL2RenderingContext, vertex: string, d
                 ${colors}
                 Trace trace = Trace(false, false, 1.0);
                 vec3 outgoing;
-                vec4 sampleValue = BSDF(ray.normal, outgoing, ray, m, trace, seed);
+                vec4 sampleValue = BSDF(ray.normal, outgoing, ray, m, trace);
                 out_rgba = vec4(sampleValue.a > 0.0 ? sampleValue.rgb / sampleValue.a : vec3(0), 1);
             }`;
         const pixels = readMaterialSamples(gl, vertex, fragment, 2);

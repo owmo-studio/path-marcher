@@ -33,9 +33,9 @@ function testPrism(gl: WebGL2RenderingContext, vertex: string) {
         #include <pathTrace>
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
-            uint seed = 18727u + 32u * pixel.y + pixel.x;
+            startSobol(pixel, uint(uSample));
             secondPoint = thirdPoint = vec3(0.0);
-            pathTrace(vec3(0, 0, 1), vec3(0, 0, -1), seed);
+            pathTrace(vec3(0, 0, 1), vec3(0, 0, -1));
             out_rgba = vec4(float(hits), secondPoint.z, thirdPoint.x, thirdPoint.z);
         }`, {modules: {map}});
     const pixels = readMaterialSamples(gl, vertex, fragment);

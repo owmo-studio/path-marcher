@@ -22,7 +22,7 @@ export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
         vec3 near = eye + (0.5 * depth - z) * slope;
         vec3 far = eye + (2.0 * depth - z) * slope;
         vec4 result = vec4(dot(right, plane), dot(up, plane), dot(right, near), dot(right, far));`;
-    shaders.pass.draw = shaders.pass.draw.replace('vec4 result = pathTrace(rayOrigin, rayDirection, rngState);', probe);
+    shaders.pass.draw = shaders.pass.draw.replace('vec4 result = pathTrace(rayOrigin, rayDirection);', probe);
     const resolution = {width: size, height: size, aspectRatio: 1, devicePixelRatio: 1};
     const [bucket] = renderBuckets(resolution, size);
     const resources = new GLResources(gl);

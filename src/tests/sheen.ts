@@ -62,7 +62,7 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
             const fragment = observed + `
                 void main() {
                     uvec2 pixel = uvec2(vTexcoord * 32.0);
-                    uint seed = 18727u + uint(uSample % ${batches}) * 1024u + pixel.x + 32u * pixel.y;
+                    startSobol(pixel, uint(uSample % ${batches}));
                     Ray ray;
                     ray.normal = vec3(0.0, 0.0, 1.0);
                     Trace trace = Trace(false, false, 1.0);
@@ -74,7 +74,7 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
                     mat.sheenColor = vec3(1.0);
                     mat.sheenRoughness = ${sheenRoughness};
                     vec3 outgoing;
-                    vec4 s = BSDF(vec3(${viewX.toFixed(12)}, 0.0, ${viewZ.toFixed(12)}), outgoing, ray, mat, trace, seed);
+                    vec4 s = BSDF(vec3(${viewX.toFixed(12)}, 0.0, ${viewZ.toFixed(12)}), outgoing, ray, mat, trace);
                     vec4 record = uSample < ${batches} ? vec4(outgoing.x, outgoing.z, s.r, s.a) : vec4(outgoing, s.a);
                     out_rgba = trace.hasBeenRefracted ? record : vec4(0, 0, 0, -1);
                 }`;

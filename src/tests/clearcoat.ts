@@ -55,7 +55,7 @@ export function testClearcoat(gl: WebGL2RenderingContext, vertex: string, drawSh
         const fragment = observedShader + `
             void main() {
                 uvec2 pixel = uvec2(vTexcoord * 32.0);
-                uint seed = 18727u + uint(uSample) * 1024u + 32u * pixel.y + pixel.x;
+                startSobol(pixel, uint(uSample));
                 Ray ray;
                 ray.normal = vec3(0.0, 0.0, 1.0);
                 Trace trace = Trace(false, false, 1.0);
@@ -66,7 +66,7 @@ export function testClearcoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                 mat.clearcoatRoughness = ${width};
                 vec3 outgoing;
                 vec3 view = vec3(${Math.sin(radians).toFixed(12)}, 0.0, ${viewZ.toFixed(12)});
-                vec4 s = BSDF(view, outgoing, ray, mat, trace, seed);
+                vec4 s = BSDF(view, outgoing, ray, mat, trace);
                 out_rgba = vec4(0.0);
                 if (trace.hasBeenRefracted) {
                     bool sameFacet = distance(outgoing, reflect(-view, selectedFacet)) < 1e-5;

@@ -8,7 +8,7 @@ uniform float uOrthoScale;
 uniform float uViewOffset;
 uniform float uFilmShift;
 
-void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection, inout uint rngState) {
+void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     vec3 forward = normalize(uCameraLookAt - uCameraPosition);
     vec3 worldUp = (forward.x == 0.0 && forward.z == 0.0) ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
     vec3 right = normalize(cross(forward, worldUp));
@@ -31,7 +31,7 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection, ino
     }
 
     vec3 direction = cameraToWorld * normalize(vec3(film, -1.0));
-    vec2 lens = randHexagonalDisk(rngState) * uApertureRadius;
+    vec2 lens = sampleHexagonalLens() * uApertureRadius;
     vec3 apertureOffset = -right * lens.x + up * lens.y;
     rayOrigin = uCameraPosition + apertureOffset;
     vec3 focalPoint = uCameraPosition + direction * uFocusDistance;

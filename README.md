@@ -35,6 +35,11 @@ on completion, cancellation, or error. If the drawing-buffer dimensions change,
 `step()` releases the render resources and throws. Create a new renderer to
 start a render at the new size.
 
+Path Marcher uses per-pixel Owen-scrambled Sobol samples for pixel jitter, the
+lens, surface directions, material-lobe selection, roulette, and subsurface
+scattering. Each event has a fixed coordinate. The pixel and sample index
+determine its value across tile sizes, traversal orders, and progressive sweeps.
+
 Pass GLSL strings to `defineScene` to override any of the defaults.
 
 | Option | GLSL function or setting |

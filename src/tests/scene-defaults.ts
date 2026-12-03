@@ -12,8 +12,8 @@ export function testSceneDefaults(gl: WebGL2RenderingContext) {
                 Material m = getMaterial(hit.matID, hit.steps, 1.0, hit.point, hit.normal);
                 out_rgba = vec4(m.albedo, hit.hit ? hit.dist : -1.0);
             } else {
-                uint rng = 1u;
-                out_rgba = pathTrace(origin, vec3(0, 0, 1), rng);
+                startSobol(uvec2(gl_FragCoord.xy), 0u);
+                out_rgba = pathTrace(origin, vec3(0, 0, 1));
             }
         }`;
     const pixels = readMaterialSamples(gl, shaders.vert.quad, fragment);

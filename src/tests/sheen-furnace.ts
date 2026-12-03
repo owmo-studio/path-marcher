@@ -22,7 +22,7 @@ export function testSheenFurnace(
             const fragment = shader + `
                 void main() {
                     uvec2 xy = uvec2(gl_FragCoord.xy);
-                    uint seed = 18727u + uint(uSample) * 1024u + xy.y * 32u + xy.x;
+                    startSobol(xy, uint(uSample));
                     Ray ray = newRay();
                     ray.normal = vec3(0, 0, 1);
                     Material m = newMaterial();
@@ -34,7 +34,7 @@ export function testSheenFurnace(
                     m.sheenColor = vec3(1, 0, 0);
                     Trace trace = Trace(false, false, 1.0);
                     vec3 outgoing;
-                    vec4 s = BSDF(vec3(${viewX.toFixed(12)}, 0, ${viewZ.toFixed(12)}), outgoing, ray, m, trace, seed);
+                    vec4 s = BSDF(vec3(${viewX.toFixed(12)}, 0, ${viewZ.toFixed(12)}), outgoing, ray, m, trace);
                     out_rgba = vec4(s.a > 0.0 ? s.rgb / s.a : s.rgb, s.a);
                 }`;
             const pixels = readMaterialSamples(gl, vertex, fragment, 256);

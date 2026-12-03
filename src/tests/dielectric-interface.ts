@@ -15,7 +15,7 @@ export function readDielectricInterface(gl: WebGL2RenderingContext, vertex: stri
     const fragment = drawShader.replace('void main()', 'void originalMain()') + `
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
-            uint seed = 18727u + uint(uSample) * 1024u + 32u * pixel.y + pixel.x;
+            startSobol(pixel, uint(uSample));
             Ray ray;
             ray.normal = vec3(0.0, 0.0, 1.0);
             Trace trace = Trace(${insideGlass}, false, ${insideGlass ? ior.toFixed(12) : '1.0'});
@@ -24,7 +24,7 @@ export function readDielectricInterface(gl: WebGL2RenderingContext, vertex: stri
             mat.transmission = 1.0;
             mat.roughness = 0.0;
             vec3 outgoing;
-            vec4 s = BSDF(vec3(${Math.sin(radians).toFixed(12)}, 0.0, ${Math.cos(radians).toFixed(12)}), outgoing, ray, mat, trace, seed);
+            vec4 s = BSDF(vec3(${Math.sin(radians).toFixed(12)}, 0.0, ${Math.cos(radians).toFixed(12)}), outgoing, ray, mat, trace);
             ${output}
         }`;
     return readMaterialSamples(gl, vertex, fragment, 64);

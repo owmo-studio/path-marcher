@@ -19,9 +19,9 @@ export function testEonGrazing(gl: WebGL2RenderingContext, vertex: string, drawS
             mat.albedo = vec3(0.5);
             mat.roughness = 1.0;
             mat.ior = 1.0;
-            uint state = 18727u + uint(gl_FragCoord.x) + 32u * uint(gl_FragCoord.y);
+            startSobol(uvec2(gl_FragCoord.xy), uint(uSample));
             vec3 outgoing;
-            vec4 sampleValue = BSDF(grazingDirection(0.0), outgoing, ray, mat, trace, state);
+            vec4 sampleValue = BSDF(grazingDirection(0.0), outgoing, ray, mat, trace);
             // BSDF returns f * cosine in RGB and the directional PDF in alpha.
             out_rgba = vec4(sampleValue.rgb / outgoing.z, sampleValue.a);
         }`;

@@ -9,7 +9,7 @@ float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
     return grazing * G_Smith(n, view, light, width * width);
 }
 
-vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat, inout Trace trace, inout uint rngState) {
+vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat, inout Trace trace) {
 
     trace.hasBeenRefracted = trace.isRefracted;
     mat.albedo = boundedReflectance(mat.albedo);
@@ -36,7 +36,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     orthonormalBasis(n, t, b);
 
     vec3 viewLocal = toLocal(t, b, n, rayIncoming);
-    vec3 h = D_GGX_VNDF(viewLocal, mat.roughnessX, mat.roughnessY, rngState);
+    vec3 h = D_GGX_VNDF(viewLocal, mat.roughnessX, mat.roughnessY, surfacePair(BASE_FACET, 4u));
     if (h.z < 0.0)
         h = -h;
     h = normalize(toWorld(t, b, n, h));
@@ -47,7 +47,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     float sheenSelectionFactor = 0.0;
     float sheenBaseLoss = 0.0;
     if (sheen > 0.0) {
-        vec3 h_sheen = D_GGX_VNDF(viewLocal, sheenRoughness, sheenRoughness, rngState);
+        vec3 h_sheen = D_GGX_VNDF(viewLocal, sheenRoughness, sheenRoughness, surfacePair(SHEEN_WEIGHT, 6u));
         if (h_sheen.z < 0.0)
             h_sheen = -h_sheen;
         h_sheen = normalize(toWorld(t, b, n, h_sheen));
@@ -71,7 +71,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     float coatWidth = max(mat.clearcoatRoughness, 1e-4);
     vec3 h_clearcoat = n;
     if (mat.clearcoat > 0.0) {
-        h_clearcoat = D_GGX_VNDF(viewLocal, coatWidth, coatWidth, rngState);
+        h_clearcoat = D_GGX_VNDF(viewLocal, coatWidth, coatWidth, surfacePair(COAT_FACET, 6u));
         if (h_clearcoat.z < 0.0)
             h_clearcoat = -h_clearcoat;
         h_clearcoat = normalize(toWorld(t, b, n, h_clearcoat));
@@ -148,11 +148,11 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     cdf[5] = cdf[4] + refractW;
 
     vec4 bsdf = vec4(0.0);
-    float rnd = rand(rngState);
+    float rnd = surfaceSample(LOBE_SELECTION, 2u);
 
     if (rnd < cdf[0]) // DIFFUSE
     {
-        rayOutgoing = cosineSampleHemisphere(n, rngState);
+        rayOutgoing = cosineSampleHemisphere(n, surfacePair(DIFFUSE_DIRECTION, 4u));
 
         vec3 v = normalize(rayOutgoing);
         vec3 l = normalize(rayIncoming);
@@ -176,7 +176,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     } else if (rnd < cdf[1]) // SHEEN
     {
         // Draw a fresh visible facet after lobe selection so its conditional PDF is GGX.
-        vec3 facetLocal = D_GGX_VNDF(viewLocal, sheenRoughness, sheenRoughness, rngState);
+        vec3 facetLocal = D_GGX_VNDF(viewLocal, sheenRoughness, sheenRoughness, surfacePair(SHEEN_DIRECTION, 6u));
         vec3 facet = normalize(toWorld(t, b, n, facetLocal));
         rayOutgoing = reflect(-rayIncoming, facet);
 
@@ -216,12 +216,12 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         }
 
         float fieldDistance = map(currentPos).dist;
-        while (cumulativeDistance < mat.subsurfaceThickness) {
+        for (uint walkStep = 0u; cumulativeDistance < mat.subsurfaceThickness; walkStep++) {
             float stepLimit = min(SSS_STEP, mat.subsurfaceThickness - cumulativeDistance);
             float scatterDistance = stepLimit;
             if (mat.scatterCoefficient > 0.0) {
                 // Exponential free flight: P(scatter before distance d) = 1 - exp(-sigma * d).
-                scatterDistance = -log(max(1.0 - rand(rngState), 1e-30)) / mat.scatterCoefficient;
+                scatterDistance = -log(max(1.0 - interiorSample(FLIGHT_DISTANCE, walkStep), 1e-30)) / mat.scatterCoefficient;
             }
             float travel = min(stepLimit, scatterDistance);
             Ray r = rayMarchStep(currentPos, currentDir, travel, fieldDistance);
@@ -234,7 +234,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
                 vec3 exitDirection = eta == 1.0 ? currentDir : refract(currentDir, -r.normal, iorTransmitted / iorIncident);
                 float cosThetaExit = CL01(dot(currentDir, r.normal));
                 float fresnel = F_Dielectric(cosThetaExit, iorTransmitted, iorIncident);
-                if (rand(rngState) < fresnel || dot(exitDirection, r.normal) <= 0.0) {
+                if (interiorSample(BOUNDARY_FRESNEL, walkStep) < fresnel || dot(exitDirection, r.normal) <= 0.0) {
                     currentDir = reflect(currentDir, r.normal);
                     // A fixed march step can finish beyond the surface. Restart just inside.
                     currentPos = r.point - r.normal * (map(r.point).dist + NUDGE);
@@ -251,7 +251,8 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
                     return vec4(baseShare * coveredBase * subsurfaceStrength * subsurfaceColor * attenuation, subsurfaceW);
                 }
             } else if (scatterDistance < stepLimit) {
-                vec3 scatterDirLocal = sampleHenyeyGreenstein(mat.anisotropy, rngState);
+                vec3 scatterDirLocal = sampleHenyeyGreenstein(mat.anisotropy,
+                    vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
                 vec3 tangent, bitTangent;
                 orthonormalBasis(currentDir, tangent, bitTangent);
                 currentDir = toWorld(tangent, bitTangent, currentDir, scatterDirLocal);

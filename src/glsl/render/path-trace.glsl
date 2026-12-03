@@ -8,7 +8,7 @@ struct Trace {
 
 #include <bsdf>
 
-vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection, inout uint rngState) {
+vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
     Trace trace;
     trace.isRefracted = false;
@@ -23,6 +23,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection, inout uint rngState) {
     vec3 mediumAbsorption = vec3(0.0);
     int bounce = 0;
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
+        sobolBounce = uint(bounce);
         Ray ray = rayMarch(rayOrigin, rayDirection);
 
         // Attenuate the segment before collecting light at its endpoint.
@@ -58,7 +59,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection, inout uint rngState) {
 
         // BSDF
         vec3 outDirection;
-        vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace, rngState);
+        vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
 
         // Emission
         accumulate += mat.emission * throughput;
@@ -88,7 +89,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection, inout uint rngState) {
             float etaScale = trace.isRefracted ? trace.lastIOR * trace.lastIOR : 1.0;
             float survival = min(1.0, peak * etaScale);
             if (survival < 1.0) {
-                if (rand(rngState) >= survival) break;
+                if (surfaceSample(PATH_ROULETTE, 2u) >= survival) break;
                 throughput /= survival;
             }
         }

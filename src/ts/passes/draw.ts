@@ -1,3 +1,4 @@
+import {bindSobolDirections} from '../sobol';
 import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
@@ -30,11 +31,15 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         SHADERS.vert.quad,
         SHADERS.pass.draw,
         ['aPosition', 'aTexcoord'],
-        ['uSample', 'uTime', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
+        ['uSobolDirections', 'uSample', 'uTime', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
             'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
         [GL.COLOR_ATTACHMENT0],
         frameBuffer,
     );
+
+    program.prep();
+    bindSobolDirections(resources, program.uSobolDirections);
+    program.post();
 
     const tileResolution = {width: tileSize, height: tileSize};
     const history = makeTileHistory(resources, tileResolution);

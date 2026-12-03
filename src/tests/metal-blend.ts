@@ -11,7 +11,7 @@ export function testMetalBlend(gl: WebGL2RenderingContext, vertex: string, shade
             const fragment = shader.replace('void main()', 'void originalMain()') + `
                 void main() {
                     uvec2 xy = uvec2(vTexcoord * 32.0);
-                    uint seed = 18727u + uint(uSample) * 1024u + xy.y * 32u + xy.x;
+                    startSobol(xy, uint(uSample));
                     Ray ray = newRay();
                     ray.normal = vec3(0, 0, 1);
                     Material m = newMaterial();
@@ -24,7 +24,7 @@ export function testMetalBlend(gl: WebGL2RenderingContext, vertex: string, shade
                     m.sheenRoughness = 1.0;
                     Trace trace = Trace(false, false, 1.0);
                     vec3 outgoing;
-                    vec4 s = BSDF(vec3(${Math.sin(angle).toFixed(10)}, 0, ${Math.cos(angle).toFixed(10)}), outgoing, ray, m, trace, seed);
+                    vec4 s = BSDF(vec3(${Math.sin(angle).toFixed(10)}, 0, ${Math.cos(angle).toFixed(10)}), outgoing, ray, m, trace);
                     vec3 power = s.a > 0.0 ? s.rgb / s.a : vec3(0);
                     if (trace.isRefracted) power *= m.ior * m.ior;
                     out_rgba = vec4(power, trace.isRefracted ? power.r : 0.0);

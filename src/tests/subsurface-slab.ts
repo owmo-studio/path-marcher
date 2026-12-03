@@ -58,7 +58,7 @@ function slabFragment(sigma: number, thickness: number, options: SlabOptions = {
             outward = outwardZ * rayOutgoing.z > 0.0;
         `],
     ];
-    if (ior !== 1) probes.push([/float rnd = rand\(rngState\);/, ' entryProbability = subsurfaceW;']);
+    if (ior !== 1) probes.push([/float rnd = surfaceSample\(LOBE_SELECTION, 2u\);/, ' entryProbability = subsurfaceW;']);
     if (rgbAbsorption) {
         // Measure segment lengths from their endpoints, independently of the transport accumulator.
         probes.push([/Ray r = rayMarchStep\([^;]+;/, ' walkedLength += distance(currentPos, r.point);']);
@@ -89,7 +89,7 @@ function slabFragment(sigma: number, thickness: number, options: SlabOptions = {
         #include <pathTrace>
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
-            uint seed = 18727u + uint(uSample) * 1024u + 32u * pixel.y + pixel.x;
+            startSobol(pixel, uint(uSample));
             Ray ray = newRay();
             ray.point = vec3(0);
             ray.normal = vec3(0, 0, 1);
@@ -105,7 +105,7 @@ function slabFragment(sigma: number, thickness: number, options: SlabOptions = {
             mat.absorptionCoefficient = ${absorption.toFixed(6)};
             mat.subsurfaceThickness = ${countInteriorQueries ? '2.0 * SSS_STEP' : maxDistance.toFixed(1)};
             vec3 outgoing;
-            vec4 s = BSDF(vec3(0, 0, 1), outgoing, ray, mat, trace, seed);
+            vec4 s = BSDF(vec3(0, 0, 1), outgoing, ray, mat, trace);
             ${countInteriorQueries ? 'out_rgba = vec4(float(slabQueries), float(entered), s.r, s.a); return;' : ''}
             ${rgbAbsorption ? 'out_rgba = vec4(s.a > 0.0 ? s.rgb / s.a : s.rgb, returned ? walkedLength : -1.0); return;' : ''}
             float event = !entered ? -1.0 : (!returned ? 0.0 : (!boundaryReached ? 1.0 : (outward ? 3.0 : 2.0)));

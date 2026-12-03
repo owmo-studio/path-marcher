@@ -1,41 +1,81 @@
-uint pcgBits(inout uint rngState) {
-    rngState = rngState * 747796405u + 2891336453u;
-    uint result = ((rngState >> ((rngState >> 28) + 4u)) ^ rngState) * 277803737u;
-    result = (result >> 22) ^ result;
-    return result;
+// Fast Owen scrambling adapted from pbrt-v4. See THIRD_PARTY_NOTICES.md.
+uniform highp usampler2D uSobolDirections;
+uint sobolGray, sobolPixelKey, sobolBounce;
+
+uint sobolHash(uint x) {
+    x ^= x >> 16u;
+    x *= 0x7feb352du;
+    x ^= x >> 15u;
+    x *= 0x846ca68bu;
+    return x ^ (x >> 16u);
 }
 
-float rand(inout uint rngState) { return float(pcgBits(rngState)) / 4294967296.0; }
-
-vec2 randDiskDistribution(inout uint rngState) {
-    float r = sqrt(rand(rngState));
-    float phi = 2.0 * PI * rand(rngState);
-    float x = r * cos(phi);
-    float y = r * sin(phi);
-    return vec2(x, y);
+uint sobolReverse(uint x) {
+    x = ((x >> 1u) & 0x55555555u) | ((x & 0x55555555u) << 1u);
+    x = ((x >> 2u) & 0x33333333u) | ((x & 0x33333333u) << 2u);
+    x = ((x >> 4u) & 0x0f0f0f0fu) | ((x & 0x0f0f0f0fu) << 4u);
+    x = ((x >> 8u) & 0x00ff00ffu) | ((x & 0x00ff00ffu) << 8u);
+    return (x >> 16u) | (x << 16u);
 }
 
-vec2 randUniformDisk(inout uint rngState) {
-    float angle = rand(rngState) * TAU;
-    vec2 radius = vec2(cos(angle), sin(angle));
-    return sqrt(rand(rngState)) * radius;
+void startSobol(uvec2 pixel, uint index) {
+    sobolGray = index ^ (index >> 1u);
+    sobolPixelKey = sobolHash(sobolHash(pixel.x) ^ pixel.y);
+    sobolBounce = 0u;
 }
 
-vec2 randGaussianDisk(inout uint rngState) {
-    float r = sqrt(-2.0 * log(rand(rngState)));
-    float angle = rand(rngState) * TAU;
-    return vec2(cos(angle), sin(angle)) * r;
+// Rows 0–388 reproduce the camera, surface and decision coordinates of the
+// full-Sobol OrthoMaps benchmark. Extra GGX draws get separate pairs per hit.
+// Interior walks reserve four coordinates per step, regardless of which event fires.
+const uint CAMERA_X = 0u, CAMERA_Y = 1u;
+const uint BASE_FACET = 2u, DIFFUSE_DIRECTION = 4u;
+const uint LOBE_SELECTION = 258u, PATH_ROULETTE = 259u;
+const uint LENS_ANGLE = 386u, LENS_RADIUS = 387u, LENS_SECTOR = 388u;
+const uint SHEEN_WEIGHT = 389u, COAT_FACET = 391u, SHEEN_DIRECTION = 393u;
+const uint FLIGHT_DISTANCE = 773u, BOUNDARY_FRESNEL = 774u, PHASE_DIRECTION = 775u;
+
+// For unusually deep paths, generate fresh odd initial numerators for
+// each column (the index fits in 31 bits). This avoids recycling a
+// previous bounce's matrix or bounding the length of an interior walk.
+float sobolSample(uint row, uint block) {
+    uint dimensionKey = sobolHash(row);
+    if (block != 0u) dimensionKey = sobolHash(row ^ sobolHash(block));
+    uint value = 0u;
+    for (uint bit = 0u, gray = sobolGray; gray != 0u; bit++, gray >>= 1u) {
+        if ((gray & 1u) == 0u) continue;
+        uint column = block == 0u
+            ? texelFetch(uSobolDirections, ivec2(int(bit), int(row)), 0).r
+            : (sobolHash(dimensionKey + bit) | 1u) << (31u - bit);
+        value ^= column;
+    }
+    uint key = sobolHash(sobolPixelKey ^ dimensionKey);
+    value = sobolReverse(value);
+    value ^= value * 0x3d20adeau;
+    value += key;
+    value *= (key >> 16u) | 1u;
+    value ^= value * 0x05526c56u;
+    value ^= value * 0x53a22864u;
+    return float(sobolReverse(value) >> 8u) * (1.0 / 16777216.0);
 }
 
-vec2 randAnisotropicDisk(inout uint rngState, float xAspect, float yAspect) {
-    float angle = rand(rngState) * TAU;
-    float radius = sqrt(rand(rngState));
-    return vec2(cos(angle) * xAspect, sin(angle) * yAspect) * radius;
+float surfaceSample(uint first, uint stride) {
+    return sobolSample(first + stride * (sobolBounce % 64u), sobolBounce / 64u);
 }
 
-vec2 randHexagonalDisk(inout uint rngState) {
-    float angle = rand(rngState) * TAU;
-    float radius = sqrt(rand(rngState));
+vec2 surfacePair(uint first, uint stride) {
+    return vec2(surfaceSample(first, stride), surfaceSample(first + 1u, stride));
+}
+
+float interiorSample(uint first, uint stepIndex) {
+    uint row = first + 4u * (sobolBounce % 64u) + 256u * (stepIndex % 4u);
+    uint block = sobolBounce / 64u;
+    if (stepIndex >= 4u) block = 0x80000000u | (sobolHash(stepIndex / 4u) ^ block);
+    return sobolSample(row, block);
+}
+
+vec2 sampleHexagonalLens() {
+    float angle = sobolSample(LENS_ANGLE, 0u) * TAU;
+    float radius = sqrt(sobolSample(LENS_RADIUS, 0u));
 
     vec2 point = vec2(cos(angle), sin(angle)) * radius;
 
@@ -47,7 +87,7 @@ vec2 randHexagonalDisk(inout uint rngState) {
                                       vec2(0.5, -sqrt(3.0) / 2.0)   // Lower right
     );
 
-    int hexIndex = int(rand(rngState) * 6.0);
+    int hexIndex = int(sobolSample(LENS_SECTOR, 0u) * 6.0);
     vec2 hexOffset = hexOffsets[hexIndex];
 
     return point + hexOffset * (radius / 2.0);

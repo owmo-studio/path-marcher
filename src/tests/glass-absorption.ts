@@ -47,8 +47,8 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
         #include <pathTrace>
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
-            uint seed = 18727u + 32u * pixel.y + pixel.x;
-            vec3 rgb = pathTrace(vec3(0, 0, 1), vec3(0, 0, -1), seed).rgb;
+            startSobol(pixel, 0u);
+            vec3 rgb = pathTrace(vec3(0, 0, 1), vec3(0, 0, -1)).rgb;
             out_rgba = vec4(rgb, insideDistance);
         }`, {modules: {map, rayMarch: measuredMarcher}});
 }

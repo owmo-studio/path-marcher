@@ -18,9 +18,9 @@ vec3 toWorld(vec3 x, vec3 y, vec3 z, vec3 v) { return v.x * x + v.y * y + v.z * 
 vec3 toLocal(vec3 x, vec3 y, vec3 z, vec3 v) { return vec3(dot(v, x), dot(v, y), dot(v, z)); }
 
 // Cosine Sample Hemisphere
-vec3 cosineSampleHemisphere(vec3 n, inout uint rngState) {
-    float u = rand(rngState);
-    float v = rand(rngState);
+vec3 cosineSampleHemisphere(vec3 n, vec2 sampleUV) {
+    float u = sampleUV.x;
+    float v = sampleUV.y;
 
     float r = sqrt(u);
     float angle = TAU * v;
@@ -46,26 +46,11 @@ vec3 cosineSampleHemisphere(vec3 n, inout uint rngState) {
     return normalize(direction);
 }
 
-// Random Normalized Vector
-vec3 randomVector(inout uint rngState) { return normalize(vec3(rand(rngState), rand(rngState), rand(rngState))); }
-
-// Unifrom Sphereical Sample
-vec3 uniformSampleSphere(inout uint rngState) {
-    float u = rand(rngState); // Random value in [0, 1)
-    float v = rand(rngState); // Random value in [0, 1)
-    float z = 1.0 - 2.0 * u;  // z ∈ [-1, 1]
-    float phi = 2.0 * PI * v; // φ ∈ [0, 2π)
-    float r = sqrt(max(0.0, 1.0 - z * z));
-    float x = r * cos(phi);
-    float y = r * sin(phi);
-    return vec3(x, y, z);
-}
-
 // Henyey-Greenstein
-vec3 sampleHenyeyGreenstein(float anisotropy, inout uint rngState) {
+vec3 sampleHenyeyGreenstein(float anisotropy, vec2 sampleUV) {
     float g = clamp(anisotropy, -0.9999, 0.9999);
-    float u1 = rand(rngState);
-    float u2 = rand(rngState);
+    float u1 = sampleUV.x;
+    float u2 = sampleUV.y;
 
     // Calculate the cosine of the scattering angle
     float cosTheta;
