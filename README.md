@@ -7,7 +7,7 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 Install the tested Git tag with npm.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-5
+npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-6
 ```
 
 ```js
@@ -37,6 +37,8 @@ start a render at the new size.
 
 Tiles default to 512 pixels per side (64 in the `baseline-4` release). To use
 larger tiles, pass `tileSize: 1024` or another positive integer to `createRenderer`.
+Progressive previews reach 1, 2, 4, and 8 samples per pixel, then add up to
+8 samples per pixel per sweep until the render reaches its requested total.
 
 Path Marcher uses per-pixel Owen-scrambled Sobol samples for pixel jitter, the
 lens, surface directions, material-lobe selection, roulette, and subsurface

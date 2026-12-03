@@ -1,6 +1,6 @@
 import type {RenderTile} from './render-buckets.js';
 
-const MAX_SAMPLES_PER_SWEEP = 16;
+const MAX_SAMPLES_PER_SWEEP = 8;
 
 function nextSweepTarget(completed: number, samplesPerTile: number) {
     const increment = Math.min(Math.max(1, completed), MAX_SAMPLES_PER_SWEEP);
