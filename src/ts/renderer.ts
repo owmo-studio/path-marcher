@@ -38,7 +38,7 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 64, progressive = true, printView, bounceLimits, onProgress} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, onProgress} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     const samplesPerTile = Math.max(1, Math.ceil(samples));
     if (!Number.isSafeInteger(samplesPerTile)) throw Error('Invalid sample count');

@@ -3481,7 +3481,7 @@ function* P1(t, a, e) {
   }
 }
 function z1(t, a) {
-  const { samples: e, tileSize: r = 64, progressive: o = !0, printView: c, bounceLimits: s, onProgress: n } = a;
+  const { samples: e, tileSize: r = 512, progressive: o = !0, printView: c, bounceLimits: s, onProgress: n } = a;
   if (!t.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
   const f = Math.max(1, Math.ceil(e));
   if (!Number.isSafeInteger(f)) throw Error("Invalid sample count");

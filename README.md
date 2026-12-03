@@ -7,7 +7,7 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 Install the tested Git tag with npm.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-4
+npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-5
 ```
 
 ```js
@@ -16,7 +16,7 @@ import {createRenderer, defineScene} from '@owmo/path-marcher';
 const canvas = document.querySelector('canvas');
 const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true});
 const scene = defineScene(); // Grey sphere, broad sun and sky.
-const renderer = createRenderer(gl, {scene, samples: 32, tileSize: 64});
+const renderer = createRenderer(gl, {scene, samples: 32});
 
 function draw(elapsedTimeMs) {
     if (renderer.step(elapsedTimeMs)) {
@@ -34,6 +34,9 @@ A completed step signals that the canvas is ready to capture. Dispose the render
 on completion, cancellation, or error. If the drawing-buffer dimensions change,
 `step()` releases the render resources and throws. Create a new renderer to
 start a render at the new size.
+
+Tiles default to 512 pixels per side (64 in the `baseline-4` release). To use
+larger tiles, pass `tileSize: 1024` or another positive integer to `createRenderer`.
 
 Path Marcher uses per-pixel Owen-scrambled Sobol samples for pixel jitter, the
 lens, surface directions, material-lobe selection, roulette, and subsurface
