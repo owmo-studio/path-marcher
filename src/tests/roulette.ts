@@ -64,7 +64,7 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
 
 function testBounceLimits(gl: WebGL2RenderingContext, vertex: string) {
     const cases: [BounceLimits, number, number][] = [
-        [{}, 4, 8],
+        [{}, 4, 64],
         [{maxSurfaceHits: 5}, 4, 5],
         [{rouletteDepth: 1, maxSurfaceHits: 2}, 1, 2],
         [{rouletteDepth: 2, maxSurfaceHits: 3}, 2, 3],

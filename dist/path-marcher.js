@@ -2049,7 +2049,7 @@ function O({
 } = {}) {
   return { map: t, surfaceMaterial: a, environment: e, nextCutFace: r, camera: o };
 }
-const i1 = 4, c1 = 8;
+const i1 = 4, c1 = 64;
 var s1 = `#version 300 es
 
 precision highp int;

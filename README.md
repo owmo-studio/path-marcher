@@ -40,6 +40,11 @@ lens, surface directions, material-lobe selection, roulette, and subsurface
 scattering. Each event has a fixed coordinate. The pixel and sample index
 determine its value across tile sizes, traversal orders, and progressive sweeps.
 
+By default a path can evaluate up to 64 surface hits, counting the camera’s
+first hit as one. Russian roulette can first terminate the path after hit four.
+The renderer collects emission at the final hit. Set `bounceLimits.maxSurfaceHits`
+and `bounceLimits.rouletteDepth` to override these defaults.
+
 Pass GLSL strings to `defineScene` to override any of the defaults.
 
 | Option | GLSL function or setting |
