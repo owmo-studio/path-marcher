@@ -2,8 +2,8 @@ import { type RenderOptions, type Scene } from './path-marcher.js';
 interface EngineHost {
     readonly canvas: HTMLCanvasElement;
     readonly config: {
-        samples: number;
-        logRenderInfo: boolean;
+        readonly renderMethod: 'offline' | 'realtime';
+        readonly samples: number;
     };
     entityManager: {
         register(entity: {
@@ -26,7 +26,7 @@ interface EngineHost {
     finishAndExport(): void;
     shutdown(): void;
 }
-export type AdapterOptions = Pick<RenderOptions, 'tileSize' | 'progressive' | 'printView' | 'bounceLimits' | 'presentation'>;
+export type AdapterOptions = Omit<RenderOptions, 'scene'>;
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
-export declare function attachToEngine(engine: EngineHost, createScene: () => Scene, options?: AdapterOptions): void;
+export declare function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions): void;
 export {};

@@ -67,11 +67,19 @@ the renderer's `presentation` option.
 ## Host adapters
 
 Adapters connect a host’s render loop and capture lifecycle to the renderer’s
-`step()` and `dispose()` methods. For offline stills, `@owmo/engine` 0.8.x keeps
-the dimensions chosen at initialization. Import `attachToEngine`
-from `@owmo/path-marcher/attach-to-engine` and call
-`attachToEngine(engine, () => scene, options)` between `engine.init()` and
-`engine.run()`.
+`step()` and `dispose()` methods. With `@owmo/engine` 1.x, initialize an offline render
+with `samples: Infinity`. Pass the finite samples-per-pixel target to the
+adapter. It requests export when the last tile is ready for capture.
+
+```ts
+await engine.init({renderMethod: 'offline', samples: Infinity});
+attachToEngine(engine, () => scene, {samples: 32});
+await engine.run();
+```
+
+Import `attachToEngine` from `@owmo/path-marcher/attach-to-engine`. Supply
+`onProgress` in its options for tile progress. Engine's optional
+`consoleReporter.onExportComplete` reports the total duration.
 
 ## Development
 

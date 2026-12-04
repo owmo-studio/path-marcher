@@ -1,11 +1,11 @@
-import {createRenderer, type Renderer, type RenderOptions, type RenderProgress, type Scene} from './path-marcher.js';
+import {createRenderer, type Renderer, type RenderOptions, type Scene} from './path-marcher.js';
 
 // Host capabilities used by the @owmo/engine adapter.
 interface EngineHost {
     readonly canvas: HTMLCanvasElement;
     readonly config: {
-        samples: number;
-        logRenderInfo: boolean;
+        readonly renderMethod: 'offline' | 'realtime';
+        readonly samples: number;
     };
     entityManager: {register(entity: {
         start?(): void;
@@ -17,45 +17,28 @@ interface EngineHost {
     shutdown(): void;
 }
 
-export type AdapterOptions = Pick<RenderOptions, 'tileSize' | 'progressive' | 'printView' | 'bounceLimits' | 'presentation'>;
+export type AdapterOptions = Omit<RenderOptions, 'scene'>;
 
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
-export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions = {}) {
-    const {progressive = true} = options;
+export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions) {
     let renderer: Renderer | undefined;
-    let restoreConfig: (() => void) | undefined;
-
-    function logProgress(progress: RenderProgress) {
-        const {sample, samplesPerTile, tileIndex, tileCount, sweep, totalSweeps, sweepStart, sweepEnd} = progress;
-        const range = sweepStart === sweepEnd ? String(sweepEnd) : `${sweepStart}–${sweepEnd}`;
-        const phase = progressive ? `Sweep ${sweep}/${totalSweeps} (samples ${range})` : 'Serial';
-        console.log(`Render > ${phase} | tile ${tileIndex + 1}/${tileCount} | ${sample}/${samplesPerTile} samples per pixel`);
-    }
 
     engine.entityManager.register({
         start() {
-            const {samples, logRenderInfo} = engine.config;
+            if (engine.config.renderMethod === 'offline' && engine.config.samples !== Infinity) {
+                throw Error('Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine');
+            }
             const scene = createScene();
             const gl = engine.canvas.getContext('webgl2', {preserveDrawingBuffer: true});
             if (!gl) throw Error('GL context could not be initialized');
-            renderer = createRenderer(gl, {...options, scene, samples, onProgress: logRenderInfo ? logProgress : undefined});
-            // The renderer counts samples per pixel. Engine supplies ticks until the final GPU fence signals.
-            restoreConfig = () => {
-                engine.config.samples = samples;
-                engine.config.logRenderInfo = logRenderInfo;
-                restoreConfig = undefined;
-            };
-            engine.config.samples = Infinity;
-            engine.config.logRenderInfo = false;
+            renderer = createRenderer(gl, {...options, scene});
         },
         execute({elapsedTime}) {
             if (renderer?.step(elapsedTime)) {
-                restoreConfig?.();
                 engine.finishAndExport();
             }
         },
         destroy() {
-            restoreConfig?.();
             renderer?.dispose();
         },
     });
