@@ -7,7 +7,7 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 Install the tested Git tag with npm.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-6
+npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-7
 ```
 
 ```js
