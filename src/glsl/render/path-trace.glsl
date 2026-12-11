@@ -103,7 +103,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     }
 
 #ifdef DEBUG_DRAW_STEPS
-    accumulate = vec3(SSCL01(float(steps) / (float(MAX_STEPS * MAX_SURFACE_HITS) * STEP_SCALE)));
+    accumulate = vec3(SSCL01(float(steps) / ((float(MAX_STEPS) * float(MAX_SURFACE_HITS)) * STEP_SCALE)));
 #endif
 
     return vec4(accumulate, facingRatio);

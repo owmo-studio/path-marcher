@@ -1,6 +1,7 @@
 import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
+import type {MarchLimits} from './march-limits.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
 import {renderBuckets} from './render-buckets';
@@ -26,6 +27,7 @@ export interface RenderOptions {
     progressive?: boolean;
     printView?: PrintView;
     bounceLimits?: BounceLimits;
+    marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
     onProgress?: (progress: RenderProgress) => void;
 }
@@ -38,7 +40,7 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, onProgress} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -47,7 +49,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const samplesPerTile = samples;
 
     const scene = defineScene(options.scene);
-    const SHADERS = makeShaders(scene, bounceLimits, options.presentation);
+    const SHADERS = makeShaders(scene, {...bounceLimits, ...marchLimits}, options.presentation);
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');

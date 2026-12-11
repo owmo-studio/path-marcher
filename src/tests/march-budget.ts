@@ -1,9 +1,19 @@
+import type {MarchLimits} from '../ts/march-limits';
 import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
-// A black floor under a white sky. A ray that exhausts MAX_STEPS short of MAX_DIST ends
-// as absorbed and collects nothing, instead of escaping to the sky.
-export function testMarchBudget(gl: WebGL2RenderingContext) {
+interface Expectation {
+    light: number;
+    hit: number;
+    exhausted: boolean;
+}
+
+// A black floor under a white sky. A ray that exhausts its step budget short of the march
+// distance ends as absorbed and collects nothing, instead of escaping to the sky.
+// Probe 0 grazes the floor at 0.1° and reaches it 57.3 units out, probe 1 crosses it at
+// 2°, probe 2 runs parallel one unit above it, and probe 3 leaves it at 0.005°.
+function marchProbes(gl: WebGL2RenderingContext, limits: MarchLimits, expected: Expectation[]) {
+    const {maxSteps = 2048, maxDistance = 128} = limits;
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y + 0.1, vec3(0)); }',
         surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
@@ -12,10 +22,8 @@ export function testMarchBudget(gl: WebGL2RenderingContext) {
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
-    }, {maxSurfaceHits: 1});
+    }, {maxSurfaceHits: 1, ...limits});
     const slope = (degrees: number) => Math.tan(degrees * Math.PI / 180).toFixed(9);
-    // Probe 0 grazes the floor at 0.1°, probe 1 crosses it at 2°, probe 2 runs parallel
-    // one unit above it, and probe 3 leaves it at 0.005°.
     const fragment = draw.replace('void main()', 'void originalMain()') + `
         void main() {
             int probe = int(gl_FragCoord.x) % 4;
@@ -34,18 +42,28 @@ export function testMarchBudget(gl: WebGL2RenderingContext) {
             out_rgba = vec4(pathTrace(origin, direction).r, ray.hit ? 1.0 : 0.0, float(ray.steps), ray.dist);
         }`;
     const pixels = readMaterialSamples(gl, quad, fragment);
-    const expected = [
-        {light: 0, hit: 0, exhausted: true, label: 'grazing ray'},
-        {light: 0, hit: 1, exhausted: false, label: 'steep ray'},
-        {light: 1, hit: 0, exhausted: false, label: 'distant parallel ray'},
-        {light: 0, hit: 0, exhausted: true, label: 'receding ray'},
-    ];
+    const labels = ['grazing ray', 'steep ray', 'parallel ray', 'receding ray'];
     for (let i = 0; i < pixels.length; i += 4) {
-        const {light, hit, exhausted, label} = expected[(i / 4 % gl.drawingBufferWidth) % 4];
+        const probe = (i / 4 % gl.drawingBufferWidth) % 4;
+        const {light, hit, exhausted} = expected[probe];
         const [observedLight, observedHit, steps, dist] = pixels.subarray(i, i + 4);
-        if (observedLight !== light || observedHit !== hit || (steps === 2048 && dist < 128) !== exhausted) {
-            throw Error(`${label}: expected light ${light}, hit ${hit}, exhausted ${exhausted}; received ${pixels.subarray(i, i + 4)}`);
+        const observedExhausted = steps === maxSteps && dist < maxDistance;
+        if (observedLight !== light || observedHit !== hit || observedExhausted !== exhausted ||
+            (!hit && !exhausted && dist !== maxDistance)) {
+            throw Error(`${JSON.stringify(limits)} ${labels[probe]}: expected light ${light}, hit ${hit}, exhausted ${exhausted}; received ${pixels.subarray(i, i + 4)}`);
         }
     }
-    return 'Exhausted grazing and receding marches were absorbed; the steep hit and the distant miss were unchanged.';
+}
+
+export function testMarchBudget(gl: WebGL2RenderingContext) {
+    const absorbed = {light: 0, hit: 0, exhausted: true};
+    const floor = {light: 0, hit: 1, exhausted: false};
+    const sky = {light: 1, hit: 0, exhausted: false};
+    // Defaults: the grazing march runs out of steps and is absorbed.
+    marchProbes(gl, {}, [absorbed, floor, sky, absorbed]);
+    // More steps let the grazing ray reach the floor. The receding ray still needs far more.
+    marchProbes(gl, {maxSteps: 8192}, [floor, floor, sky, absorbed]);
+    // A shorter march distance ends the grazing ray as a miss before the floor.
+    marchProbes(gl, {maxDistance: 50}, [sky, floor, sky, absorbed]);
+    return 'Exhausted marches were absorbed; maxSteps 8192 reached the grazing floor; maxDistance 50 ended it as a miss.';
 }

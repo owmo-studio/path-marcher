@@ -51,6 +51,13 @@ The renderer collects emission at the final hit. Set `bounceLimits.maxSurfaceHit
 and `bounceLimits.rouletteDepth` to override these defaults. `samples` and both bounce limits must
 be integers from 1 to 2,147,483,647. `createRenderer` throws for anything else.
 
+Each ray segment marches up to 2,048 sphere-tracing steps and 128 scene units from
+its origin. A segment that reaches the distance is a miss and samples the environment.
+A segment that runs out of steps first ends its path as absorbed, and other samples fill
+the pixel in. Grazing views that end too early, or scenes larger than the march
+distance, can raise `marchLimits.maxSteps` (an integer from 1 to 2,147,483,647) and
+`marchLimits.maxDistance` (a positive number of scene units).
+
 Pass GLSL strings to `defineScene` to override any of the defaults.
 
 | Option | GLSL function or setting |

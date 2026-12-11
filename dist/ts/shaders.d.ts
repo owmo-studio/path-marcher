@@ -1,4 +1,5 @@
 import { type BounceLimits } from './bounce-limits.js';
+import { type MarchLimits } from './march-limits.js';
 import { type Scene } from './scene.js';
 declare const modules: {
     render: string;
@@ -21,7 +22,7 @@ declare const modules: {
     cutFace: string;
     displayTransform: string;
 };
-interface ShaderOptions extends BounceLimits {
+interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
 }
 export declare function assembleShader(source: string, options?: ShaderOptions): string;
@@ -41,5 +42,5 @@ export interface PresentationOptions {
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
 }
-export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits, { displayTransform, postShader }?: PresentationOptions): Shaders;
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions): Shaders;
 export {};

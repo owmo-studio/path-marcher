@@ -1,4 +1,5 @@
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
+import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
 
 // Common
@@ -44,15 +45,19 @@ const modules = {
     map, surfaceMaterial, cutFace: '', displayTransform: defaultDisplay,
 };
 
-interface ShaderOptions extends BounceLimits {
+interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
 }
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
     const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
+    const {maxSteps, maxDistance} = resolveMarchLimits(options);
     const shaderHeader = header
         .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
-        .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits));
+        .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits))
+        .replaceAll('_MAX_STEPS_', String(maxSteps))
+        // An exponent literal is always a valid GLSL float, including for whole numbers.
+        .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential());
     let shader = `${shaderHeader}\n\n${uniforms}\n\n${utils}\n\n${source}`;
     for (const [name, body] of Object.entries({...modules, ...options.modules})) {
         shader = shader.replaceAll(`#include <${name}>`, () => body);
@@ -80,7 +85,7 @@ export interface PresentationOptions {
 
 export function makeShaders(
     scene: Partial<Scene> = {},
-    limits: BounceLimits = {},
+    limits: BounceLimits & MarchLimits = {},
     {displayTransform = defaultDisplay, postShader = pass_post}: PresentationOptions = {},
 ): Shaders {
     const {map, surfaceMaterial, environment, nextCutFace} = defineScene(scene);
