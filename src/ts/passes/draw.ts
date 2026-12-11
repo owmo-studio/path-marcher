@@ -66,6 +66,8 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             !(Number.isFinite(settings.focalLength) && settings.focalLength > 0) || !Number.isFinite(settings.fStop)) {
             throw new Error('Camera requires a finite lens and distinct position and look-at points');
         }
+        const sceneUnit = settings.sceneUnit ?? 1;
+        if (!(Number.isFinite(sceneUnit) && sceneUnit > 0)) throw new Error('sceneUnit must be a positive length in metres');
         const orthoScale = settings.orthoScale ?? 0;
         if (!Number.isFinite(orthoScale) || orthoScale < 0) throw new Error('Invalid orthographic scale');
         if (view && (!Number.isFinite(offset) || !(distance > 0 && Number.isFinite(distance)) || orthoScale > 0)) {
@@ -76,7 +78,9 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         GL.uniform3fv(program.uCameraLookAt, settings.lookAt);
         GL.uniform1f(program.uFocalLength, settings.focalLength);
         GL.uniform1f(program.uSensorHeight, settings.sensorHeight);
-        GL.uniform1f(program.uApertureRadius, view || settings.fStop <= 0 ? 0 : settings.focalLength / (2 * settings.fStop));
+        // The entrance pupil has diameter focalLength / fStop in millimetres. Convert its radius to scene units.
+        const apertureRadius = settings.focalLength / (2 * settings.fStop) / (1000 * sceneUnit);
+        GL.uniform1f(program.uApertureRadius, view || settings.fStop <= 0 ? 0 : apertureRadius);
         GL.uniform1f(program.uFocusDistance, focusDistance);
         GL.uniform1f(program.uOrthoScale, orthoScale);
         GL.uniform1f(program.uViewOffset, offset);

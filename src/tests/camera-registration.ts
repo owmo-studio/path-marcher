@@ -29,7 +29,7 @@ export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
     try {
         const draw = makeDrawPass({resources, SHADERS: shaders, resolution, camera, tileSize: size, keepSweepHistory: false});
         const fb = resources.framebuffer();
-        const distance = Math.sqrt(7500), scale = 2 * Math.atan(24 / 320);
+        const distance = Math.sqrt(7500), scale = 24 / 160;
         const toPixels = size / (scale * distance);
         function capture(offset: number) {
             draw.beginView(camera, {offset});

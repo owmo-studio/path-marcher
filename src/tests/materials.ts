@@ -1,5 +1,6 @@
 import {testUnitSphere} from './unit-sphere';
 import {testCameraRegistration} from './camera-registration';
+import {testCameraLens} from './camera-lens';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
 import {testGlslLibrary} from './glsl-library';
@@ -83,6 +84,7 @@ async function testMaterials() {
             ['presentation', () => testPresentation(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
+            ['camera-lens', () => testCameraLens(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
