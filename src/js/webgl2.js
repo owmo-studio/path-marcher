@@ -99,7 +99,6 @@ export const makeProgram = (resources, vert, frag, attribs, unis, attachments, f
     const draw = ({resolution, x = 0, y = 0}) => {
         gl.viewport(x, y, resolution.width, resolution.height);
         gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
-        gl.finish();
     };
 
     const post = _ => {

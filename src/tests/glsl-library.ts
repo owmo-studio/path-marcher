@@ -1,7 +1,8 @@
 import {createRenderer} from '../path-marcher.js';
+import {completeRender} from './complete-render';
 
 // A host library reaches the draw, view and post passes once each, after the header.
-export function testGlslLibrary(gl: WebGL2RenderingContext) {
+export async function testGlslLibrary(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
     const glslLibrary = `
         #define HALF(x) ((x) * 0.5)
@@ -26,7 +27,7 @@ export function testGlslLibrary(gl: WebGL2RenderingContext) {
         },
     });
     try {
-        renderer.step(0);
+        await completeRender(renderer);
         const rgba = new Uint8Array(width * height * 4);
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
         if (gl.getError() || gl.isContextLost()) throw Error('Invalid library readback');

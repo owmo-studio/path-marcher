@@ -84,7 +84,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
 
     const schedule = tileSamples(buckets, samplesPerTile, progressive);
     const totalSweeps = countSweeps(samplesPerTile, progressive);
-    let finalFence: WebGLSync | null = null;
+    // Each step fences its GPU work. The next step waits for it without blocking the page,
+    // so one step is in flight at a time. The fence after the final step marks the canvas ready.
+    let fence: WebGLSync | null = null;
+    let fenceIsFinal = false;
     let captureReady = false;
     let disposed = false;
 
@@ -98,7 +101,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         try {
             if (!GL.isContextLost() && hasInitialSize()) view.finishPreview();
         } finally {
-            if (finalFence) GL.deleteSync(finalFence);
+            if (fence) GL.deleteSync(fence);
             resources.dispose();
         }
     }
@@ -113,16 +116,18 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 throw Error(message);
             }
             if (captureReady) return true;
-            if (finalFence) {
-                const status = GL.clientWaitSync(finalFence, 0, 0);
+            if (fence) {
+                const status = GL.clientWaitSync(fence, 0, 0);
                 if (status === GL.TIMEOUT_EXPIRED) return false;
                 if (status !== GL.ALREADY_SIGNALED && status !== GL.CONDITION_SATISFIED) {
-                    throw Error('Could not verify final canvas draw');
+                    throw Error(fenceIsFinal ? 'Could not verify final canvas draw' : 'Could not verify tile draw');
                 }
-                GL.deleteSync(finalFence);
-                finalFence = null;
-                captureReady = true;
-                return true;
+                GL.deleteSync(fence);
+                fence = null;
+                if (fenceIsFinal) {
+                    captureReady = true;
+                    return true;
+                }
             }
 
             const step = schedule.next();
@@ -136,11 +141,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 }
                 view.execute(bucket, tileTexture, tileIndex === buckets.length - 1);
             }
-            if (final) {
-                finalFence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
-                if (!finalFence) throw Error('Could not fence final canvas draw');
-                GL.flush();
-            }
+            fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+            if (!fence) throw Error('Could not fence tile draw');
+            fenceIsFinal = final;
+            GL.flush();
             onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
             return false;
         },

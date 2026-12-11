@@ -66,7 +66,7 @@ function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
     return `Plane emission and cosine-sampled hemisphere passed (${insideCone}/${count} inside the cone).`;
 }
 
-function testMaterials() {
+async function testMaterials() {
     const size = 32;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
@@ -76,7 +76,7 @@ function testMaterials() {
         if (!gl.getExtension('EXT_color_buffer_float')) throw Error('Floating-point readback is required');
         const shaders = makeShaders();
         const {vert: {quad}, pass: {draw}} = shaders;
-        const cases = new Map<string, () => string>([
+        const cases = new Map<string, () => string | Promise<string>>([
             ['emitter', () => testEmitterAndHemisphere(gl)],
             ['render-options', () => testRenderOptions(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
@@ -108,11 +108,15 @@ function testMaterials() {
         ]);
 
         const name = new URLSearchParams(location.search).get('case');
-        if (!name || name === 'all') return Array.from(cases.values(), run => run()).join('\n');
+        if (!name || name === 'all') {
+            const results = [];
+            for (const run of cases.values()) results.push(await run());
+            return results.join('\n');
+        }
         const key = name === 'dielectric-reflection' || name === 'dielectric-transmission' ? 'dielectric-entry' : name;
         const run = cases.get(key);
         if (!run) throw Error(`Unknown shader test: ${name}`);
-        return run();
+        return await run();
     } finally {
         gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
@@ -120,7 +124,7 @@ function testMaterials() {
 
 const result = document.querySelector('#result')!;
 try {
-    result.textContent = testMaterials();
+    result.textContent = await testMaterials();
     result.setAttribute('data-status', 'passed');
 } catch (error) {
     result.textContent = String(error);
