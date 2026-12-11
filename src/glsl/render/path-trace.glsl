@@ -31,7 +31,13 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             throughput *= exp(-ray.dist * mediumAbsorption);
 
         if (!ray.hit) {
-            accumulate += environment(rayDirection) * throughput;
+            // A march that used its whole step budget short of MAX_DIST never resolved.
+            // Treat the path as absorbed rather than escaped. Other samples fill the pixel in.
+            bool exhausted = ray.steps >= MAX_STEPS && ray.dist < float(MAX_DIST);
+#ifdef DEBUG_DRAW_EXHAUSTED
+            if (exhausted) accumulate = vec3(1.0, 0.0, 1.0);
+#endif
+            if (!exhausted) accumulate += environment(rayDirection) * throughput;
             break;
         }
 

@@ -22,6 +22,7 @@ import {testGlassAbsorption} from './glass-absorption';
 import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
+import {testMarchBudget} from './march-budget';
 import {makeShaders} from '../ts/shaders';
 
 function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
@@ -81,6 +82,7 @@ function testMaterials() {
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
+            ['march-budget', () => testMarchBudget(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
             ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
             ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],

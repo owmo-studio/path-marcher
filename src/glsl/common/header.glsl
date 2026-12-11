@@ -13,6 +13,7 @@ precision highp float;
 // #define DEBUG_DRAW_FACING
 // #define DEBUG_DRAW_STEPS
 // #define DEBUG_DRAW_STITCH
+// #define DEBUG_DRAW_EXHAUSTED
 
 #define MAX_DIST 128
 // Allow shallow rays to clear a close approach and continue toward later surfaces.
