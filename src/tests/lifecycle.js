@@ -83,10 +83,19 @@ export async function testLifecycle(createRenderer, attributes) {
     const draws = Math.ceil(canvas.width / options.tileSize) * Math.ceil(canvas.height / options.tileSize) * options.samples;
 
     async function render(stage, progressive, steps, complete) {
-        const renderer = createRenderer(context, {...options, progressive});
+        let issued = 0;
+        const renderer = createRenderer(context, {...options, progressive, onProgress: () => issued++});
         try {
-            for (let i = 0; i < steps; i++) {
+            const stepDeadline = performance.now() + 5000;
+            while (issued < steps) {
+                const before = issued;
                 if (renderer.step(0)) throw Error(stage + ': premature completion');
+                // Fences signal only between tasks, so a second step now must wait instead of queueing work.
+                if (issued > before && issued < steps && (renderer.step(0) || issued !== before + 1)) {
+                    throw Error(stage + ': more than one step in flight');
+                }
+                if (performance.now() > stepDeadline) throw Error(stage + ': tile fence did not signal');
+                await new Promise(resolve => setTimeout(resolve, 0));
             }
             if (complete) {
                 const deadline = performance.now() + 5000;

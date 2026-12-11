@@ -1,6 +1,7 @@
 import {createRenderer, type PresentationOptions} from '../path-marcher.js';
+import {completeRender} from './complete-render';
 
-export function testPresentation(gl: WebGL2RenderingContext) {
+export async function testPresentation(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
     const tileSize = 13;
     const scene = {
@@ -8,12 +9,11 @@ export function testPresentation(gl: WebGL2RenderingContext) {
         environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0); }',
     };
 
-    function capture(presentation?: PresentationOptions) {
+    async function capture(presentation?: PresentationOptions) {
         const renderer = createRenderer(gl, {scene, samples: 1, tileSize, presentation});
         try {
-            // One sample per tile completes the sweep. readPixels waits for its final presentation.
-            const tiles = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
-            for (let i = 0; i < tiles; ++i) renderer.step(0);
+            // One sample per tile completes the sweep and its final presentation.
+            await completeRender(renderer);
             const rgba = new Uint8Array(width * height * 4);
             gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
             if (gl.getError() || gl.isContextLost()) throw Error('Invalid presentation readback');
@@ -24,13 +24,13 @@ export function testPresentation(gl: WebGL2RenderingContext) {
     }
 
     // Reinhard maps the fixture to 0.2, 0.5 and 0.8 before sRGB encoding.
-    const neutral = capture();
+    const neutral = await capture();
     const expectedNeutral = [124, 188, 231, 255];
     if (!neutral.every((value, i) => Math.abs(value - expectedNeutral[i % 4]) <= 1)) {
         throw Error('Default display transform or pass-through post changed');
     }
 
-    const shifted = capture({
+    const shifted = await capture({
         displayTransform: `vec3 displayTransform(vec4 hdr) {
             return vec3(floor(gl_FragCoord.xy), 16.0 * hdr.b) / 255.0;
         }`,
