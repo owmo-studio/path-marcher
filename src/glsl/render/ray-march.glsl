@@ -131,6 +131,13 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
         sdf = map(point);
     }
 
+    if (!hit && s == MAX_STEPS && startSide * sdf.dist <= max(10.0 * EPSILON, 1e-3 * dist)) {
+        // The step budget ran out close to a surface. If the ray is still closing in, as
+        // on a grazing approach, take the last point as the hit instead of letting the ray
+        // escape to the environment. A ray running parallel to or away from it still misses.
+        hit = startSide * dot(calcNormal(point, rayDirection, startSide), rayDirection) < 0.0;
+    }
+
     vec3 normal = hit ? calcNormal(point, rayDirection, startSide) : vec3(0.0);
     return Ray(dist, sdf.matID, point, normal, sign(sdf.dist), s, hit);
 }
