@@ -1,7 +1,7 @@
 import type {GLResources} from '../gl-resources';
 import type {RenderTile} from '../render-buckets.js';
 import type {Shaders} from '../shaders.js';
-import {makeFrameBuffer, makeProgram} from '../../js/webgl2';
+import {makeFrameBuffer, makeProgram} from '../webgl.js';
 
 interface Params {
     resources: GLResources;
@@ -21,8 +21,7 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
     GL.bindTexture(GL.TEXTURE_2D, null);
 
     const framebuffer = makeFrameBuffer(resources, [image]);
-    const attributes = ['aPosition', 'aTexcoord'];
-    const program: any = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.view, attributes,
+    const program = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.view,
         ['uTexture', 'uCanvasResolution'], [GL.COLOR_ATTACHMENT0], framebuffer);
     program.prep();
     if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
@@ -32,7 +31,7 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
     GL.clear(GL.COLOR_BUFFER_BIT);
     program.post();
 
-    const post: any = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, attributes, ['uTexture']);
+    const post = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, ['uTexture']);
     const fullFrame = {resolution};
     const present = (region: {resolution: typeof resolution; x?: number; y?: number}) => {
         post.prep();

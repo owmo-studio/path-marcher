@@ -1,6 +1,6 @@
 import {bindSobolDirections} from '../ts/sobol';
 import {GLResources} from '../ts/gl-resources';
-import {makeFrameBuffer, makeProgram, makeFloatTexture} from '../js/webgl2';
+import {makeFrameBuffer, makeProgram, makeFloatTexture} from '../ts/webgl';
 
 export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, fragment: string, batches = 1) {
     const resolution = {width: gl.drawingBufferWidth, height: gl.drawingBufferHeight};
@@ -10,7 +10,7 @@ export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, 
     try {
         const texture = makeFloatTexture(resources, resolution);
         const framebuffer = makeFrameBuffer(resources, [texture]);
-        const program = makeProgram(resources, vertex, fragment, ['aPosition', 'aTexcoord'], [], [gl.COLOR_ATTACHMENT0], framebuffer);
+        const program = makeProgram(resources, vertex, fragment, [], [gl.COLOR_ATTACHMENT0], framebuffer);
         program.prep();
         bindSobolDirections(resources, gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uSobolDirections'));
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('Incomplete test framebuffer');

@@ -19,6 +19,6 @@ interface DrawSample {
 }
 export declare const makeDrawPass: ({ resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView }: Params) => {
     beginView: (settings: CameraSettings, view?: PrintView) => void;
-    execute: ({ bucket, sample, restoreHistory, saveHistory }: DrawSample) => any;
+    execute: ({ bucket, sample, restoreHistory, saveHistory }: DrawSample) => WebGLTexture;
 };
 export {};

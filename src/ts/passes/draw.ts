@@ -3,7 +3,7 @@ import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
 import type {Shaders} from '../shaders.js';
-import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../../js/webgl2';
+import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../webgl.js';
 
 interface Params {
     resources: GLResources;
@@ -25,11 +25,10 @@ interface DrawSample {
 export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView}: Params) => {
     const GL = resources.gl;
     const frameBuffer = makeFrameBuffer(resources, []);
-    const program: any = makeProgram(
+    const program = makeProgram(
         resources,
         SHADERS.vert.quad,
         SHADERS.pass.draw,
-        ['aPosition', 'aTexcoord'],
         ['uSobolDirections', 'uSample', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
             'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
         [GL.COLOR_ATTACHMENT0],
