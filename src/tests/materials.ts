@@ -21,6 +21,7 @@ import {testDielectricEntry} from './dielectric-entry';
 import {testGlassAbsorption} from './glass-absorption';
 import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
+import {testNonFiniteSamples} from './non-finite-samples';
 import {makeShaders} from '../ts/shaders';
 
 function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
@@ -78,6 +79,7 @@ function testMaterials() {
             ['presentation', () => testPresentation(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
+            ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
             ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
