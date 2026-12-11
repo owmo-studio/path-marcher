@@ -1,3 +1,5 @@
+import {explainCompileLog} from '../ts/shader-sources';
+
 const createShader = (resources, type, source) => {
     const {gl} = resources;
     const shader = resources.shader(type);
@@ -9,7 +11,7 @@ const createShader = (resources, type, source) => {
         return shader;
     }
 
-    const shaderInfoLog = gl.getShaderInfoLog(shader);
+    const shaderInfoLog = explainCompileLog(source, gl.getShaderInfoLog(shader) ?? '');
 
     throw new Error(`createShader: ${type === gl.VERTEX_SHADER ? 'VERTEX' : 'FRAGMENT'}: ${shaderInfoLog}`);
 };

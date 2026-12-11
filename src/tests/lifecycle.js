@@ -47,14 +47,22 @@ export function testAdapterContext(attachToEngine, attributes) {
     canvas.width = 9;
     canvas.height = 7;
     let entity;
-    attachToEngine({
+    const attach = renderMethod => attachToEngine({
         canvas,
-        config: {renderMethod: 'offline', samples: Infinity},
+        config: {renderMethod, samples: Infinity},
         entityManager: {register(registered) { entity = registered; }},
         inputsHandler: {bind() {}},
         finishAndExport() {},
         shutdown() {},
     }, () => ({}), {samples: 1});
+
+    // The adapter only drives offline renders.
+    attach('realtime');
+    let error;
+    try { entity.start(); } catch (cause) { error = cause; }
+    if (!/renderMethod: 'offline'/.test(error?.message ?? '')) throw Error('Adapter accepted a realtime engine: ' + error);
+
+    attach('offline');
     entity.start();
     try {
         const actual = canvas.getContext('webgl2').getContextAttributes();

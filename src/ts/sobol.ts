@@ -4,6 +4,8 @@ import {sobolParameters} from './sobol-parameters';
 // Each row holds a primitive polynomial followed by its odd initial direction numerators.
 // Expand them once on the CPU. The integer texture keeps large tables out of shader source.
 const columns = 32;
+/** Rows in the direction table. Shaders check their highest coordinate against it. */
+export const SOBOL_ROWS = sobolParameters.split('\n').length;
 let directions: Uint32Array | undefined;
 
 function directionNumbers() {
