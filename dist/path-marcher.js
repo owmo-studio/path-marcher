@@ -2068,6 +2068,8 @@ precision highp float;
 #define NUDGE (EPSILON * 2.0)
 #define SSS_STEP 0.1
 
+#define SSS_MAX_STEPS 256u
+
 #define ROULETTE_DEPTH _ROULETTE_DEPTH_
 
 #ifdef DEBUG_DRAW_NORMALS
@@ -2708,7 +2710,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         }
 
         float fieldDistance = map(currentPos).dist;
-        for (uint walkStep = 0u; cumulativeDistance < mat.subsurfaceThickness; walkStep++) {
+        for (uint walkStep = 0u; cumulativeDistance < mat.subsurfaceThickness && walkStep < SSS_MAX_STEPS; walkStep++) {
             float stepLimit = min(SSS_STEP, mat.subsurfaceThickness - cumulativeDistance);
             float scatterDistance = stepLimit;
             if (mat.scatterCoefficient > 0.0) {
@@ -3390,7 +3392,7 @@ void main() {
     }
 #endif
     out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)), 1.0);
-}`, F1 = `layout(location = 0) out vec4 out_rgba;
+}`, A1 = `layout(location = 0) out vec4 out_rgba;
 
 void main() {
     out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0);
@@ -3398,7 +3400,7 @@ void main() {
     vec3 radiance = max(hdr.rgb, vec3(0.0));
     return displayLinearToSRGB(radiance / (1.0 + radiance));
 }`;
-const { map: A1, surfaceMaterial: C1, environment: L1 } = O(), I1 = {
+const { map: F1, surfaceMaterial: C1, environment: L1 } = O(), I1 = {
   render: y1,
   random: d1,
   noise: u1,
@@ -3414,12 +3416,12 @@ const { map: A1, surfaceMaterial: C1, environment: L1 } = O(), I1 = {
   reflectance: _1,
   normalDistribution: S1,
   geometricAttenuation: R1,
-  map: A1,
+  map: F1,
   surfaceMaterial: C1,
   cutFace: "",
   displayTransform: M
 };
-function F(t, a = {}) {
+function A(t, a = {}) {
   let r = `${s1.replaceAll("_ROULETTE_DEPTH_", String(a.rouletteDepth ?? i1)).replaceAll("_MAX_SURFACE_HITS_", String(a.maxSurfaceHits ?? c1))}
 
 ${l1}
@@ -3431,17 +3433,17 @@ ${t}`;
     r = r.replaceAll(`#include <${o}>`, () => c);
   return r;
 }
-function N1(t = {}, a = {}, { displayTransform: e = M, postShader: r = F1 } = {}) {
+function N1(t = {}, a = {}, { displayTransform: e = M, postShader: r = A1 } = {}) {
   const { map: o, surfaceMaterial: c, environment: s, nextCutFace: n } = O(t), f = n ? `#define SCENE_HAS_CUT_FACES
 ${n}` : "";
   return {
     vert: {
-      quad: F(f1)
+      quad: A(f1)
     },
     pass: {
-      draw: F(D1, { ...a, modules: { map: o, surfaceMaterial: c, environment: s, cutFace: f } }),
-      view: F(w1, { modules: { displayTransform: e } }),
-      post: F(r)
+      draw: A(D1, { ...a, modules: { map: o, surfaceMaterial: c, environment: s, cutFace: f } }),
+      view: A(w1, { modules: { displayTransform: e } }),
+      post: A(r)
     }
   };
 }
@@ -3545,12 +3547,12 @@ function z1(t, a) {
       }
       const T = E.next();
       if (T.done) throw Error("Render schedule ended without a completed GPU fence");
-      const { bucket: S, present: W, sample: H, tileIndex: A, sweep: P, sweepStart: V, sweepEnd: G, final: k } = T.value, q = l.execute({ ...T.value, elapsedTime: y });
-      if (W && (P === 1 && A === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), v.execute(S, q, A === d.length - 1)), k) {
+      const { bucket: S, present: W, sample: H, tileIndex: F, sweep: P, sweepStart: V, sweepEnd: G, final: k } = T.value, q = l.execute({ ...T.value, elapsedTime: y });
+      if (W && (P === 1 && F === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), v.execute(S, q, F === d.length - 1)), k) {
         if (x = t.fenceSync(t.SYNC_GPU_COMMANDS_COMPLETE, 0), !x) throw Error("Could not fence final canvas draw");
         t.flush();
       }
-      return n == null || n({ sample: H, samplesPerTile: f, tileIndex: A, tileCount: d.length, sweep: P, totalSweeps: R, sweepStart: V, sweepEnd: G }), !1;
+      return n == null || n({ sample: H, samplesPerTile: f, tileIndex: F, tileCount: d.length, sweep: P, totalSweeps: R, sweepStart: V, sweepEnd: G }), !1;
     },
     dispose: u
   };

@@ -216,7 +216,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         }
 
         float fieldDistance = map(currentPos).dist;
-        for (uint walkStep = 0u; cumulativeDistance < mat.subsurfaceThickness; walkStep++) {
+        for (uint walkStep = 0u; cumulativeDistance < mat.subsurfaceThickness && walkStep < SSS_MAX_STEPS; walkStep++) {
             float stepLimit = min(SSS_STEP, mat.subsurfaceThickness - cumulativeDistance);
             float scatterDistance = stepLimit;
             if (mat.scatterCoefficient > 0.0) {
@@ -259,7 +259,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
             }
         }
 
-        // The distance budget ended inside the medium. No surface-to-surface sample exists.
+        // The distance or step budget ended inside the medium. No surface-to-surface sample exists.
         rayOutgoing = vec3(0.0);
         return vec4(0.0);
 

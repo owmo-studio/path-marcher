@@ -41,10 +41,12 @@ interface SlabOptions {
     tint?: string;
     ior?: number;
     countInteriorQueries?: boolean;
+    /** GLSL travel budget for countInteriorQueries. */
+    queryTravel?: string;
 }
 
 function slabFragment(sigma: number, thickness: number, options: SlabOptions = {}) {
-    const {absorption = 0, rgbAbsorption, tint = 'vec3(1)', ior = 1, countInteriorQueries = false} = options;
+    const {absorption = 0, rgbAbsorption, tint = 'vec3(1)', ior = 1, countInteriorQueries = false, queryTravel = '2.0 * SSS_STEP'} = options;
     // Count actual branch decisions without consuming random numbers or assigning an outgoing
     // direction when the production walk runs out of distance.
     const probes: [RegExp, string][] = [
@@ -103,7 +105,7 @@ function slabFragment(sigma: number, thickness: number, options: SlabOptions = {
             ${rgbAbsorption ? `mat.subsurfaceAbsorption = vec3(${rgbAbsorption.join(', ')});` : ''}
             mat.scatterCoefficient = ${sigma.toFixed(2)};
             mat.absorptionCoefficient = ${absorption.toFixed(6)};
-            mat.subsurfaceThickness = ${countInteriorQueries ? '2.0 * SSS_STEP' : maxDistance.toFixed(1)};
+            mat.subsurfaceThickness = ${countInteriorQueries ? queryTravel : maxDistance.toFixed(1)};
             vec3 outgoing;
             vec4 s = BSDF(vec3(0, 0, 1), outgoing, ray, mat, trace);
             ${countInteriorQueries ? 'out_rgba = vec4(float(slabQueries), float(entered), s.r, s.a); return;' : ''}
@@ -173,6 +175,14 @@ export function testSubsurfaceSlab(gl: WebGL2RenderingContext, vertex: string) {
         }
     }
     results.push('Two interior steps used three scene evaluations per path.');
+    // A travel budget far beyond the step cap ends after SSS_MAX_STEPS steps instead of stalling the GPU.
+    const capped = readMaterialSamples(gl, vertex, slabFragment(0, 1e6, {countInteriorQueries: true, queryTravel: '1e6'}));
+    for (let i = 0; i < capped.length; i += 4) {
+        if (capped[i] !== 257 || capped[i + 1] !== 1 || capped[i + 2] !== 0 || capped[i + 3] !== 0) {
+            throw Error(`Expected the walk to stop after 256 steps, received ${capped.subarray(i, i + 4)}`);
+        }
+    }
+    results.push('A 1e6-unit travel budget stopped at the 256-step cap.');
     // Ballistic RGB throughput can be checked directly against physical slab thickness.
     const absorption = 0.7;
     for (const thickness of [0.35, 1]) {
