@@ -97,9 +97,9 @@ export async function testLifecycle(createRenderer, attributes) {
             const stepDeadline = performance.now() + 5000;
             while (issued < steps) {
                 const before = issued;
-                if (renderer.step(0)) throw Error(stage + ': premature completion');
+                if (renderer.step()) throw Error(stage + ': premature completion');
                 // Fences signal only between tasks, so a second step now must wait instead of queueing work.
-                if (issued > before && issued < steps && (renderer.step(0) || issued !== before + 1)) {
+                if (issued > before && issued < steps && (renderer.step() || issued !== before + 1)) {
                     throw Error(stage + ': more than one step in flight');
                 }
                 if (performance.now() > stepDeadline) throw Error(stage + ': tile fence did not signal');
@@ -107,7 +107,7 @@ export async function testLifecycle(createRenderer, attributes) {
             }
             if (complete) {
                 const deadline = performance.now() + 5000;
-                while (!renderer.step(0)) {
+                while (!renderer.step()) {
                     if (performance.now() > deadline) throw Error('Final fence did not signal');
                     await new Promise(resolve => setTimeout(resolve, 5));
                 }
@@ -126,12 +126,12 @@ export async function testLifecycle(createRenderer, attributes) {
         const initial = canvas[axis];
         const renderer = createRenderer(context, options);
         try {
-            for (let i = 0; i < steps; i++) renderer.step(0);
+            for (let i = 0; i < steps; i++) renderer.step();
             canvas[axis] = initial + 1;
             // A mismatched render must neither present another tile nor accept a pending fence.
             methods.drawElements = methods.clientWaitSync = () => { throw Error('GPU work after resize'); };
             let error;
-            try { renderer.step(0); } catch (cause) { error = cause; }
+            try { renderer.step(); } catch (cause) { error = cause; }
             if (!error?.message.startsWith('Drawing buffer resized')) throw Error('Resize was not rejected: ' + error);
             assertReleased('drawing-buffer resize');
         } finally {
@@ -199,7 +199,7 @@ export async function testLifecycle(createRenderer, attributes) {
         const lost = createRenderer(context, options);
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         let lostError;
-        try { lost.step(0); } catch (cause) { lostError = cause; }
+        try { lost.step(); } catch (cause) { lostError = cause; }
         lost.dispose();
         if (gl.isContextLost() && !/smaller tileSize/.test(lostError?.message ?? '')) throw Error('Unclear context-loss error: ' + lostError);
         return 'Repeated completion, cancellation, partial setup failures, and same-context recovery passed.';

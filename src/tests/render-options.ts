@@ -1,5 +1,6 @@
 import {createRenderer} from '../ts/renderer';
 import {makeShaders} from '../ts/shaders';
+import {countSweeps, tileSamples} from '../ts/tile-schedule';
 
 function expectError(label: string, run: () => unknown, pattern: RegExp) {
     try {
@@ -31,6 +32,16 @@ export function testRenderOptions(gl: WebGL2RenderingContext) {
     }
     expectError('renderer maxSteps', () => createRenderer(gl, {samples: 1, marchLimits: {maxSteps: 0}}), /marchLimits\.maxSteps/);
     makeShaders({}, {rouletteDepth: 1, maxSurfaceHits: 2 ** 31 - 1, maxSteps: 2 ** 31 - 1, maxDistance: 0.5});
+
+    // The reported sweep count matches the schedule: 1, 2, 4, 8, then 8 samples per sweep.
+    const tiles = [{x: 0, y: 0, size: 1}, {x: 1, y: 0, size: 1}] as unknown as Parameters<typeof tileSamples>[0];
+    for (const progressive of [true, false]) {
+        for (let samples = 1; samples <= 100; samples++) {
+            let last = 0;
+            for (const {sweep} of tileSamples(tiles, samples, progressive)) last = sweep;
+            if (last !== countSweeps(samples, progressive)) throw Error(`countSweeps(${samples}, ${progressive}) disagrees with the schedule`);
+        }
+    }
 
     // Compile errors name the module and its own line.
     const brokenMap = 'SDF map(vec3 p) {\n    float d = length(p) - 1.0;\n    return SDF(d, undefinedMaterial);\n}';

@@ -13,7 +13,7 @@ function readRays(gl: WebGL2RenderingContext, camera: CameraSettings, probe: str
     const resources = new GLResources(gl);
     try {
         const draw = makeDrawPass({resources, SHADERS: shaders, resolution, camera, tileSize: size, keepSweepHistory: false});
-        const tex = draw.execute({bucket, sample: 1, elapsedTime: 0, restoreHistory: false, saveHistory: false});
+        const tex = draw.execute({bucket, sample: 1, restoreHistory: false, saveHistory: false});
         const fb = resources.framebuffer();
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
         gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
