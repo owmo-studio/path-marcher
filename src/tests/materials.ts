@@ -23,6 +23,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
 function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
@@ -76,6 +77,7 @@ function testMaterials() {
         const {vert: {quad}, pass: {draw}} = shaders;
         const cases = new Map<string, () => string>([
             ['emitter', () => testEmitterAndHemisphere(gl)],
+            ['render-options', () => testRenderOptions(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],

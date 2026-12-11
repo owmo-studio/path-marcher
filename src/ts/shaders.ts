@@ -1,4 +1,4 @@
-import {DEFAULT_ROULETTE_DEPTH, DEFAULT_MAX_SURFACE_HITS, type BounceLimits} from './bounce-limits.js';
+import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
 import {defineScene, type Scene} from './scene.js';
 
 // Common
@@ -49,9 +49,10 @@ interface ShaderOptions extends BounceLimits {
 }
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
+    const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
     const shaderHeader = header
-        .replaceAll('_ROULETTE_DEPTH_', String(options.rouletteDepth ?? DEFAULT_ROULETTE_DEPTH))
-        .replaceAll('_MAX_SURFACE_HITS_', String(options.maxSurfaceHits ?? DEFAULT_MAX_SURFACE_HITS));
+        .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
+        .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits));
     let shader = `${shaderHeader}\n\n${uniforms}\n\n${utils}\n\n${source}`;
     for (const [name, body] of Object.entries({...modules, ...options.modules})) {
         shader = shader.replaceAll(`#include <${name}>`, () => body);

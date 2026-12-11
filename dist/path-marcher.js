@@ -1,9 +1,9 @@
-var Y = Object.defineProperty;
-var $ = (t, a, e) => a in t ? Y(t, a, { enumerable: !0, configurable: !0, writable: !0, value: e }) : t[a] = e;
-var U = (t, a, e) => $(t, typeof a != "symbol" ? a + "" : a, e);
-class K {
+var K = Object.defineProperty;
+var j = (t, a, e) => a in t ? K(t, a, { enumerable: !0, configurable: !0, writable: !0, value: e }) : t[a] = e;
+var z = (t, a, e) => j(t, typeof a != "symbol" ? a + "" : a, e);
+class Q {
   constructor(a) {
-    U(this, "releases", []);
+    z(this, "releases", []);
     this.gl = a;
   }
   own(a, e, r) {
@@ -34,7 +34,19 @@ class K {
     this.releases.length = 0;
   }
 }
-const j = `1
+const J = 4, Z = 64, F = 2147483647;
+function X(t, a) {
+  if (!Number.isSafeInteger(a) || a < 1 || a > F)
+    throw Error(`${t} must be an integer from 1 to ${F}, received ${a}`);
+  return a;
+}
+function e1(t = {}) {
+  return {
+    rouletteDepth: X("bounceLimits.rouletteDepth", t.rouletteDepth ?? J),
+    maxSurfaceHits: X("bounceLimits.maxSurfaceHits", t.maxSurfaceHits ?? Z)
+  };
+}
+const n1 = `1
 3 1
 7 1 3
 11 1 3 1
@@ -1830,52 +1842,52 @@ const j = `1
 31285 1 3 7 7 7 1 97 177 507 273 1781 3455 5123 15607
 31295 1 1 7 5 1 7 59 49 147 343 97 3517 5611 8705
 31307 1 1 5 13 21 29 13 21 503 515 1217 3905 5513 15849
-31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, D = 32;
-let C;
-function Q() {
-  if (C) return C;
-  const t = j.split(`
-`), a = new Uint32Array(t.length * D);
+31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, R = 32;
+let L;
+function t1() {
+  if (L) return L;
+  const t = n1.split(`
+`), a = new Uint32Array(t.length * R);
   for (let e = 0; e < t.length; e++) {
-    const r = t[e].split(" ").map(Number), o = r.length - 1, c = e * D;
-    for (let s = 0; s < D; s++) {
+    const r = t[e].split(" ").map(Number), o = r.length - 1, i = e * R;
+    for (let s = 0; s < R; s++) {
       let n = 1 << 31 - s;
       if (s < o)
         n = r[s + 1] << 31 - s;
       else if (o > 0) {
-        n = a[c + s - o], n ^= n >>> o;
+        n = a[i + s - o], n ^= n >>> o;
         for (let f = 1; f < o; f++)
-          r[0] >>> o - f & 1 && (n ^= a[c + s - f]);
+          r[0] >>> o - f & 1 && (n ^= a[i + s - f]);
       }
-      a[c + s] = n;
+      a[i + s] = n;
     }
   }
-  return C = a, a;
+  return L = a, a;
 }
-function J(t, a) {
+function a1(t, a) {
   if (a === null) return;
   const e = t.gl, r = t.texture();
   e.activeTexture(e.TEXTURE1), e.bindTexture(e.TEXTURE_2D, r);
-  const o = Q(), c = o.length / D;
-  e.texStorage2D(e.TEXTURE_2D, 1, e.R32UI, D, c), e.texSubImage2D(e.TEXTURE_2D, 0, 0, 0, D, c, e.RED_INTEGER, e.UNSIGNED_INT, o), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.NEAREST), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.NEAREST), e.uniform1i(a, 1), e.activeTexture(e.TEXTURE0);
+  const o = t1(), i = o.length / R;
+  e.texStorage2D(e.TEXTURE_2D, 1, e.R32UI, R, i), e.texSubImage2D(e.TEXTURE_2D, 0, 0, 0, R, i, e.RED_INTEGER, e.UNSIGNED_INT, o), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.NEAREST), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.NEAREST), e.uniform1i(a, 1), e.activeTexture(e.TEXTURE0);
 }
-const z = (t, a, e) => {
+const M = (t, a, e) => {
   const { gl: r } = t, o = t.shader(a);
   if (r.shaderSource(o, e), r.compileShader(o), r.getShaderParameter(o, r.COMPILE_STATUS))
     return o;
   const s = r.getShaderInfoLog(o);
   throw new Error(`createShader: ${a === r.VERTEX_SHADER ? "VERTEX" : "FRAGMENT"}: ${s}`);
-}, L = (t, a) => {
+}, I = (t, a) => {
   const { gl: e } = t, r = t.texture();
   return e.bindTexture(e.TEXTURE_2D, r), e.texImage2D(e.TEXTURE_2D, 0, e.RGBA32F, a.width, a.height, 0, e.RGBA, e.FLOAT, null), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.NEAREST), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.NEAREST), e.bindTexture(e.TEXTURE_2D, null), r;
-}, X = (t, a) => {
+}, B = (t, a) => {
   const { gl: e } = t, r = t.framebuffer();
-  return e.bindFramebuffer(e.FRAMEBUFFER, r), a.forEach((o, c) => {
-    e.framebufferTexture2D(e.FRAMEBUFFER, e.COLOR_ATTACHMENT0 + c, e.TEXTURE_2D, o, 0);
+  return e.bindFramebuffer(e.FRAMEBUFFER, r), a.forEach((o, i) => {
+    e.framebufferTexture2D(e.FRAMEBUFFER, e.COLOR_ATTACHMENT0 + i, e.TEXTURE_2D, o, 0);
   }), e.bindFramebuffer(e.FRAMEBUFFER, null), r;
-}, I = (t, a, e, r, o, c, s = null) => {
-  const { gl: n } = t, f = z(t, n.VERTEX_SHADER, a), i = z(t, n.FRAGMENT_SHADER, e), m = t.program();
-  if (n.attachShader(m, f), n.attachShader(m, i), n.linkProgram(m), !n.getProgramParameter(m, n.LINK_STATUS)) {
+}, N = (t, a, e, r, o, i, s = null) => {
+  const { gl: n } = t, f = M(t, n.VERTEX_SHADER, a), c = M(t, n.FRAGMENT_SHADER, e), m = t.program();
+  if (n.attachShader(m, f), n.attachShader(m, c), n.linkProgram(m), !n.getProgramParameter(m, n.LINK_STATUS)) {
     const u = n.getProgramInfoLog(m);
     throw new Error(`createProgram: ${u}`);
   }
@@ -1893,12 +1905,12 @@ const z = (t, a, e) => {
   n.bindVertexArray(v);
   const E = t.buffer();
   n.bindBuffer(n.ARRAY_BUFFER, E), n.bufferData(n.ARRAY_BUFFER, new Float32Array([-1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0]), n.STATIC_DRAW), n.enableVertexAttribArray(h.aPosition), n.vertexAttribPointer(h.aPosition, 3, n.FLOAT, !1, 0, 0);
-  const R = t.buffer();
-  n.bindBuffer(n.ARRAY_BUFFER, R), n.bufferData(n.ARRAY_BUFFER, new Float32Array([0, 1, 0, 0, 1, 0, 1, 1]), n.STATIC_DRAW), h.aTexcoord >= 0 && (n.enableVertexAttribArray(h.aTexcoord), n.vertexAttribPointer(h.aTexcoord, 2, n.FLOAT, !1, 0, 0));
+  const D = t.buffer();
+  n.bindBuffer(n.ARRAY_BUFFER, D), n.bufferData(n.ARRAY_BUFFER, new Float32Array([0, 1, 0, 0, 1, 0, 1, 1]), n.STATIC_DRAW), h.aTexcoord >= 0 && (n.enableVertexAttribArray(h.aTexcoord), n.vertexAttribPointer(h.aTexcoord, 2, n.FLOAT, !1, 0, 0));
   const x = t.buffer();
   n.bindBuffer(n.ELEMENT_ARRAY_BUFFER, x), n.bufferData(n.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), n.STATIC_DRAW);
-  const _ = (u) => {
-    d(), n.bindVertexArray(v), n.bindFramebuffer(n.FRAMEBUFFER, s), s && n.drawBuffers(c ?? [n.NONE]);
+  const S = (u) => {
+    d(), n.bindVertexArray(v), n.bindFramebuffer(n.FRAMEBUFFER, s), s && n.drawBuffers(i ?? [n.NONE]);
   }, g = ({ resolution: u, x: T = 0, y = 0 }) => {
     n.viewport(T, y, u.width, u.height), n.drawElements(n.TRIANGLES, 6, n.UNSIGNED_SHORT, 0), n.finish();
   }, b = (u) => {
@@ -1907,13 +1919,13 @@ const z = (t, a, e) => {
   return b(), {
     ...h,
     ...l,
-    prep: _,
+    prep: S,
     draw: g,
     post: b
   };
 };
-function Z(t, a) {
-  let e = L(t, a), r = L(t, a);
+function r1(t, a) {
+  let e = I(t, a), r = I(t, a);
   return {
     get input() {
       return e;
@@ -1927,8 +1939,8 @@ function Z(t, a) {
     }
   };
 }
-const e1 = ({ resources: t, SHADERS: a, resolution: e, tileSize: r, keepSweepHistory: o, camera: c, printView: s }) => {
-  const n = t.gl, f = X(t, []), i = I(
+const o1 = ({ resources: t, SHADERS: a, resolution: e, tileSize: r, keepSweepHistory: o, camera: i, printView: s }) => {
+  const n = t.gl, f = B(t, []), c = N(
     t,
     a.vert.quad,
     a.pass.draw,
@@ -1955,54 +1967,54 @@ const e1 = ({ resources: t, SHADERS: a, resolution: e, tileSize: r, keepSweepHis
     [n.COLOR_ATTACHMENT0],
     f
   );
-  i.prep(), J(t, i.uSobolDirections), i.post();
-  const m = { width: r, height: r }, p = Z(t, m), d = o ? L(t, e) : null;
+  c.prep(), a1(t, c.uSobolDirections), c.post();
+  const m = { width: r, height: r }, p = r1(t, m), d = o ? I(t, e) : null;
   if (o) {
     if (n.bindFramebuffer(n.FRAMEBUFFER, f), n.framebufferTexture2D(n.FRAMEBUFFER, n.COLOR_ATTACHMENT0, n.TEXTURE_2D, d, 0), !d || n.checkFramebufferStatus(n.FRAMEBUFFER) !== n.FRAMEBUFFER_COMPLETE)
       throw Error("Could not allocate progressive preview history");
     n.bindFramebuffer(n.FRAMEBUFFER, null);
   }
   function h(l, v) {
-    const E = (v == null ? void 0 : v.offset) ?? 0, [R, x, _] = l.position, g = Math.hypot(R - l.lookAt[0], x - l.lookAt[1], _ - l.lookAt[2]), b = (v == null ? void 0 : v.distance) ?? g;
+    const E = (v == null ? void 0 : v.offset) ?? 0, [D, x, S] = l.position, g = Math.hypot(D - l.lookAt[0], x - l.lookAt[1], S - l.lookAt[2]), b = (v == null ? void 0 : v.distance) ?? g;
     if (!Number.isFinite(g) || g <= 0 || !(Number.isFinite(l.sensorHeight) && l.sensorHeight > 0) || !(Number.isFinite(l.focalLength) && l.focalLength > 0) || !Number.isFinite(l.fStop))
       throw new Error("Camera requires a finite lens and distinct position and look-at points");
     const u = l.orthoScale ?? 0;
     if (!Number.isFinite(u) || u < 0) throw new Error("Invalid orthographic scale");
     if (v && (!Number.isFinite(E) || !(b > 0 && Number.isFinite(b)) || u > 0))
       throw new Error("Print views require a perspective camera, finite offset and positive registration distance");
-    i.prep(), n.uniform3fv(i.uCameraPosition, l.position), n.uniform3fv(i.uCameraLookAt, l.lookAt), n.uniform1f(i.uFocalLength, l.focalLength), n.uniform1f(i.uSensorHeight, l.sensorHeight), n.uniform1f(i.uApertureRadius, v || l.fStop <= 0 ? 0 : l.focalLength / (2 * l.fStop)), n.uniform1f(i.uFocusDistance, g), n.uniform1f(i.uOrthoScale, u), n.uniform1f(i.uViewOffset, E), n.uniform1f(i.uFilmShift, E === 0 ? 0 : -E / b), i.post();
+    c.prep(), n.uniform3fv(c.uCameraPosition, l.position), n.uniform3fv(c.uCameraLookAt, l.lookAt), n.uniform1f(c.uFocalLength, l.focalLength), n.uniform1f(c.uSensorHeight, l.sensorHeight), n.uniform1f(c.uApertureRadius, v || l.fStop <= 0 ? 0 : l.focalLength / (2 * l.fStop)), n.uniform1f(c.uFocusDistance, g), n.uniform1f(c.uOrthoScale, u), n.uniform1f(c.uViewOffset, E), n.uniform1f(c.uFilmShift, E === 0 ? 0 : -E / b), c.post();
   }
-  return h(c, s), {
+  return h(i, s), {
     beginView: h,
-    execute: ({ bucket: l, sample: v, elapsedTime: E, restoreHistory: R, saveHistory: x }) => {
-      const { x: _, y: g } = l, b = Math.min(r, e.width - _), u = Math.min(r, e.height - g), T = p.input, y = p.output;
-      i.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, T), d && R && (n.framebufferTexture2D(n.FRAMEBUFFER, n.COLOR_ATTACHMENT0, n.TEXTURE_2D, d, 0), n.copyTexSubImage2D(n.TEXTURE_2D, 0, 0, 0, _, g, b, u)), n.framebufferTexture2D(n.FRAMEBUFFER, n.COLOR_ATTACHMENT0, n.TEXTURE_2D, y, 0), n.drawBuffers([n.COLOR_ATTACHMENT0]), n.uniform2fv(i.uvOffset, l.uvOffset), n.uniform2fv(i.uvScale, l.uvScale), n.uniform1i(i.uSample, v), n.uniform1f(i.uTime, E / 1e3), n.uniform2fv(i.uResolution, [l.size, l.size]), n.uniform2fv(i.uCanvasResolution, [e.width, e.height]), n.uniform1i(i.uTexture, 0);
-      const S = b < r || u < r;
-      S && (n.scissor(0, 0, b, u), n.enable(n.SCISSOR_TEST));
+    execute: ({ bucket: l, sample: v, elapsedTime: E, restoreHistory: D, saveHistory: x }) => {
+      const { x: S, y: g } = l, b = Math.min(r, e.width - S), u = Math.min(r, e.height - g), T = p.input, y = p.output;
+      c.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, T), d && D && (n.framebufferTexture2D(n.FRAMEBUFFER, n.COLOR_ATTACHMENT0, n.TEXTURE_2D, d, 0), n.copyTexSubImage2D(n.TEXTURE_2D, 0, 0, 0, S, g, b, u)), n.framebufferTexture2D(n.FRAMEBUFFER, n.COLOR_ATTACHMENT0, n.TEXTURE_2D, y, 0), n.drawBuffers([n.COLOR_ATTACHMENT0]), n.uniform2fv(c.uvOffset, l.uvOffset), n.uniform2fv(c.uvScale, l.uvScale), n.uniform1i(c.uSample, v), n.uniform1f(c.uTime, E / 1e3), n.uniform2fv(c.uResolution, [l.size, l.size]), n.uniform2fv(c.uCanvasResolution, [e.width, e.height]), n.uniform1i(c.uTexture, 0);
+      const _ = b < r || u < r;
+      _ && (n.scissor(0, 0, b, u), n.enable(n.SCISSOR_TEST));
       try {
-        i.draw({ resolution: m }), d && x && (n.bindTexture(n.TEXTURE_2D, d), n.copyTexSubImage2D(n.TEXTURE_2D, 0, _, g, 0, 0, b, u));
+        c.draw({ resolution: m }), d && x && (n.bindTexture(n.TEXTURE_2D, d), n.copyTexSubImage2D(n.TEXTURE_2D, 0, S, g, 0, 0, b, u));
       } finally {
-        S && n.disable(n.SCISSOR_TEST), i.post();
+        _ && n.disable(n.SCISSOR_TEST), c.post();
       }
       return p.swap(), y;
     }
   };
-}, n1 = ({ resources: t, SHADERS: a }) => {
+}, i1 = ({ resources: t, SHADERS: a }) => {
   const e = t.gl, r = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, o = t.texture();
   e.bindTexture(e.TEXTURE_2D, o), e.texStorage2D(e.TEXTURE_2D, 1, e.RGBA8, r.width, r.height), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.LINEAR), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.LINEAR), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_S, e.CLAMP_TO_EDGE), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_T, e.CLAMP_TO_EDGE), e.bindTexture(e.TEXTURE_2D, null);
-  const c = X(t, [o]), s = ["aPosition", "aTexcoord"], n = I(
+  const i = B(t, [o]), s = ["aPosition", "aTexcoord"], n = N(
     t,
     a.vert.quad,
     a.pass.view,
     s,
     ["uTexture", "uCanvasResolution"],
     [e.COLOR_ATTACHMENT0],
-    c
+    i
   );
   if (n.prep(), e.checkFramebufferStatus(e.FRAMEBUFFER) !== e.FRAMEBUFFER_COMPLETE)
     throw Error("Could not allocate the post-processing image");
   e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT), n.post();
-  const f = I(t, a.vert.quad, a.pass.post, s, ["uTexture"]), i = { resolution: r }, m = (d) => {
+  const f = N(t, a.vert.quad, a.pass.post, s, ["uTexture"]), c = { resolution: r }, m = (d) => {
     f.prep(), e.activeTexture(e.TEXTURE0), e.bindTexture(e.TEXTURE_2D, o), e.uniform1i(f.uTexture, 0), f.draw(d), f.post();
   };
   let p = !1;
@@ -2013,44 +2025,43 @@ const e1 = ({ resources: t, SHADERS: a, resolution: e, tileSize: r, keepSweepHis
         y: d.y,
         resolution: { width: d.size, height: d.size }
       };
-      n.prep(), e.activeTexture(e.TEXTURE0), e.bindTexture(e.TEXTURE_2D, h), e.uniform1i(n.uTexture, 0), n.uCanvasResolution && e.uniform2f(n.uCanvasResolution, e.drawingBufferWidth, e.drawingBufferHeight), n.draw(v), n.post(), p = !l, m(l ? i : v);
+      n.prep(), e.activeTexture(e.TEXTURE0), e.bindTexture(e.TEXTURE_2D, h), e.uniform1i(n.uTexture, 0), n.uCanvasResolution && e.uniform2f(n.uCanvasResolution, e.drawingBufferWidth, e.drawingBufferHeight), n.draw(v), n.post(), p = !l, m(l ? c : v);
     },
     finishPreview: () => {
-      p && m(i);
+      p && m(c);
     }
   };
 };
-function t1({ width: t, height: a }, e) {
+function c1({ width: t, height: a }, e) {
   if (!Number.isSafeInteger(e) || e <= 0) throw Error("Tile size must be a positive integer");
   const r = Math.min(e, Math.max(t, a)), o = [];
-  for (let c = 0; c < t; c += r)
+  for (let i = 0; i < t; i += r)
     for (let s = 0; s < a; s += r) {
-      const n = c / t, f = s / a;
-      o.push({ x: c, y: s, size: r, uvOffset: [n, f], uvScale: [(c + r) / t - n, (s + r) / a - f] });
+      const n = i / t, f = s / a;
+      o.push({ x: i, y: s, size: r, uvOffset: [n, f], uvScale: [(i + r) / t - n, (s + r) / a - f] });
     }
   return o;
 }
-var a1 = `SDF map(vec3 point) {
+var s1 = `SDF map(vec3 point) {
     return SDF(sdSphere(point, 1.0), vec3(0.0));
-}`, r1 = `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal) {
+}`, l1 = `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal) {
     return newMaterial(id);
-}`, o1 = `vec3 environment(vec3 direction) {
+}`, f1 = `vec3 environment(vec3 direction) {
     vec3 sky = mix(vec3(0.12), vec3(0.35, 0.50, 0.75), 0.5 + 0.5 * direction.y);
     vec3 toSun = normalize(vec3(-0.6, 0.8, 0.75));
     float sun = smoothstep(0.95, 0.98, dot(direction, toSun));
     return sky + vec3(5.0) * sun;
 }`;
-function O({
-  map: t = a1,
-  surfaceMaterial: a = r1,
-  environment: e = o1,
+function P({
+  map: t = s1,
+  surfaceMaterial: a = l1,
+  environment: e = f1,
   nextCutFace: r,
   camera: o = { position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0 }
 } = {}) {
   return { map: t, surfaceMaterial: a, environment: e, nextCutFace: r, camera: o };
 }
-const i1 = 4, c1 = 64;
-var s1 = `#version 300 es
+var u1 = `#version 300 es
 
 precision highp int;
 precision highp float;
@@ -2093,10 +2104,10 @@ precision highp float;
 
 vec3 linearToGamma(const in vec3 linearColor) { return pow(linearColor, vec3(0.4545)); }
 
-vec3 gammaToLinear(const in vec3 gammaColor) { return pow(gammaColor, vec3(2.2)); }`, l1 = `uniform int uSample;
+vec3 gammaToLinear(const in vec3 gammaColor) { return pow(gammaColor, vec3(2.2)); }`, d1 = `uniform int uSample;
 uniform float uTime;
 uniform vec2 uResolution;
-uniform sampler2D uTexture;`, f1 = `in vec3 aPosition;
+uniform sampler2D uTexture;`, v1 = `in vec3 aPosition;
 in vec2 aTexcoord;
 
 out vec2 vTexcoord;
@@ -2104,7 +2115,7 @@ out vec2 vTexcoord;
 void main() {
     gl_Position = vec4(aPosition, 1.0);
     vTexcoord = aTexcoord;
-}`, u1 = `vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+}`, m1 = `vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
 vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 
 float snoise(vec3 v) {
@@ -2162,7 +2173,7 @@ float snoise(vec3 v) {
     vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
     m = m * m;
     return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
-}`, d1 = `uniform highp usampler2D uSobolDirections;
+}`, h1 = `uniform highp usampler2D uSobolDirections;
 uint sobolGray, sobolPixelKey, sobolBounce;
 
 uint sobolHash(uint x) {
@@ -2248,7 +2259,7 @@ vec2 sampleHexagonalLens() {
     vec2 hexOffset = hexOffsets[hexIndex];
 
     return point + hexOffset * (radius / 2.0);
-}`, v1 = `void orthonormalBasis(in vec3 n, out vec3 tangent, out vec3 bitTangent) {
+}`, p1 = `void orthonormalBasis(in vec3 n, out vec3 tangent, out vec3 bitTangent) {
     if (n.z < 0.) {
         float a = 1.0 / (1.0 - n.z);
         float b = n.x * n.y * a;
@@ -2341,7 +2352,7 @@ mat3 rotateZ(float theta) {
     return mat3(vec3(c, -s, 0), vec3(s, c, 0), vec3(0, 0, 1));
 }
 
-float average(vec3 color) { return (color.r + color.g + color.b) / 3.0; }`, m1 = `uniform vec3 uCameraPosition;
+float average(vec3 color) { return (color.r + color.g + color.b) / 3.0; }`, x1 = `uniform vec3 uCameraPosition;
 uniform vec3 uCameraLookAt;
 uniform float uFocalLength;
 uniform float uSensorHeight;
@@ -2379,7 +2390,7 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     rayOrigin = uCameraPosition + apertureOffset;
     vec3 focalPoint = uCameraPosition + direction * uFocusDistance;
     rayDirection = normalize(focalPoint - rayOrigin);
-}`, h1 = `struct SDF {
+}`, g1 = `struct SDF {
     float dist;
     vec3 matID;
 };
@@ -2493,7 +2504,7 @@ SDF opIntersectionSmooth(SDF a, SDF b, float k) {
     float dist = mix(b.dist, a.dist, h) + k * h * (1.0 - h);
     vec3 mat = mix(b.matID, a.matID, h);
     return SDF(dist, mat);
-}`, p1 = `#include <geometricAttenuation>
+}`, b1 = `#include <geometricAttenuation>
 #include <normalDistribution>
 #include <reflectance>
 #include <diffuse>
@@ -2853,7 +2864,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     bsdf.rgb *= baseShare * abs(dot(n, rayOutgoing));
 
     return bsdf;
-}`, x1 = `struct Material {
+}`, T1 = `struct Material {
     vec3 albedo;                 
     vec3 emission;               
     float subsurface;            
@@ -2916,7 +2927,7 @@ vec3 boundedReflectance(vec3 color) {
     color = max(color, vec3(0.0));
     float peak = max(color.r, max(color.g, color.b));
     return color / max(1.0, peak);
-}`, g1 = `struct Ray {
+}`, y1 = `struct Ray {
     float dist;
     vec3 matID;
     vec3 point;
@@ -3086,7 +3097,7 @@ Ray rayMarchStep(vec3 rayOrigin, vec3 rayDirection, float stepSize, inout float 
         fieldDistance = end;
     }
     return ray;
-}`, b1 = `struct Trace {
+}`, E1 = `struct Trace {
     bool isRefracted;
     bool hasBeenRefracted;
     float lastIOR;
@@ -3195,7 +3206,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #endif
 
     return vec4(accumulate, facingRatio);
-}`, T1 = `#include <materials>
+}`, S1 = `#include <materials>
 #include <surfaceMaterial>
 
 #include <random>
@@ -3232,7 +3243,7 @@ vec4 render(in vec4 accumulatedAverage) {
     vec4 result = pathTrace(rayOrigin, rayDirection);
     result = finiteSample(result);
     return accumulatedAverage + (result - accumulatedAverage) / float(uSample);
-}`, y1 = `float dot2(in vec3 v) { return dot(v, v); }
+}`, _1 = `float dot2(in vec3 v) { return dot(v, v); }
 float lenSQ(vec2 v) { return v.x * v.x + v.y * v.y; }
 float lenSQ(vec3 v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 float vmax(vec2 v) { return max(v.x, v.y); }
@@ -3242,7 +3253,7 @@ float vmin(vec2 v) { return min(v.x, v.y); }
 float vmin(vec3 v) { return min(min(v.x, v.y), v.z); }
 float vmin(vec4 v) { return min(min(v.x, v.y), min(v.z, v.w)); }
 float luma(vec3 color) { return dot(color, vec3(0.299, 0.587, 0.114)); }
-float pow2(float x) { return x * x; }`, E1 = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
+float pow2(float x) { return x * x; }`, D1 = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
 const float EON_C2 = 2.0 / 3.0 - 28.0 / (15.0 * PI);
 
 float eonDeficitFactor(float cosine) {
@@ -3266,7 +3277,7 @@ vec3 evaluateEON(vec3 albedo, float roughness, float NoL, float NoV, float light
     vec3 multipleAlbedo = albedo * albedo * (1.0 - averageDeficit) / (1.0 - albedo * averageDeficit);
     float compensation = B * eonDeficitFactor(NoL) * eonDeficitFactor(NoV) / (EON_C1 - EON_C2);
     return (albedo * single + multipleAlbedo * compensation) * RECIPROCAL_PI;
-}`, _1 = `float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
+}`, R1 = `float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
     if (iorIncident == iorTransmitted) return 0.0;
 
     float eta = iorIncident / iorTransmitted;
@@ -3287,7 +3298,7 @@ float F_Schlick(float cosTheta, float F0) {
 
 vec3 F_Schlick(float cosTheta, vec3 F0) {
     return F0 + (vec3(1.0) - F0) * pow(1.0 - CL01(cosTheta), 5.0); 
-}`, S1 = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
+}`, A1 = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
     vec3 v = normalize(vec3(viewLocal.x * roughnessX, viewLocal.y * roughnessY, viewLocal.z));
     float lensq = v.x * v.x + v.y * v.y;
     vec3 t = lensq > 0. ? vec3(-v.y, v.x, 0) * inversesqrt(lensq) : vec3(1, 0, 0);
@@ -3336,7 +3347,7 @@ float D_GGX(vec3 n, vec3 h, float alpha) {
     float NoH2 = NoH * NoH;
     float denom = NoH2 * (alpha - 1.0) + 1.0;
     return alpha / (PI * denom * denom);
-}`, R1 = `float G_SchlickGGX(float cosTheta, float alpha) {
+}`, w1 = `float G_SchlickGGX(float cosTheta, float alpha) {
     float k = (alpha + 1.0) * (alpha + 1.0) / 8.0;
     return cosTheta / (cosTheta * (1.0 - k) + k);
 }
@@ -3364,7 +3375,7 @@ float visibilityGGXCorrelated(vec3 viewLocal, vec3 lightLocal, vec2 slopeWidth) 
     float viewRoot = length(vec3(viewLocal.xy * slopeWidth, viewLocal.z));
     float lightRoot = length(vec3(lightLocal.xy * slopeWidth, lightLocal.z));
     return 0.5 / (lightLocal.z * viewRoot + viewLocal.z * lightRoot);
-}`, D1 = `uniform vec2 uCanvasResolution;
+}`, F1 = `uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 
@@ -3379,7 +3390,7 @@ layout(location = 0) out vec4 out_rgba;
 void main() {
     vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
     out_rgba = render(history);
-}`, A1 = `in vec2 vTexcoord;
+}`, C1 = `in vec2 vTexcoord;
 
 layout(location = 0) out vec4 out_rgba;
 
@@ -3404,130 +3415,131 @@ void main() {
     }
 #endif
     out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)), 1.0);
-}`, w1 = `layout(location = 0) out vec4 out_rgba;
+}`, L1 = `layout(location = 0) out vec4 out_rgba;
 
 void main() {
     out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0);
-}`, M = `vec3 displayTransform(vec4 hdr) {
+}`, W = `vec3 displayTransform(vec4 hdr) {
     vec3 radiance = max(hdr.rgb, vec3(0.0));
     return displayLinearToSRGB(radiance / (1.0 + radiance));
 }`;
-const { map: F1, surfaceMaterial: C1, environment: L1 } = O(), I1 = {
-  render: T1,
-  random: d1,
-  noise: u1,
-  vectors: v1,
-  camera: m1,
-  materials: x1,
-  environment: L1,
-  pathTrace: b1,
-  rayMarch: g1,
-  sdf: h1,
-  bsdf: p1,
-  diffuse: E1,
-  reflectance: _1,
-  normalDistribution: S1,
-  geometricAttenuation: R1,
-  map: F1,
-  surfaceMaterial: C1,
+const { map: I1, surfaceMaterial: N1, environment: O1 } = P(), P1 = {
+  render: S1,
+  random: h1,
+  noise: m1,
+  vectors: p1,
+  camera: x1,
+  materials: T1,
+  environment: O1,
+  pathTrace: E1,
+  rayMarch: y1,
+  sdf: g1,
+  bsdf: b1,
+  diffuse: D1,
+  reflectance: R1,
+  normalDistribution: A1,
+  geometricAttenuation: w1,
+  map: I1,
+  surfaceMaterial: N1,
   cutFace: "",
-  displayTransform: M
+  displayTransform: W
 };
 function w(t, a = {}) {
-  let r = `${s1.replaceAll("_ROULETTE_DEPTH_", String(a.rouletteDepth ?? i1)).replaceAll("_MAX_SURFACE_HITS_", String(a.maxSurfaceHits ?? c1))}
+  const { rouletteDepth: e, maxSurfaceHits: r } = e1(a);
+  let i = `${u1.replaceAll("_ROULETTE_DEPTH_", String(e)).replaceAll("_MAX_SURFACE_HITS_", String(r))}
 
-${l1}
+${d1}
 
-${y1}
+${_1}
 
 ${t}`;
-  for (const [o, c] of Object.entries({ ...I1, ...a.modules }))
-    r = r.replaceAll(`#include <${o}>`, () => c);
-  return r;
+  for (const [s, n] of Object.entries({ ...P1, ...a.modules }))
+    i = i.replaceAll(`#include <${s}>`, () => n);
+  return i;
 }
-function N1(t = {}, a = {}, { displayTransform: e = M, postShader: r = w1 } = {}) {
-  const { map: o, surfaceMaterial: c, environment: s, nextCutFace: n } = O(t), f = n ? `#define SCENE_HAS_CUT_FACES
+function U1(t = {}, a = {}, { displayTransform: e = W, postShader: r = L1 } = {}) {
+  const { map: o, surfaceMaterial: i, environment: s, nextCutFace: n } = P(t), f = n ? `#define SCENE_HAS_CUT_FACES
 ${n}` : "";
   return {
     vert: {
-      quad: w(f1)
+      quad: w(v1)
     },
     pass: {
-      draw: w(D1, { ...a, modules: { map: o, surfaceMaterial: c, environment: s, cutFace: f } }),
-      view: w(A1, { modules: { displayTransform: e } }),
+      draw: w(F1, { ...a, modules: { map: o, surfaceMaterial: i, environment: s, cutFace: f } }),
+      view: w(C1, { modules: { displayTransform: e } }),
       post: w(r)
     }
   };
 }
-const N = 8;
-function B(t, a) {
-  const e = Math.min(Math.max(1, t), N);
+const O = 8;
+function H(t, a) {
+  const e = Math.min(Math.max(1, t), O);
   return Math.min(t + e, a);
 }
-function O1(t, a) {
+function z1(t, a) {
   if (!a) return 1;
   let e = 0, r = 0;
-  for (; e < t && e < N; )
-    e = B(e, t), r++;
-  return r + Math.ceil((t - e) / N);
+  for (; e < t && e < O; )
+    e = H(e, t), r++;
+  return r + Math.ceil((t - e) / O);
 }
-function* P1(t, a, e) {
+function* X1(t, a, e) {
   let r = 0;
   for (let o = 1; r < a; o++) {
-    const c = e ? B(r, a) : a;
+    const i = e ? H(r, a) : a;
     for (const [s, n] of t.entries())
-      for (let f = r + 1; f <= c; f++) {
-        const i = f === c;
+      for (let f = r + 1; f <= i; f++) {
+        const c = f === i;
         yield {
           bucket: n,
           sample: f,
-          present: i,
+          present: c,
           tileIndex: s,
           sweep: o,
           sweepStart: r + 1,
-          sweepEnd: c,
-          final: i && c === a && s === t.length - 1,
+          sweepEnd: i,
+          final: c && i === a && s === t.length - 1,
           restoreHistory: r > 0 && f === r + 1,
-          saveHistory: i && c < a
+          saveHistory: c && i < a
         };
       }
-    r = c;
+    r = i;
   }
 }
-function z1(t, a) {
-  const { samples: e, tileSize: r = 512, progressive: o = !0, printView: c, bounceLimits: s, onProgress: n } = a;
+function B1(t, a) {
+  const { samples: e, tileSize: r = 512, progressive: o = !0, printView: i, bounceLimits: s, onProgress: n } = a;
   if (!t.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
-  const f = Math.max(1, Math.ceil(e));
-  if (!Number.isSafeInteger(f)) throw Error("Invalid sample count");
-  const i = O(a.scene), m = N1(i, s, a.presentation), p = { width: t.drawingBufferWidth, height: t.drawingBufferHeight }, d = t1(p, r);
+  if (!Number.isSafeInteger(e) || e < 1 || e > F)
+    throw Error(`samples must be an integer from 1 to ${F}, received ${e}`);
+  const f = e, c = P(a.scene), m = U1(c, s, a.presentation), p = { width: t.drawingBufferWidth, height: t.drawingBufferHeight }, d = c1(p, r);
   if (!d.length) throw Error("Invalid tile count");
-  const h = new K(t);
+  const h = new Q(t);
   let l, v;
   try {
-    l = e1({
+    l = o1({
       resources: h,
       SHADERS: m,
       resolution: p,
-      camera: i.camera,
-      printView: c,
+      camera: c.camera,
+      printView: i,
       tileSize: d[0].size,
       keepSweepHistory: o && f > 1 && d.length > 1
-    }), v = n1({ resources: h, SHADERS: m });
+    }), v = i1({ resources: h, SHADERS: m });
     const T = t.getError();
     if (T !== t.NO_ERROR) throw Error(`WebGL setup failed (0x${T.toString(16)})`);
   } catch (T) {
     h.dispose();
     const y = [];
-    for (let S = t.getError(); S !== t.NO_ERROR; S = t.getError())
-      y.push(`0x${S.toString(16)}`);
+    for (let _ = t.getError(); _ !== t.NO_ERROR; _ = t.getError())
+      y.push(`0x${_.toString(16)}`);
     if (y.length) {
-      const S = T instanceof Error ? T.message : String(T);
-      throw Error(`${S} (WebGL ${y.join(", ")})`);
+      const _ = T instanceof Error ? T.message : String(T);
+      throw Error(`${_} (WebGL ${y.join(", ")})`);
     }
     throw T;
   }
-  const E = P1(d, f, o), R = O1(f, o);
-  let x = null, _ = !1, g = !1;
+  const E = X1(d, f, o), D = z1(f, o);
+  let x = null, S = !1, g = !1;
   function b() {
     return t.drawingBufferWidth === p.width && t.drawingBufferHeight === p.height;
   }
@@ -3549,29 +3561,29 @@ function z1(t, a) {
         const A = `Drawing buffer resized from ${p.width}×${p.height} to ${t.drawingBufferWidth}×${t.drawingBufferHeight} during render`;
         throw u(), Error(A);
       }
-      if (_) return !0;
+      if (S) return !0;
       if (x) {
         const A = t.clientWaitSync(x, 0, 0);
         if (A === t.TIMEOUT_EXPIRED) return !1;
         if (A !== t.ALREADY_SIGNALED && A !== t.CONDITION_SATISFIED)
           throw Error("Could not verify final canvas draw");
-        return t.deleteSync(x), x = null, _ = !0, !0;
+        return t.deleteSync(x), x = null, S = !0, !0;
       }
       const y = E.next();
       if (y.done) throw Error("Render schedule ended without a completed GPU fence");
-      const { bucket: S, present: W, sample: H, tileIndex: F, sweep: P, sweepStart: G, sweepEnd: V, final: k } = y.value, q = l.execute({ ...y.value, elapsedTime: T });
-      if (W && (P === 1 && F === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), v.execute(S, q, F === d.length - 1)), k) {
+      const { bucket: _, present: G, sample: V, tileIndex: C, sweep: U, sweepStart: k, sweepEnd: q, final: Y } = y.value, $ = l.execute({ ...y.value, elapsedTime: T });
+      if (G && (U === 1 && C === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), v.execute(_, $, C === d.length - 1)), Y) {
         if (x = t.fenceSync(t.SYNC_GPU_COMMANDS_COMPLETE, 0), !x) throw Error("Could not fence final canvas draw");
         t.flush();
       }
-      return n == null || n({ sample: H, samplesPerTile: f, tileIndex: F, tileCount: d.length, sweep: P, totalSweeps: R, sweepStart: G, sweepEnd: V }), !1;
+      return n == null || n({ sample: V, samplesPerTile: f, tileIndex: C, tileCount: d.length, sweep: U, totalSweeps: D, sweepStart: k, sweepEnd: q }), !1;
     },
     dispose: u
   };
 }
 export {
-  c1 as DEFAULT_MAX_SURFACE_HITS,
-  i1 as DEFAULT_ROULETTE_DEPTH,
-  z1 as createRenderer,
-  O as defineScene
+  Z as DEFAULT_MAX_SURFACE_HITS,
+  J as DEFAULT_ROULETTE_DEPTH,
+  B1 as createRenderer,
+  P as defineScene
 };

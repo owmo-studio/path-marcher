@@ -132,7 +132,7 @@ export async function testLifecycle(createRenderer) {
         }
         checkResize('width', 1);
         checkResize('height', draws);
-        expectSetupFailure('invalid sample count', {samples: Infinity}, /Invalid sample count/);
+        expectSetupFailure('invalid sample count', {samples: Infinity}, /samples must be an integer/);
         expectSetupFailure('invalid camera', {printView: {offset: 0, distance: 0}}, /Print views require/);
         expectSetupFailure('fragment compilation', {presentation: {postShader: 'invalid shader'}}, /createShader/);
         expectSetupFailure('tile history allocation', {}, /texture/, {method: 'createTexture', occurrence: 2, value: null});

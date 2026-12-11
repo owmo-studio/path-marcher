@@ -48,7 +48,8 @@ determine its value across tile sizes, traversal orders, and progressive sweeps.
 By default a path can evaluate up to 64 surface hits, counting the camera’s
 first hit as one. Russian roulette can first terminate the path after hit four.
 The renderer collects emission at the final hit. Set `bounceLimits.maxSurfaceHits`
-and `bounceLimits.rouletteDepth` to override these defaults.
+and `bounceLimits.rouletteDepth` to override these defaults. `samples` and both bounce limits must
+be integers from 1 to 2,147,483,647. `createRenderer` throws for anything else.
 
 Pass GLSL strings to `defineScene` to override any of the defaults.
 
