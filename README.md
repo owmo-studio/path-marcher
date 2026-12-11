@@ -134,5 +134,15 @@ Run `npm ci`, then `npm run dev` to open the full browser suite at
 uses self-contained material and geometry fixtures and requires hardware WebGL 2.
 Open `/tests/lifecycle.html` to check repeated teardown, cancellation, and recovery
 from partial setup failures on one WebGL context.
+`npm run test:browser` runs every case and the lifecycle page in headless Chromium with
+software WebGL (SwiftShader). Cases listed in `scripts/known-swiftshader-failures.json`
+fail under SwiftShader's precision on main and are reported without failing the run.
+CI runs the build, checks that `dist/` is current, and runs this suite on each pull request.
+
+Debug views are enabled per renderer with `defines`, for example
+`createRenderer(gl, {samples: 1, defines: {DEBUG_DRAW_NORMALS: true}})`. The views are
+`DEBUG_DRAW_NORMALS`, `DEBUG_DRAW_MATIDS`, `DEBUG_DRAW_FACING`, `DEBUG_DRAW_STEPS`,
+`DEBUG_DRAW_STITCH` and `DEBUG_DRAW_EXHAUSTED`.
+
 Run `npm run build` and commit the resulting `dist/` alongside source changes so
 Git installations include the compiled ES modules, bundled GLSL, and declarations.

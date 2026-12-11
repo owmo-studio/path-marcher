@@ -7,6 +7,7 @@ precision highp float;
 #define TAU 6.283185307179586476925286766559
 #define RECIPROCAL_PI (1.0 / PI)
 
+// Debug views. Enable one with the renderer's defines option, e.g. {DEBUG_DRAW_NORMALS: true}.
 // #define DEBUG_DRAW_NORMALS
 // #define DEBUG_DRAW_MATIDS
 // #define DEBUG_DRAW_FACING
