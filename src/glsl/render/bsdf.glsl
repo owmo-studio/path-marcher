@@ -5,7 +5,7 @@
 
 // Sheen BRDF with the GGX normal density factored out.
 float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
-    float grazing = 1.0 - CL01(dot(view, facet));
+    float grazing = 1.0 - clamp(dot(view, facet), 0.0, 1.0);
     return grazing * G_Smith(n, view, light, width * width);
 }
 
@@ -41,8 +41,8 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         h = -h;
     h = normalize(toWorld(t, b, n, h));
 
-    float sheen = CL01(mat.sheen);
-    float sheenRoughness = MPV(mat.sheenRoughness, 1e-5, 0.2);
+    float sheen = clamp(mat.sheen, 0.0, 1.0);
+    float sheenRoughness = clamp(mat.sheenRoughness, 0.0, 1.0) * (0.2 - 1e-5) + 1e-5;
     vec3 sheenReflectance = vec3(0.0);
     float sheenSelectionFactor = 0.0;
     float sheenBaseLoss = 0.0;
@@ -62,7 +62,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         // Estimate E for our own lobe from the existing visible-normal facet. The GGX
         // density cancels between f*cos and the reflection PDF, including at mirror widths.
         vec3 light = reflect(-view, h_sheen);
-        float pdfWithoutD = pdfGGXVisibleReflection(CL01(dot(n, view)), sheenRoughness, 1.0);
+        float pdfWithoutD = pdfGGXVisibleReflection(clamp(dot(n, view), 0.0, 1.0), sheenRoughness, 1.0);
         float albedoSample = sheenKernel(n, view, light, h_sheen, sheenRoughness)
                            * max(dot(n, light), 0.0) / pdfWithoutD;
         sheenBaseLoss = peak * albedoSample;
@@ -79,10 +79,10 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 
     // Fresnel
     vec3 v = normalize(-rayIncoming);
-    float cosIncident = CL01(abs(dot(v, h)));
+    float cosIncident = clamp(abs(dot(v, h)), 0.0, 1.0);
     float cosTheta = max(1e-5, cosIncident);
 
-    float metallic = CL01(mat.metallic);
+    float metallic = clamp(mat.metallic, 0.0, 1.0);
     vec3 F_metal = metallic > 0.0 ? F_Schlick(cosTheta, mat.albedo) : vec3(0.0);
 
     // The tracer tracks a single interior medium surrounded by air.
@@ -90,17 +90,17 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     float iorTransmitted = trace.isRefracted ? 1.0 : mat.ior;
     vec3 F_dielectric = vec3(F_Dielectric(cosIncident, iorIncident, iorTransmitted));
 
-    float cosThetaClearcoat = CL01(abs(dot(v, h_clearcoat)));
+    float cosThetaClearcoat = clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0);
     float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(cosThetaClearcoat, 1.0, 1.5) : 0.0;
 
     vec3 F = mix(F_dielectric, F_metal, metallic);
-    float F_luma = CL01(luma(F));
+    float F_luma = clamp(luma(F), 0.0, 1.0);
 
     // Lobe Weights
-    float diffuse = CL01(luma(mat.albedo));
-    float subsurface = CL01(mat.subsurface);
-    float clearcoat = CL01(mat.clearcoat);
-    float transmission = CL01(mat.transmission);
+    float diffuse = clamp(luma(mat.albedo), 0.0, 1.0);
+    float subsurface = clamp(mat.subsurface, 0.0, 1.0);
+    float clearcoat = clamp(mat.clearcoat, 0.0, 1.0);
+    float transmission = clamp(mat.transmission, 0.0, 1.0);
 
     // Metal reflects. The dielectric fraction splits between its opaque base and glass.
     float opaqueDielectric = (1.0 - metallic) * (1.0 - transmission);
@@ -164,12 +164,12 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
             return vec4(0.0);
         }
 
-        NoV = CL01(NoV);
-        NoL = CL01(NoL);
+        NoV = clamp(NoV, 0.0, 1.0);
+        NoL = clamp(NoL, 0.0, 1.0);
 
         float diffusePDF = NoV / PI;
 
-        vec3 diffuseBRDF = evaluateEON(mat.albedo, CL01(mat.roughness), NoL, NoV, dot(l, v));
+        vec3 diffuseBRDF = evaluateEON(mat.albedo, clamp(mat.roughness, 0.0, 1.0), NoL, NoV, dot(l, v));
         bsdf.rgb = coveredBase * diffuseShare * (1.0 - F_dielectric) * diffuseBRDF;
         bsdf.a = diffuseW * diffusePDF;
 
@@ -190,7 +190,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
             return vec4(0.0);
         }
 
-        NoL = CL01(NoL);
+        NoL = clamp(NoL, 0.0, 1.0);
 
         vec3 sheenHalf = normalize(l + v);
         float D = D_GGX_Isotropic(n, sheenHalf, sheenRoughness);
@@ -232,7 +232,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 
                 // At an inside-to-outside crossing, GLSL refract needs the inward normal.
                 vec3 exitDirection = eta == 1.0 ? currentDir : refract(currentDir, -r.normal, iorTransmitted / iorIncident);
-                float cosThetaExit = CL01(dot(currentDir, r.normal));
+                float cosThetaExit = clamp(dot(currentDir, r.normal), 0.0, 1.0);
                 float fresnel = F_Dielectric(cosThetaExit, iorTransmitted, iorIncident);
                 if (interiorSample(BOUNDARY_FRESNEL, walkStep) < fresnel || dot(exitDirection, r.normal) <= 0.0) {
                     currentDir = reflect(currentDir, r.normal);
@@ -277,8 +277,8 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
             return vec4(0.0);
         }
 
-        NoV = CL01(NoV);
-        NoL = CL01(NoL);
+        NoV = clamp(NoV, 0.0, 1.0);
+        NoL = clamp(NoL, 0.0, 1.0);
         vec3 reflectBRDF;
         float reflectPDF;
         if (mat.anisotropy == 0.0) {
@@ -314,8 +314,8 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
             return vec4(0.0);
         }
 
-        NoV = CL01(NoV);
-        NoL = CL01(NoL);
+        NoV = clamp(NoV, 0.0, 1.0);
+        NoL = clamp(NoL, 0.0, 1.0);
         float D = D_GGX_Isotropic(n, h_clearcoat, coatWidth);
         float visibility = visibilityGGXCorrelated(NoV, NoL, coatWidth);
         float reflection = clearcoatW * D * visibility * NoV;

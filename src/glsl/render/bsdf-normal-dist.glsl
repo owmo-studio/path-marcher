@@ -50,10 +50,3 @@ float ggxVisibleNormalPdfFactor(vec3 viewLocal, vec2 slopeWidth) {
 float pdfGGXVisibleReflection(vec3 viewLocal, vec2 slopeWidth, float density) {
     return 0.25 * density * ggxVisibleNormalPdfFactor(viewLocal, slopeWidth);
 }
-
-float D_GGX(vec3 n, vec3 h, float alpha) {
-    float NoH = CL01(dot(n, h));
-    float NoH2 = NoH * NoH;
-    float denom = NoH2 * (alpha - 1.0) + 1.0;
-    return alpha / (PI * denom * denom);
-}

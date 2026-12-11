@@ -24,10 +24,6 @@ float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
 }
 
 // Schlick's Approximation
-float F_Schlick(float cosTheta, float F0) {
-    return F0 + (1.0 - F0) * pow(1.0 - CL01(cosTheta), 5.0); //
-}
-
 vec3 F_Schlick(float cosTheta, vec3 F0) {
-    return F0 + (vec3(1.0) - F0) * pow(1.0 - CL01(cosTheta), 5.0); //
+    return F0 + (vec3(1.0) - F0) * pow(1.0 - clamp(cosTheta, 0.0, 1.0), 5.0); //
 }

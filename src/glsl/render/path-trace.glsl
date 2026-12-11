@@ -44,7 +44,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         facingRatio += dot(-rayDirection, ray.normal);
 
 #ifdef DEBUG_DRAW_NORMALS
-        accumulate = gammaToLinear((ray.normal + 1.0) * 0.5);
+        accumulate = pow((ray.normal + 1.0) * 0.5, vec3(2.2));
         break;
 #endif
 
@@ -103,7 +103,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     }
 
 #ifdef DEBUG_DRAW_STEPS
-    accumulate = vec3(SSCL01(float(steps) / ((float(MAX_STEPS) * float(MAX_SURFACE_HITS)) * STEP_SCALE)));
+    accumulate = vec3(clamp(smoothstep(0.0, 1.0, float(steps) / ((float(MAX_STEPS) * float(MAX_SURFACE_HITS)) * STEP_SCALE)), 0.0, 1.0));
 #endif
 
     return vec4(accumulate, facingRatio);
