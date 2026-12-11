@@ -4,6 +4,7 @@ import {testCameraLens} from './camera-lens';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
 import {testGlslLibrary} from './glsl-library';
+import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
 import {testSubsurfaceBlend} from './subsurface-blend';
@@ -83,6 +84,7 @@ async function testMaterials() {
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
+            ['shader-defines', () => testShaderDefines(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-lens', () => testCameraLens(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
@@ -110,6 +112,7 @@ async function testMaterials() {
         ]);
 
         const name = new URLSearchParams(location.search).get('case');
+        if (name === 'list') return JSON.stringify([...cases.keys()]);
         if (!name || name === 'all') {
             const results = [];
             for (const run of cases.values()) results.push(await run());

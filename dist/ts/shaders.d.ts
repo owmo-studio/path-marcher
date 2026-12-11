@@ -28,7 +28,10 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     library?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
+    /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */
+    defines?: ShaderDefines;
 }
+export type ShaderDefines = Record<string, boolean | number | string>;
 export declare function assembleShader(source: string, options?: ShaderOptions): string;
 export interface Shaders {
     vert: {
@@ -46,5 +49,5 @@ export interface PresentationOptions {
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
 }
-export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string): Shaders;
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines): Shaders;
 export {};

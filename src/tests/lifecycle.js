@@ -194,6 +194,14 @@ export async function testLifecycle(createRenderer, attributes) {
             delete methods.bufferData;
         }
         await render('reuse after failed setup', true, draws, true);
+
+        // A lost context names the likely cause. This ends the session's use of the context.
+        const lost = createRenderer(context, options);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        let lostError;
+        try { lost.step(0); } catch (cause) { lostError = cause; }
+        lost.dispose();
+        if (gl.isContextLost() && !/smaller tileSize/.test(lostError?.message ?? '')) throw Error('Unclear context-loss error: ' + lostError);
         return 'Repeated completion, cancellation, partial setup failures, and same-context recovery passed.';
     } finally {
         gl.getExtension('WEBGL_lose_context')?.loseContext();

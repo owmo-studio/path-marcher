@@ -2,7 +2,7 @@ import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
 import type { MarchLimits } from './march-limits.js';
 import { type Scene } from './scene.js';
-import { type PresentationOptions } from './shaders.js';
+import { type PresentationOptions, type ShaderDefines } from './shaders.js';
 export interface RenderProgress {
     sample: number;
     samplesPerTile: number;
@@ -24,6 +24,8 @@ export interface RenderOptions {
     presentation?: PresentationOptions;
     /** GLSL macros and functions shared by the draw, view and post passes, such as a host's shorthand. */
     glslLibrary?: string;
+    /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
+    defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
 }
 export interface Renderer {

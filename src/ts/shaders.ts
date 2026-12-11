@@ -53,6 +53,22 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     library?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
+    /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */
+    defines?: ShaderDefines;
+}
+
+export type ShaderDefines = Record<string, boolean | number | string>;
+
+function defineLines(defines: ShaderDefines = {}) {
+    const lines: string[] = [];
+    for (const [name, value] of Object.entries(defines)) {
+        if (!/^[A-Za-z_]\w*$/.test(name)) throw Error(`defines: invalid macro name "${name}"`);
+        if (value === false) continue;
+        if (typeof value === 'string' && /[\r\n]/.test(value)) throw Error(`defines.${name} must be a single line`);
+        if (typeof value === 'number' && !Number.isFinite(value)) throw Error(`defines.${name} must be finite`);
+        lines.push(value === true ? `#define ${name}` : `#define ${name} ${value}`);
+    }
+    return lines.join('\n');
 }
 
 type Assembled = {text: string; origins: LineOrigin[]};
@@ -70,10 +86,10 @@ function join(a: Assembled, b: Assembled): Assembled {
 }
 
 // Replace each known #include <name> with its module, recursively, and record each line's origin.
-function expand(text: string, module: string, bodies: Record<string, string>, depth = 0): Assembled {
+function expand(text: string, module: string, bodies: Record<string, string>, depth = 0, firstLine = 1): Assembled {
     if (depth > 32) throw Error(`Shader includes nest too deeply at ${module}`);
-    let result = literal('', module, 1);
-    let line = 1, start = 0;
+    let result = literal('', module, firstLine);
+    let line = firstLine, start = 0;
     for (const match of text.matchAll(/#include <(\w+)>/g)) {
         const name = match[1];
         if (!Object.prototype.hasOwnProperty.call(bodies, name)) continue;
@@ -96,14 +112,19 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
         // An exponent literal is always a valid GLSL float, including for whole numbers.
         .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential());
     const bodies = {...modules, ...options.modules};
-    const parts: [string, string][] = [['header', shaderHeader], ['uniforms', uniforms], ['utils', utils]];
+    const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);
     parts.push([options.name ?? 'shader', source]);
-    let assembled = literal('', 'header', 1);
-    parts.forEach(([name, text], i) => {
+    // #version must stay first. Defines follow it so the header can test them.
+    const versionEnd = shaderHeader.indexOf('\n');
+    let assembled = literal(shaderHeader.slice(0, versionEnd + 1), 'header', 1);
+    const defines = defineLines(options.defines);
+    if (defines) assembled = join(assembled, literal(`${defines}\n`, 'defines', 1));
+    assembled = join(assembled, expand(shaderHeader.slice(versionEnd + 1), 'header', bodies, 0, 2));
+    for (const [name, text] of parts) {
+        assembled = join(assembled, literal('\n\n', name, 0));
         assembled = join(assembled, expand(text, name, bodies));
-        if (i < parts.length - 1) assembled = join(assembled, literal('\n\n', name, 0));
-    });
+    }
     const shader = assembled.text.replaceAll('_SOBOL_ROWS_', String(SOBOL_ROWS));
     rememberOrigins(shader, assembled.origins);
     return shader;
@@ -132,17 +153,18 @@ export function makeShaders(
     limits: BounceLimits & MarchLimits = {},
     {displayTransform = defaultDisplay, postShader = pass_post}: PresentationOptions = {},
     library = '',
+    defines: ShaderDefines = {},
 ): Shaders {
     const {map, surfaceMaterial, environment, nextCutFace} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     return {
         vert: {
-            quad: assembleShader(quad, {name: 'quad'}),
+            quad: assembleShader(quad, {name: 'quad', defines}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace}}),
-            view: assembleShader(pass_view, {library, name: 'view', modules: {displayTransform}}),
-            post: assembleShader(postShader, {library, name: 'post'}),
+            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace}}),
+            view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
+            post: assembleShader(postShader, {library, defines, name: 'post'}),
         },
     };
 }

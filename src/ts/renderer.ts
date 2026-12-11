@@ -6,7 +6,7 @@ import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
 import {renderBuckets} from './render-buckets';
 import {defineScene, type Scene} from './scene.js';
-import {makeShaders, type PresentationOptions} from './shaders.js';
+import {makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
 import {countSweeps, tileSamples} from './tile-schedule';
 
 export interface RenderProgress {
@@ -31,6 +31,8 @@ export interface RenderOptions {
     presentation?: PresentationOptions;
     /** GLSL macros and functions shared by the draw, view and post passes, such as a host's shorthand. */
     glslLibrary?: string;
+    /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
+    defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
 }
 
@@ -51,7 +53,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const samplesPerTile = samples;
 
     const scene = defineScene(options.scene);
-    const SHADERS = makeShaders(scene, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary);
+    const SHADERS = makeShaders(scene, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines);
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
@@ -109,7 +111,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     return {
         step(elapsedTimeMs: number): boolean {
             if (disposed) throw Error('Renderer has been disposed');
-            if (GL.isContextLost()) throw Error('WebGL context lost during render');
+            if (GL.isContextLost()) {
+                throw Error('WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.');
+            }
             if (!hasInitialSize()) {
                 const message = `Drawing buffer resized from ${resolution.width}×${resolution.height} to ${GL.drawingBufferWidth}×${GL.drawingBufferHeight} during render`;
                 dispose();
