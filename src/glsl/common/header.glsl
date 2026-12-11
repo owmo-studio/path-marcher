@@ -21,6 +21,8 @@ precision highp float;
 #define EPSILON 0.0001
 #define NUDGE (EPSILON * 2.0)
 #define SSS_STEP 0.1
+// Bound the interior walk so extreme thickness or scattering cannot stall the GPU.
+#define SSS_MAX_STEPS 256u
 
 #define ROULETTE_DEPTH _ROULETTE_DEPTH_
 
