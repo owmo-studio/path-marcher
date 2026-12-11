@@ -18,8 +18,8 @@ const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
 const scene = defineScene(); // Grey sphere, broad sun and sky.
 const renderer = createRenderer(gl, {scene, samples: 32});
 
-function draw(elapsedTimeMs) {
-    if (renderer.step(elapsedTimeMs)) {
+function draw() {
+    if (renderer.step()) {
         renderer.dispose();
     } else {
         requestAnimationFrame(draw);
@@ -109,6 +109,9 @@ To share your own macros or functions, pass a GLSL string as `glslLibrary` to
 `createRenderer` (or `attachToEngine`). The renderer inserts it once in the draw,
 view and post passes, after the header and vector math and before any scene or
 presentation code. A library is the place for shorthand such as clamp or remap macros.
+The renderer has no time uniform, because a still render is one moment. For animation
+frames, pass the frame's time as a constant, for example `defines: {TIME: 1.25}` or
+`const float uTime = 1.25;` in the library.
 
 ## Host adapters
 

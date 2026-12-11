@@ -8,9 +8,7 @@ interface EngineHost {
     entityManager: {
         register(entity: {
             start?(): void;
-            execute?(frame: {
-                elapsedTime: number;
-            }): void;
+            execute?(): void;
             destroy?(): void;
         }): void;
     };

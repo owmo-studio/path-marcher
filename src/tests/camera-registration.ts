@@ -33,7 +33,7 @@ export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
         const toPixels = size / (scale * distance);
         function capture(offset: number) {
             draw.beginView(camera, {offset});
-            const tex = draw.execute({bucket, sample: 1, elapsedTime: 0, restoreHistory: false, saveHistory: false});
+            const tex = draw.execute({bucket, sample: 1, restoreHistory: false, saveHistory: false});
             gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
             gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
             gl.readBuffer(gl.COLOR_ATTACHMENT0);

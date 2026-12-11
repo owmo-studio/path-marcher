@@ -18,7 +18,6 @@ interface Params {
 interface DrawSample {
     bucket: RenderTile;
     sample: number;
-    elapsedTime: number;
     restoreHistory: boolean;
     saveHistory: boolean;
 }
@@ -31,7 +30,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         SHADERS.vert.quad,
         SHADERS.pass.draw,
         ['aPosition', 'aTexcoord'],
-        ['uSobolDirections', 'uSample', 'uTime', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
+        ['uSobolDirections', 'uSample', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
             'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
         [GL.COLOR_ATTACHMENT0],
         frameBuffer,
@@ -92,7 +91,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
 
     return {
         beginView,
-        execute: ({bucket, sample, elapsedTime, restoreHistory, saveHistory}: DrawSample) => {
+        execute: ({bucket, sample, restoreHistory, saveHistory}: DrawSample) => {
             const {x: xmin, y: ymin} = bucket;
             const width = Math.min(tileSize, resolution.width - xmin);
             const height = Math.min(tileSize, resolution.height - ymin);
@@ -113,7 +112,6 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform2fv(program.uvScale, bucket.uvScale);
 
             GL.uniform1i(program.uSample, sample);
-            GL.uniform1f(program.uTime, elapsedTime / 1000);
             GL.uniform2fv(program.uResolution, [bucket.size, bucket.size]);
             GL.uniform2fv(program.uCanvasResolution, [resolution.width, resolution.height]);
             GL.uniform1i(program.uTexture, 0);

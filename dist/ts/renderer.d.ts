@@ -30,7 +30,7 @@ export interface RenderOptions {
 }
 export interface Renderer {
     /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
-    step(elapsedTimeMs: number): boolean;
+    step(): boolean;
     dispose(): void;
 }
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */

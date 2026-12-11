@@ -9,7 +9,7 @@ interface EngineHost {
     };
     entityManager: {register(entity: {
         start?(): void;
-        execute?(frame: {elapsedTime: number}): void;
+        execute?(): void;
         destroy?(): void;
     }): void};
     inputsHandler: {bind(binding: {input: 'Escape'; keyAction: 'down'; command: {execute(): void}}): void};
@@ -36,8 +36,8 @@ export function attachToEngine(engine: EngineHost, createScene: () => Scene, opt
             if (!gl) throw Error('GL context could not be initialized');
             renderer = createRenderer(gl, {...options, scene});
         },
-        execute({elapsedTime}) {
-            if (renderer?.step(elapsedTime)) {
+        execute() {
+            if (renderer?.step()) {
                 engine.finishAndExport();
             }
         },

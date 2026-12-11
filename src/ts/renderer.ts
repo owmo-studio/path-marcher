@@ -38,7 +38,7 @@ export interface RenderOptions {
 
 export interface Renderer {
     /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
-    step(elapsedTimeMs: number): boolean;
+    step(): boolean;
     dispose(): void;
 }
 
@@ -109,7 +109,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     }
 
     return {
-        step(elapsedTimeMs: number): boolean {
+        step(): boolean {
             if (disposed) throw Error('Renderer has been disposed');
             if (GL.isContextLost()) {
                 throw Error('WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.');
@@ -137,7 +137,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             const step = schedule.next();
             if (step.done) throw Error('Render schedule ended without a completed GPU fence');
             const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
-            const tileTexture = draw.execute({...step.value, elapsedTime: elapsedTimeMs});
+            const tileTexture = draw.execute(step.value);
             if (present) {
                 if (sweep === 1 && tileIndex === 0) {
                     GL.clearColor(0, 0, 0, 1);
