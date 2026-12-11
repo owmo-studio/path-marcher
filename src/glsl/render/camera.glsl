@@ -19,8 +19,8 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
         return;
     }
 
-    float fov = 2.0 * atan(uSensorHeight / (2.0 * uFocalLength));
-    vec2 film = uv * fov;
+    // uv spans one image height vertically. Map it onto the image plane at unit distance.
+    vec2 film = uv * (uSensorHeight / uFocalLength);
     mat3 cameraToWorld = mat3(right, up, -forward);
     if (uApertureRadius <= 0.0) {
         // Translate the eye along the image axis. The opposite film shift registers the print plane.

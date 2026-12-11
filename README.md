@@ -70,7 +70,15 @@ Pass GLSL strings to `defineScene` to override any of the defaults.
 | `surfaceMaterial` | `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)` builds on `newMaterial(id)`. |
 | `environment` | `vec3 environment(vec3 direction)` returns linear RGB radiance on a miss. |
 | `nextCutFace` | Optional `vec4 nextCutFace(vec3 point, vec3 direction)` supplies a cell-plane normal and forward distance for discontinuous geometry. |
-| `camera` | Position, look-at point, focal length, sensor height, f-stop and optional orthographic scale. |
+| `camera` | Position, look-at point, focal length and sensor height (mm), f-stop, optional `sceneUnit` and optional orthographic scale. |
+
+The camera is a thin lens focused on the look-at point. Focal length and sensor height
+are in millimetres and set the vertical field of view. `sceneUnit` gives the length of
+one scene unit in metres (default 1). The aperture is the real entrance pupil,
+`focalLength / fStop` millimetres across, converted to scene units. So f-stops behave as
+on a real lens at the scene's scale: a miniature modelled in centimetres
+(`sceneUnit: 0.01`) gets shallow depth of field at f/8. Lens samples fill a regular
+hexagon, which gives six-bladed bokeh. `fStop: 0` renders a pinhole.
 
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through

@@ -73,22 +73,14 @@ float interiorSample(uint first, uint stepIndex) {
     return sobolSample(row, block);
 }
 
+// Uniform point in a regular hexagon with unit circumradius, like six straight aperture blades.
+// Pick one of six equal triangles around the centre, then a uniform point inside it.
 vec2 sampleHexagonalLens() {
-    float angle = sobolSample(LENS_ANGLE, 0u) * TAU;
-    float radius = sqrt(sobolSample(LENS_RADIUS, 0u));
-
-    vec2 point = vec2(cos(angle), sin(angle)) * radius;
-
-    const vec2 hexOffsets[6] = vec2[](vec2(1.0, 0.0),               // Right
-                                      vec2(0.5, sqrt(3.0) / 2.0),   // Upper right
-                                      vec2(-0.5, sqrt(3.0) / 2.0),  // Upper left
-                                      vec2(-1.0, 0.0),              // Left
-                                      vec2(-0.5, -sqrt(3.0) / 2.0), // Lower left
-                                      vec2(0.5, -sqrt(3.0) / 2.0)   // Lower right
-    );
-
-    int hexIndex = int(sobolSample(LENS_SECTOR, 0u) * 6.0);
-    vec2 hexOffset = hexOffsets[hexIndex];
-
-    return point + hexOffset * (radius / 2.0);
+    float sector = min(floor(sobolSample(LENS_SECTOR, 0u) * 6.0), 5.0);
+    float a0 = sector * (TAU / 6.0);
+    vec2 v0 = vec2(cos(a0), sin(a0));
+    vec2 v1 = vec2(cos(a0 + TAU / 6.0), sin(a0 + TAU / 6.0));
+    float s = sqrt(sobolSample(LENS_RADIUS, 0u));
+    float t = sobolSample(LENS_ANGLE, 0u);
+    return s * mix(v0, v1, t);
 }
