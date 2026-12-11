@@ -11,10 +11,10 @@ npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-7
 ```
 
 ```js
-import {createRenderer, defineScene} from '@owmo/path-marcher';
+import {CONTEXT_ATTRIBUTES, createRenderer, defineScene} from '@owmo/path-marcher';
 
 const canvas = document.querySelector('canvas');
-const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true});
+const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
 const scene = defineScene(); // Grey sphere, broad sun and sky.
 const renderer = createRenderer(gl, {scene, samples: 32});
 
@@ -29,7 +29,11 @@ requestAnimationFrame(draw);
 ```
 
 Set the canvas backing size before creating the renderer. Use a dedicated WebGL 2
-context with floating-point color buffers. Each tick draws at most one tile sample.
+context with floating-point color buffers. `CONTEXT_ATTRIBUTES` keeps the drawing buffer
+for capture, turns off antialiasing, depth and stencil, which the renderer never uses and
+which can cost several times the canvas memory at print sizes, and asks for the
+high-performance GPU. Request the context with them before anything else calls
+`getContext` on the canvas, because later calls return the existing context. Each tick draws at most one tile sample.
 A completed step signals that the canvas is ready to capture. Dispose the renderer
 on completion, cancellation, or error. If the drawing-buffer dimensions change,
 `step()` releases the render resources and throws. Create a new renderer to

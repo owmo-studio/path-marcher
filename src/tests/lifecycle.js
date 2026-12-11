@@ -41,11 +41,36 @@ function trackHandles(gl) {
     };
 }
 
-export async function testLifecycle(createRenderer) {
+// The adapter requests the lean context: no multisampling, depth or stencil buffers.
+export function testAdapterContext(attachToEngine, attributes) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 9;
+    canvas.height = 7;
+    let entity;
+    attachToEngine({
+        canvas,
+        config: {renderMethod: 'offline', samples: Infinity},
+        entityManager: {register(registered) { entity = registered; }},
+        inputsHandler: {bind() {}},
+        finishAndExport() {},
+        shutdown() {},
+    }, () => ({}), {samples: 1});
+    entity.start();
+    try {
+        const actual = canvas.getContext('webgl2').getContextAttributes();
+        for (const key of ['preserveDrawingBuffer', 'antialias', 'depth', 'stencil']) {
+            if (actual[key] !== attributes[key]) throw Error(`Adapter context ${key} is ${actual[key]}, expected ${attributes[key]}`);
+        }
+    } finally {
+        entity.destroy();
+    }
+}
+
+export async function testLifecycle(createRenderer, attributes) {
     const canvas = document.createElement('canvas');
     canvas.width = 17;
     canvas.height = 13;
-    const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true});
+    const gl = canvas.getContext('webgl2', attributes);
     if (!gl) throw Error('WebGL 2 required');
     const {context, methods, assertReleased} = trackHandles(gl);
     const options = {
