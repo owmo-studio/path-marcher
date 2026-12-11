@@ -1,5 +1,6 @@
 import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
+import type { MarchLimits } from './march-limits.js';
 import { type Scene } from './scene.js';
 import { type PresentationOptions } from './shaders.js';
 export interface RenderProgress {
@@ -19,6 +20,7 @@ export interface RenderOptions {
     progressive?: boolean;
     printView?: PrintView;
     bounceLimits?: BounceLimits;
+    marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
     onProgress?: (progress: RenderProgress) => void;
 }

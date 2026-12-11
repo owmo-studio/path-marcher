@@ -22,6 +22,14 @@ export function testRenderOptions(gl: WebGL2RenderingContext) {
     for (const value of [1.5, 0, -1, NaN, Infinity, 2 ** 31]) {
         expectError(`samples ${value}`, () => createRenderer(gl, {samples: value}), /samples must be an integer/);
     }
-    makeShaders({}, {rouletteDepth: 1, maxSurfaceHits: 2 ** 31 - 1});
-    return `Rejected ${invalid.length * 2} invalid bounce limits and 6 invalid sample counts; accepted the largest GLSL int.`;
+    for (const value of invalid) {
+        expectError(`maxSteps ${value}`, () => makeShaders({}, {maxSteps: value}), /marchLimits\.maxSteps must be an integer/);
+    }
+    const distances = [0, -1, NaN, Infinity, 1e39];
+    for (const value of distances) {
+        expectError(`maxDistance ${value}`, () => makeShaders({}, {maxDistance: value}), /marchLimits\.maxDistance must be a positive finite number/);
+    }
+    expectError('renderer maxSteps', () => createRenderer(gl, {samples: 1, marchLimits: {maxSteps: 0}}), /marchLimits\.maxSteps/);
+    makeShaders({}, {rouletteDepth: 1, maxSurfaceHits: 2 ** 31 - 1, maxSteps: 2 ** 31 - 1, maxDistance: 0.5});
+    return `Rejected ${invalid.length * 2} invalid bounce limits, ${invalid.length + distances.length + 1} invalid march limits and 6 invalid sample counts; accepted the largest GLSL int and a fractional distance.`;
 }
