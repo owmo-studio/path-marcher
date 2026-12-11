@@ -9,16 +9,10 @@ float G_SchlickGGX(float cosTheta, float alpha) {
     return cosTheta / (cosTheta * (1.0 - k) + k);
 }
 
-float G_Smith(vec3 n, vec3 v, vec3 l, float alphaX, float alphaY) {
+float G_Smith(vec3 n, vec3 v, vec3 l, float alpha) {
     float NoV = max(dot(n, v), 0.0);
     float NoL = max(dot(n, l), 0.0);
-    float G_v = G_SchlickGGX(NoV, alphaX);
-    float G_l = G_SchlickGGX(NoL, alphaY);
-    return G_v * G_l;
-}
-
-float G_Smith(vec3 n, vec3 v, vec3 l, float alpha) {
-    return G_Smith(n, v, l, alpha, alpha); //
+    return G_SchlickGGX(NoV, alpha) * G_SchlickGGX(NoL, alpha);
 }
 
 // Height-correlated Smith G2 / (4 * NoV * NoL), for positive surface cosines.

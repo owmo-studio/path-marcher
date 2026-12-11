@@ -75,8 +75,6 @@ vec3 sampleHenyeyGreenstein(float anisotropy, vec2 sampleUV) {
     return vec3(x, y, z);
 }
 
-bool sameHemiSphere(const in vec3 wo, const in vec3 wi, const in vec3 n) { return dot(wo, n) * dot(wi, n) > 0.0; }
-
 // Matrix Rotations
 mat3 rotateX(float theta) {
     float c = cos(theta);
@@ -95,6 +93,3 @@ mat3 rotateZ(float theta) {
     float s = sin(theta);
     return mat3(vec3(c, -s, 0), vec3(s, c, 0), vec3(0, 0, 1));
 }
-
-// Average
-float average(vec3 color) { return (color.r + color.g + color.b) / 3.0; }
