@@ -2,6 +2,7 @@ import {testUnitSphere} from './unit-sphere';
 import {testCameraRegistration} from './camera-registration';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
+import {testGlslLibrary} from './glsl-library';
 import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
 import {testSubsurfaceBlend} from './subsurface-blend';
@@ -80,6 +81,7 @@ function testMaterials() {
             ['render-options', () => testRenderOptions(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
+            ['glsl-library', () => testGlslLibrary(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],

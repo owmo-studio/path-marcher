@@ -72,6 +72,29 @@ The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
 the renderer's `presentation` option.
 
+## GLSL toolkit
+
+Scene GLSL can call these helpers. All target GLSL ES 3.00 (WebGL 2).
+
+| Group | Helpers |
+| --- | --- |
+| Constants | `PI`, `TAU`, `RECIPROCAL_PI`, `EPSILON`, `MAX_DIST`, `MAX_STEPS` |
+| Distance results | `struct SDF { float dist; vec3 matID; }` |
+| Primitives | `sdPlane(p, n, h)`, `sdPlane(p, vec4)`, `sdSphere(p, r)`, `sdBox(p, halfSize)`, `sdCappedCylinder(p, h, r)`, `udQuad(v1, v2, v3, v4, p)` |
+| Booleans | `opUnion(a, b)`, `opUnionSmooth(a, b, k)`, `opUnionStairs(a, b, r, n, k)`, `fOpUnionStairs(a, b, r, n)`, `opIntersection(a, b)`, `opIntersectionSmooth(a, b, k)` |
+| Domain repetition | `pMod2(inout p, size)`, `pModMirror2(inout p, size)` return the cell index |
+| Transforms | `rotmat(axis, angle)`, `opRotate(p, axis, angle)`, `rotate(vec2, angle)`, `rotateX(theta)`, `rotateY(theta)`, `rotateZ(theta)` |
+| Vector math | `dot2`, `lenSQ`, `vmax`, `vmin`, `pow2`, `luma` |
+| Noise | `snoise(vec3)` simplex noise in -1 to 1 |
+
+Constants and vector math are available in every pass. The other helpers are
+available to every scene function: `map`, `surfaceMaterial`, `environment` and `nextCutFace`.
+
+To share your own macros or functions, pass a GLSL string as `glslLibrary` to
+`createRenderer` (or `attachToEngine`). The renderer inserts it once in the draw,
+view and post passes, after the header and vector math and before any scene or
+presentation code. A library is the place for shorthand such as clamp or remap macros.
+
 ## Host adapters
 
 Adapters connect a host’s render loop and capture lifecycle to the renderer’s

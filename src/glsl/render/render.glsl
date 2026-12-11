@@ -1,3 +1,5 @@
+#include <sdf>
+
 #include <materials>
 #include <surfaceMaterial>
 

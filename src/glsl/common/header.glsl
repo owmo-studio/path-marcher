@@ -31,21 +31,3 @@ precision highp float;
 #else
 #define MAX_SURFACE_HITS _MAX_SURFACE_HITS_
 #endif
-
-#define CL(T, x, y) clamp((T), 0., 1.)
-#define SS(T, x, y) smoothstep(x, y, T)
-#define CL01(T) CL((T), 0., 1.)
-#define SS01(T) SS((T), 0., 1.)
-#define SSCL01(T) CL01(SS01(T))
-#define MAP(n, a, b, x, y) (((n - a) / (b - a)) * (y - x) + x)
-#define MPV(n, x, y) (MAP(CL01(n), 0.0, 1.0, x, y))
-#define MPS(n, x, y) (MAP(n, -1.0, 1.0, x, y))
-#define MPR(n, v) (((n) / (1.0)) * (v - (-v)) + (-v))
-#define isNaN(x) ((x) != (x))
-#define isInf(x) ((x) == (x) + 1.)
-#define atan2(x, y) (atan(y, x))
-
-
-vec3 linearToGamma(const in vec3 linearColor) { return pow(linearColor, vec3(0.4545)); }
-
-vec3 gammaToLinear(const in vec3 gammaColor) { return pow(gammaColor, vec3(2.2)); }

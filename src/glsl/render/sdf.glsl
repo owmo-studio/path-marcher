@@ -1,3 +1,7 @@
+// Included before the scene functions and again by ray marching; the guard keeps one copy.
+#ifndef PATH_MARCHER_SDF
+#define PATH_MARCHER_SDF
+
 struct SDF {
     float dist;
     vec3 matID;
@@ -53,6 +57,24 @@ vec3 opRotate(in vec3 p, vec3 axis, float angle) {
     mat3 m = rotmat(axis, angle);
     p *= m;
     return p;
+}
+
+mat3 rotateX(float theta) {
+    float c = cos(theta);
+    float s = sin(theta);
+    return mat3(vec3(1, 0, 0), vec3(0, c, -s), vec3(0, s, c));
+}
+
+mat3 rotateY(float theta) {
+    float c = cos(theta);
+    float s = sin(theta);
+    return mat3(vec3(c, 0, s), vec3(0, 1, 0), vec3(-s, 0, c));
+}
+
+mat3 rotateZ(float theta) {
+    float c = cos(theta);
+    float s = sin(theta);
+    return mat3(vec3(c, -s, 0), vec3(s, c, 0), vec3(0, 0, 1));
 }
 
 vec2 rotate(vec2 v, float a) {
@@ -117,3 +139,5 @@ SDF opIntersectionSmooth(SDF a, SDF b, float k) {
     vec3 mat = mix(b.matID, a.matID, h);
     return SDF(dist, mat);
 }
+
+#endif
