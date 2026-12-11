@@ -1,6 +1,8 @@
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
 import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
+import {rememberOrigins, type LineOrigin} from './shader-sources.js';
+import {SOBOL_ROWS} from './sobol.js';
 
 // Common
 import header from '../glsl/common/header.glsl';
@@ -49,6 +51,39 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
     /** Host GLSL placed once after the header, uniforms and utilities. */
     library?: string;
+    /** Module name for the pass source in compile errors. */
+    name?: string;
+}
+
+type Assembled = {text: string; origins: LineOrigin[]};
+
+function literal(text: string, module: string, firstLine: number): Assembled {
+    const count = text.split('\n').length;
+    return {text, origins: Array.from({length: count}, (_, i) => ({module, line: firstLine + i}))};
+}
+
+// Join two pieces. The last line of a and the first line of b become one line.
+function join(a: Assembled, b: Assembled): Assembled {
+    const lastLine = a.text.slice(a.text.lastIndexOf('\n') + 1);
+    const merged = lastLine.trim() ? a.origins[a.origins.length - 1] : b.origins[0];
+    return {text: a.text + b.text, origins: [...a.origins.slice(0, -1), merged, ...b.origins.slice(1)]};
+}
+
+// Replace each known #include <name> with its module, recursively, and record each line's origin.
+function expand(text: string, module: string, bodies: Record<string, string>, depth = 0): Assembled {
+    if (depth > 32) throw Error(`Shader includes nest too deeply at ${module}`);
+    let result = literal('', module, 1);
+    let line = 1, start = 0;
+    for (const match of text.matchAll(/#include <(\w+)>/g)) {
+        const name = match[1];
+        if (!Object.prototype.hasOwnProperty.call(bodies, name)) continue;
+        const before = text.slice(start, match.index);
+        result = join(result, literal(before, module, line));
+        line += before.split('\n').length - 1;
+        result = join(result, expand(bodies[name], name, bodies, depth + 1));
+        start = match.index + match[0].length;
+    }
+    return join(result, literal(text.slice(start), module, line));
 }
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
@@ -60,11 +95,17 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
         .replaceAll('_MAX_STEPS_', String(maxSteps))
         // An exponent literal is always a valid GLSL float, including for whole numbers.
         .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential());
-    const library = options.library ? `${options.library}\n\n` : '';
-    let shader = `${shaderHeader}\n\n${uniforms}\n\n${utils}\n\n${library}${source}`;
-    for (const [name, body] of Object.entries({...modules, ...options.modules})) {
-        shader = shader.replaceAll(`#include <${name}>`, () => body);
-    }
+    const bodies = {...modules, ...options.modules};
+    const parts: [string, string][] = [['header', shaderHeader], ['uniforms', uniforms], ['utils', utils]];
+    if (options.library) parts.push(['library', options.library]);
+    parts.push([options.name ?? 'shader', source]);
+    let assembled = literal('', 'header', 1);
+    parts.forEach(([name, text], i) => {
+        assembled = join(assembled, expand(text, name, bodies));
+        if (i < parts.length - 1) assembled = join(assembled, literal('\n\n', name, 0));
+    });
+    const shader = assembled.text.replaceAll('_SOBOL_ROWS_', String(SOBOL_ROWS));
+    rememberOrigins(shader, assembled.origins);
     return shader;
 }
 
@@ -96,12 +137,12 @@ export function makeShaders(
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     return {
         vert: {
-            quad: assembleShader(quad),
+            quad: assembleShader(quad, {name: 'quad'}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, modules: {map, surfaceMaterial, environment, cutFace}}),
-            view: assembleShader(pass_view, {library, modules: {displayTransform}}),
-            post: assembleShader(postShader, {library}),
+            draw: assembleShader(pass_draw, {...limits, library, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace}}),
+            view: assembleShader(pass_view, {library, name: 'view', modules: {displayTransform}}),
+            post: assembleShader(postShader, {library, name: 'post'}),
         },
     };
 }

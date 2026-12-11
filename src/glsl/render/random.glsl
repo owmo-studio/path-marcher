@@ -34,6 +34,12 @@ const uint LENS_ANGLE = 386u, LENS_RADIUS = 387u, LENS_SECTOR = 388u;
 const uint SHEEN_WEIGHT = 389u, COAT_FACET = 391u, SHEEN_DIRECTION = 393u;
 const uint FLIGHT_DISTANCE = 773u, BOUNDARY_FRESNEL = 774u, PHASE_DIRECTION = 775u;
 
+// The direction table has _SOBOL_ROWS_ rows. The highest coordinates belong to the 64th hit:
+// its last surface pair, and the fourth step of an interior walk. A negative array size
+// stops compilation if a new coordinate would read past the table.
+const uint SOBOL_LAST_ROW = max(SHEEN_DIRECTION + 1u + 6u * 63u, PHASE_DIRECTION + 1u + 4u * 63u + 256u * 3u);
+bool sobolCoordinatesExceedTable[SOBOL_LAST_ROW < _SOBOL_ROWS_u ? 1 : -1];
+
 // For unusually deep paths, generate fresh odd initial numerators for
 // each column (the index fits in 31 bits). This avoids recycling a
 // previous bounce's matrix or bounding the length of an interior walk.

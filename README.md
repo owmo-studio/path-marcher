@@ -102,6 +102,9 @@ Scene GLSL can call these helpers. All target GLSL ES 3.00 (WebGL 2).
 Constants and vector math are available in every pass. The other helpers are
 available to every scene function: `map`, `surfaceMaterial`, `environment` and `nextCutFace`.
 
+Shader compile errors list each failing line with its source and local line number,
+such as `map:3` or `library:2`, after the browser's own message.
+
 To share your own macros or functions, pass a GLSL string as `glslLibrary` to
 `createRenderer` (or `attachToEngine`). The renderer inserts it once in the draw,
 view and post passes, after the header and vector math and before any scene or

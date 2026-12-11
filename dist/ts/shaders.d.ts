@@ -26,6 +26,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
     /** Host GLSL placed once after the header, uniforms and utilities. */
     library?: string;
+    /** Module name for the pass source in compile errors. */
+    name?: string;
 }
 export declare function assembleShader(source: string, options?: ShaderOptions): string;
 export interface Shaders {

@@ -25,7 +25,10 @@ export function attachToEngine(engine: EngineHost, createScene: () => Scene, opt
 
     engine.entityManager.register({
         start() {
-            if (engine.config.renderMethod === 'offline' && engine.config.samples !== Infinity) {
+            if (engine.config.renderMethod !== 'offline') {
+                throw Error("attachToEngine renders offline. Initialize the engine with renderMethod: 'offline'");
+            }
+            if (engine.config.samples !== Infinity) {
                 throw Error('Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine');
             }
             const scene = createScene();
