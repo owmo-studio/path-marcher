@@ -24,6 +24,8 @@ declare const modules: {
 };
 interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
+    /** Host GLSL placed once after the header, uniforms and utilities. */
+    library?: string;
 }
 export declare function assembleShader(source: string, options?: ShaderOptions): string;
 export interface Shaders {
@@ -42,5 +44,5 @@ export interface PresentationOptions {
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
 }
-export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions): Shaders;
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string): Shaders;
 export {};

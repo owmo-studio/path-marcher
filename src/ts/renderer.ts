@@ -29,6 +29,8 @@ export interface RenderOptions {
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
+    /** GLSL macros and functions shared by the draw, view and post passes, such as a host's shorthand. */
+    glslLibrary?: string;
     onProgress?: (progress: RenderProgress) => void;
 }
 
@@ -49,7 +51,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const samplesPerTile = samples;
 
     const scene = defineScene(options.scene);
-    const SHADERS = makeShaders(scene, {...bounceLimits, ...marchLimits}, options.presentation);
+    const SHADERS = makeShaders(scene, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary);
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');

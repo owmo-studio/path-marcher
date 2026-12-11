@@ -22,6 +22,8 @@ export interface RenderOptions {
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
+    /** GLSL macros and functions shared by the draw, view and post passes, such as a host's shorthand. */
+    glslLibrary?: string;
     onProgress?: (progress: RenderProgress) => void;
 }
 export interface Renderer {
