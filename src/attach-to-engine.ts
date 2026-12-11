@@ -1,4 +1,4 @@
-import {createRenderer, type Renderer, type RenderOptions, type Scene} from './path-marcher.js';
+import {CONTEXT_ATTRIBUTES, createRenderer, type Renderer, type RenderOptions, type Scene} from './path-marcher.js';
 
 // Host capabilities used by the @owmo/engine adapter.
 interface EngineHost {
@@ -29,7 +29,7 @@ export function attachToEngine(engine: EngineHost, createScene: () => Scene, opt
                 throw Error('Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine');
             }
             const scene = createScene();
-            const gl = engine.canvas.getContext('webgl2', {preserveDrawingBuffer: true});
+            const gl = engine.canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
             if (!gl) throw Error('GL context could not be initialized');
             renderer = createRenderer(gl, {...options, scene});
         },

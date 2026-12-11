@@ -1,19 +1,19 @@
-import { createRenderer as a } from "./path-marcher.js";
-function c(t, n, s) {
-  let e;
+import { CONTEXT_ATTRIBUTES as a, createRenderer as c } from "./path-marcher.js";
+function r(t, e, s) {
+  let o;
   t.entityManager.register({
     start() {
       if (t.config.renderMethod === "offline" && t.config.samples !== 1 / 0)
         throw Error("Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine");
-      const i = n(), o = t.canvas.getContext("webgl2", { preserveDrawingBuffer: !0 });
-      if (!o) throw Error("GL context could not be initialized");
-      e = a(o, { ...s, scene: i });
+      const i = e(), n = t.canvas.getContext("webgl2", a);
+      if (!n) throw Error("GL context could not be initialized");
+      o = c(n, { ...s, scene: i });
     },
     execute({ elapsedTime: i }) {
-      e != null && e.step(i) && t.finishAndExport();
+      o != null && o.step(i) && t.finishAndExport();
     },
     destroy() {
-      e == null || e.dispose();
+      o == null || o.dispose();
     }
   }), t.inputsHandler.bind({
     input: "Escape",
@@ -22,5 +22,5 @@ function c(t, n, s) {
   });
 }
 export {
-  c as attachToEngine
+  r as attachToEngine
 };

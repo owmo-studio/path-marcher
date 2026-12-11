@@ -4,11 +4,13 @@
     <title>Path Marcher lifecycle test</title>
     <pre id="result">Running…</pre>
     <script type="module">
-        import {createRenderer} from '../path-marcher.ts';
-        import {testLifecycle} from './lifecycle.js';
+        import {CONTEXT_ATTRIBUTES, createRenderer} from '../path-marcher.ts';
+        import {attachToEngine} from '../attach-to-engine.ts';
+        import {testAdapterContext, testLifecycle} from './lifecycle.js';
         const result = document.querySelector('#result');
         try {
-            result.textContent = await testLifecycle(createRenderer);
+            testAdapterContext(attachToEngine, CONTEXT_ATTRIBUTES);
+            result.textContent = await testLifecycle(createRenderer, CONTEXT_ATTRIBUTES);
             result.dataset.status = 'passed';
         } catch (error) {
             result.textContent = String(error);

@@ -1,5 +1,5 @@
-var j = Object.defineProperty;
-var Q = (t, a, e) => a in t ? j(t, a, { enumerable: !0, configurable: !0, writable: !0, value: e }) : t[a] = e;
+var K = Object.defineProperty;
+var Q = (t, a, e) => a in t ? K(t, a, { enumerable: !0, configurable: !0, writable: !0, value: e }) : t[a] = e;
 var X = (t, a, e) => Q(t, typeof a != "symbol" ? a + "" : a, e);
 class J {
   constructor(a) {
@@ -3550,8 +3550,8 @@ function G1(t, a) {
       }
       const y = _.next();
       if (y.done) throw Error("Render schedule ended without a completed GPU fence");
-      const { bucket: D, present: G, sample: k, tileIndex: I, sweep: z, sweepStart: q, sweepEnd: $, final: Y } = y.value, K = h.execute({ ...y.value, elapsedTime: g });
-      if (G && (z === 1 && I === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), E.execute(D, K, I === v.length - 1)), Y) {
+      const { bucket: D, present: G, sample: k, tileIndex: I, sweep: z, sweepStart: q, sweepEnd: $, final: Y } = y.value, j = h.execute({ ...y.value, elapsedTime: g });
+      if (G && (z === 1 && I === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), E.execute(D, j, I === v.length - 1)), Y) {
         if (p = t.fenceSync(t.SYNC_GPU_COMMANDS_COMPLETE, 0), !p) throw Error("Could not fence final canvas draw");
         t.flush();
       }
@@ -3560,7 +3560,15 @@ function G1(t, a) {
     dispose: R
   };
 }
+const k1 = Object.freeze({
+  preserveDrawingBuffer: !0,
+  antialias: !1,
+  depth: !1,
+  stencil: !1,
+  powerPreference: "high-performance"
+});
 export {
+  k1 as CONTEXT_ATTRIBUTES,
   m1 as DEFAULT_MAX_DISTANCE,
   d1 as DEFAULT_MAX_STEPS,
   e1 as DEFAULT_MAX_SURFACE_HITS,
