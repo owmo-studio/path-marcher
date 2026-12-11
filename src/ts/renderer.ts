@@ -1,5 +1,5 @@
 import {GLResources} from './gl-resources';
-import type {BounceLimits} from './bounce-limits.js';
+import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
@@ -40,8 +40,11 @@ export interface Renderer {
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
     const {samples, tileSize = 512, progressive = true, printView, bounceLimits, onProgress} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
-    const samplesPerTile = Math.max(1, Math.ceil(samples));
-    if (!Number.isSafeInteger(samplesPerTile)) throw Error('Invalid sample count');
+    // uSample is a GLSL int.
+    if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
+        throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
+    }
+    const samplesPerTile = samples;
 
     const scene = defineScene(options.scene);
     const SHADERS = makeShaders(scene, bounceLimits, options.presentation);

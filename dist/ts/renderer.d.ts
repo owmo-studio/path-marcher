@@ -1,4 +1,4 @@
-import type { BounceLimits } from './bounce-limits.js';
+import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
 import { type Scene } from './scene.js';
 import { type PresentationOptions } from './shaders.js';
