@@ -3119,7 +3119,13 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             throughput *= exp(-ray.dist * mediumAbsorption);
 
         if (!ray.hit) {
-            accumulate += environment(rayDirection) * throughput;
+            
+            
+            bool exhausted = ray.steps >= MAX_STEPS && ray.dist < float(MAX_DIST);
+#ifdef DEBUG_DRAW_EXHAUSTED
+            if (exhausted) accumulate = vec3(1.0, 0.0, 1.0);
+#endif
+            if (!exhausted) accumulate += environment(rayDirection) * throughput;
             break;
         }
 
@@ -3373,7 +3379,7 @@ layout(location = 0) out vec4 out_rgba;
 void main() {
     vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
     out_rgba = render(history);
-}`, w1 = `in vec2 vTexcoord;
+}`, A1 = `in vec2 vTexcoord;
 
 layout(location = 0) out vec4 out_rgba;
 
@@ -3398,7 +3404,7 @@ void main() {
     }
 #endif
     out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)), 1.0);
-}`, A1 = `layout(location = 0) out vec4 out_rgba;
+}`, w1 = `layout(location = 0) out vec4 out_rgba;
 
 void main() {
     out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0);
@@ -3427,7 +3433,7 @@ const { map: F1, surfaceMaterial: C1, environment: L1 } = O(), I1 = {
   cutFace: "",
   displayTransform: M
 };
-function A(t, a = {}) {
+function w(t, a = {}) {
   let r = `${s1.replaceAll("_ROULETTE_DEPTH_", String(a.rouletteDepth ?? i1)).replaceAll("_MAX_SURFACE_HITS_", String(a.maxSurfaceHits ?? c1))}
 
 ${l1}
@@ -3439,17 +3445,17 @@ ${t}`;
     r = r.replaceAll(`#include <${o}>`, () => c);
   return r;
 }
-function N1(t = {}, a = {}, { displayTransform: e = M, postShader: r = A1 } = {}) {
+function N1(t = {}, a = {}, { displayTransform: e = M, postShader: r = w1 } = {}) {
   const { map: o, surfaceMaterial: c, environment: s, nextCutFace: n } = O(t), f = n ? `#define SCENE_HAS_CUT_FACES
 ${n}` : "";
   return {
     vert: {
-      quad: A(f1)
+      quad: w(f1)
     },
     pass: {
-      draw: A(D1, { ...a, modules: { map: o, surfaceMaterial: c, environment: s, cutFace: f } }),
-      view: A(w1, { modules: { displayTransform: e } }),
-      post: A(r)
+      draw: w(D1, { ...a, modules: { map: o, surfaceMaterial: c, environment: s, cutFace: f } }),
+      view: w(A1, { modules: { displayTransform: e } }),
+      post: w(r)
     }
   };
 }
@@ -3540,25 +3546,25 @@ function z1(t, a) {
       if (g) throw Error("Renderer has been disposed");
       if (t.isContextLost()) throw Error("WebGL context lost during render");
       if (!b()) {
-        const w = `Drawing buffer resized from ${p.width}×${p.height} to ${t.drawingBufferWidth}×${t.drawingBufferHeight} during render`;
-        throw u(), Error(w);
+        const A = `Drawing buffer resized from ${p.width}×${p.height} to ${t.drawingBufferWidth}×${t.drawingBufferHeight} during render`;
+        throw u(), Error(A);
       }
       if (_) return !0;
       if (x) {
-        const w = t.clientWaitSync(x, 0, 0);
-        if (w === t.TIMEOUT_EXPIRED) return !1;
-        if (w !== t.ALREADY_SIGNALED && w !== t.CONDITION_SATISFIED)
+        const A = t.clientWaitSync(x, 0, 0);
+        if (A === t.TIMEOUT_EXPIRED) return !1;
+        if (A !== t.ALREADY_SIGNALED && A !== t.CONDITION_SATISFIED)
           throw Error("Could not verify final canvas draw");
         return t.deleteSync(x), x = null, _ = !0, !0;
       }
       const y = E.next();
       if (y.done) throw Error("Render schedule ended without a completed GPU fence");
-      const { bucket: S, present: W, sample: H, tileIndex: F, sweep: P, sweepStart: V, sweepEnd: G, final: k } = y.value, q = l.execute({ ...y.value, elapsedTime: T });
+      const { bucket: S, present: W, sample: H, tileIndex: F, sweep: P, sweepStart: G, sweepEnd: V, final: k } = y.value, q = l.execute({ ...y.value, elapsedTime: T });
       if (W && (P === 1 && F === 0 && (t.clearColor(0, 0, 0, 1), t.clear(t.COLOR_BUFFER_BIT)), v.execute(S, q, F === d.length - 1)), k) {
         if (x = t.fenceSync(t.SYNC_GPU_COMMANDS_COMPLETE, 0), !x) throw Error("Could not fence final canvas draw");
         t.flush();
       }
-      return n == null || n({ sample: H, samplesPerTile: f, tileIndex: F, tileCount: d.length, sweep: P, totalSweeps: R, sweepStart: V, sweepEnd: G }), !1;
+      return n == null || n({ sample: H, samplesPerTile: f, tileIndex: F, tileCount: d.length, sweep: P, totalSweeps: R, sweepStart: G, sweepEnd: V }), !1;
     },
     dispose: u
   };

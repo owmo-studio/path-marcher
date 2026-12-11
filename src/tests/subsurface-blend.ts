@@ -51,12 +51,19 @@ export function testSubsurfaceBlend(gl: WebGL2RenderingContext, vertex: string) 
         const pixels = readMaterialSamples(gl, vertex, fragment, ior === 1 ? 8 : 32);
         const count = pixels.length / 4;
         let total = 0, totalSquares = 0, far = 0, farSquares = 0;
+        let absorbed = 0;
         for (let i = 0; i < pixels.length; i += 4) {
             const light = pixels[i], side = pixels[i + 3];
             if (!(Number.isFinite(light) && light >= 0 && light === pixels[i + 1] && light === pixels[i + 2])) {
                 throw Error(`Invalid white slab light at ${label}, path ${i / 4}`);
             }
-            if (ior === 1 && Math.abs(light - 1) > 1e-5) throw Error(`Expected unit weight at matched IOR, path ${i / 4}`);
+            // A near-tangent diffuse exit can exhaust the march beside this infinite slab and
+            // end as absorbed. Allow those rare zero-weight paths and count them below.
+            if (ior === 1 && light === 0 && side === 0) {
+                absorbed++;
+            } else if (ior === 1 && Math.abs(light - 1) > 1e-5) {
+                throw Error(`Expected unit weight at matched IOR, path ${i / 4}`);
+            }
             if (Math.abs(side) !== 1 && !(side === 0 && light === 0)) throw Error(`Invalid exit at ${label}, path ${i / 4}`);
             total += light;
             totalSquares += light * light;
@@ -65,6 +72,7 @@ export function testSubsurfaceBlend(gl: WebGL2RenderingContext, vertex: string) 
                 farSquares += light * light;
             }
         }
+        if (absorbed > count * 1e-3) failures.push(`${label} absorbed ${absorbed}/${count} exhausted marches`);
         // A smooth parallel slab has the same Fresnel reflectance in both directions.
         // Odd crossings reach the far face. Light left inside at the travel limit is lost.
         const reflectance = fresnelReflectance(Math.cos(incidence), ior);
