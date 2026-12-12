@@ -30,10 +30,10 @@
         "test:browser": "node scripts/browser-tests.mjs"
     },
     "devDependencies": {
-        "playwright": "1.63.0",
-        "typescript": "5.6.3",
-        "vite": "5.4.9",
-        "vite-plugin-glsl": "1.3.0"
+        "playwright": "1.66.0",
+        "typescript": "5.9.3",
+        "vite": "5.4.21",
+        "vite-plugin-glsl": "1.6.4"
     },
     "peerDependencies": {
         "@owmo/engine": "^1.0.0"
