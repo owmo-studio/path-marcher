@@ -1,8 +1,9 @@
 {
     "name": "@owmo/path-marcher",
-    "version": "0.0.0",
+    "version": "1.0.0",
     "private": true,
     "description": "A WebGL 2 path tracer that renders signed distance field scenes using ray marching.",
+    "license": "MIT",
     "type": "module",
     "repository": {
         "type": "git",
@@ -10,6 +11,7 @@
     },
     "files": [
         "dist",
+        "CHANGELOG.md",
         "THIRD_PARTY_NOTICES.md"
     ],
     "exports": {

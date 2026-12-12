@@ -4,10 +4,10 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 
 ## Getting started
 
-Install the tested Git tag with npm.
+Install a version tag with npm. Each tag ships the built package, so no build step runs on install.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-7
+npm install git+https://github.com/owmo-studio/path-marcher.git#v1.0.0
 ```
 
 ```js
@@ -39,7 +39,7 @@ on completion, cancellation, or error. If the drawing-buffer dimensions change,
 `step()` releases the render resources and throws. Create a new renderer to
 start a render at the new size.
 
-Tiles default to 512 pixels per side (64 in the `baseline-4` release). To use
+Tiles default to 512 pixels per side. To use
 larger tiles, pass `tileSize: 1024` or another positive integer to `createRenderer`.
 Progressive previews reach 1, 2, 4, and 8 samples per pixel, then add up to
 8 samples per pixel per sweep until the render reaches its requested total.
@@ -149,3 +149,10 @@ Debug views are enabled per renderer with `defines`, for example
 
 Run `npm run build` and commit the resulting `dist/` alongside source changes so
 Git installations include the compiled ES modules, bundled GLSL, and declarations.
+
+Record user-visible changes in `CHANGELOG.md` before tagging a version.
+
+## License
+
+MIT. See `LICENSE`. Bundled shader helpers keep their own notices in
+`THIRD_PARTY_NOTICES.md`.
