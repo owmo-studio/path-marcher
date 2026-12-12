@@ -46,7 +46,7 @@ function o1(n = {}) {
     maxSurfaceHits: G("bounceLimits.maxSurfaceHits", n.maxSurfaceHits ?? r1)
   };
 }
-const q = `1
+const $ = `1
 3 1
 7 1 3
 11 1 3 1
@@ -1842,12 +1842,12 @@ const q = `1
 31285 1 3 7 7 7 1 97 177 507 273 1781 3455 5123 15607
 31295 1 1 7 5 1 7 59 49 147 343 97 3517 5611 8705
 31307 1 1 5 13 21 29 13 21 503 515 1217 3905 5513 15849
-31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, F = 32, i1 = q.split(`
+31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, F = 32, i1 = $.split(`
 `).length;
 let P;
 function c1() {
   if (P) return P;
-  const n = q.split(`
+  const n = $.split(`
 `), t = new Uint32Array(n.length * F);
   for (let e = 0; e < n.length; e++) {
     const o = n[e].split(" ").map(Number), c = o.length - 1, s = e * F;
@@ -1900,7 +1900,7 @@ function z(n, t) {
   const { gl: e } = n, o = n.texture();
   return e.bindTexture(e.TEXTURE_2D, o), e.texImage2D(e.TEXTURE_2D, 0, e.RGBA32F, t.width, t.height, 0, e.RGBA, e.FLOAT, null), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.NEAREST), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.NEAREST), e.bindTexture(e.TEXTURE_2D, null), o;
 }
-function $(n, t) {
+function q(n, t) {
   const { gl: e } = n, o = n.framebuffer();
   return e.bindFramebuffer(e.FRAMEBUFFER, o), t.forEach((c, s) => {
     e.framebufferTexture2D(e.FRAMEBUFFER, e.COLOR_ATTACHMENT0 + s, e.TEXTURE_2D, c, 0);
@@ -1950,7 +1950,7 @@ function d1(n, t) {
   };
 }
 const m1 = ({ resources: n, SHADERS: t, resolution: e, tileSize: o, keepSweepHistory: c, camera: s, printView: a }) => {
-  const r = n.gl, l = $(n, []), i = X(
+  const r = n.gl, l = q(n, []), i = X(
     n,
     t.vert.quad,
     t.pass.draw,
@@ -2014,7 +2014,7 @@ const m1 = ({ resources: n, SHADERS: t, resolution: e, tileSize: o, keepSweepHis
 }, v1 = ({ resources: n, SHADERS: t }) => {
   const e = n.gl, o = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, c = n.texture();
   e.bindTexture(e.TEXTURE_2D, c), e.texStorage2D(e.TEXTURE_2D, 1, e.RGBA8, o.width, o.height), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MIN_FILTER, e.LINEAR), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_MAG_FILTER, e.LINEAR), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_S, e.CLAMP_TO_EDGE), e.texParameteri(e.TEXTURE_2D, e.TEXTURE_WRAP_T, e.CLAMP_TO_EDGE), e.bindTexture(e.TEXTURE_2D, null);
-  const s = $(n, [c]), a = X(
+  const s = q(n, [c]), a = X(
     n,
     t.vert.quad,
     t.pass.view,
@@ -2755,7 +2755,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
                     vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
                 vec3 tangent, bitTangent;
                 orthonormalBasis(currentDir, tangent, bitTangent);
-                currentDir = toWorld(tangent, bitTangent, currentDir, scatterDirLocal);
+                currentDir = normalize(toWorld(tangent, bitTangent, currentDir, scatterDirLocal));
             }
         }
 
@@ -3293,15 +3293,10 @@ vec3 F_Schlick(float cosTheta, vec3 F0) {
     return F0 + (vec3(1.0) - F0) * pow(1.0 - clamp(cosTheta, 0.0, 1.0), 5.0); 
 }`, X1 = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
     vec3 v = normalize(vec3(viewLocal.x * roughnessX, viewLocal.y * roughnessY, viewLocal.z));
-    float lensq = v.x * v.x + v.y * v.y;
-    vec3 t = lensq > 0. ? vec3(-v.y, v.x, 0) * inversesqrt(lensq) : vec3(1, 0, 0);
-    vec3 b = cross(v, t);
-    float radius = sqrt(sampleUV.x);
     float phi = 2.0 * PI * sampleUV.y;
-    vec2 r = vec2(radius * cos(phi), radius * sin(phi));
-    float hemisphereBlend = 0.5 * (1.0 + v.z);
-    r.y = (1.0 - hemisphereBlend) * sqrt(1.0 - r.x * r.x) + hemisphereBlend * r.y;
-    vec3 h = r.x * t + r.y * b + sqrt(max(0.0, 1.0 - r.x * r.x - r.y * r.y)) * v;
+    float z = (1.0 - sampleUV.x) * (1.0 + v.z) - v.z;
+    float sinTheta = sqrt(clamp(1.0 - z * z, 0.0, 1.0));
+    vec3 h = vec3(sinTheta * cos(phi), sinTheta * sin(phi), z) + v;
     return normalize(vec3(roughnessX * h.x, roughnessY * h.y, max(0.0, h.z)));
 }
 
@@ -3403,7 +3398,7 @@ void main() {
     vec3 radiance = max(hdr.rgb, vec3(0.0));
     return displayLinearToSRGB(radiance / (1.0 + radiance));
 }`;
-const { map: V1, surfaceMaterial: G1, environment: k1 } = W(), q1 = {
+const { map: V1, surfaceMaterial: G1, environment: k1 } = W(), $1 = {
   render: O1,
   random: R1,
   noise: D1,
@@ -3424,7 +3419,7 @@ const { map: V1, surfaceMaterial: G1, environment: k1 } = W(), q1 = {
   cutFace: "",
   displayTransform: Y
 };
-function $1(n = {}) {
+function q1(n = {}) {
   const t = [];
   for (const [e, o] of Object.entries(n)) {
     if (!/^[A-Za-z_]\w*$/.test(e)) throw Error(`defines: invalid macro name "${e}"`);
@@ -3460,12 +3455,12 @@ function M(n, t, e, o = 0, c = 1) {
   return A(s, C(n.slice(r), t, a));
 }
 function O(n, t = {}) {
-  const { rouletteDepth: e, maxSurfaceHits: o } = o1(t), { maxSteps: c, maxDistance: s } = T1(t), a = y1.replaceAll("_ROULETTE_DEPTH_", String(e)).replaceAll("_MAX_SURFACE_HITS_", String(o)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()), r = { ...q1, ...t.modules }, l = [["uniforms", _1], ["utils", U1]];
+  const { rouletteDepth: e, maxSurfaceHits: o } = o1(t), { maxSteps: c, maxDistance: s } = T1(t), a = y1.replaceAll("_ROULETTE_DEPTH_", String(e)).replaceAll("_MAX_SURFACE_HITS_", String(o)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()), r = { ...$1, ...t.modules }, l = [["uniforms", _1], ["utils", U1]];
   t.library && l.push(["library", t.library]), l.push([t.name ?? "shader", n]);
   const i = a.indexOf(`
 `);
   let u = C(a.slice(0, i + 1), "header", 1);
-  const m = $1(t.defines);
+  const m = q1(t.defines);
   m && (u = A(u, C(`${m}
 `, "defines", 1))), u = A(u, M(a.slice(i + 1), "header", r, 0, 2));
   for (const [v, f] of l)

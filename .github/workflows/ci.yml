@@ -20,5 +20,5 @@ jobs:
             - name: Check that dist/ matches the source
               run: git diff --exit-code -- dist
             - run: npx playwright install --with-deps chromium
-            # Software WebGL (SwiftShader). See scripts/known-swiftshader-failures.json.
+            # Software WebGL (SwiftShader).
             - run: npm run test:browser
