@@ -255,7 +255,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
                     vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
                 vec3 tangent, bitTangent;
                 orthonormalBasis(currentDir, tangent, bitTangent);
-                currentDir = toWorld(tangent, bitTangent, currentDir, scatterDirLocal);
+                currentDir = normalize(toWorld(tangent, bitTangent, currentDir, scatterDirLocal));
             }
         }
 

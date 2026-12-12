@@ -2,12 +2,14 @@ import {averageSingleScatterEnergy, singleScatterEnergy} from './eon-reference';
 import {readMaterialSamples} from './read-material-samples';
 
 export function testEonGrazing(gl: WebGL2RenderingContext, vertex: string, drawShader: string) {
+    // Exact directions at 80° from the normal. GLSL sin and cos can be far less precise than this test.
+    const grazing = (azimuth: number) => {
+        const theta = 80 * Math.PI / 180, phi = azimuth * Math.PI / 180;
+        const xyz = [Math.sin(theta) * Math.cos(phi), Math.sin(theta) * Math.sin(phi), Math.cos(theta)];
+        return `vec3(${xyz.map(x => x.toFixed(12)).join(', ')})`;
+    };
     const setup = `
-        vec3 grazingDirection(float azimuth) {
-            float theta = radians(80.0);
-            return vec3(sin(theta) * vec2(cos(azimuth), sin(azimuth)), cos(theta));
-        }
-        #define cosineSampleHemisphere(n, state) grazingDirection(vTexcoord.x < 0.5 ? radians(10.0) : PI)
+        #define cosineSampleHemisphere(n, state) (vTexcoord.x < 0.5 ? ${grazing(10)} : ${grazing(180)})
     `;
     const fragment = drawShader.replace('vec4 BSDF(', setup + '\nvec4 BSDF(')
         .replace('void main()', 'void originalMain()') + `
@@ -21,7 +23,7 @@ export function testEonGrazing(gl: WebGL2RenderingContext, vertex: string, drawS
             mat.ior = 1.0;
             startSobol(uvec2(gl_FragCoord.xy), uint(uSample));
             vec3 outgoing;
-            vec4 sampleValue = BSDF(grazingDirection(0.0), outgoing, ray, mat, trace);
+            vec4 sampleValue = BSDF(${grazing(0)}, outgoing, ray, mat, trace);
             // BSDF returns f * cosine in RGB and the directional PDF in alpha.
             out_rgba = vec4(sampleValue.rgb / outgoing.z, sampleValue.a);
         }`;

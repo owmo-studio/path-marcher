@@ -1,14 +1,17 @@
 import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
-// uSample stays zero in this fixture, so these emissions are NaN and +Inf at run time.
+// uSample stays zero in this fixture. Build NaN and +Inf from their bit patterns, since
+// GLSL does not require 0.0 / 0.0 to be NaN and some drivers fold it to 1.0.
 export function testNonFiniteSamples(gl: WebGL2RenderingContext) {
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0)); }',
         surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
             Material m = newMaterial(id);
             int probe = int(gl_FragCoord.x) % 4;
-            m.emission = probe == 0 || probe == 3 ? vec3(float(uSample) / float(uSample)) : probe == 1 ? vec3(1.0 / float(uSample)) : vec3(2.0);
+            float nan = uintBitsToFloat(0x7fc00000u + uint(uSample));
+            float inf = uintBitsToFloat(0x7f800000u + uint(uSample));
+            m.emission = probe == 0 || probe == 3 ? vec3(nan) : probe == 1 ? vec3(inf) : vec3(2.0);
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(0); }',

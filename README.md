@@ -133,13 +133,13 @@ Import `attachToEngine` from `@owmo/path-marcher/attach-to-engine`. Supply
 ## Development
 
 Run `npm ci`, then `npm run dev` to open the full browser suite at
-`/tests/materials.html`. Append `?case=unit-sphere` for a single check. The suite
-uses self-contained material and geometry fixtures and requires hardware WebGL 2.
+`/tests/materials.html`. It runs every case on your GPU and lists each result.
+Append `?case=unit-sphere` for a single check. The suite uses self-contained
+material and geometry fixtures.
 Open `/tests/lifecycle.html` to check repeated teardown, cancellation, and recovery
 from partial setup failures on one WebGL context.
 `npm run test:browser` runs every case and the lifecycle page in headless Chromium with
-software WebGL (SwiftShader). Cases listed in `scripts/known-swiftshader-failures.json`
-fail under SwiftShader's precision on main and are reported without failing the run.
+software WebGL (SwiftShader). Any failing case fails the run.
 CI runs the build, checks that `dist/` is current, and runs this suite on each pull request.
 
 Debug views are enabled per renderer with `defines`, for example

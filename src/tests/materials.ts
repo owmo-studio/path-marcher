@@ -114,9 +114,18 @@ async function testMaterials() {
         const name = new URLSearchParams(location.search).get('case');
         if (name === 'list') return JSON.stringify([...cases.keys()]);
         if (!name || name === 'all') {
-            const results = [];
-            for (const run of cases.values()) results.push(await run());
-            return results.join('\n');
+            // Run every case so one failure doesn't hide the rest.
+            const lines: string[] = [], failed: string[] = [];
+            for (const [key, run] of cases) {
+                try {
+                    lines.push(`pass  ${key}: ${await run()}`);
+                } catch (error) {
+                    failed.push(key);
+                    lines.push(`FAIL  ${key}: ${error}`);
+                }
+            }
+            if (failed.length) throw Error([`Failed: ${failed.join(', ')}`, ...lines].join('\n'));
+            return lines.join('\n');
         }
         const key = name === 'dielectric-reflection' || name === 'dielectric-transmission' ? 'dielectric-entry' : name;
         const run = cases.get(key);
