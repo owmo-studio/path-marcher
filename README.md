@@ -4,10 +4,10 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 
 ## Getting started
 
-Install the tested Git tag with npm.
+Install a version tag with npm. Each tag ships the built package, so no build step runs on install.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#baseline-7
+npm install git+https://github.com/owmo-studio/path-marcher.git#v1.0.0
 ```
 
 ```js
@@ -33,16 +33,17 @@ context with floating-point color buffers. `CONTEXT_ATTRIBUTES` keeps the drawin
 for capture, turns off antialiasing, depth and stencil, which the renderer never uses and
 which can cost several times the canvas memory at print sizes, and asks for the
 high-performance GPU. Request the context with them before anything else calls
-`getContext` on the canvas, because later calls return the existing context. Each tick draws at most one tile sample.
-A completed step signals that the canvas is ready to capture. Dispose the renderer
-on completion, cancellation, or error. If the drawing-buffer dimensions change,
-`step()` releases the render resources and throws. Create a new renderer to
-start a render at the new size.
+`getContext` on the canvas, because later calls return the existing context.
 
-Tiles default to 512 pixels per side (64 in the `baseline-4` release). To use
-larger tiles, pass `tileSize: 1024` or another positive integer to `createRenderer`.
+Each `step()` draws at most one tile sample and returns `true` once the canvas is ready
+to capture. Dispose the renderer on completion, cancellation, or error. If the
+drawing-buffer dimensions change, `step()` releases the render resources and throws.
+Create a new renderer to start a render at the new size.
+
+Tiles default to 512 pixels per side. Pass `tileSize` (a positive integer) to change it.
 Progressive previews reach 1, 2, 4, and 8 samples per pixel, then add up to
 8 samples per pixel per sweep until the render reaches its requested total.
+Pass `progressive: false` to finish each tile in one pass instead.
 
 Path Marcher uses per-pixel Owen-scrambled Sobol samples for pixel jitter, the
 lens, surface directions, material-lobe selection, roulette, and subsurface
@@ -62,7 +63,7 @@ the pixel in. Grazing views that end too early, or scenes larger than the march
 distance, can raise `marchLimits.maxSteps` (an integer from 1 to 2,147,483,647) and
 `marchLimits.maxDistance` (a positive number of scene units).
 
-Pass GLSL strings to `defineScene` to override any of the defaults.
+Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
 
 | Option | GLSL function or setting |
 | --- | --- |
@@ -78,7 +79,9 @@ one scene unit in metres (default 1). The aperture is the real entrance pupil,
 `focalLength / fStop` millimetres across, converted to scene units. So f-stops behave as
 on a real lens at the scene's scale: a miniature modelled in centimetres
 (`sceneUnit: 0.01`) gets shallow depth of field at f/8. Lens samples fill a regular
-hexagon, which gives six-bladed bokeh. `fStop: 0` renders a pinhole.
+hexagon, which gives six-bladed bokeh. `fStop: 0` renders a pinhole. The renderer's
+`printView` option shifts the eye sideways by `offset` scene units while keeping the
+look-at plane registered, for stereo or lenticular views.
 
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
@@ -149,3 +152,10 @@ Debug views are enabled per renderer with `defines`, for example
 
 Run `npm run build` and commit the resulting `dist/` alongside source changes so
 Git installations include the compiled ES modules, bundled GLSL, and declarations.
+
+Record user-visible changes in `CHANGELOG.md` before tagging a version.
+
+## License
+
+MIT. See `LICENSE`. Bundled shader helpers keep their own notices in
+`THIRD_PARTY_NOTICES.md`.
