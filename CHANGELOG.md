@@ -2,7 +2,7 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.1.0
 
 Subsurface scattering is now a random walk with a separate travel distance for red, green
 and blue. It has no thickness cutoff, so the dark circle on thick shapes is gone.
