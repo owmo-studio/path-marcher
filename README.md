@@ -63,6 +63,15 @@ the pixel in. Grazing views that end too early, or scenes larger than the march
 distance, can raise `marchLimits.maxSteps` (an integer from 1 to 2,147,483,647) and
 `marchLimits.maxDistance` (a positive number of scene units).
 
+Two more `marchLimits` settings trade speed against safety:
+
+- `stepScale` (0.001 to 1, default 1) shortens every march step. Lower it when a heavily
+  distorted `map` leaves holes or torn edges.
+- `cutFaceReach` (scene units, default 15) only affects scenes with a `nextCutFace` query. Rays
+  within this distance of a surface stop at every cell plane. A lower value renders faster.
+  Too low a value skips geometry just past a cell boundary, so compare a render with the
+  default before using one.
+
 Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
 
 | Option | GLSL function or setting |

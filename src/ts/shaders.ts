@@ -105,13 +105,15 @@ function expand(text: string, module: string, bodies: Record<string, string>, de
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
     const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
-    const {maxSteps, maxDistance} = resolveMarchLimits(options);
+    const {maxSteps, maxDistance, stepScale, cutFaceReach} = resolveMarchLimits(options);
     const shaderHeader = header
         .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
         .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits))
         .replaceAll('_MAX_STEPS_', String(maxSteps))
         // An exponent literal is always a valid GLSL float, including for whole numbers.
-        .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential());
+        .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential())
+        .replaceAll('_STEP_SCALE_', stepScale.toExponential())
+        .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
     const bodies = {...modules, ...options.modules};
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);

@@ -46,7 +46,6 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
     float lower = 0.0, upper = -1.0;
     float lowerClearance = 0.0, upperClearance = 0.0;
 #ifdef SCENE_HAS_CUT_FACES
-    const float CELL_GUARD_CLEARANCE = 15.0;
     float nextFaceDist = -1.0;
 #endif
     bool hit = false;
@@ -98,7 +97,7 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
         } else {
             nextDist = min(dist + max(clearance * STEP_SCALE, EPSILON), float(MAX_DIST));
 #ifdef SCENE_HAS_CUT_FACES
-            if (clearance <= CELL_GUARD_CLEARANCE) {
+            if (clearance <= CUT_FACE_REACH) {
                 // Along this ray the next cell plane stays fixed until we cross it.
                 if (nextFaceDist < dist) {
                     nextFaceDist = dist + nextCutFace(point, rayDirection).w;

@@ -2,6 +2,11 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `marchLimits.stepScale`, which shortens march steps for distorted shapes.
+- **Added** `marchLimits.cutFaceReach`, which can speed up scenes that supply `nextCutFace`.
+
 ## 1.1.0
 
 Subsurface scattering is now a random walk with a separate travel distance for red, green

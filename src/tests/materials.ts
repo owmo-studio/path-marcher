@@ -26,6 +26,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testMarchSettings} from './march-settings';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -91,6 +92,7 @@ async function testMaterials() {
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
             ['march-budget', () => testMarchBudget(gl)],
+            ['march-settings', () => testMarchSettings(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
             ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
             ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],
