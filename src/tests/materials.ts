@@ -26,6 +26,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testLobeSelection} from './lobe-selection';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -96,6 +97,7 @@ async function testMaterials() {
             ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],
             ['material-colors', () => testMaterialColors(gl, quad, draw)],
             ['metal-blend', () => testMetalBlend(gl, quad, draw)],
+            ['lobe-selection', () => testLobeSelection(gl)],
             ['ggx', () => testIsotropicMetal(gl, quad, draw)],
             ['ggx-anisotropic', () => testAnisotropicMetal(gl, quad, draw)],
             ['dielectric-entry', () => testDielectricEntry(gl, quad, draw)],
