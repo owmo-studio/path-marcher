@@ -69,8 +69,11 @@ Two more `marchLimits` settings trade speed against safety:
   distorted `map` leaves holes or torn edges.
 - `cutFaceReach` (scene units, default 15) only affects scenes with a `nextCutFace` query. Rays
   within this distance of a surface stop at every cell plane. A lower value renders faster.
-  Too low a value skips geometry just past a cell boundary, so compare a render with the
-  default before using one.
+  Too low a value skips geometry just past a cell boundary and tears shapes.
+  **Tune it with a test suite, not from the cell size.** Render a spread of seeds that covers
+  every cell layout at 15 and at lower values, then keep the lowest value that matches, plus
+  some margin. The suggested value for OrthoMaps is 8, which matched the default on all 46
+  artworks tested. Test again if its cells, shapes or scale change.
 
 Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
 
