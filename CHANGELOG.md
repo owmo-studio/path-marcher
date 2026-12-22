@@ -2,6 +2,11 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Fixed** sky showing through surfaces more than about 1,000 units along a ray. Applies when
+  `marchLimits.maxDistance` is above 200.
+
 ## 1.1.0
 
 Subsurface scattering is now a random walk with a separate travel distance for red, green

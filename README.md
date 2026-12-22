@@ -63,6 +63,10 @@ the pixel in. Grazing views that end too early, or scenes larger than the march
 distance, can raise `marchLimits.maxSteps` (an integer from 1 to 2,147,483,647) and
 `marchLimits.maxDistance` (a positive number of scene units).
 
+Build scenes near the origin and at a modest scale. Numbers get coarser with distance, so
+surface normals slowly lose accuracy: roughly 1° at 50 to 100 units from the origin and a few
+degrees beyond 200. A `maxDistance` above 200 widens the tolerances to keep distant surfaces solid.
+
 Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
 
 | Option | GLSL function or setting |

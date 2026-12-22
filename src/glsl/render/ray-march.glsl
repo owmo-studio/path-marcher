@@ -23,8 +23,16 @@ Ray newRay() {
 #include <map>
 #include <cutFace>
 
+// 32-bit floats get coarser with distance: beyond 1,024 units, neighbors are more than EPSILON
+// apart. Scenes that raise maxDistance past 200 pay for the wider tolerances below. The
+// constant folds away for everyone else.
+const bool LONG_RANGE = float(MAX_DIST) > 200.0;
+
+// Smallest offset that floats resolve cleanly around a point.
+float surfaceEpsilon(vec3 p) { return LONG_RANGE ? max(EPSILON, 5e-7 * vmax(abs(p))) : EPSILON; }
+
 vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
-    vec2 e = vec2(EPSILON, 0.0);
+    vec2 e = vec2(surfaceEpsilon(p), 0.0);
     vec3 plus = vec3(map(p + e.xyy).dist, map(p + e.yxy).dist, map(p + e.yyx).dist);
     vec3 minus = vec3(map(p - e.xyy).dist, map(p - e.yxy).dist, map(p - e.yyx).dist);
     vec3 gradient = plus - minus;
@@ -71,7 +79,9 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
 
         float nextDist;
         if (upper >= 0.0) {
-            if (upper - lower <= EPSILON) {
+            // At long range the bracket is as tight as it can get once no value lies between its ends.
+            nextDist = 0.5 * (lower + upper);
+            if (upper - lower <= EPSILON || (LONG_RANGE && (nextDist <= lower || nextDist >= upper))) {
 #ifdef SCENE_HAS_CUT_FACES
                 // Both sides stay far from zero at a discontinuity. Only use a cut
                 // normal when a known cell plane is inside this crossing bracket.
@@ -94,9 +104,10 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
                 hit = true;
                 break;
             }
-            nextDist = 0.5 * (lower + upper);
         } else {
-            nextDist = min(dist + max(clearance * STEP_SCALE, EPSILON), float(MAX_DIST));
+            // At long range the shortest step is at least one float step, so the ray always advances.
+            float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
+            nextDist = min(dist + max(clearance * STEP_SCALE, shortest), float(MAX_DIST));
 #ifdef SCENE_HAS_CUT_FACES
             if (clearance <= CELL_GUARD_CLEARANCE) {
                 // Along this ray the next cell plane stays fixed until we cross it.
