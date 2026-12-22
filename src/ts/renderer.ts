@@ -33,22 +33,31 @@ export interface RenderOptions {
     glslLibrary?: string;
     /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
     defines?: ShaderDefines;
+    /**
+     * Tile samples queued on the GPU at once, from 1 to 8 (default 1). With 2, the GPU starts the
+     * next sample while the page waits for its next frame. Higher values leave the rest of the
+     * computer less responsive during a render. The image is the same.
+     */
+    stepsInFlight?: number;
     onProgress?: (progress: RenderProgress) => void;
 }
 
 export interface Renderer {
-    /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
+    /** Draw tile samples until stepsInFlight are queued. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     dispose(): void;
 }
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, stepsInFlight = 1, onProgress} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
+    }
+    if (!Number.isInteger(stepsInFlight) || stepsInFlight < 1 || stepsInFlight > 8) {
+        throw Error(`stepsInFlight must be an integer from 1 to 8, received ${stepsInFlight}`);
     }
     const samplesPerTile = samples;
 
@@ -86,10 +95,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
 
     const schedule = tileSamples(buckets, samplesPerTile, progressive);
     const totalSweeps = countSweeps(samplesPerTile, progressive);
-    // Each step fences its GPU work. The next step waits for it without blocking the page,
-    // so one step is in flight at a time. The fence after the final step marks the canvas ready.
-    let fence: WebGLSync | null = null;
-    let fenceIsFinal = false;
+    // Each tile sample fences its GPU work. Once stepsInFlight fences are pending, the next sample
+    // waits for the oldest without blocking the page. The final fence marks the canvas ready.
+    const pending: {fence: WebGLSync; final: boolean}[] = [];
+    let submittedFinal = false;
     let captureReady = false;
     let disposed = false;
 
@@ -103,9 +112,29 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         try {
             if (!GL.isContextLost() && hasInitialSize()) view.finishPreview();
         } finally {
-            if (fence) GL.deleteSync(fence);
+            for (const {fence} of pending) GL.deleteSync(fence);
             resources.dispose();
         }
+    }
+
+    function submit() {
+        const step = schedule.next();
+        if (step.done) throw Error('Render schedule ended without a completed GPU fence');
+        const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
+        const tileTexture = draw.execute(step.value);
+        if (present) {
+            if (sweep === 1 && tileIndex === 0) {
+                GL.clearColor(0, 0, 0, 1);
+                GL.clear(GL.COLOR_BUFFER_BIT);
+            }
+            view.execute(bucket, tileTexture, tileIndex === buckets.length - 1);
+        }
+        const fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (!fence) throw Error('Could not fence tile draw');
+        pending.push({fence, final});
+        submittedFinal = final;
+        GL.flush();
+        onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
     }
 
     return {
@@ -120,36 +149,21 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 throw Error(message);
             }
             if (captureReady) return true;
-            if (fence) {
+            while (pending.length) {
+                const {fence, final} = pending[0];
                 const status = GL.clientWaitSync(fence, 0, 0);
-                if (status === GL.TIMEOUT_EXPIRED) return false;
+                if (status === GL.TIMEOUT_EXPIRED) break;
                 if (status !== GL.ALREADY_SIGNALED && status !== GL.CONDITION_SATISFIED) {
-                    throw Error(fenceIsFinal ? 'Could not verify final canvas draw' : 'Could not verify tile draw');
+                    throw Error(final ? 'Could not verify final canvas draw' : 'Could not verify tile draw');
                 }
                 GL.deleteSync(fence);
-                fence = null;
-                if (fenceIsFinal) {
+                pending.shift();
+                if (final) {
                     captureReady = true;
                     return true;
                 }
             }
-
-            const step = schedule.next();
-            if (step.done) throw Error('Render schedule ended without a completed GPU fence');
-            const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
-            const tileTexture = draw.execute(step.value);
-            if (present) {
-                if (sweep === 1 && tileIndex === 0) {
-                    GL.clearColor(0, 0, 0, 1);
-                    GL.clear(GL.COLOR_BUFFER_BIT);
-                }
-                view.execute(bucket, tileTexture, tileIndex === buckets.length - 1);
-            }
-            fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
-            if (!fence) throw Error('Could not fence tile draw');
-            fenceIsFinal = final;
-            GL.flush();
-            onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
+            while (!submittedFinal && pending.length < stepsInFlight) submit();
             return false;
         },
         dispose,

@@ -26,10 +26,16 @@ export interface RenderOptions {
     glslLibrary?: string;
     /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
     defines?: ShaderDefines;
+    /**
+     * Tile samples queued on the GPU at once, from 1 to 8 (default 1). With 2, the GPU starts the
+     * next sample while the page waits for its next frame. Higher values leave the rest of the
+     * computer less responsive during a render. The image is the same.
+     */
+    stepsInFlight?: number;
     onProgress?: (progress: RenderProgress) => void;
 }
 export interface Renderer {
-    /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
+    /** Draw tile samples until stepsInFlight are queued. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     dispose(): void;
 }

@@ -26,6 +26,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testStepsInFlight} from './steps-in-flight';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -81,6 +82,7 @@ async function testMaterials() {
         const cases = new Map<string, () => string | Promise<string>>([
             ['emitter', () => testEmitterAndHemisphere(gl)],
             ['render-options', () => testRenderOptions(gl)],
+            ['steps-in-flight', () => testStepsInFlight(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
