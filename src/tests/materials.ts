@@ -26,6 +26,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testDebugSteps} from './debug-steps';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -85,6 +86,7 @@ async function testMaterials() {
             ['presentation', () => testPresentation(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
             ['shader-defines', () => testShaderDefines(gl)],
+            ['debug-steps', () => testDebugSteps(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-lens', () => testCameraLens(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
