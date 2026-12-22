@@ -13,6 +13,7 @@ declare const modules: {
     rayMarch: string;
     sdf: string;
     bsdf: string;
+    subsurface: string;
     diffuse: string;
     reflectance: string;
     normalDistribution: string;

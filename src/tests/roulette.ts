@@ -38,9 +38,8 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
             m.ior = 1.5;
             m.roughness = 0.0;
             m.absorptionCoefficient = 0.0;
-            m.scatterCoefficient = 0.0;
-            m.subsurfaceThickness = 4.0;
-            m.subsurfaceColor = vec3(1);
+            m.subsurfaceColor = vec3(0.6);
+            m.subsurfaceRadius = vec3(0.3);
             m.subsurface = control == 0 ? 1.0 : 0.0;
             m.transmission = control == 1 ? 1.0 : 0.0;
             return m;

@@ -1,0 +1,55 @@
+// Random walk through a scattering medium below the surface, one mean free path per channel.
+// Color-to-albedo inversion and radius scaling: Chiang, Kutz and Burley 2016,
+// "Practical and Controllable Subsurface Scattering for Production Path Tracing".
+// Returns false when the path is absorbed. Otherwise point and direction leave the body.
+bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direction, float clearance, out vec3 throughput) {
+    vec3 albedo = 1.0 - exp(color * (-5.09406 + color * (2.61188 - 4.31805 * color)));
+    vec3 fit = 1.9 - color + 3.5 * (color - 0.8) * (color - 0.8);
+    // A flight much shorter than the surface offset cannot be resolved.
+    vec3 sigma = 1.0 / (max(radius, vec3(10.0 * EPSILON)) * fit);
+
+    throughput = vec3(1.0);
+    int queries = SSS_MAX_QUERIES;
+    for (uint walkStep = 0u; walkStep < SSS_MAX_STEPS; walkStep++) {
+        // Draw the flight from one channel, then weight all three by the mixture of their densities.
+        vec3 channel = throughput / (throughput.r + throughput.g + throughput.b);
+        float pick = interiorSample(FLIGHT_CHANNEL, walkStep);
+        float sigmaPicked, unused;
+        if (pick < channel.r) {
+            sigmaPicked = sigma.r;
+            unused = pick / channel.r;
+        } else if (pick < channel.r + channel.g || channel.b <= 0.0) {
+            sigmaPicked = sigma.g;
+            unused = (pick - channel.r) / max(channel.g, 1e-30);
+        } else {
+            sigmaPicked = sigma.b;
+            unused = (pick - channel.r - channel.g) / channel.b;
+        }
+        float flight = -log(max(1.0 - interiorSample(FLIGHT_DISTANCE, walkStep), 1e-30)) / sigmaPicked;
+
+        bool exits;
+        flight = interiorMarch(point, direction, flight, clearance, queries, exits);
+        point += direction * flight;
+        vec3 transmittance = exp(-sigma * flight);
+        if (exits) {
+            throughput *= transmittance / dot(channel, transmittance);
+            return true;
+        }
+        if (queries <= 0) return false;
+        throughput *= albedo * sigma * transmittance / dot(channel, sigma * transmittance);
+
+        float peak = max(throughput.r, max(throughput.g, throughput.b));
+        if (!(peak > 0.0)) return false;
+#ifndef DISABLE_RUSSIAN_ROULETTE
+        // End paths in proportion to the energy they have lost. Survivors carry the energy of
+        // those that end, so the mean is unchanged. The position of the channel draw within its
+        // own interval is still uniform, so it can make this decision.
+        float survival = min(1.0, peak);
+        if (unused >= survival) return false;
+        throughput /= survival;
+#endif
+
+        direction = uniformSphere(vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
+    }
+    return false;
+}

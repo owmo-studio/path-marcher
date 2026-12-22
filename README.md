@@ -7,7 +7,7 @@ A WebGL 2 path tracer that renders signed distance field scenes using ray marchi
 Install a version tag with npm. Each tag ships the built package, so no build step runs on install.
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#v1.0.0
+npm install git+https://github.com/owmo-studio/path-marcher.git#v1.1.0
 ```
 
 ```js
@@ -86,6 +86,35 @@ look-at plane registered, for stereo or lenticular views.
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
 the renderer's `presentation` option.
+
+## Subsurface scattering
+
+For wax, skin, marble and similar materials, light can enter the surface, scatter
+inside, and leave somewhere else. Three material settings control it:
+
+```glsl
+Material mat = newMaterial(id);
+mat.subsurface = 1.0;                            // 0 ordinary surface, 1 all subsurface
+mat.subsurfaceColor = vec3(0.85, 0.42, 0.12);    // color of the light that comes back out
+mat.subsurfaceRadius = vec3(0.16, 0.02, 0.013);  // how far red, green and blue travel
+```
+
+| To change | Adjust |
+| --- | --- |
+| How much subsurface shows | `subsurface`, which blends from the `albedo` surface. |
+| The color itself | `subsurfaceColor`. Values run from 0 to 1. A brighter color is scaled down until its highest channel is 1. `vec3(0)` uses `albedo`. |
+| How deep and soft it looks | All of `subsurfaceRadius` together. |
+| How far the color shifts | The ratio between the radius channels. A longer red radius gives a red glow in thin parts and shadow edges. |
+
+`subsurfaceRadius` is in scene units, so scale it with the object. It sets a typical
+distance between scatters, not a maximum depth: light fades out gradually. A long radius
+on a small object lets light escape early, which looks brighter and paler. Distances
+below 0.001 units are treated as 0.001.
+
+`ior` and `roughness` shape the surface reflection only. Clear tinted materials should use
+`transmission` instead. Objects that touch or overlap count as one body to the walk.
+A walk ends as absorbed after 1,024 scatters or 8,192 distance evaluations. This only
+affects near-white bodies much larger than their radius, which come out slightly darker.
 
 ## GLSL toolkit
 

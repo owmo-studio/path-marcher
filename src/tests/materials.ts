@@ -7,13 +7,13 @@ import {testGlslLibrary} from './glsl-library';
 import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
-import {testSubsurfaceBlend} from './subsurface-blend';
+import {testSubsurfaceBody} from './subsurface-body';
 import {testMaterialColors} from './material-colors';
 import {testSheenFurnace} from './sheen-furnace';
 import {testMixedCoat} from './mixed-coat';
 import {testMetalBlend} from './metal-blend';
 import {testRoulette} from './roulette';
-import {testDielectricSubsurfaceSlab, testSubsurfaceSlab} from './subsurface-slab';
+import {testSubsurfaceSlab} from './subsurface-slab';
 import {testSheen} from './sheen';
 import {testClearcoat} from './clearcoat';
 import {readMaterialSamples} from './read-material-samples';
@@ -107,8 +107,7 @@ async function testMaterials() {
             ['sheen-furnace', () => testSheenFurnace(gl, quad, draw)],
             ['diffuse-furnace', () => testSheenFurnace(gl, quad, draw, 'rough white')],
             ['subsurface-slab', () => testSubsurfaceSlab(gl, quad)],
-            ['subsurface-blend', () => testSubsurfaceBlend(gl, quad)],
-            ['subsurface-ior', () => testDielectricSubsurfaceSlab(gl, quad)],
+            ['subsurface-body', () => testSubsurfaceBody(gl, quad)],
         ]);
 
         const name = new URLSearchParams(location.search).get('case');

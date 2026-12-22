@@ -2,10 +2,8 @@ struct Material {
     vec3 albedo;                 // linear RGB surface color, peak-limited for transport
     vec3 emission;               // [0, ∞] emission color
     float subsurface;            // [0, 1] share of the opaque base transported below the surface
-    vec3 subsurfaceColor;        // one-time exit tint, vec3(0) uses albedo
-    vec3 subsurfaceAbsorption;   // additional RGB absorption per scene unit, zero by default
-    float subsurfaceThickness;   // [0, ∞] material thickness
-    float scatterCoefficient;    // [0, 1] amount of scattering
+    vec3 subsurfaceColor;        // peak-limited color of the light that comes back out, vec3(0) uses albedo
+    vec3 subsurfaceRadius;       // distance red, green and blue travel between scatters, in scene units
     float metallic;              // 0 dielectric, 1 metallic
     float roughness;             // [0, 1] smooth to rough
     vec3 specularTint;           // peak-limited reflection tint, vec3(0) uses white
@@ -32,9 +30,7 @@ Material newMaterial(vec3 matID) {
     mat.emission = vec3(0.0);
     mat.subsurface = 0.0;
     mat.subsurfaceColor = vec3(0.0);
-    mat.subsurfaceAbsorption = vec3(0.0);
-    mat.subsurfaceThickness = 1.0;
-    mat.scatterCoefficient = 0.01;
+    mat.subsurfaceRadius = vec3(0.1);
     mat.metallic = 0.0;
     mat.roughness = 0.5;
     mat.specularTint = vec3(0.0);

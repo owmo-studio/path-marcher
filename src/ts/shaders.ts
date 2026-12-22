@@ -20,6 +20,7 @@ import vectors from '../glsl/render/vectors.glsl';
 import camera from '../glsl/render/camera.glsl';
 import sdf from '../glsl/render/sdf.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
+import subsurface from '../glsl/render/subsurface.glsl';
 import materials from '../glsl/render/materials.glsl';
 import rayMarch from '../glsl/render/ray-march.glsl';
 import pathTrace from '../glsl/render/path-trace.glsl';
@@ -43,7 +44,7 @@ import defaultDisplay from '../glsl/passes/default-display.glsl';
 const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
-    rayMarch, sdf, bsdf, diffuse, reflectance, normalDistribution, geometricAttenuation,
+    rayMarch, sdf, bsdf, subsurface, diffuse, reflectance, normalDistribution, geometricAttenuation,
     map, surfaceMaterial, cutFace: '', displayTransform: defaultDisplay,
 };
 

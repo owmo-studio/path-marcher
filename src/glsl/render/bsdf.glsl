@@ -2,6 +2,7 @@
 #include <normalDistribution>
 #include <reflectance>
 #include <diffuse>
+#include <subsurface>
 
 // Sheen BRDF with the GGX normal density factored out.
 float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
@@ -199,69 +200,30 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 
     } else if (rnd < cdf[2]) // SCATTER (SSS)
     {
+        vec3 color = boundedReflectance(mat.subsurfaceColor == vec3(0.0) ? mat.albedo : mat.subsurfaceColor);
+        float strength = baseShare * coveredBase * subsurfaceStrength;
+
+        // The cosine of the diffuse entry cancels against its density.
+        vec3 entry = cosineSampleHemisphere(n, surfacePair(DIFFUSE_DIRECTION, 4u));
+        vec3 point = ray.point - n * NUDGE;
+        float clearance = -map(point).dist;
+        if (trace.isRefracted || clearance <= 0.0) {
+            // No body to walk through: the path is already inside glass, or the shape is
+            // thinner than the surface offset. Scatter from the surface instead.
+            rayOutgoing = entry;
+            return vec4(strength * color, subsurfaceW);
+        }
 
         // The entire interior walk is local to this BSDF call.
-        float eta = iorIncident / iorTransmitted;
-        vec3 refractRay = eta == 1.0 ? -rayIncoming : refract(-rayIncoming, h, eta);
+        vec3 throughput;
+        rayOutgoing = -entry;
+        if (!subsurfaceWalk(color, mat.subsurfaceRadius, point, rayOutgoing, clearance, throughput)) return vec4(0.0);
 
-        vec3 currentPos = ray.point + -ray.normal * NUDGE;
-        vec3 currentDir = refractRay;
-        float cumulativeDistance = 0.0;
-
-        vec3 subsurfaceColor = mat.subsurfaceColor == vec3(0.0) ? mat.albedo : boundedReflectance(mat.subsurfaceColor);
-
-        if (dot(currentDir, ray.normal) >= 0.0 || mat.subsurfaceThickness <= 0.0) {
-            rayOutgoing = vec3(0.0);
-            return vec4(0.0);
-        }
-
-        float fieldDistance = map(currentPos).dist;
-        for (uint walkStep = 0u; cumulativeDistance < mat.subsurfaceThickness && walkStep < SSS_MAX_STEPS; walkStep++) {
-            float stepLimit = min(SSS_STEP, mat.subsurfaceThickness - cumulativeDistance);
-            float scatterDistance = stepLimit;
-            if (mat.scatterCoefficient > 0.0) {
-                // Exponential free flight: P(scatter before distance d) = 1 - exp(-sigma * d).
-                scatterDistance = -log(max(1.0 - interiorSample(FLIGHT_DISTANCE, walkStep), 1e-30)) / mat.scatterCoefficient;
-            }
-            float travel = min(stepLimit, scatterDistance);
-            Ray r = rayMarchStep(currentPos, currentDir, travel, fieldDistance);
-            cumulativeDistance += r.dist;
-            currentPos = r.point;
-
-            if (r.hit) {
-
-                // At an inside-to-outside crossing, GLSL refract needs the inward normal.
-                vec3 exitDirection = eta == 1.0 ? currentDir : refract(currentDir, -r.normal, iorTransmitted / iorIncident);
-                float cosThetaExit = clamp(dot(currentDir, r.normal), 0.0, 1.0);
-                float fresnel = F_Dielectric(cosThetaExit, iorTransmitted, iorIncident);
-                if (interiorSample(BOUNDARY_FRESNEL, walkStep) < fresnel || dot(exitDirection, r.normal) <= 0.0) {
-                    currentDir = reflect(currentDir, r.normal);
-                    // A fixed march step can finish beyond the surface. Restart just inside.
-                    currentPos = r.point - r.normal * (map(r.point).dist + NUDGE);
-                    fieldDistance = map(currentPos).dist;
-                } else {
-                    rayOutgoing = exitDirection;
-                    ray.normal = r.normal;
-                    ray.point = r.point + r.normal * NUDGE;
-                    // The sampled free flight, phase and exit probabilities cancel in throughput.
-                    // The walk crosses back into its starting medium, so the two IOR factors cancel too.
-                    // Homogeneous absorption accumulates over every segment of the walk.
-                    vec3 sigmaA = max(mat.absorptionCoefficient, 0.0) + max(mat.subsurfaceAbsorption, vec3(0.0));
-                    vec3 attenuation = exp(-sigmaA * cumulativeDistance);
-                    return vec4(baseShare * coveredBase * subsurfaceStrength * subsurfaceColor * attenuation, subsurfaceW);
-                }
-            } else if (scatterDistance < stepLimit) {
-                vec3 scatterDirLocal = sampleHenyeyGreenstein(mat.anisotropy,
-                    vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
-                vec3 tangent, bitTangent;
-                orthonormalBasis(currentDir, tangent, bitTangent);
-                currentDir = normalize(toWorld(tangent, bitTangent, currentDir, scatterDirLocal));
-            }
-        }
-
-        // The distance or step budget ended inside the medium. No surface-to-surface sample exists.
-        rayOutgoing = vec3(0.0);
-        return vec4(0.0);
+        // The path resumes from the exit point. Seams can report a normal that faces the walk.
+        vec3 exitNormal = calcNormal(point, rayOutgoing, -1.0);
+        ray.normal = dot(exitNormal, rayOutgoing) > 0.0 ? exitNormal : rayOutgoing;
+        ray.point = point + ray.normal * NUDGE;
+        return vec4(strength * throughput, subsurfaceW);
 
     } else if (rnd < cdf[3]) // REFLECTION
     {
