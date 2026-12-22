@@ -2,6 +2,12 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `Material getMaterial(Hit hit)`. The older five-argument form still works.
+- **Added** `Material.tangent`, the direction for `anisotropy`.
+- The renderer now defines a GLSL struct named `Hit`. Rename your own if you have one.
+
 ## 1.1.0
 
 Subsurface scattering is now a random walk with a separate travel distance for red, green

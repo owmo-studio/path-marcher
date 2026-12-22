@@ -4,6 +4,7 @@ struct Trace {
     float lastIOR;
 };
 
+#include <materialForm>
 #include <rayMarch>
 
 #include <bsdf>
@@ -56,7 +57,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         if (trace.isRefracted)
             ray.normal = -ray.normal;
 
+#ifdef MATERIAL_TAKES_HIT
+        Material mat = getMaterial(Hit(ray.matID, ray.point, ray.normal, rayDirection,
+            clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
+#else
         Material mat = getMaterial(ray.matID, steps, facingRatio, ray.point, ray.normal);
+#endif
 
 #ifdef DEBUG_DRAW_MATIDS
         accumulate = mat.matID;

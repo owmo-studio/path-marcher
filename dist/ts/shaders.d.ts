@@ -21,6 +21,7 @@ declare const modules: {
     map: string;
     surfaceMaterial: string;
     cutFace: string;
+    materialForm: string;
     displayTransform: string;
 };
 interface ShaderOptions extends BounceLimits, MarchLimits {
@@ -33,6 +34,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     defines?: ShaderDefines;
 }
 export type ShaderDefines = Record<string, boolean | number | string>;
+/** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
+export declare function takesHit(surfaceMaterial: string): boolean;
 export declare function assembleShader(source: string, options?: ShaderOptions): string;
 export interface Shaders {
     vert: {

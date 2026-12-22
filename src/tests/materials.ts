@@ -26,6 +26,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testMaterialHit, testMaterialTangent} from './material-hit';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -97,6 +98,8 @@ async function testMaterials() {
             ['material-colors', () => testMaterialColors(gl, quad, draw)],
             ['metal-blend', () => testMetalBlend(gl, quad, draw)],
             ['ggx', () => testIsotropicMetal(gl, quad, draw)],
+            ['material-hit', () => testMaterialHit(gl)],
+            ['material-tangent', () => testMaterialTangent(gl)],
             ['ggx-anisotropic', () => testAnisotropicMetal(gl, quad, draw)],
             ['dielectric-entry', () => testDielectricEntry(gl, quad, draw)],
             ['glass-exit', () => testGlassExit(gl, quad, draw)],
