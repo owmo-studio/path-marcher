@@ -17,8 +17,10 @@ export function testSeamNormals(gl: WebGL2RenderingContext) {
                 ray = rayMarch(p, direction);
             } else {
                 vec3 origin = p - direction * 0.25;
-                float field = map(origin).dist;
-                ray = rayMarchStep(origin, direction, 0.25, field);
+                float clearance = -map(origin).dist;
+                int queries = SSS_MAX_QUERIES;
+                float flight = interiorMarch(origin, direction, 0.25, clearance, queries, ray.hit);
+                ray.normal = calcNormal(origin + direction * flight, direction, -1.0);
             }
             out_rgba = vec4(ray.normal - direction, float(ray.hit));
         }`;

@@ -46,31 +46,10 @@ vec3 cosineSampleHemisphere(vec3 n, vec2 sampleUV) {
     return normalize(direction);
 }
 
-// Henyey-Greenstein
-vec3 sampleHenyeyGreenstein(float anisotropy, vec2 sampleUV) {
-    float g = clamp(anisotropy, -0.9999, 0.9999);
-    float u1 = sampleUV.x;
-    float u2 = sampleUV.y;
-
-    // Calculate the cosine of the scattering angle
-    float cosTheta;
-    if (abs(g) < 1e-5) {
-        // Isotropic scattering (g ≈ 0)
-        cosTheta = 1.0 - 2.0 * u1;
-    } else {
-        // Anisotropic scattering
-        float squareTerm = (1.0 - g * g) / max(1e-5, (1.0 - g + 2.0 * g * u1));
-        cosTheta = (1.0 + g * g - squareTerm * squareTerm) / (2.0 * g);
-    }
-
-    // Calculate the azimuthal angle uniformly
-    float phi = 2.0 * PI * u2;
-
-    // Convert to Cartesian coordinates
-    float sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta));
-    float x = sinTheta * cos(phi);
-    float y = sinTheta * sin(phi);
-    float z = cosTheta;
-
-    return vec3(x, y, z);
+// Uniform direction over the whole sphere
+vec3 uniformSphere(vec2 sampleUV) {
+    float z = 1.0 - 2.0 * sampleUV.x;
+    float r = sqrt(max(0.0, 1.0 - z * z));
+    float angle = TAU * sampleUV.y;
+    return vec3(r * cos(angle), r * sin(angle), z);
 }

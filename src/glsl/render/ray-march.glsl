@@ -135,37 +135,34 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
     return Ray(dist, sdf.matID, point, normal, sign(sdf.dist), s, hit);
 }
 
-Ray rayMarchStep(vec3 rayOrigin, vec3 rayDirection, float stepSize, inout float fieldDistance) {
-
-    Ray ray;
-    ray.dist = stepSize;
-    ray.point = rayOrigin + rayDirection * stepSize;
-    float start = fieldDistance;
-    float end = map(ray.point).dist;
-    ray.hit = abs(end) < EPSILON || sign(start) != sign(end);
-
-    // Only distance inside the medium contributes to optical depth.
-    if (start * end < 0.0) {
-        float lo = 0.0, hi = stepSize;
-        while (hi - lo > EPSILON) {
-            float mid = 0.5 * (lo + hi);
-            float field = map(rayOrigin + rayDirection * mid).dist;
-            if (sign(field) == sign(start)) {
-                lo = mid;
-                start = field;
-            } else {
-                hi = mid;
-                end = field;
+// Travel up to `flight` inside a body, stopping where the ray leaves it. Returns the distance.
+// `clearance` is the depth below the surface at the origin, then at the end of the flight.
+float interiorMarch(vec3 rayOrigin, vec3 rayDirection, float flight, inout float clearance, inout int queries, out bool exits) {
+    float lower = 0.0, upper = -1.0;
+    float upperClearance = 0.0;
+    exits = false;
+    while (queries > 0) {
+        float dist;
+        if (upper >= 0.0) {
+            if (upper - lower <= EPSILON) {
+                exits = true;
+                return mix(lower, upper, clearance / (clearance - upperClearance));
             }
+            // Fields that overestimate depth can step past the surface. Bisect back to it.
+            dist = 0.5 * (lower + upper);
+        } else {
+            if (lower >= flight) return flight;
+            dist = min(lower + max(clearance * STEP_SCALE, EPSILON), flight);
         }
-        ray.dist = mix(lo, hi, start / (start - end));
-        ray.point = rayOrigin + rayDirection * ray.dist;
+        float depth = -map(rayOrigin + rayDirection * dist).dist;
+        queries--;
+        if (depth > 0.0) {
+            lower = dist;
+            clearance = depth;
+        } else {
+            upper = dist;
+            upperClearance = depth;
+        }
     }
-    if (ray.hit) {
-        ray.normal = calcNormal(ray.point, rayDirection, fieldDistance);
-    } else {
-        // The endpoint is the next origin, even when scattering changes direction.
-        fieldDistance = end;
-    }
-    return ray;
+    return lower;
 }

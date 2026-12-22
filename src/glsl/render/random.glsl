@@ -32,7 +32,7 @@ const uint BASE_FACET = 2u, DIFFUSE_DIRECTION = 4u;
 const uint LOBE_SELECTION = 258u, PATH_ROULETTE = 259u;
 const uint LENS_ANGLE = 386u, LENS_RADIUS = 387u, LENS_SECTOR = 388u;
 const uint SHEEN_WEIGHT = 389u, COAT_FACET = 391u, SHEEN_DIRECTION = 393u;
-const uint FLIGHT_DISTANCE = 773u, BOUNDARY_FRESNEL = 774u, PHASE_DIRECTION = 775u;
+const uint FLIGHT_DISTANCE = 773u, FLIGHT_CHANNEL = 774u, PHASE_DIRECTION = 775u;
 
 // The direction table has _SOBOL_ROWS_ rows. The highest coordinates belong to the 64th hit:
 // its last surface pair, and the fourth step of an interior walk. A negative array size
