@@ -2,6 +2,10 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Faster:** the march reads the material ID once, at the hit. `map` is unchanged.
+
 ## 1.1.0
 
 Subsurface scattering is now a random walk with a separate travel distance for red, green
