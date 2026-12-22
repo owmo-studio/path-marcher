@@ -2339,7 +2339,8 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     vec2 lens = sampleHexagonalLens() * uApertureRadius;
     vec3 apertureOffset = -right * lens.x + up * lens.y;
     rayOrigin = uCameraPosition + apertureOffset;
-    vec3 focalPoint = uCameraPosition + direction * uFocusDistance;
+    
+    vec3 focalPoint = uCameraPosition + direction * (uFocusDistance / dot(direction, forward));
     rayDirection = normalize(focalPoint - rayOrigin);
 }`, F1 = `#ifndef PATH_MARCHER_SDF
 #define PATH_MARCHER_SDF
