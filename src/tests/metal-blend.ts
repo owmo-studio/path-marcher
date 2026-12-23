@@ -17,7 +17,7 @@ export function testMetalBlend(gl: WebGL2RenderingContext, vertex: string, shade
                     Material m = newMaterial();
                     m.ior = 1.5;
                     m.albedo = vec3(.8, .35, .12);
-                    m.roughness = .35;
+                    m.roughness = sqrt(.35);
                     m.metallic = ${metallic.toFixed(5)};
                     m.transmission = ${transmission.toFixed(5)};
                     m.sheen = ${sheen.toFixed(5)};

@@ -2897,6 +2897,12 @@ float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
 Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace) {
     mat.albedo = boundedReflectance(mat.albedo);
 
+    
+    mat.roughness = max(mat.roughness, 0.0);
+    mat.roughness *= mat.roughness;
+    mat.clearcoatRoughness = max(mat.clearcoatRoughness, 0.0);
+    mat.clearcoatRoughness *= mat.clearcoatRoughness;
+
     if (mat.anisotropy != 0.0) {
         float ani = abs(mat.anisotropy);
         if (mat.anisotropy > 0.0) {
@@ -3830,12 +3836,12 @@ Material newMaterial(vec3 matID) {
     mat.subsurfaceColor = vec3(0.0);
     mat.subsurfaceRadius = vec3(0.1);
     mat.metallic = 0.0;
-    mat.roughness = 0.5;
+    mat.roughness = 0.7;
     mat.specularTint = vec3(0.0);
     mat.anisotropy = 0.0;
     mat.tangent = vec3(0.0);
     mat.clearcoat = 0.0;
-    mat.clearcoatRoughness = 0.1;
+    mat.clearcoatRoughness = 0.3;
     mat.sheen = 0.0;
     mat.sheenColor = vec3(0.0);
     mat.sheenRoughness = 0.1;

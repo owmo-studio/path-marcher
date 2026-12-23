@@ -1,6 +1,6 @@
 import {readMetalReflection} from './read-metal-reflection';
 
-// Isotropic GGX slope width, using the renderer's roughness convention.
+// Isotropic GGX slope width: the square of `roughness`.
 // V is in the x-z plane. Integrating d(cosTheta) d(phi) gives solid angle.
 const alpha = 0.5;
 function reference(viewZ: number, viewX: number, lightZ: number, lightX: number) {

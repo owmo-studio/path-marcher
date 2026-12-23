@@ -153,7 +153,7 @@ export function testFog(gl: WebGL2RenderingContext) {
         const [bounced, checked] = [false, true].map(check => read(gl, {
             fog: {density: 0.15, color: [0.9, 0.9, 0.9], falloff: 0.1}, lights: [light],
             map: 'SDF map(vec3 p) { return opUnion(SDF(p.y, vec3(0.0)), SDF(sdSphere(p - vec3(-0.8, 0.5, -2.2), 0.5), vec3(1.0))); }',
-            surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.6); m.ior = 1.5; m.roughness = 0.4; return m; }',
+            surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.6); m.ior = 1.5; m.roughness = sqrt(0.4); return m; }',
             environment: `vec3 environment(vec3 d) { return vec3(${sky}); }`,
         }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 2), normalize(vec3(float(view) * 0.25 - 0.4, float(view % 2u) * 0.35 - 0.25, -1.0))).rgb, 1.0);', {batches: 48, check}));
         let before = 0, after = 0;

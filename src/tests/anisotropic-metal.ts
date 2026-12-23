@@ -44,7 +44,7 @@ function integrate(vx: number, vz: number, ax: number, ay: number) {
 export function testAnisotropicMetal(gl: WebGL2RenderingContext, vertex: string, drawShader: string) {
     const lines: string[] = [], failures: string[] = [];
     // Rotate the material axes under a fixed view by switching anisotropy sign.
-    // Roughness 0.5 and |anisotropy| 0.5 map to slope widths 0.75 and 0.50.
+    // A squared roughness of 0.5 and |anisotropy| 0.5 map to slope widths 0.75 and 0.50.
     for (const degrees of [0, 75]) {
         const vx = Math.sin(degrees * Math.PI / 180), vz = Math.cos(degrees * Math.PI / 180);
         for (const anisotropy of [0.5, -0.5]) {

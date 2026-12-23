@@ -4,6 +4,19 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+**This version changes how rough and shiny materials look until you convert them.** `roughness` and
+`clearcoatRoughness` now use the same scale as Blender and glTF, which square the number. Values between 0
+and 1 look shinier than before. To keep a look, replace each value with its square root, or write
+`mat.roughness = sqrt(0.3);`:
+
+| Before | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 0.8 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Now** | 0.22 | 0.32 | 0.45 | 0.55 | 0.71 | 0.89 |
+
+If a scene mixes the `roughness` of several materials, mix the old values first and take the square root
+last. The defaults changed from 0.5 to 0.7 and from 0.1 to 0.3, which look the same as before.
+`sheenRoughness` keeps its scale.
+
 - **Added** `lights` to the scene: `sphere`, `rect`, `tube`, `spot` and `sun`. With `radiance`, the
   renderer draws the light and checks it directly at each surface, so small lights stay clean. Without
   it, the entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about
@@ -23,7 +36,7 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `Material.dispersion`, which makes glass spread colors apart, for rainbow edges and fire in
   gems. At 0, the default, images don't change.
 - **Changed** rough metals are brighter. They used to lose the light that bounces between their
-  microscopic bumps: about 13% at `roughness` 0.3 and 67% at 1.0. Colored metals also get slightly
+  microscopic bumps: about 13% at `roughness` 0.55 and 67% at 1.0. Colored metals also get slightly
   richer. Materials without `metallic` render as before.
 
 ## 1.2.0

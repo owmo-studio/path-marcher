@@ -16,7 +16,7 @@ void materialBasis(vec3 n, vec3 tangent, out vec3 t, out vec3 b) {
 
 // One material at one hit: its surface frame, the facets drawn for it, and how it shares light.
 struct Lobes {
-    Material mat;                // colors bounded and roughness resolved
+    Material mat;                // colors bounded and roughness squared
     vec3 view;                   // unit direction back along the arriving ray
     vec3 viewLocal;
     vec3 n, t, b;
@@ -81,6 +81,12 @@ float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
 
 Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace) {
     mat.albedo = boundedReflectance(mat.albedo);
+
+    // Square both, as Blender and glTF do. Equal steps in roughness then look about equally far apart.
+    mat.roughness = max(mat.roughness, 0.0);
+    mat.roughness *= mat.roughness;
+    mat.clearcoatRoughness = max(mat.clearcoatRoughness, 0.0);
+    mat.clearcoatRoughness *= mat.clearcoatRoughness;
 
     if (mat.anisotropy != 0.0) {
         float ani = abs(mat.anisotropy);

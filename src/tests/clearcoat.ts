@@ -44,7 +44,7 @@ export function observeClearcoat(drawShader: string) {
 }
 
 export function testClearcoat(gl: WebGL2RenderingContext, vertex: string, drawShader: string) {
-    const width = 0.1; // newMaterial's default clearcoat roughness
+    const width = 0.1;
     const observedShader = observeClearcoat(drawShader);
     const failures: string[] = [];
     const lines = [0, 75].map(degrees => {
@@ -63,7 +63,7 @@ export function testClearcoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                 mat.albedo = vec3(0.0);
                 mat.ior = 1.0;
                 mat.clearcoat = 1.0;
-                mat.clearcoatRoughness = ${width};
+                mat.clearcoatRoughness = sqrt(${width});
                 vec3 outgoing;
                 vec3 view = vec3(${Math.sin(radians).toFixed(12)}, 0.0, ${viewZ.toFixed(12)});
                 vec4 s = BSDF(view, outgoing, ray, mat, trace);
