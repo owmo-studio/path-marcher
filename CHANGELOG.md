@@ -19,6 +19,7 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `Material getMaterial(Hit hit)`. The older five-argument form still works.
 - **Added** `Material.tangent`, the direction for `anisotropy`.
 - The renderer now defines a GLSL struct named `Hit`. Rename your own if you have one.
+- **Faster:** the renderer keeps two tile samples queued, so the GPU stays busy between page frames.
 
 ## 1.1.0
 

@@ -29,7 +29,7 @@ export interface RenderOptions {
     onProgress?: (progress: RenderProgress) => void;
 }
 export interface Renderer {
-    /** Draw at most one tile sample. Return true once the final canvas draw is ready for capture. */
+    /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     dispose(): void;
 }

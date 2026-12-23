@@ -31,6 +31,7 @@ import {testLobeSelection} from './lobe-selection';
 import {testDistantSurfaces} from './distant-surfaces';
 import {testDebugSteps} from './debug-steps';
 import {testMaterialHit, testMaterialTangent} from './material-hit';
+import {testStepsInFlight} from './steps-in-flight';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -86,6 +87,7 @@ async function testMaterials() {
         const cases = new Map<string, () => string | Promise<string>>([
             ['emitter', () => testEmitterAndHemisphere(gl)],
             ['render-options', () => testRenderOptions(gl)],
+            ['steps-in-flight', () => testStepsInFlight(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
