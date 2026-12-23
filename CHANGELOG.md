@@ -4,7 +4,7 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-- **Added** the `stepsInFlight` option. `2` keeps the GPU busy between page frames.
+- **Faster:** the renderer keeps two tile samples queued, so the GPU stays busy between page frames.
 
 ## 1.1.0
 

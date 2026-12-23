@@ -9,6 +9,10 @@ import {defineScene, type Scene} from './scene.js';
 import {makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
 import {countSweeps, tileSamples} from './tile-schedule';
 
+// Tile samples queued on the GPU at once. The second starts while the page waits for its next
+// frame. More gains nothing on real scenes and makes the computer less responsive.
+const STEPS_IN_FLIGHT = 2;
+
 export interface RenderProgress {
     sample: number;
     samplesPerTile: number;
@@ -33,31 +37,22 @@ export interface RenderOptions {
     glslLibrary?: string;
     /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
     defines?: ShaderDefines;
-    /**
-     * Tile samples queued on the GPU at once, from 1 to 8 (default 1). With 2, the GPU starts the
-     * next sample while the page waits for its next frame. Higher values leave the rest of the
-     * computer less responsive during a render. The image is the same.
-     */
-    stepsInFlight?: number;
     onProgress?: (progress: RenderProgress) => void;
 }
 
 export interface Renderer {
-    /** Draw tile samples until stepsInFlight are queued. Return true once the final canvas draw is ready for capture. */
+    /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     dispose(): void;
 }
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, stepsInFlight = 1, onProgress} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
-    }
-    if (!Number.isInteger(stepsInFlight) || stepsInFlight < 1 || stepsInFlight > 8) {
-        throw Error(`stepsInFlight must be an integer from 1 to 8, received ${stepsInFlight}`);
     }
     const samplesPerTile = samples;
 
@@ -95,7 +90,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
 
     const schedule = tileSamples(buckets, samplesPerTile, progressive);
     const totalSweeps = countSweeps(samplesPerTile, progressive);
-    // Each tile sample fences its GPU work. Once stepsInFlight fences are pending, the next sample
+    // Each tile sample fences its GPU work. Once STEPS_IN_FLIGHT fences are pending, the next sample
     // waits for the oldest without blocking the page. The final fence marks the canvas ready.
     const pending: {fence: WebGLSync; final: boolean}[] = [];
     let submittedFinal = false;
@@ -163,7 +158,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                     return true;
                 }
             }
-            while (!submittedFinal && pending.length < stepsInFlight) submit();
+            while (!submittedFinal && pending.length < STEPS_IN_FLIGHT) submit();
             return false;
         },
         dispose,

@@ -158,9 +158,9 @@ attachToEngine(engine, () => scene, {samples: 32});
 await engine.run();
 ```
 
-By default the renderer queues one tile sample and waits for the next page frame after it
-finishes. `stepsInFlight: 2` keeps a second sample queued, so the GPU doesn't sit idle in
-between. The image is the same, but the rest of the computer may feel less responsive.
+The renderer keeps two tile samples queued, so the GPU doesn't sit idle between page frames.
+`onProgress` reports a sample when it is queued, not when it finishes. If a complex scene makes
+the computer sluggish, use a smaller `tileSize` to shorten each sample.
 
 Import `attachToEngine` from `@owmo/path-marcher/attach-to-engine`. Supply
 `onProgress` in its options for tile progress. Engine's optional

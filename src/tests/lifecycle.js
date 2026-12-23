@@ -99,8 +99,9 @@ export async function testLifecycle(createRenderer, attributes) {
                 const before = issued;
                 if (renderer.step()) throw Error(stage + ': premature completion');
                 // Fences signal only between tasks, so a second step now must wait instead of queueing work.
-                if (issued > before && issued < steps && (renderer.step() || issued !== before + 1)) {
-                    throw Error(stage + ': more than one step in flight');
+                const queued = issued;
+                if (queued > before && queued < steps && (renderer.step() || issued !== queued)) {
+                    throw Error(stage + ': queued work past the limit');
                 }
                 if (performance.now() > stepDeadline) throw Error(stage + ': tile fence did not signal');
                 await new Promise(resolve => setTimeout(resolve, 0));
