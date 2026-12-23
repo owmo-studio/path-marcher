@@ -30,6 +30,12 @@ export function testRenderOptions(gl: WebGL2RenderingContext) {
     for (const value of distances) {
         expectError(`maxDistance ${value}`, () => makeShaders({}, {maxDistance: value}), /marchLimits\.maxDistance must be a positive finite number/);
     }
+    for (const value of [0, -1, 1.5, NaN, Infinity]) {
+        expectError(`stepScale ${value}`, () => makeShaders({}, {stepScale: value}), /marchLimits\.stepScale must be a number/);
+    }
+    for (const value of [0, -1, NaN, Infinity]) {
+        expectError(`cutFaceReach ${value}`, () => makeShaders({}, {cutFaceReach: value}), /marchLimits\.cutFaceReach must be a positive finite number/);
+    }
     expectError('renderer maxSteps', () => createRenderer(gl, {samples: 1, marchLimits: {maxSteps: 0}}), /marchLimits\.maxSteps/);
     makeShaders({}, {rouletteDepth: 1, maxSurfaceHits: 2 ** 31 - 1, maxSteps: 2 ** 31 - 1, maxDistance: 0.5});
 

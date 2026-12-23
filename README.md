@@ -63,6 +63,22 @@ the pixel in. Grazing views that end too early, or scenes larger than the march
 distance, can raise `marchLimits.maxSteps` (an integer from 1 to 2,147,483,647) and
 `marchLimits.maxDistance` (a positive number of scene units).
 
+Two more `marchLimits` settings trade speed against safety:
+
+- `stepScale` (0.001 to 1, default 1) shortens every march step. Lower it when a heavily
+  distorted `map` leaves holes or torn edges.
+- `cutFaceReach` (scene units, default 15) only affects scenes with a `nextCutFace` query. Rays
+  within this distance of a surface stop at every cell plane. A lower value renders faster.
+  Too low a value skips geometry just past a cell boundary and tears shapes.
+  **Tune it with a test suite, not from the cell size.** Render a spread of seeds that covers
+  every cell layout at 15 and at lower values, then keep the lowest value that matches, plus
+  some margin. The suggested value for OrthoMaps is 8, which matched the default on all 46
+  artworks tested. Test again if its cells, shapes or scale change.
+
+Build scenes near the origin and at a modest scale. Numbers get coarser with distance, so
+surface normals slowly lose accuracy: roughly 1° at 50 to 100 units from the origin and a few
+degrees beyond 200. A `maxDistance` above 200 widens the tolerances to keep distant surfaces solid.
+
 Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
 
 | Option | GLSL function or setting |
@@ -86,6 +102,32 @@ look-at plane registered, for stereo or lenticular views.
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
 the renderer's `presentation` option.
+
+## Materials
+
+`newMaterial(id)` returns a neutral grey diffuse surface. Set only the fields you need:
+
+| Field | Default | Effect |
+| --- | --- | --- |
+| `albedo` | `vec3(0.5)` | Linear RGB surface color. On metal it is the reflection color. On glass it tints the inside. |
+| `emission` | `vec3(0)` | Linear RGB light given off. It can exceed 1. |
+| `roughness` | 0.5 | 0 is mirror-smooth, 1 is fully rough. |
+| `metallic` | 0 | 0 is a non-metal, 1 is metal. |
+| `ior` | **1.0** | Index of refraction for non-metals. **At 1.0 there is no reflection at all.** Use about 1.5 for plastic, glass or glazed ceramic, and 1.33 for water. |
+| `transmission` | 0 | 1 is clear glass. Also needs an `ior` above 1 to bend light. |
+| `absorptionCoefficient` | 0.01 | How strongly glass takes on its `albedo` color with depth, per scene unit. |
+| `clearcoat` | 0 | Strength of a thin clear lacquer over the surface, from 0 to 1. |
+| `clearcoatRoughness` | 0.1 | Roughness of that lacquer. |
+| `sheen` | 0 | Soft glow at grazing angles for cloth, from 0 to 1. |
+| `sheenColor` | `vec3(0)` | Sheen color. `vec3(0)` means white. |
+| `sheenRoughness` | 0.1 | Width of the sheen. |
+| `anisotropy` | 0 | Stretches highlights for brushed metal, from -1 to 1. Positive stretches along `tangent`, negative across it. |
+| `tangent` | `vec3(0)` | Brush direction for `anisotropy`. `vec3(0)` picks one from the normal. See [Writing a material](#writing-a-material). |
+| `specularTint` | `vec3(0)` | Tints reflections. `vec3(0)` means white, for no tint. |
+| `subsurface`, `subsurfaceColor`, `subsurfaceRadius` | 0, `vec3(0)`, `vec3(0.1)` | See [Subsurface scattering](#subsurface-scattering). |
+
+Colors whose brightest channel is above 1 are scaled down to 1, except `emission`. Leave
+`matID`, `roughnessX` and `roughnessY` alone. The renderer sets them.
 
 ## Writing a material
 
@@ -157,12 +199,15 @@ Scene GLSL can call these helpers. All target GLSL ES 3.00 (WebGL 2).
 | --- | --- |
 | Constants | `PI`, `TAU`, `RECIPROCAL_PI`, `EPSILON`, `MAX_DIST`, `MAX_STEPS` |
 | Distance results | `struct SDF { float dist; vec3 matID; }` |
-| Primitives | `sdPlane(p, n, h)`, `sdPlane(p, vec4)`, `sdSphere(p, r)`, `sdBox(p, halfSize)`, `sdCappedCylinder(p, h, r)`, `udQuad(v1, v2, v3, v4, p)` |
+| Primitives | `sdPlane(p, n, h)`, `sdPlane(p, vec4)`, `sdSphere(p, r)`, `sdBox(p, halfSize)`, `sdCappedCylinder(p, h, r)`, `udQuad(v1, v2, v3, v4, p, thickness)` |
 | Booleans | `opUnion(a, b)`, `opUnionSmooth(a, b, k)`, `opUnionStairs(a, b, r, n, k)`, `fOpUnionStairs(a, b, r, n)`, `opIntersection(a, b)`, `opIntersectionSmooth(a, b, k)` |
 | Domain repetition | `pMod2(inout p, size)`, `pModMirror2(inout p, size)` return the cell index |
 | Transforms | `rotmat(axis, angle)`, `opRotate(p, axis, angle)`, `rotate(vec2, angle)`, `rotateX(theta)`, `rotateY(theta)`, `rotateZ(theta)` |
 | Vector math | `dot2`, `lenSQ`, `vmax`, `vmin`, `pow2`, `luma` |
 | Noise | `snoise(vec3)` simplex noise in -1 to 1 |
+
+`udQuad` without a thickness returns an unsigned distance. It never goes negative, so
+rays pass through it. Use it only to build other shapes.
 
 Constants and vector math are available in every pass. The other helpers are
 available to every scene function: `map`, `surfaceMaterial`, `environment` and `nextCutFace`.
@@ -210,7 +255,9 @@ CI runs the build, checks that `dist/` is current, and runs this suite on each p
 Debug views are enabled per renderer with `defines`, for example
 `createRenderer(gl, {samples: 1, defines: {DEBUG_DRAW_NORMALS: true}})`. The views are
 `DEBUG_DRAW_NORMALS`, `DEBUG_DRAW_MATIDS`, `DEBUG_DRAW_FACING`, `DEBUG_DRAW_STEPS`,
-`DEBUG_DRAW_STITCH` and `DEBUG_DRAW_EXHAUSTED`.
+`DEBUG_DRAW_STITCH` and `DEBUG_DRAW_EXHAUSTED`. `DEBUG_DRAW_STEPS` shows the march steps along
+each whole path, reaching full brightness at 512. Give it a number to change that, such as
+`DEBUG_DRAW_STEPS: 100`.
 
 Run `npm run build` and commit the resulting `dist/` alongside source changes so
 Git installations include the compiled ES modules, bundled GLSL, and declarations.
