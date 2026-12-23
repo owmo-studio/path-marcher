@@ -135,7 +135,7 @@ the renderer's `presentation` option.
 | `albedo` | `vec3(0.5)` | Linear RGB surface color. On metal it is the reflection color. On glass it tints the inside. |
 | `emission` | `vec3(0)` | Linear RGB light given off. It can exceed 1. |
 | `roughness` | 0.5 | 0 is mirror-smooth, 1 is fully rough. |
-| `metallic` | 0 | 0 is a non-metal, 1 is metal. |
+| `metallic` | 0 | 0 is a non-metal, 1 is metal. Metals keep their brightness at any roughness, and strongly brushed ones render slightly dark. |
 | `ior` | **1.0** | Index of refraction for non-metals. **At 1.0 there is no reflection at all.** Use about 1.5 for plastic, glass or glazed ceramic, and 1.33 for water. |
 | `transmission` | 0 | 1 is clear glass. Also needs an `ior` above 1 to bend light. |
 | `absorptionCoefficient` | 0.01 | How strongly glass takes on its `albedo` color with depth, per scene unit. |

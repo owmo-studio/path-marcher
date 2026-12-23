@@ -1,8 +1,12 @@
 import {readMaterialSamples} from './read-material-samples';
 
+// Samples the facet model alone, one bounce off the bumps, which has exact references. The light
+// that bounces between the bumps is left out here; rough-metal.ts checks it.
 export function readMetalReflection(gl: WebGL2RenderingContext, vertex: string, drawShader: string,
     viewX: number, viewZ: number, roughness: number, anisotropy: number) {
-    const fragment = drawShader.replace('void main()', 'void originalMain()') + `
+    const oneBounce = drawShader.replace(/s\.metalLoss = [^;]+;/, 's.metalLoss = 0.0;');
+    if (oneBounce === drawShader) throw Error('Could not leave out the light lost between bumps');
+    const fragment = oneBounce.replace('void main()', 'void originalMain()') + `
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
             startSobol(pixel, uint(uSample));
