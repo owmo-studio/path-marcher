@@ -61,5 +61,15 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     if (outside || maxRadius > radius * (1 + 1e-5)) throw Error(`Lens samples leave the hexagon (${outside}, max radius ${maxRadius})`);
     if (Math.abs(meanSquare - 5 / 12) > 0.03) throw Error(`Lens samples are not uniform: mean squared radius ${meanSquare}`);
     if (maxRadius < 0.9 * radius) throw Error(`Lens samples do not reach the corners: ${maxRadius}`);
-    return `Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}).`;
+    // Every lens sample for a pixel must cross the look-at plane at that pixel's pinhole point,
+    // including at the corners. Both the plane and the camera axis are along Z here.
+    const wide: CameraSettings = {...lens, focalLength: 24};
+    const crossings = readRays(gl, wide, `
+        vec3 onPlane = rayOrigin - rayDirection * (rayOrigin.z / rayDirection.z);
+        vec4 result = vec4(onPlane.xy - uv * 10.0, uv);`, size);
+    let focusError = 0;
+    for (let i = 0; i < crossings.length; i += 4) focusError = Math.max(focusError, Math.hypot(crossings[i], crossings[i + 1]));
+    if (focusError > 1e-4) throw Error(`The focal surface is not flat: rays miss their look-at plane point by ${focusError}`);
+
+    return `The focal plane is flat to ${focusError.toExponential(1)} units. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}).`;
 }

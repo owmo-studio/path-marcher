@@ -9,6 +9,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `marchLimits.cutFaceReach`, which can speed up scenes that supply `nextCutFace`.
 - **Less noise** on colored and partly metallic materials. Average brightness is the same, but
   individual pixels differ, and the facing total in the alpha channel is higher.
+- **Fixed** depth of field: the plane of focus is now flat, as on a real lens, instead of curved.
+  Images with an `fStop` above 0 change slightly.
 
 ## 1.1.0
 
