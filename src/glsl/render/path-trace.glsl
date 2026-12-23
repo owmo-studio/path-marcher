@@ -2,7 +2,10 @@ struct Trace {
     bool isRefracted;
     bool hasBeenRefracted;
     float lastIOR;
+    float facingWeight; // scales facing in the alpha channel, so aiming bounces doesn't change its average
 };
+
+Trace newTrace() { return Trace(false, false, 1.0, 1.0); }
 
 #include <materialForm>
 #include <rayMarch>
@@ -11,16 +14,14 @@ struct Trace {
 
 vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
-    Trace trace;
-    trace.isRefracted = false;
-    trace.hasBeenRefracted = false;
-    trace.lastIOR = 1.0;
+    Trace trace = newTrace();
 
     int steps = 0;
 #ifdef DEBUG_DRAW_STEPS
     int marched = 0;
 #endif
     float facingRatio = 0.0;
+    float facingAlpha = 0.0;
     vec3 accumulate = vec3(0.0);
     vec3 throughput = vec3(1.0);
 
@@ -48,7 +49,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             break;
         }
 
-        facingRatio += dot(-rayDirection, ray.normal);
+        float facing = dot(-rayDirection, ray.normal);
+        facingRatio += facing;
+        facingAlpha += trace.facingWeight * facing;
 
 #ifdef DEBUG_DRAW_NORMALS
         accumulate = pow((ray.normal + 1.0) * 0.5, vec3(2.2));
@@ -106,6 +109,11 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             // reversed on exit, so remove it only when estimating survival.
             float etaScale = trace.isRefracted ? trace.lastIOR * trace.lastIOR : 1.0;
             float survival = min(1.0, peak * etaScale);
+#ifdef SUN_COUNT
+            // Aimed bounces change how bright a path is, so they change its odds here. Weigh facing
+            // by the odds the path would have had.
+            trace.facingWeight = min(trace.facingWeight, peak * etaScale) / survival;
+#endif
             if (survival < 1.0) {
                 if (surfaceSample(PATH_ROULETTE, 2u) >= survival) break;
                 throughput /= survival;
@@ -120,5 +128,5 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     accumulate = vec3(min(float(marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
 #endif
 
-    return vec4(accumulate, facingRatio);
+    return vec4(accumulate, facingAlpha);
 }

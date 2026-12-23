@@ -1,0 +1,260 @@
+#include <geometricAttenuation>
+#include <normalDistribution>
+#include <reflectance>
+#include <diffuse>
+
+// Follow the authored tangent, flattened onto the surface. Without one, or where it points
+// straight along the normal, use the automatic basis.
+void materialBasis(vec3 n, vec3 tangent, out vec3 t, out vec3 b) {
+    orthonormalBasis(n, t, b);
+    if (tangent == vec3(0.0)) return;
+    vec3 flattened = tangent - n * dot(n, tangent);
+    if (dot(flattened, flattened) <= 1e-8 * dot(tangent, tangent)) return;
+    t = normalize(flattened);
+    b = cross(n, t);
+}
+
+// One material at one hit: its surface frame, the facets drawn for it, and how it shares light.
+struct Lobes {
+    Material mat;                // colors bounded and roughness resolved
+    vec3 view;                   // unit direction back along the arriving ray
+    vec3 viewLocal;
+    vec3 n, t, b;
+    vec3 facet, coatFacet;       // microfacet normals drawn for the base and the coat
+    float metallic;
+    float opaqueDielectric;      // the share that is neither metal nor glass
+    float transmittingDielectric;
+    float opaqueShare;           // opaqueDielectric, or 0 when that share has no color to return
+    float iorIncident, iorTransmitted;
+    vec3 F, F_dielectric;        // Fresnel reflectance at the base facet
+    float sheenRoughness, sheenBaseLoss;
+    vec3 sheenReflectance;
+    float coatWidth;
+    float baseShare;             // left for the base under the coat
+    float coveredBase;           // left for the opaque base under the sheen
+    float subsurfaceStrength;
+    float diffuseW, sheenW, subsurfaceW, reflectW, clearcoatW, refractW; // chance of picking each lobe
+};
+
+// Fresnel reflectance of the base at one facet. A colored metal can reflect one channel almost
+// fully. Select by the peak channel so that light is not discarded by a lower average.
+float baseReflectance(in Lobes s, float cosIncident, out vec3 F_dielectric, out vec3 F) {
+    float cosTheta = max(1e-5, cosIncident);
+    vec3 F_metal = s.metallic > 0.0 ? F_Schlick(cosTheta, s.mat.albedo) : vec3(0.0);
+    F_dielectric = vec3(F_Dielectric(cosIncident, s.iorIncident, s.iorTransmitted));
+    F = mix(F_dielectric, F_metal, s.metallic);
+    float reflectance = clamp(max(F.r, max(F.g, F.b)), 0.0, 1.0);
+    F -= s.opaqueDielectric * s.sheenBaseLoss * F_dielectric;
+    return reflectance;
+}
+
+// Chance of picking the base reflection at a facet with this Fresnel reflectance.
+float reflectionChance(in Lobes s, float reflectance, vec3 F_dielectric) {
+    float refracted = s.transmittingDielectric * (1.0 - F_dielectric.r);
+    return s.baseShare * reflectance / max(s.opaqueShare + reflectance + refracted, 1e-6);
+}
+
+// Sheen BRDF with the GGX normal density factored out.
+float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
+    float grazing = 1.0 - clamp(dot(view, facet), 0.0, 1.0);
+    return grazing * G_Smith(n, view, light, width * width);
+}
+
+Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace) {
+    mat.albedo = boundedReflectance(mat.albedo);
+
+    if (mat.anisotropy != 0.0) {
+        float ani = abs(mat.anisotropy);
+        if (mat.anisotropy > 0.0) {
+            mat.roughnessX = mix(mat.roughness, 1.0, ani);
+            mat.roughnessY = mat.roughness;
+        } else if (mat.anisotropy < 0.0) {
+            mat.roughnessX = mat.roughness;
+            mat.roughnessY = mix(mat.roughness, 1.0, ani);
+        }
+    } else {
+        mat.roughnessX = mat.roughnessY = mat.roughness;
+    }
+
+    // Only GGX needs a width floor. EON reaches Lambertian at zero roughness.
+    mat.roughnessX = max(mat.roughnessX, 1e-4);
+    mat.roughnessY = max(mat.roughnessY, 1e-4);
+
+    vec3 t, b;
+    vec3 n = normalize(ray.normal);
+    materialBasis(n, mat.tangent, t, b);
+
+    vec3 viewLocal = toLocal(t, b, n, rayIncoming);
+    vec3 h = D_GGX_VNDF(viewLocal, mat.roughnessX, mat.roughnessY, surfacePair(BASE_FACET, 4u));
+    if (h.z < 0.0)
+        h = -h;
+    h = normalize(toWorld(t, b, n, h));
+
+    Lobes s;
+    s.view = normalize(rayIncoming);
+    s.viewLocal = viewLocal;
+    s.n = n;
+    s.t = t;
+    s.b = b;
+    s.facet = h;
+
+    float sheen = clamp(mat.sheen, 0.0, 1.0);
+    s.sheenRoughness = clamp(mat.sheenRoughness, 0.0, 1.0) * (0.2 - 1e-5) + 1e-5;
+    s.sheenReflectance = vec3(0.0);
+    s.sheenBaseLoss = 0.0;
+    float sheenSelectionFactor = 0.0;
+    if (sheen > 0.0) {
+        vec3 h_sheen = D_GGX_VNDF(viewLocal, s.sheenRoughness, s.sheenRoughness, surfacePair(SHEEN_WEIGHT, 6u));
+        if (h_sheen.z < 0.0)
+            h_sheen = -h_sheen;
+        h_sheen = normalize(toWorld(t, b, n, h_sheen));
+
+        sheenSelectionFactor = 1.0 - clamp(abs(dot(s.view, h_sheen)), 1e-5, 1.0);
+        vec3 tint = mat.sheenColor == vec3(0.0) ? vec3(1.0) : mat.sheenColor;
+        s.sheenReflectance = boundedReflectance(sheen * tint);
+        float peak = max(s.sheenReflectance.r, max(s.sheenReflectance.g, s.sheenReflectance.b));
+
+        // KHR_materials_sheen, view-direction albedo scaling: base *= 1 - peak * E(view).
+        // Estimate E for our own lobe from the existing visible-normal facet. The GGX
+        // density cancels between f*cos and the reflection PDF, including at mirror widths.
+        vec3 light = reflect(-s.view, h_sheen);
+        float pdfWithoutD = pdfGGXVisibleReflection(clamp(dot(n, s.view), 0.0, 1.0), s.sheenRoughness, 1.0);
+        float albedoSample = sheenKernel(n, s.view, light, h_sheen, s.sheenRoughness)
+                           * max(dot(n, light), 0.0) / pdfWithoutD;
+        s.sheenBaseLoss = peak * albedoSample;
+    }
+
+    s.coatWidth = max(mat.clearcoatRoughness, 1e-4);
+    vec3 h_clearcoat = n;
+    if (mat.clearcoat > 0.0) {
+        h_clearcoat = D_GGX_VNDF(viewLocal, s.coatWidth, s.coatWidth, surfacePair(COAT_FACET, 6u));
+        if (h_clearcoat.z < 0.0)
+            h_clearcoat = -h_clearcoat;
+        h_clearcoat = normalize(toWorld(t, b, n, h_clearcoat));
+    }
+    s.coatFacet = h_clearcoat;
+
+    mat.specularTint = mat.specularTint == vec3(0.0) ? vec3(1.0) : boundedReflectance(mat.specularTint);
+    mat.clearcoat = clamp(mat.clearcoat, 0.0, 1.0);
+    s.mat = mat;
+
+    // Metal reflects. The dielectric fraction splits between its opaque base and glass.
+    float transmission = clamp(mat.transmission, 0.0, 1.0);
+    s.metallic = clamp(mat.metallic, 0.0, 1.0);
+    s.opaqueDielectric = (1.0 - s.metallic) * (1.0 - transmission);
+    s.transmittingDielectric = (1.0 - s.metallic) * transmission;
+
+    // Fresnel. The tracer tracks a single interior medium surrounded by air.
+    s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
+    s.iorTransmitted = trace.isRefracted ? 1.0 : mat.ior;
+    vec3 v = normalize(-rayIncoming);
+    float reflectance = baseReflectance(s, clamp(abs(dot(v, h)), 0.0, 1.0), s.F_dielectric, s.F);
+    float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5) : 0.0;
+
+    // Lobe Weights
+    float subsurface = clamp(mat.subsurface, 0.0, 1.0);
+    // Sheen covers only the opaque dielectric endpoint of a metal/glass mixture.
+    s.coveredBase = s.opaqueDielectric * (1.0 - s.sheenBaseLoss);
+    s.subsurfaceStrength = subsurface * (1.0 - s.F_dielectric.r);
+    s.diffuseW = (1.0 - subsurface) * clamp(luma(mat.albedo), 0.0, 1.0);
+    s.sheenW = sheen * sheenSelectionFactor;
+    s.subsurfaceW = s.subsurfaceStrength;
+
+    float sumDiffuseLike = s.diffuseW + s.sheenW + s.subsurfaceW;
+    s.opaqueShare = sumDiffuseLike > 0.0 ? s.opaqueDielectric : 0.0;
+    if (sumDiffuseLike > 0.0) {
+        float scale = s.opaqueDielectric / sumDiffuseLike;
+        s.diffuseW *= scale;
+        s.sheenW *= scale;
+        s.subsurfaceW *= scale;
+    }
+
+    // The coat reflects its Fresnel share first. Sample every base lobe from the remainder.
+    s.clearcoatW = mat.clearcoat * F_clearcoat;
+    s.baseShare = 1.0 - s.clearcoatW;
+    s.reflectW = reflectance;
+    s.refractW = s.transmittingDielectric * (1.0 - s.F_dielectric.r); // Dielectric Fresnel is achromatic.
+
+    float baseSum = s.diffuseW + s.sheenW + s.subsurfaceW + s.reflectW + s.refractW;
+    // Share the whole remainder between the base lobes. Any gap would end paths that carry light.
+    float baseScale = s.baseShare / max(baseSum, 1e-6);
+    s.diffuseW *= baseScale;
+    s.sheenW *= baseScale;
+    s.subsurfaceW *= baseScale;
+    s.reflectW *= baseScale;
+    s.refractW *= baseScale;
+    return s;
+}
+
+// Whether both directions are above the surface. Rounding can leave a cosine just over 1, where
+// the lobes would take the square root of a negative number.
+bool litFromAbove(in Lobes s, vec3 light, out float NoL, out float NoV) {
+    NoL = min(dot(s.n, light), 1.0);
+    NoV = min(dot(s.n, s.view), 1.0);
+    return NoL > 0.0 && NoV > 0.0;
+}
+
+// Each reflecting lobe toward one direction above the surface. rgb is the light it returns, cosine
+// included. a is its density: the chance of picking the lobe times the chance of this direction.
+vec4 diffuseLobe(in Lobes s, vec3 light, float NoL, float NoV) {
+    vec3 share = s.baseShare * s.coveredBase * (1.0 - clamp(s.mat.subsurface, 0.0, 1.0)) * (1.0 - s.F_dielectric);
+    vec3 brdf = evaluateEON(s.mat.albedo, clamp(s.mat.roughness, 0.0, 1.0), NoV, NoL, dot(s.view, light));
+    return vec4(share * brdf * NoL, s.diffuseW * (NoL / PI));
+}
+
+vec4 sheenLobe(in Lobes s, vec3 light, float NoL, float NoV) {
+    vec3 halfway = normalize(s.view + light);
+    float D = D_GGX_Isotropic(s.n, halfway, s.sheenRoughness);
+    float kernel = D * sheenKernel(s.n, s.view, light, halfway, s.sheenRoughness);
+    return vec4(s.baseShare * s.opaqueDielectric * s.sheenReflectance * (kernel * NoL),
+                s.sheenW * pdfGGXVisibleReflection(NoV, s.sheenRoughness, D));
+}
+
+vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, vec3 F, float chance) {
+    float D, visibility, density;
+    if (s.mat.anisotropy == 0.0) {
+        D = D_GGX_Isotropic(s.n, facet, s.mat.roughnessX);
+        visibility = visibilityGGXCorrelated(NoL, NoV, s.mat.roughnessX);
+        density = pdfGGXVisibleReflection(NoV, s.mat.roughnessX, D);
+    } else {
+        vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
+        vec3 localView = normalize(s.viewLocal);
+        D = D_GGX_Anisotropic(toLocal(s.t, s.b, s.n, facet), slopeWidth);
+        visibility = visibilityGGXCorrelated(localView, toLocal(s.t, s.b, s.n, light), slopeWidth);
+        density = pdfGGXVisibleReflection(localView, slopeWidth, D);
+    }
+    return vec4(s.baseShare * F * s.mat.specularTint * (D * visibility * NoL), chance * density);
+}
+
+vec4 clearcoatLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, float chance) {
+    float D = D_GGX_Isotropic(s.n, facet, s.coatWidth);
+    float visibility = visibilityGGXCorrelated(NoL, NoV, s.coatWidth);
+    return vec4(vec3(chance * D * visibility * NoL), chance * pdfGGXVisibleReflection(NoV, s.coatWidth, D));
+}
+
+// Every reflecting lobe toward one direction, each divided by `share` of its own density plus
+// `other`, the density of reaching that direction another way. a does the same for density alone.
+vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
+    float NoL, NoV;
+    if (!litFromAbove(s, light, NoL, NoV)) return vec4(0.0);
+    vec3 halfway = normalize(s.view + light);
+    float cosHalf = clamp(dot(s.view, halfway), 0.0, 1.0);
+
+    vec4 lobe = diffuseLobe(s, light, NoL, NoV);
+    vec4 total = lobe / (share * lobe.a + other);
+    if (s.sheenW > 0.0) {
+        lobe = sheenLobe(s, light, NoL, NoV);
+        total += lobe / (share * lobe.a + other);
+    }
+    vec3 F_dielectric, F;
+    float reflectance = baseReflectance(s, cosHalf, F_dielectric, F);
+    if (reflectance > 0.0) {
+        lobe = reflectionLobe(s, light, NoL, NoV, halfway, F, reflectionChance(s, reflectance, F_dielectric));
+        total += lobe / (share * lobe.a + other);
+    }
+    if (s.mat.clearcoat > 0.0) {
+        lobe = clearcoatLobe(s, light, NoL, NoV, halfway, s.mat.clearcoat * F_Dielectric(cosHalf, 1.0, 1.5));
+        total += lobe / (share * lobe.a + other);
+    }
+    return total;
+}

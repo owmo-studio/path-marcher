@@ -18,7 +18,9 @@ export function readDielectricInterface(gl: WebGL2RenderingContext, vertex: stri
             startSobol(pixel, uint(uSample));
             Ray ray;
             ray.normal = vec3(0.0, 0.0, 1.0);
-            Trace trace = Trace(${insideGlass}, false, ${insideGlass ? ior.toFixed(12) : '1.0'});
+            Trace trace = newTrace();
+            trace.isRefracted = ${insideGlass};
+            trace.lastIOR = ${insideGlass ? ior.toFixed(12) : '1.0'};
             Material mat = newMaterial();
             mat.ior = ${ior};
             mat.transmission = 1.0;

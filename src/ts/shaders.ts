@@ -1,4 +1,5 @@
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
+import {lightConstants} from './lights.js';
 import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
 import {rememberOrigins, type LineOrigin} from './shader-sources.js';
@@ -20,7 +21,9 @@ import vectors from '../glsl/render/vectors.glsl';
 import camera from '../glsl/render/camera.glsl';
 import sdf from '../glsl/render/sdf.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
+import lobes from '../glsl/render/bsdf-lobes.glsl';
 import subsurface from '../glsl/render/subsurface.glsl';
+import lights from '../glsl/render/lights.glsl';
 import materials from '../glsl/render/materials.glsl';
 import rayMarch from '../glsl/render/ray-march.glsl';
 import pathTrace from '../glsl/render/path-trace.glsl';
@@ -44,7 +47,7 @@ import defaultDisplay from '../glsl/passes/default-display.glsl';
 const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
-    rayMarch, sdf, bsdf, subsurface, diffuse, reflectance, normalDistribution, geometricAttenuation,
+    rayMarch, sdf, bsdf, lobes, subsurface, lights, lightConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
     map, surfaceMaterial, cutFace: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
@@ -172,7 +175,7 @@ export function makeShaders(
             quad: assembleShader(quad, {name: 'quad', defines}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace}}),
+            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace, lightConstants: lightConstants(scene.lights)}}),
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
         },

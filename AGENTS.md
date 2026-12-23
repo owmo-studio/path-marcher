@@ -12,4 +12,4 @@ Run the smallest self-contained fixture that exercises the changed production co
 
 ## Deferred work
 
-Explore continuous rendering and resuming from linear HDR history and sample counts. Revisit explicit light sampling with multiple importance sampling on a matte surface illuminated by a small area light. Compare mean brightness and noise at equal GPU time.
+Revisit explicit light sampling with multiple importance sampling on a matte surface illuminated by a small area light. Compare mean brightness and noise at equal GPU time.

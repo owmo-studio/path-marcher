@@ -50,7 +50,7 @@ function slabFragment(color: Vec3, radius: Vec3, thickness: number, count = fals
             startSobol(uvec2(gl_FragCoord.xy), uint(uSample));
             Ray ray = newRay();
             ray.normal = vec3(0, 0, 1);
-            Trace trace = Trace(false, false, 1.0);
+            Trace trace = newTrace();
             Material mat = newMaterial();
             mat.subsurface = 1.0;
             mat.subsurfaceColor = ${vec3(color)};

@@ -42,7 +42,7 @@ export function testMaterialColors(gl: WebGL2RenderingContext, vertex: string, d
                 Material m = newMaterial();
                 ${setup}
                 ${colors}
-                Trace trace = Trace(false, false, 1.0);
+                Trace trace = newTrace();
                 vec3 outgoing;
                 vec4 sampleValue = BSDF(ray.normal, outgoing, ray, m, trace);
                 out_rgba = vec4(sampleValue.a > 0.0 ? sampleValue.rgb / sampleValue.a : vec3(0), 1);

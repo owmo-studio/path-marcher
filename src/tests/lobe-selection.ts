@@ -22,7 +22,7 @@ export function testLobeSelection(gl: WebGL2RenderingContext) {
                 m.albedo = vec3(0.95, 0.4, 0.1);
                 m.roughness = 0.0;
                 ${settings}
-                Trace trace = Trace(false, false, 1.0);
+                Trace trace = newTrace();
                 vec3 direction;
                 vec4 s = BSDF(vec3(0, 0, 1), direction, ray, m, trace);
                 out_rgba = vec4(s.a > 0.0 ? s.rgb / s.a : vec3(0.0), s.a > 0.0 ? 1.0 : 0.0);

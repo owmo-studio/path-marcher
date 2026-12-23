@@ -11,12 +11,12 @@ export function testEonGrazing(gl: WebGL2RenderingContext, vertex: string, drawS
     const setup = `
         #define cosineSampleHemisphere(n, state) (vTexcoord.x < 0.5 ? ${grazing(10)} : ${grazing(180)})
     `;
-    const fragment = drawShader.replace('vec4 BSDF(', setup + '\nvec4 BSDF(')
+    const fragment = drawShader.replace('vec4 sampleLobe(', setup + '\nvec4 sampleLobe(')
         .replace('void main()', 'void originalMain()') + `
         void main() {
             Ray ray;
             ray.normal = vec3(0.0, 0.0, 1.0);
-            Trace trace = Trace(false, false, 1.0);
+            Trace trace = newTrace();
             Material mat = newMaterial();
             mat.albedo = vec3(0.5);
             mat.roughness = 1.0;

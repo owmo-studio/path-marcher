@@ -65,7 +65,7 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
                     startSobol(pixel, uint(uSample % ${batches}));
                     Ray ray;
                     ray.normal = vec3(0.0, 0.0, 1.0);
-                    Trace trace = Trace(false, false, 1.0);
+                    Trace trace = newTrace();
                     Material mat = newMaterial();
                     mat.ior = 1.0;
                     mat.albedo = vec3(${albedo.toFixed(6)});
