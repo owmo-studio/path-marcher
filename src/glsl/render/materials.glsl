@@ -1,3 +1,16 @@
+// What getMaterial(Hit hit) receives.
+struct Hit {
+    vec3 matID;          // material ID from map
+    vec3 point;          // position in scene units
+    vec3 normal;         // unit surface normal, facing the arriving ray
+    vec3 rayDirection;   // unit direction the ray was traveling
+    float facing;        // this hit alone: 1 seen head-on, 0 edge-on
+    float facingTotal;   // running sum over the path, the same value as the older facingRatio
+    int bounce;          // 0 where the camera ray lands, then 1, 2, ...
+    int steps;           // march steps along the path so far, including the ray that landed here
+    bool inside;         // true when the ray arrives from inside glass
+};
+
 struct Material {
     vec3 albedo;                 // linear RGB surface color, peak-limited for transport
     vec3 emission;               // [0, ∞] emission color
@@ -7,7 +20,8 @@ struct Material {
     float metallic;              // 0 dielectric, 1 metallic
     float roughness;             // [0, 1] smooth to rough
     vec3 specularTint;           // peak-limited reflection tint, vec3(0) uses white
-    float anisotropy;            // [1, -1] 0 = isotropic, X/Y anistropic
+    float anisotropy;            // [-1, 1] 0 round highlights, > 0 stretched along tangent, < 0 across it
+    vec3 tangent;                // direction for anisotropy, any length, vec3(0) picks one from the normal
     float clearcoat;             // [0, 1] clearcoat
     float clearcoatRoughness;    // [0, 1] clearcoat smooth to rough
     float sheen;                 // [0, 1] sheen
@@ -35,6 +49,7 @@ Material newMaterial(vec3 matID) {
     mat.roughness = 0.5;
     mat.specularTint = vec3(0.0);
     mat.anisotropy = 0.0;
+    mat.tangent = vec3(0.0);
     mat.clearcoat = 0.0;
     mat.clearcoatRoughness = 0.1;
     mat.sheen = 0.0;

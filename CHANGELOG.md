@@ -16,6 +16,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Fixed** `DEBUG_DRAW_STEPS`, which was effectively black. Set it to a number to choose the scale.
 - **Added** `udQuad(v1, v2, v3, v4, p, thickness)`. Without a thickness the quad is invisible.
 - **Documented** every `Material` setting.
+- **Added** `Material getMaterial(Hit hit)`. The older five-argument form still works.
+- **Added** `Material.tangent`, the direction for `anisotropy`.
+- The renderer now defines a GLSL struct named `Hit`. Rename your own if you have one.
 
 ## 1.1.0
 

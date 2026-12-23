@@ -30,6 +30,7 @@ import {testMarchSettings} from './march-settings';
 import {testLobeSelection} from './lobe-selection';
 import {testDistantSurfaces} from './distant-surfaces';
 import {testDebugSteps} from './debug-steps';
+import {testMaterialHit, testMaterialTangent} from './material-hit';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -105,6 +106,8 @@ async function testMaterials() {
             ['metal-blend', () => testMetalBlend(gl, quad, draw)],
             ['lobe-selection', () => testLobeSelection(gl)],
             ['ggx', () => testIsotropicMetal(gl, quad, draw)],
+            ['material-hit', () => testMaterialHit(gl)],
+            ['material-tangent', () => testMaterialTangent(gl)],
             ['ggx-anisotropic', () => testAnisotropicMetal(gl, quad, draw)],
             ['dielectric-entry', () => testDielectricEntry(gl, quad, draw)],
             ['glass-exit', () => testGlassExit(gl, quad, draw)],

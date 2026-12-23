@@ -84,7 +84,7 @@ Pass any of these to `defineScene` to override the defaults. All but `camera` ar
 | Option | GLSL function or setting |
 | --- | --- |
 | `map` | `SDF map(vec3 point)` returns signed distance and a material ID. |
-| `surfaceMaterial` | `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)` builds on `newMaterial(id)`. |
+| `surfaceMaterial` | `Material getMaterial(Hit hit)` builds on `newMaterial(hit.matID)`. See [Writing a material](#writing-a-material). |
 | `environment` | `vec3 environment(vec3 direction)` returns linear RGB radiance on a miss. |
 | `nextCutFace` | Optional `vec4 nextCutFace(vec3 point, vec3 direction)` supplies a cell-plane normal and forward distance for discontinuous geometry. |
 | `camera` | Position, look-at point, focal length and sensor height (mm), f-stop, optional `sceneUnit` and optional orthographic scale. |
@@ -121,12 +121,46 @@ the renderer's `presentation` option.
 | `sheen` | 0 | Soft glow at grazing angles for cloth, from 0 to 1. |
 | `sheenColor` | `vec3(0)` | Sheen color. `vec3(0)` means white. |
 | `sheenRoughness` | 0.1 | Width of the sheen. |
-| `anisotropy` | 0 | Stretches highlights for brushed metal, from -1 to 1. The sign picks the direction. |
+| `anisotropy` | 0 | Stretches highlights for brushed metal, from -1 to 1. Positive stretches along `tangent`, negative across it. |
+| `tangent` | `vec3(0)` | Brush direction for `anisotropy`. `vec3(0)` picks one from the normal. See [Writing a material](#writing-a-material). |
 | `specularTint` | `vec3(0)` | Tints reflections. `vec3(0)` means white, for no tint. |
 | `subsurface`, `subsurfaceColor`, `subsurfaceRadius` | 0, `vec3(0)`, `vec3(0.1)` | See [Subsurface scattering](#subsurface-scattering). |
 
 Colors whose brightest channel is above 1 are scaled down to 1, except `emission`. Leave
 `matID`, `roughnessX` and `roughnessY` alone. The renderer sets them.
+
+## Writing a material
+
+`getMaterial` receives one `Hit` that describes where the ray landed:
+
+```glsl
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = mix(vec3(0.1, 0.2, 0.8), vec3(0.9), hit.facing);     // paler where it faces the viewer
+    if (hit.bounce > 0) mat.emission = vec3(0.0);                     // glow for the camera only
+    return mat;
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `matID` | Material ID from `map`. |
+| `point`, `normal` | Position in scene units, and the unit normal facing the arriving ray. |
+| `rayDirection` | Unit direction the ray was traveling. |
+| `facing` | How directly this surface faces the arriving ray: 1 head-on, 0 edge-on. |
+| `facingTotal` | `facing` added up over the path so far. Inside glass it counts down. It is also the alpha that `displayTransform` receives. |
+| `bounce` | 0 where the camera ray lands, then 1, 2 and so on. |
+| `steps` | March steps along the path so far, including the ray that landed here. |
+| `inside` | `true` when the ray arrives from inside glass. |
+
+The older form still works unchanged:
+`getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)`. Its
+`facingRatio` is `facingTotal`, and its `steps` leaves out the ray that just landed.
+
+For brushed metal, set `mat.anisotropy` and `mat.tangent`. Positive anisotropy stretches
+highlights along the tangent and negative stretches them across it. The renderer flattens the
+tangent onto the surface, so `vec3(0, 1, 0)` brushes every side of an object vertically.
+Without a tangent, the direction comes from the normal and can jump, leaving a visible seam.
 
 ## Subsurface scattering
 

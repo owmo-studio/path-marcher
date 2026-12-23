@@ -4,6 +4,17 @@
 #include <diffuse>
 #include <subsurface>
 
+// Follow the authored tangent, flattened onto the surface. Without one, or where it points
+// straight along the normal, use the automatic basis.
+void materialBasis(vec3 n, vec3 tangent, out vec3 t, out vec3 b) {
+    orthonormalBasis(n, t, b);
+    if (tangent == vec3(0.0)) return;
+    vec3 flattened = tangent - n * dot(n, tangent);
+    if (dot(flattened, flattened) <= 1e-8 * dot(tangent, tangent)) return;
+    t = normalize(flattened);
+    b = cross(n, t);
+}
+
 // Sheen BRDF with the GGX normal density factored out.
 float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
     float grazing = 1.0 - clamp(dot(view, facet), 0.0, 1.0);
@@ -34,7 +45,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 
     vec3 t, b;
     vec3 n = normalize(ray.normal);
-    orthonormalBasis(n, t, b);
+    materialBasis(n, mat.tangent, t, b);
 
     vec3 viewLocal = toLocal(t, b, n, rayIncoming);
     vec3 h = D_GGX_VNDF(viewLocal, mat.roughnessX, mat.roughnessY, surfacePair(BASE_FACET, 4u));
