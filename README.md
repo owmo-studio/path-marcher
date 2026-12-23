@@ -167,6 +167,7 @@ the renderer's `presentation` option.
 | `ior` | **1.0** | Index of refraction for non-metals. **At 1.0 there is no reflection at all.** Use about 1.5 for plastic, glass or glazed ceramic, and 1.33 for water. |
 | `transmission` | 0 | 1 is clear glass. Also needs an `ior` above 1 to bend light. |
 | `absorptionCoefficient` | 0.01 | How strongly glass takes on its `albedo` color with depth, per scene unit. |
+| `dispersion` | 0 | How far glass spreads colors apart, for rainbow edges and sparkle in gems. See [Dispersion](#dispersion). |
 | `cloudiness` | 0 | How much glass scatters light inside itself, from 0 for clear to milky. See [Cloudy glass](#cloudy-glass). |
 | `clearcoat` | 0 | Strength of a thin clear lacquer over the surface, from 0 to 1. |
 | `clearcoatRoughness` | 0.1 | Roughness of that lacquer. |
@@ -261,6 +262,22 @@ scattering, you can see into the object, and what is inside or behind it fades w
 Cloudy glass is grainier than clear glass, because surfaces and lights outside are only found by chance
 from inside it. Large, soft lights are much cleaner than small ones. Each scatter counts as a hit toward
 `maxSurfaceHits`, so raise that limit if very milky glass looks too dark.
+
+## Dispersion
+
+Real glass bends blue light more than red, which puts rainbow edges on prisms and fire in gems:
+
+```glsl
+mat.ior = 2.417;
+mat.transmission = 1.0;
+mat.dispersion = 0.36;   // like diamond
+```
+
+`dispersion` is 20 divided by the material's Abbe number, the same scale glTF uses. Water, window glass
+and diamond are about 0.3 to 0.4, and heavy crystal glass is up to about 0.8. Higher values exaggerate the
+effect. `ior` stays the value for yellow light, so the average color of the glass doesn't change.
+
+Each path through the glass follows one color, so expect some colored grain that clears with more samples.
 
 ## GLSL toolkit
 

@@ -169,6 +169,9 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     // Fresnel. The tracer tracks a single interior medium surrounded by air.
     s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
     s.iorTransmitted = trace.isRefracted ? 1.0 : mat.ior;
+#ifdef DISPERSIVE_GLASS
+    if (!trace.isRefracted && trace.wavelength > 0.0) s.iorTransmitted = iorAt(mat, trace.wavelength);
+#endif
     vec3 v = normalize(-rayIncoming);
     float reflectance = baseReflectance(s, clamp(abs(dot(v, h)), 0.0, 1.0), s.F_dielectric, s.F);
     float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5) : 0.0;
