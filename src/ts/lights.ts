@@ -9,6 +9,8 @@ export interface SunLight {
     angle: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
     radiance?: Vec3;
+    /** How far the glow fades in from the edge of the disc, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -20,6 +22,8 @@ export interface SphereLight {
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** How far the glow fades in from the outline, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -34,6 +38,10 @@ export interface RectLight {
     v: Vec3;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** How round the corners are, from 0, sharp, to 1, which makes a circle or a pill. Needs `radiance`. Default: 0. */
+    rounded?: number;
+    /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -45,10 +53,10 @@ export interface SpotLight {
     radius: number;
     /** Direction the beam points, of any length. */
     direction: Vec3;
-    /** Degrees from the middle of the beam to where it falls to half brightness. Above 0, up to 90. */
+    /** Degrees from the middle of the beam to its edge. Above 0, up to 180. */
     angle: number;
-    /** Degrees over which the edge of the beam fades. Default: 5. */
-    softness?: number;
+    /** How far the beam fades in from its edge, from 0, a hard edge, to 1, from the middle out. Default: 0. */
+    feather?: number;
     /** Linear RGB brightness of the surface in the middle of the beam. */
     radiance: Vec3;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
@@ -59,7 +67,6 @@ export type Light = SunLight | SphereLight | RectLight | SpotLight;
 
 const float = (value: number) => value.toExponential(9);
 const vec = (values: number[]) => `vec${values.length}(${values.map(float).join(', ')})`;
-const cosine = (degrees: number) => Math.cos(degrees * Math.PI / 180);
 const NONE = [0, 0, 0];
 
 /** Check one light and write it as a GLSL Light. See lights.glsl for the fields. */
@@ -86,9 +93,16 @@ function lightConstant(light: Light, index: number) {
         if (typeof light.visible !== 'boolean') fail(`.visible must be true or false, received ${light.visible}`);
         if (light.radiance === undefined) fail('.visible only works with radiance, for lights that the renderer draws');
     }
+    const share = (name: 'feather' | 'rounded') => {
+        const value = (light as {feather?: number; rounded?: number})[name];
+        if (value === undefined) return 0;
+        if (!(typeof value === 'number' && value >= 0 && value <= 1)) fail(`.${name} must be from 0 to 1, received ${value}`);
+        if (light.radiance === undefined) fail(`.${name} only works with radiance, for lights that the renderer draws`);
+        return value;
+    };
     const write = (kind: string, center: number[], radiance: number[] | undefined,
-        {u = NONE, v = NONE, size = 0, beam = [-3, -2]}: {u?: number[]; v?: number[]; size?: number; beam?: number[]}) =>
-        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${vec(radiance ?? NONE)}, ${light.visible === true}, ${radiance !== undefined})`;
+        {u = NONE, v = NONE, size = 0, beam = [10, 11], feather = share('feather')}: {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number}) =>
+        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${float(feather)}, ${vec(radiance ?? NONE)}, ${light.visible === true}, ${radiance !== undefined})`;
 
     switch (light?.type) {
         case 'sun': {
@@ -105,16 +119,14 @@ function lightConstant(light: Light, index: number) {
             const u = vector('u', light.u), v = vector('v', light.v);
             const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
             if (!(area > 1e-6 * Math.hypot(...u) * Math.hypot(...v))) fail('.u and .v must not be zero or parallel');
-            return write('PANEL', vector('center', light.center), glow(), {u, v});
+            return write('PANEL', vector('center', light.center), glow(), {u, v, size: share('rounded')});
         }
         case 'spot': {
-            const angle = number('angle', light.angle, 0, 90, ' degrees');
-            const softness = light.softness ?? 5;
-            if (!(Number.isFinite(softness) && softness >= 0)) fail(`.softness must be 0 or more degrees, received ${softness}`);
-            const edge = Math.max(softness, 0.01) / 2;
+            const angle = number('angle', light.angle, 0, 180, ' degrees') * Math.PI / 180;
             return write('BALL', vector('position', light.position), glow() ?? fail('.radiance is required for a spot'), {
                 u: unit('direction', light.direction), size: number('radius', light.radius, 0, Infinity),
-                beam: [cosine(Math.min(180, angle + edge)), cosine(Math.max(0, angle - edge))],
+                // The beam fades instead of the ball's glow. A sliver of fade keeps a hard edge defined.
+                beam: [angle * (1 - Math.max(share('feather'), 1e-4)), angle], feather: 0,
             });
         }
         default:
@@ -129,7 +141,8 @@ export function lightConstants(lights: Light[] = []) {
     if (!lit.length) return '';
     // Constants let the compiler leave out the half that a scene doesn't use.
     const drawn = lit.map(light => light.endsWith('true)'));
-    return `#define LIGHT_COUNT ${lit.length}
+    const feathered = lights.some(light => light.type !== 'sun' && light.feather);
+    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}
 const bool ANY_DRAWN = ${drawn.includes(true)}, ANY_UNDRAWN = ${drawn.includes(false)};
 const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${lit.join(',\n    ')});`;

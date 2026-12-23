@@ -1,5 +1,6 @@
 #include <materialForm>
 #include <fogConstants>
+#include <fog>
 #include <lights>
 
 struct Trace {
@@ -41,7 +42,6 @@ Trace newTrace() {
 
 #include <dispersion>
 #include <bsdf>
-#include <fog>
 
 #ifdef LIGHT_COUNT
 // Light that the renderer's own lamps and suns send to a point, if nothing is in the way. Optionally
@@ -50,12 +50,26 @@ vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
     vec3 radiance;
     float lampDist = nearestLamp(point, toward, false, radiance);
     if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
-    if (radiance == vec3(0.0)) return radiance;
     float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
+#ifdef FEATHERED_LIGHTS
+    FeatheredLamps lamps = featheredLamps(point, toward, limit, false, vec3(0.0), true);
+    if (radiance == vec3(0.0)) limit = lamps.farthest;
+    if (limit <= 0.0) return radiance;
+#else
+    if (radiance == vec3(0.0)) return radiance;
+#endif
     Ray ray = rayMarch(point, toward, limit, false);
-    if (ray.hit || (ray.steps >= MAX_STEPS && ray.dist < limit)) return vec3(0.0);
+    bool blocked = ray.hit || (ray.steps >= MAX_STEPS && ray.dist < limit);
+#ifdef FEATHERED_LIGHTS
+    if (blocked) return featheredLamps(point, toward, ray.dist + 2.0 * EPSILON, false, vec3(0.0), true).radiance;
+#else
+    if (blocked) return vec3(0.0);
+#endif
 #ifdef FOG
     radiance *= fogTransmittance(point, toward, limit);
+#endif
+#ifdef FEATHERED_LIGHTS
+    radiance = lamps.radiance + lamps.through * radiance;
 #endif
     return radiance;
 }
@@ -87,6 +101,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     // random, and their even spread is what keeps surfaces clean.
     bool meetsMist = false;
     vec3 mistPoint;
+    float mistThrough = 1.0; // share of the mist's light that shows past feathered lamps
     for (int part = 0; part < 2; part++) {
     if (part == 1) {
         if (!meetsMist) break;
@@ -99,8 +114,8 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         steps = 0;
         sobolBounce = MIST_PATH;
         rayOrigin = mistPoint;
-        accumulate += scatterInMist(rayOrigin, 0, trace, rayDirection);
-        throughput = FOG_COLOR;
+        accumulate += mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
+        throughput = mistThrough * FOG_COLOR;
     }
     for (bounce = part; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce) + uint(part) * MIST_PATH;
@@ -134,6 +149,18 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #ifdef LIGHT_COUNT
         // A lamp that touches a surface is in front of it.
         if (ray.dist > lampDist - 2.0 * EPSILON) ray.hit = false;
+#endif
+#ifdef FEATHERED_LIGHTS
+#ifdef FOG
+        // The path from the mist also starts behind these lamps.
+        if (cameraRay) mistThrough = featheredLamps(rayOrigin, rayDirection, mistDist, true, vec3(0.0), false).through;
+#else
+        const bool cameraRay = false;
+#endif
+        FeatheredLamps lamps = featheredLamps(rayOrigin, rayDirection, ray.dist + 2.0 * EPSILON, bounce == 0,
+            trace.isRefracted ? mediumAbsorption : vec3(0.0), cameraRay);
+        accumulate += throughput * trace.lampShare * lamps.radiance;
+        throughput *= lamps.through;
 #endif
 #ifdef DEBUG_DRAW_STEPS
         marched += ray.steps;

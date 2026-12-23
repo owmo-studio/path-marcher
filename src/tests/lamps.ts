@@ -7,8 +7,13 @@ const materials = ['matte', 'glossy', 'rough metal', 'coated'];
 const lamps: [string, Light][] = [
     ['sphere', {type: 'sphere', position: [0.3, 1.5, -0.4], radius: 0.6, radiance: [4, 2, 1]}],
     ['rect', {type: 'rect', center: [-0.6, 1.2, 0.3], u: [0.7, 0, 0], v: [0, 0.3, 0.6], radiance: [4, 2, 1]}],
-    ['spot', {type: 'spot', position: [0.5, 1.6, 0.2], radius: 0.5, direction: [-0.4, -1, 0], angle: 35, softness: 20, radiance: [6, 3, 2]}],
+    ['spot', {type: 'spot', position: [0.5, 1.6, 0.2], radius: 0.5, direction: [-0.4, -1, 0], angle: 45, feather: 0.45, radiance: [6, 3, 2]}],
     ['sun', {type: 'sun', direction: [0.6, 1, 0.3], angle: 20, radiance: [4, 2, 1]}],
+];
+const feathered: [string, Light][] = [
+    ['feathered sphere', {...lamps[0][1], feather: 1} as Light],
+    ['feathered round rect', {...lamps[1][1], feather: 0.5, rounded: 1} as Light],
+    ['feathered sun', {...lamps[3][1], feather: 0.7} as Light],
 ];
 
 // Light leaving a floor of four materials, in a black room lit only by the given lights.
@@ -84,13 +89,16 @@ export function testLamps(gl: WebGL2RenderingContext) {
     rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 30}, /radiance is required/);
     rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], visible: 1}, /visible must be true or false/);
     rejects({type: 'sphere', position, radius: 1, visible: true}, /visible only works with radiance/);
-    rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 120, radiance: [1, 1, 1]}, /angle/);
+    rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 200, radiance: [1, 1, 1]}, /angle/);
+    rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], feather: 1.5}, /feather must be from 0 to 1/);
+    rejects({type: 'sun', direction: position, angle: 5, feather: 0.5}, /feather only works with radiance/);
+    rejects({type: 'rect', center: position, u: [1, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1], rounded: -1}, /rounded must be from 0 to 1/);
     const off = makeShaders({lights: [{type: 'sphere', position: [0, 1, 0], radius: 1, radiance: [0, 0, 0]}]});
     if (off.pass.draw !== makeShaders().pass.draw) throw Error('A light with no brightness changed the shader');
 
     const width = gl.drawingBufferWidth;
     const lines: string[] = [], failures: string[] = [];
-    const cases = [...lamps.map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
+    const cases = [...[...lamps, ...feathered].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
     for (const [name, lights] of cases) {
         const bounced = summarize(read(gl, [...lights], false), width);
         const checked = summarize(read(gl, [...lights], true), width);
@@ -143,7 +151,7 @@ export function testLamps(gl: WebGL2RenderingContext) {
     }
 
     // Seen directly: a panel from the front and the back, and a spot from inside and outside its beam.
-    const views = read(gl, [lamps[1][1], {...lamps[2][1], angle: 20, softness: 0, direction: [0, -1, 0], position: [0, 6, 0]} as Light], true, `
+    const views = read(gl, [lamps[1][1], {...lamps[2][1], angle: 20, feather: 0, direction: [0, -1, 0], position: [0, 6, 0]} as Light], true, `
         vec3 origins[4] = vec3[4](vec3(-0.6, 0.3, 0.3), vec3(-0.6, 3.0, 0.3), vec3(0.0, 4.0, 0.0), vec3(3.0, 6.0, 0.0));
         vec3 targets[4] = vec3[4](vec3(-0.6, 1.2, 0.3), vec3(-0.6, 1.2, 0.3), vec3(0.0, 6.0, 0.0), vec3(0.0, 6.0, 0.0));
         uint view = pixel.x % 4u;
@@ -155,6 +163,65 @@ export function testLamps(gl: WebGL2RenderingContext) {
     const panel = seen.slice(0, 2).join(' '), spot = seen.slice(2).join(' ');
     if (panel !== '4,1 0,0') failures.push(`Panel seen from below and above: ${panel}`);
     if (spot !== '6,1 0,0') failures.push(`Spot seen in and out of its beam: ${spot}`);
+
+    // How bright each light looks at places across it, from 0 in the middle to 1 at the edge.
+    const across = (light: Light, places: [number, number][]) => {
+        const pixels = read(gl, [light], true, `
+            vec2 places[4] = vec2[4](${places.map(place => `vec2(${place.map(value => value.toFixed(6)).join(', ')})`).join(', ')});
+            vec2 place = places[pixel.x % 4u];
+            float turn = radians(20.0);
+            vec3 radiance = vec3(0.0);
+            int kind = LIGHTS[0].kind;
+            vec3 start = vec3(2.0 * place.x, -50.0, place.y), along = vec3(0.0, 1.0, 0.0);
+            if (LIGHTS[0].beam.y < 9.0) { // in the beam of a spot
+                // Some GPUs compute sin() and cos() roughly, and a spot is tiny.
+                along = normalize(vec3(-sin(place.x * turn), cos(place.x * turn), 0.0));
+                start = -5.0 * along;
+            }
+            if (kind == SUN_DISC) radiance = sunDiscs(vec3(sin(place.x * turn), cos(place.x * turn), 0.0), false);
+            else nearestLamp(start, along, false, radiance);
+#ifdef FEATHERED_LIGHTS
+            if (kind != SUN_DISC) radiance += featheredLamps(start, along, 1e3, false, vec3(0.0), false).radiance;
+#endif
+            out_rgba = vec4(radiance, 1.0);`, {map: 'SDF map(vec3 p) { return SDF(p.y + 100.0, vec3(0.0)); }'});
+        return [0, 1, 2, 3].map(i => pixels[4 * i]);
+    };
+    const panel4: Light = {type: 'rect', center: [0, 0, 0], u: [2, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1]};
+    const globe: Light = {type: 'sphere', position: [0, 0, 0], radius: 2, radiance: [1, 1, 1]};
+    const beam: Light = {type: 'spot', position: [0, 0, 0], radius: 0.01, direction: [0, -1, 0], angle: 20, radiance: [1, 1, 1]};
+    const disc: Light = {type: 'sun', direction: [0, 1, 0], angle: 20, radiance: [1, 1, 1]};
+    const line: [number, number][] = [[0, 0], [0.5, 0], [0.75, 0], [0.98, 0]];
+    for (const light of [globe, beam, disc]) {
+        const looks = ([[0, [1, 1, 1, 1]], [1, [1, 0.5, 0.15625, 0.001184]], [0.5, [1, 1, 0.5, 0.004672]]] as const)
+            .map(([feather, expected]) => [feather, across({...light, feather} as Light, line), expected] as const);
+        for (const [feather, seen, expected] of looks) {
+            // A sun fades by the sine of its angle, which differs a little at 20 degrees.
+            if (seen.some((value, i) => Math.abs(value - expected[i]) > (light.type === 'sun' ? 6e-3 : 2e-3))) failures.push(`${light.type} with feather ${feather} looks ${seen}, expected ${expected}`);
+        }
+    }
+    // This panel is twice as long as it is wide. Its ends round like a pill, and each way fades by itself.
+    for (const [settings, places, expected] of [
+        [{}, [[0, 0], [0.99, 0.99], [1.01, 0], [0, 1.01]], [1, 1, 0, 0]],
+        [{rounded: 1}, [[0.98, 0], [0, 0.98], [0.84, 0.7], [0.87, 0.74]], [1, 1, 1, 0]],
+        [{feather: 1}, [[0.5, 0], [0.75, 0], [0, 0.5], [0.99, 0.99]], [0.5, 0.15625, 0.5, 0]],
+        [{feather: 0.5, rounded: 1}, [[0.75, 0], [0, 0.75], [0.5, 0], [0.853, 0.706]], [0.5, 0.5, 1, 0]],
+    ] as [Partial<Light>, [number, number][], number[]][]) {
+        const seen = across({...panel4, ...settings} as Light, places);
+        if (seen.some((value, i) => Math.abs(value - expected[i]) > 2e-3)) failures.push(`rect with ${JSON.stringify(settings)} looks ${seen}, expected ${expected}`);
+    }
+
+    // Faded edges let what is behind them show. The camera looks halfway across a feathered sphere: at the
+    // sky, at a second feathered sphere, at a solid one, and at the sky from between the two.
+    const soft = {type: 'sphere', radius: 1, feather: 1, visible: true} as const;
+    const behind = summarize(read(gl, [
+        {...soft, position: [0, 5, 0], radiance: [4, 4, 4]}, {...soft, position: [10, 5, 0], radiance: [4, 4, 4]},
+        {...soft, position: [10, 5, -3], radiance: [2, 2, 2]}, {...soft, position: [20, 5, 0], radiance: [4, 4, 4]},
+        {...soft, position: [20, 5, -3], feather: 0, radiance: [2, 2, 2]},
+    ], true, 'out_rgba = vec4(pathTrace(vec3(float(min(pixel.x % 4u, 2u)) * 10.0 + 0.5, 5.0, pixel.x % 4u == 3u ? -1.5 : 9.0), vec3(0.0, 0.0, pixel.x % 4u == 3u ? 1.0 : -1.0)).rgb, 1.0);', {
+        map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }', environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
+    }), width).map(({mean}) => mean);
+    const layers = [0.5 * 4 + 0.5, 0.5 * 4 + 0.25 * 2 + 0.25, 0.5 * 4 + 0.5 * 2, 0.5 * 4 + 0.5];
+    if (behind.some((value, i) => Math.abs(value - layers[i]) > 5e-3)) failures.push(`Seen through feathered lights: ${behind}, expected ${layers}`);
 
     // The camera looks straight at a sphere, a panel and a sun, then at the sphere in a mirror. The sky
     // behind them is 0.25. Hidden lights only disappear from the direct views.

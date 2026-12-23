@@ -107,7 +107,7 @@ defineScene({
     lights: [
         {type: 'rect', center: [0, 8, 0], u: [1, 0, 0], v: [0, 0, 1], radiance: [8, 8, 8]},
         {type: 'sphere', position: [2, 5, 0], radius: 0.3, radiance: [20, 18, 15]},
-        {type: 'spot', position: [0, 6, 0], radius: 0.1, direction: [0, -1, 0], angle: 30, radiance: [50, 50, 50]},
+        {type: 'spot', position: [0, 6, 0], radius: 0.1, direction: [0, -1, 0], angle: 30, feather: 0.2, radiance: [50, 50, 50]},
         {type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 3, radiance: [300, 280, 240]},
     ],
 });
@@ -116,13 +116,20 @@ defineScene({
 | Type | Settings |
 | --- | --- |
 | `sphere` | `position` and `radius`. |
-| `rect` | `center`, plus `u` and `v` from the center to the middle of two neighboring edges. It shines toward `cross(u, v)` and is invisible from behind. |
-| `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees from the middle of the beam to half brightness. `softness` is the degrees over which its edge fades, 5 by default. It is invisible from outside the beam. |
+| `rect` | `center`, plus `u` and `v` from the center to the middle of two neighboring edges. It shines toward `cross(u, v)` and is invisible from behind. `rounded` rounds its corners: 0 keeps them sharp, and 1 makes a circle or a pill. |
+| `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees from the middle of the beam to its edge. It is invisible from outside the beam. |
 | `sun` | `direction` from the scene toward the sun, and `angle`, the degrees from its center to its edge. |
 
 `radiance` is the linear RGB brightness of the light's surface, so it sets both the color and the
-strength. A smaller light needs a higher `radiance` to light the scene equally. Don't also draw the light
-in `map` or `environment`, or it counts twice.
+strength. Values above 1 are fine, and there is no upper limit. A bigger light gives the scene more light:
+twice the size gives about 4 times as much, unless you divide `radiance` by 4. Don't also draw the light in
+`map` or `environment`, or it counts twice.
+
+**`feather` fades any light toward its edge.** 0 is a hard edge, 0.5 fades over the outer half, and 1 fades
+from the middle out. On a `spot`, it fades the beam toward the outer cone. It never makes a light bigger,
+and what is behind a light shows through its faded edge.
+`radiance` stays the brightness of the middle, so a feathered light gives less light: about 70% less from a
+round light at 1. To soften shadows, make the light bigger instead.
 
 **The camera doesn't see these lights,** so you can place them anywhere, even in the frame. Reflections
 still show them, which gives glossy surfaces their highlights, and so does glass. Set `visible: true` on a
