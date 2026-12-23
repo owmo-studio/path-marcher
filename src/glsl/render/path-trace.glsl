@@ -1,16 +1,45 @@
+#include <lights>
+
 struct Trace {
     bool isRefracted;
     bool hasBeenRefracted;
     float lastIOR;
     float facingWeight; // scales facing in the alpha channel, so aiming bounces doesn't change its average
+#ifdef LIGHT_COUNT
+    vec3 checkToward; // direction of the light check at this hit
+    vec3 checkLight;  // share of the light from there that leaves along the path
+    vec3 lampShare;   // scales a lamp that this bounce reaches, since the check already counts part of it
+#endif
 };
 
-Trace newTrace() { return Trace(false, false, 1.0, 1.0); }
+Trace newTrace() {
+    Trace trace;
+    trace.isRefracted = trace.hasBeenRefracted = false;
+    trace.lastIOR = trace.facingWeight = 1.0;
+#ifdef LIGHT_COUNT
+    trace.checkToward = trace.checkLight = vec3(0.0);
+    trace.lampShare = vec3(1.0);
+#endif
+    return trace;
+}
 
 #include <materialForm>
 #include <rayMarch>
 
 #include <bsdf>
+
+#ifdef LIGHT_COUNT
+// Light that the renderer's own lamps and suns send to a point, if nothing is in the way.
+vec3 checkedLight(vec3 point, vec3 toward) {
+    vec3 radiance;
+    float lampDist = nearestLamp(point, toward, false, radiance);
+    if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false);
+    if (radiance == vec3(0.0)) return radiance;
+    float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
+    Ray ray = rayMarch(point, toward, limit, false);
+    return ray.hit || (ray.steps >= MAX_STEPS && ray.dist < limit) ? vec3(0.0) : radiance;
+}
+#endif
 
 vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
@@ -29,7 +58,18 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     int bounce = 0;
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce);
+#ifdef LIGHT_COUNT
+        // Lamps are not part of the scene's shapes. March only as far as the nearest one.
+        vec3 lampRadiance;
+        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, bounce == 0, lampRadiance) : NO_LAMP;
+        float limit = min(lampDist, float(MAX_DIST));
+        Ray ray = rayMarch(rayOrigin, rayDirection, limit, true);
+        // A lamp that touches a surface is in front of it.
+        if (ray.dist > lampDist - 2.0 * EPSILON) ray.hit = false;
+#else
+        float limit = float(MAX_DIST);
         Ray ray = rayMarch(rayOrigin, rayDirection);
+#endif
 #ifdef DEBUG_DRAW_STEPS
         marched += ray.steps;
 #endif
@@ -39,13 +79,18 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             throughput *= exp(-ray.dist * mediumAbsorption);
 
         if (!ray.hit) {
-            // A march that used its whole step budget short of MAX_DIST never resolved.
+            // A march that used its whole step budget short of its limit never resolved.
             // Treat the path as absorbed rather than escaped. Other samples fill the pixel in.
-            bool exhausted = ray.steps >= MAX_STEPS && ray.dist < float(MAX_DIST);
+            bool exhausted = ray.steps >= MAX_STEPS && ray.dist < limit;
 #ifdef DEBUG_DRAW_EXHAUSTED
             if (exhausted) accumulate = vec3(1.0, 0.0, 1.0);
 #endif
+#ifdef LIGHT_COUNT
+            if (!exhausted) accumulate += throughput * (lampDist < NO_LAMP ? trace.lampShare * lampRadiance
+                : environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0)));
+#else
             if (!exhausted) accumulate += environment(rayDirection) * throughput;
+#endif
             break;
         }
 
@@ -80,10 +125,17 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
         // BSDF
         vec3 outDirection;
+        vec3 outside = ray.point + ray.normal * (2.0 * surfaceEpsilon(ray.point));
         vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
 
         // Emission
         accumulate += mat.emission * throughput;
+
+#ifdef LIGHT_COUNT
+        // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
+        if (ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0))
+            accumulate += throughput * trace.checkLight * checkedLight(outside, trace.checkToward);
+#endif
 
         // A rejected BSDF sample ends the path after any emission at this hit.
         if (!(bsdf.a > 0.0)) break;
@@ -109,7 +161,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             // reversed on exit, so remove it only when estimating survival.
             float etaScale = trace.isRefracted ? trace.lastIOR * trace.lastIOR : 1.0;
             float survival = min(1.0, peak * etaScale);
-#ifdef SUN_COUNT
+#ifdef LIGHT_COUNT
             // Aimed bounces change how bright a path is, so they change its odds here. Weigh facing
             // by the odds the path would have had.
             trace.facingWeight = min(trace.facingWeight, peak * etaScale) / survival;

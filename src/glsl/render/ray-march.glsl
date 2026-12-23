@@ -46,7 +46,8 @@ vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
     return normalize(gradient);
 }
 
-Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
+// March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.
+Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
     float dist = 0.0;
     vec3 point = rayOrigin;
     // Marching needs only the distance. Read the material ID once, at the hit, so the
@@ -80,6 +81,10 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
 
         float nextDist;
         if (upper >= 0.0) {
+            if (!shade) {
+                hit = true;
+                break;
+            }
             // At long range the bracket is as tight as it can get once no value lies between its ends.
             nextDist = 0.5 * (lower + upper);
             if (upper - lower <= EPSILON || (LONG_RANGE && (nextDist <= lower || nextDist >= upper))) {
@@ -107,14 +112,14 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
         } else {
             // At long range the shortest step is at least one float step, so the ray always advances.
             float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
-            nextDist = min(dist + max(clearance * STEP_SCALE, shortest), float(MAX_DIST));
+            nextDist = min(dist + max(clearance * STEP_SCALE, shortest), limit);
 #ifdef SCENE_HAS_CUT_FACES
             if (clearance <= CUT_FACE_REACH) {
                 // Along this ray the next cell plane stays fixed until we cross it.
                 if (nextFaceDist < dist) {
                     nextFaceDist = dist + nextCutFace(point, rayDirection).w;
                 }
-                if (nextFaceDist <= nextDist && nextFaceDist < float(MAX_DIST)) {
+                if (nextFaceDist <= nextDist && nextFaceDist < limit) {
                     // Stop at an ordinary surface before the cut, or probe across the
                     // plane with a tight bracket so a discontinuity cannot be skipped.
                     float before = max(dist, nextFaceDist - 0.5 * EPSILON);
@@ -127,7 +132,7 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
                     } else {
                         lower = before;
                         lowerClearance = beforeClearance;
-                        nextDist = min(nextFaceDist + 0.5 * EPSILON, float(MAX_DIST));
+                        nextDist = min(nextFaceDist + 0.5 * EPSILON, limit);
                     }
                     nextFaceDist = -1.0;
                 }
@@ -142,10 +147,12 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
         field = map(point).dist;
     }
 
-    if (!hit) return Ray(dist, vec3(-1.0), point, vec3(0.0), sign(field), s, false);
+    if (!hit || !shade) return Ray(dist, vec3(-1.0), point, vec3(0.0), sign(field), s, hit);
     SDF sdf = map(point);
     return Ray(dist, sdf.matID, point, calcNormal(point, rayDirection, startSide), sign(sdf.dist), s, true);
 }
+
+Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) { return rayMarch(rayOrigin, rayDirection, float(MAX_DIST), true); }
 
 // Travel up to `flight` inside a body, stopping where the ray leaves it. Returns the distance.
 // `clearance` is the depth below the surface at the origin, then at the end of the flight.

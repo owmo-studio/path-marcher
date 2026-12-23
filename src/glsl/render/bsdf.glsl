@@ -1,6 +1,6 @@
 #include <lobes>
 #include <subsurface>
-#include <lights>
+#include <aim>
 
 // Pick one lobe and a direction from it. Returns the light it carries and its density.
 vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, inout Ray ray, inout Trace trace, out bool reflects) {
@@ -119,25 +119,55 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     vec2 diffuseUV = surfacePair(DIFFUSE_DIRECTION, 4u);
     bool reflects;
 
-#ifdef SUN_COUNT
-    // Some bounces aim at a sun and carry every reflecting lobe at once, so a highlight is found as
-    // often as matte light. The rest pick one lobe as usual. Either way the light is divided by the
-    // combined density of both ways to reach its direction, which keeps the average the same.
-    // The first number of the direction pair decides, so both kinds of bounce stay evenly spread.
-    float aim = trace.isRefracted ? 0.0 : aimShare(s);
-    if (diffuseUV.x < aim) {
-        rayOutgoing = sampleSun(vec2(diffuseUV.x / aim, diffuseUV.y));
-        vec4 aimed = evaluateLobes(s, rayOutgoing, 1.0 - aim, aim * sunPdf(rayOutgoing));
-        trace.facingWeight *= aimed.a;
-        return vec4(aimed.rgb, aimed.a > 0.0 ? 1.0 : 0.0);
+#ifdef LIGHT_COUNT
+    // Judge lights from where the next segment starts, just above the surface.
+    vec3 point = ray.point + ray.normal * (2.0 * surfaceEpsilon(ray.point));
+    Aim aim = aimAtLights(s, point);
+    if (trace.isRefracted) {
+        aim.share = 0.0;
+        aim.checks = false;
     }
-    diffuseUV.x = (diffuseUV.x - aim) / (1.0 - aim);
-    vec4 bsdf = sampleLobe(s, rnd, diffuseUV, rayOutgoing, ray, trace, reflects);
-    if (bsdf.a > 0.0) {
-        float density = (1.0 - aim) * bsdf.a + (reflects ? aim * sunPdf(rayOutgoing) : 0.0);
-        trace.facingWeight *= bsdf.a / density;
-        bsdf.a = density;
+
+    // The caller finds out whether this light gets here. A bounce can reach the same light, so both
+    // are divided by the combined density of the check and the bounce, and nothing counts twice.
+    trace.checkLight = vec3(0.0);
+    if (ANY_DRAWN && aim.checks) {
+        trace.checkToward = sampleLights(aim, true, point, shuffledPair(LIGHT_POINT));
+        float density = lightsPdf(aim, true, point, trace.checkToward);
+        // Leave out a direction that the density rules out, such as the back of a panel.
+        if (density > 0.0) trace.checkLight = evaluateLobes(s, trace.checkToward, 1.0 - aim.share,
+            density + (ANY_UNDRAWN ? aim.share * lightsPdf(aim, false, point, trace.checkToward) : 0.0)).rgb;
     }
+
+    // Aimed bounces carry every reflecting lobe at once, so a highlight is found as often as matte
+    // light. The rest pick one lobe as usual. Either way the light is divided by the combined density
+    // of both ways to reach its direction, which keeps the average the same. The first number of the
+    // direction pair decides, so both kinds of bounce stay evenly spread.
+    bool aimed = ANY_UNDRAWN && diffuseUV.x < aim.share;
+    vec4 bsdf;
+    if (aimed) {
+        rayOutgoing = sampleLights(aim, false, point, vec2(diffuseUV.x / aim.share, diffuseUV.y));
+        reflects = true;
+    } else {
+        diffuseUV.x = (diffuseUV.x - aim.share) / (1.0 - aim.share);
+        bsdf = sampleLobe(s, rnd, diffuseUV, rayOutgoing, ray, trace, reflects);
+        if (!(bsdf.a > 0.0)) return bsdf;
+    }
+    float aimedDensity = ANY_UNDRAWN && reflects && aim.share > 0.0 ? aim.share * lightsPdf(aim, false, point, rayOutgoing) : 0.0;
+    float checkDensity = ANY_DRAWN && reflects && aim.checks ? lightsPdf(aim, true, point, rayOutgoing) : 0.0;
+    if (aimed) {
+        if (aimedDensity <= 0.0) return vec4(0.0);
+        vec4 all = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity);
+        if (ANY_DRAWN && checkDensity > 0.0)
+            trace.lampShare = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity + checkDensity).rgb / max(all.rgb, 1e-20);
+        else trace.lampShare = vec3(1.0);
+        trace.facingWeight *= all.a;
+        return vec4(all.rgb, all.a > 0.0 ? 1.0 : 0.0);
+    }
+    float density = (1.0 - aim.share) * bsdf.a + aimedDensity;
+    trace.lampShare = vec3(density / (density + checkDensity));
+    trace.facingWeight *= bsdf.a / density;
+    bsdf.a = density;
     return bsdf;
 #else
     return sampleLobe(s, rnd, diffuseUV, rayOutgoing, ray, trace, reflects);
