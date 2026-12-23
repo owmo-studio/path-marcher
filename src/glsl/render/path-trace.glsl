@@ -90,6 +90,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     for (int part = 0; part < 2; part++) {
     if (part == 1) {
         if (!meetsMist) break;
+#if defined(DEBUG_DRAW_NORMALS) || defined(DEBUG_DRAW_FACING) || defined(DEBUG_DRAW_MATIDS)
+        break; // these views show what the camera ray lands on
+#endif
         trace = newTrace();
         trace.facingWeight = 0.0; // facing describes the surfaces, as if the air were clear
         facingRatio = 0.0;

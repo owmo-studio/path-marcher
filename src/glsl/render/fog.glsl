@@ -2,22 +2,28 @@
 // Two questions describe the fog: how much of it lies along a ray, and where a ray meets it.
 // Both have exact answers for even fog and for fog that thins with height.
 
-// Fog density where a ray starts. Far below y = 0 it stops growing, before floats overflow.
-float fogDensity(vec3 point) { return FOG_DENSITY * exp(min(-FOG_FALLOFF * point.y, 40.0)); }
+// Fog density at a height, kept within what floats can hold.
+float fogDensity(float height) { return FOG_DENSITY * exp(clamp(-FOG_FALLOFF * height, -60.0, 40.0)); }
 
 // Share of light that crosses a distance without meeting mist.
 float fogTransmittance(vec3 origin, vec3 direction, float dist) {
-    float climb = FOG_FALLOFF * direction.y * dist;
-    // The average of exp(-climb * t) for t from 0 to 1.
-    float average = abs(climb) < 1e-3 ? 1.0 - 0.5 * climb : (1.0 - exp(-climb)) / climb;
-    return exp(-fogDensity(origin) * dist * average);
+    // Measure from the lower end, where the fog is thicker. It is the same in both directions.
+    float rise = direction.y * dist;
+    float thinning = FOG_FALLOFF * abs(rise);
+    // The average of exp(-thinning * t) for t from 0 to 1.
+    float average = thinning < 1e-3 ? 1.0 - 0.5 * thinning : (1.0 - exp(-thinning)) / thinning;
+    return exp(-fogDensity(origin.y + min(rise, 0.0)) * dist * average);
 }
 
 // Distance at which a ray meets mist, for a uniform random number. Rising rays can miss it all.
 float fogDistance(vec3 origin, vec3 direction, float random) {
-    float level = -log(max(1.0 - random, 1e-30)) / fogDensity(origin); // distance at the starting density
+    // From high above the fog, start where there is enough to meet: a billionth of the full density.
+    float skipped = 0.0;
+    if (direction.y < 0.0 && FOG_FALLOFF * origin.y > 20.0)
+        skipped = (FOG_FALLOFF * origin.y - 20.0) / (-FOG_FALLOFF * direction.y);
+    float level = -log(max(1.0 - random, 1e-30)) / fogDensity(origin.y + direction.y * skipped); // at even density
     float climb = FOG_FALLOFF * direction.y * level;
     if (climb >= 1.0) return 1e30;
-    return abs(climb) < 1e-3 ? level * (1.0 + 0.5 * climb) : -log(1.0 - climb) * level / climb;
+    return skipped + (abs(climb) < 1e-3 ? level * (1.0 + 0.5 * climb) : -log(1.0 - climb) * level / climb);
 }
 #endif

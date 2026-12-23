@@ -77,6 +77,23 @@ export function testFog(gl: WebGL2RenderingContext) {
         lines.push(`${fog.falloff ? 'thinning' : 'even'} fog lets through ${wall.map(w => w.mean.toFixed(4)).join(', ')} (exact ${exact.map(v => v.toFixed(4)).join(', ')})`);
     }
 
+    // From high above thinning mist, where its density rounds to zero, looking down at a glowing floor.
+    const above = read(gl, {
+        fog: {density: 0.4, falloff: 0.8, color: [0, 0, 0]}, surfaceMaterial: black,
+        map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }', environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
+    }, `vec3 origin = vec3(0, view < 2u ? 40.0 : 400.0, 0), d = normalize(vec3(0.75, -1.0, 0.0));
+        out_rgba = vec4(view % 2u == 0u ? fogTransmittance(origin, d, origin.y / -d.y)
+            : float(fogDistance(origin, d, shuffledPair(SCATTER_DISTANCE).x) > origin.y / -d.y));`);
+    const slant = Math.exp(-0.4 / 0.8 * 1.25);
+    for (const [view, {mean, error}] of above.entries())
+        if (!(Math.abs(mean - slant) < 5 * error + 1e-4)) failures.push(`From above, view ${view}: ${mean}, exact ${slant}`);
+
+    // Views for debugging show what the camera sees, not what the mist scatters.
+    const debug = makeShaders({fog: {density: 0.5}, map: 'SDF map(vec3 p) { return SDF(p.z + 4.0, vec3(0.25)); }'}, {}, {}, '', {DEBUG_DRAW_MATIDS: true});
+    const ids = readMaterialSamples(gl, debug.vert.quad, debug.pass.draw.replace('void main()', 'void originalMain()') + `
+        void main() { startSobol(uvec2(gl_FragCoord.xy), 0u); out_rgba = vec4(pathTrace(vec3(0), vec3(0, 0, -1)).rgb, 1.0); }`);
+    if (!ids.every((value, i) => i % 4 === 3 || value === 0.25)) failures.push('Mist changed the material ID view');
+
     // White mist and a white floor under a white sky show nothing but white.
     const white = read(gl, {
         fog: {density: 0.1}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
