@@ -82,6 +82,8 @@ export function testLamps(gl: WebGL2RenderingContext) {
     rejects({type: 'sphere', position, radius: 1, radiance: [1, -1, 1]}, /radiance must not be negative/);
     rejects({type: 'rect', center: position, u: [1, 0, 0], v: [2, 0, 0], radiance: [1, 1, 1]}, /parallel/);
     rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 30}, /radiance is required/);
+    rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], visible: 1}, /visible must be true or false/);
+    rejects({type: 'sphere', position, radius: 1, visible: true}, /visible only works with radiance/);
     rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 120, radiance: [1, 1, 1]}, /angle/);
     const off = makeShaders({lights: [{type: 'sphere', position: [0, 1, 0], radius: 1, radiance: [0, 0, 0]}]});
     if (off.pass.draw !== makeShaders().pass.draw) throw Error('A light with no brightness changed the shader');
@@ -146,13 +148,39 @@ export function testLamps(gl: WebGL2RenderingContext) {
         vec3 targets[4] = vec3[4](vec3(-0.6, 1.2, 0.3), vec3(-0.6, 1.2, 0.3), vec3(0.0, 6.0, 0.0), vec3(0.0, 6.0, 0.0));
         uint view = pixel.x % 4u;
         vec3 radiance;
-        float dist = nearestLamp(origins[view], normalize(targets[view] - origins[view]), radiance);
+        float dist = nearestLamp(origins[view], normalize(targets[view] - origins[view]), false, radiance);
         out_rgba = vec4(radiance.r, dist < NO_LAMP ? 1.0 : 0.0, 0.0, 1.0);`);
     const seen = [0, 1, 2, 3].map(view => [views[4 * view], views[4 * view + 1]].join());
     // This panel's cross(u, v) points down.
     const panel = seen.slice(0, 2).join(' '), spot = seen.slice(2).join(' ');
     if (panel !== '4,1 0,0') failures.push(`Panel seen from below and above: ${panel}`);
     if (spot !== '6,1 0,0') failures.push(`Spot seen in and out of its beam: ${spot}`);
+
+    // The camera looks straight at a sphere, a panel and a sun, then at the sphere in a mirror. The sky
+    // behind them is 0.25. Hidden lights only disappear from the direct views.
+    const shown = (visible?: boolean) => summarize(read(gl, [
+        {type: 'sphere', position: [0, 2, 0], radius: 0.3, radiance: [4, 2, 1], visible},
+        {type: 'rect', center: [5, 3, 0], u: [0.5, 0, 0], v: [0, 0, 0.5], radiance: [4, 2, 1], visible},
+        {type: 'sun', direction: [0, 1, 1], angle: 5, radiance: [4, 2, 1], visible},
+    ], true, `
+        vec3 origins[4] = vec3[4](vec3(0.0, 2.0, 3.0), vec3(5.0, 1.0, 0.0), vec3(10.0, 1.0, 0.0), vec3(0.0, 1.0, -3.0));
+        vec3 toward[4] = vec3[4](vec3(0.0, 0.0, -1.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 1.0), vec3(0.0, -1.0, 1.0));
+        out_rgba = vec4(pathTrace(origins[pixel.x % 4u], normalize(toward[pixel.x % 4u])).rgb, 1.0);`, {
+        map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
+        surfaceMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial(hit.matID);
+            m.albedo = vec3(1.0);
+            m.metallic = 1.0;
+            m.roughness = 0.0;
+            return m;
+        }`,
+        environment: 'vec3 environment(vec3 d) { return vec3(0.25); }',
+    }), width).map(({mean}) => mean);
+    const near = (values: number[], expected: number[]) => values.every((value, i) => Math.abs(value - expected[i]) < 0.02);
+    const byDefault = shown(), hidden = shown(false), visible = shown(true);
+    if (!near(hidden, [0.25, 0.25, 0.25, 4])) failures.push(`Hidden lights: ${hidden}`);
+    if (!near(visible, [4, 4, 4.25, 4])) failures.push(`Visible lights: ${visible}`);
+    if (byDefault.join() !== hidden.join()) failures.push(`Lights are not hidden by default: ${byDefault}`);
     if (failures.length) throw Error([...lines, ...failures].join('\n'));
     return `The light check keeps the average light. For ${materials.join(', ')}: ${lines.join('; ')}. Matte under sphere ${ball.mean.toFixed(4)}, exact ${exact.toFixed(4)}.`;
 }

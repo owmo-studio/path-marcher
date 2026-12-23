@@ -120,9 +120,13 @@ defineScene({
 | `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees from the middle of the beam to half brightness. `softness` is the degrees over which its edge fades, 5 by default. It is invisible from outside the beam. |
 | `sun` | `direction` from the scene toward the sun, and `angle`, the degrees from its center to its edge. |
 
-`radiance` is the linear RGB brightness of the light's surface. The renderer draws the light, so the
-camera and mirrors see it. Don't also draw it in `map` or `environment`, or it counts twice. A smaller
-light needs a higher `radiance` to light the scene equally.
+`radiance` is the linear RGB brightness of the light's surface, so it sets both the color and the
+strength. A smaller light needs a higher `radiance` to light the scene equally. Don't also draw the light
+in `map` or `environment`, or it counts twice.
+
+**The camera doesn't see these lights,** so you can place them anywhere, even in the frame. Reflections
+still show them, which gives glossy surfaces their highlights, and so does glass. Set `visible: true` on a
+light to show it to the camera too.
 
 At each surface, the renderer checks one light directly. Small, bright lights then stay clean, but a
 sample takes up to about twice as long. Glass blocks this check, so light focused through glass, or off
