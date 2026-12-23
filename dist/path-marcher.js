@@ -2356,7 +2356,7 @@ const uint MIST_PATH = 24u;
 
 vec2 shuffledPair(uint purpose) {
     uint key = sobolHash(sobolPixelKey ^ sobolHash(0x51633e2du + 16u * sobolBounce + purpose));
-    uint index = sobolReverse(sobolScramble(sobolReverse(sobolIndex), key));
+    uint index = sobolScramble(sobolIndex, key);
     uvec2 value = uvec2(sobolReverse(index), 0u);
     for (uint column = 1u << 31u; index != 0u; index >>= 1u, column ^= column >> 1u)
         if ((index & 1u) != 0u) value.y ^= column;
