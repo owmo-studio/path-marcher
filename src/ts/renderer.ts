@@ -7,6 +7,7 @@ import {makeViewPass} from './passes/view';
 import {renderBuckets} from './render-buckets';
 import {defineScene, type Scene} from './scene.js';
 import {makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
+import {findSkySuns} from './sky-suns.js';
 import {countSweeps, tileSamples} from './tile-schedule';
 
 // Tile samples queued on the GPU at once. The second starts while the page waits for its next
@@ -57,7 +58,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const samplesPerTile = samples;
 
     const scene = defineScene(options.scene);
-    const SHADERS = makeShaders(scene, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines);
+    const lights = [...scene.lights ?? [], ...findSkySuns(GL, scene, options.glslLibrary, options.defines)];
+    const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines);
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');

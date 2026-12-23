@@ -45,6 +45,7 @@ import geometricAttenuation from '../glsl/render/bsdf-geometry.glsl';
 import pass_draw from '../glsl/passes/draw.glsl';
 import pass_view from '../glsl/passes/view.glsl';
 import pass_post from '../glsl/passes/post.glsl';
+import pass_sky_scan from '../glsl/passes/sky-scan.glsl';
 import defaultDisplay from '../glsl/passes/default-display.glsl';
 
 // Expand parent modules before the includes they introduce. Test scenes can
@@ -177,6 +178,17 @@ export interface PresentationOptions {
     displayTransform?: string;
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
+}
+
+/** The shaders that measure how much light comes from each part of the sky. */
+export function makeSkyScan(scene: Scene, cells: number, library = '', defines: ShaderDefines = {}) {
+    return {
+        vert: assembleShader(quad, {name: 'quad', defines}),
+        frag: assembleShader(pass_sky_scan, {
+            library, defines: {...defines, SKY_CELLS: cells}, name: 'sky-scan',
+            modules: {surfaceMaterial: scene.surfaceMaterial, environment: scene.environment},
+        }),
+    };
 }
 
 export function makeShaders(

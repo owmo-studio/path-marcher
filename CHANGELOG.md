@@ -11,8 +11,12 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   `radiance` unless they set `visible: true`. Reflections always do. `feather` fades any of them toward
   its edge, and `rounded` rounds the corners of a `rect` or the ends of a `tube`. Scenes without
   `lights` render as before, apart from rounding.
+- **Less grain:** when `environment` draws a sun, the renderer finds it and aims some bounces there. In
+  tests, outdoor scenes needed about a fifth of the samples for the same grain. The average brightness
+  stays the same. The default scene gets this too.
 - **Added** `fog` to the scene: even mist, or mist that thins with height. It catches light from `lights`
-  and stays out of glass. It adds render time and grain. Scenes without `fog` render as before.
+  and from a sun in the sky, and stays out of glass. It adds render time and grain. Scenes without `fog`
+  render as before.
 - **Added** `Material.cloudiness`, which makes glass scatter light inside itself, for milky and hazy
   glass. At 0, the default, images don't change.
 - **Added** `Material.dispersion`, which makes glass spread colors apart, for rainbow edges and fire in
