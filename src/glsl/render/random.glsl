@@ -85,6 +85,9 @@ vec2 shuffledPair(uint purpose) {
     return vec2(value >> 8u) * (1.0 / 16777216.0);
 }
 
+// Draws for randomPair in cloudy glass. Bumps use the numbers below 200.
+const uint DEEP_DISTANCE = 200u, DEEP_DIRECTION = 201u;
+
 // Plain random numbers, for events with many draws. They are faster, and evenly spread ones gain little that deep.
 vec2 randomPair(uint draw) {
     uint key = sobolHash(sobolPixelKey ^ sobolHash(sobolIndex ^ sobolHash(256u * sobolBounce + draw)));

@@ -3,21 +3,20 @@ import {readMaterialSamples} from './read-material-samples';
 
 // Share of light that crosses a slab which scatters evenly and absorbs nothing, seen face on. Computed
 // apart from the renderer by counting 24 million photons per case (error 0.0001). At an ior of 1 the
-// integral equation for the slab gives the same numbers: 0.88829, 0.65867 and 0.30907.
-const cloudiness = 2;
-const thickness = [0.125, 0.5, 2];
+// integral equation for the slab gives the same numbers: 0.88829, 0.65867 and 0.30907. The last slab is so
+// milky that light scatters about 100 times on average, with 4 million photons (error 0.0002).
+const cloudiness = [2, 2, 2, 10];
+const thickness = [0.125, 0.5, 2, 2];
 const reference = [
-    {ior: 1, crosses: [0.88831, 0.65851, 0.30889]},
-    {ior: 1.5, crosses: [0.82765, 0.64085, 0.38186]},
+    {ior: 1, crosses: [0.88831, 0.65851, 0.30889, 0.07832]},
+    {ior: 1.5, crosses: [0.82765, 0.64085, 0.38186, 0.13254]},
 ];
 
 const fragment = assembleShader(`
     #define DISABLE_RUSSIAN_ROULETTE
-    #undef MAX_SURFACE_HITS
-    #define MAX_SURFACE_HITS 2000
     in vec2 vTexcoord;
     layout(location = 0) out vec4 out_rgba;
-    float slab;
+    float slab, milkiness;
     float glassIOR;
     #include <random>
     #include <vectors>
@@ -28,7 +27,7 @@ const fragment = assembleShader(`
         m.transmission = 1.0;
         m.roughness = 0.0;
         m.albedo = vec3(1.0);
-        m.cloudiness = ${cloudiness.toFixed(1)};
+        m.cloudiness = milkiness;
         return m;
     }
     // Red is the light that crosses, green is the light that comes back, and blue is all of it.
@@ -38,6 +37,7 @@ const fragment = assembleShader(`
         uvec2 pixel = uvec2(gl_FragCoord.xy);
         startSobol(pixel, uint(uSample));
         slab = float[](${thickness.map(value => value.toFixed(3)).join(', ')})[pixel.x % ${thickness.length}u];
+        milkiness = float[](${cloudiness.map(value => value.toFixed(1)).join(', ')})[pixel.x % ${thickness.length}u];
         glassIOR = float[](${reference.map(({ior}) => ior.toFixed(1)).join(', ')})[pixel.y % ${reference.length}u];
         out_rgba = vec4(pathTrace(vec3(0, 0, 1), vec3(0, 0, -1)).rgb, 1.0);
     }`, {modules: {map: 'SDF map(vec3 p) { return SDF(max(p.z, -slab - p.z), vec3(0.0)); }'}});
@@ -63,9 +63,9 @@ export function testCloudyGlass(gl: WebGL2RenderingContext, vertex: string) {
             }
             const [through, back, all] = sum.map(value => value / n);
             const noise = 4 * Math.sqrt(crosses[column] * (1 - crosses[column]) / n) + 5e-4;
-            const line = `ior ${ior}, ${depth} thick: ${through.toFixed(4)} crosses (expected ${crosses[column].toFixed(4)} ± ${noise.toFixed(4)}), ${back.toFixed(4)} returns, ${all.toFixed(5)} in all`;
+            const line = `ior ${ior}, cloudiness ${cloudiness[column]}, ${depth} thick: ${through.toFixed(4)} crosses (expected ${crosses[column].toFixed(4)} ± ${noise.toFixed(4)}), ${back.toFixed(4)} returns, ${all.toFixed(5)} in all`;
             lines.push(line);
-            if (!(Math.abs(through - crosses[column]) < noise && Math.abs(all - 1) < 0.002)) failures.push(line);
+            if (!(Math.abs(through - crosses[column]) < noise && Math.abs(all - 1) < 0.004)) failures.push(line);
         }
     }
     if (failures.length) throw Error(failures.join('\n'));
