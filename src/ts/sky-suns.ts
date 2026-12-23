@@ -133,6 +133,6 @@ export function findSkySuns(gl: WebGL2RenderingContext, scene: Scene, library?: 
     // Rounding hides the small differences between GPUs, so that they all aim the same way.
     return fitSuns(patches).map(({toward, tight}) => ({
         type: 'sun', direction: toward.map(value => Number(value.toFixed(3))) as Direction,
-        angle: Number((Math.acos(1 - Math.LN2 / tight) * 180 / Math.PI).toPrecision(2)),
+        angle: Number((2 * Math.acos(1 - Math.LN2 / tight) * 180 / Math.PI).toPrecision(2)),
     }));
 }

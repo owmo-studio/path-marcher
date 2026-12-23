@@ -108,8 +108,8 @@ defineScene({
         {type: 'rect', center: [0, 8, 0], u: [1, 0, 0], v: [0, 0, 1], radiance: [8, 8, 8]},
         {type: 'sphere', position: [2, 5, 0], radius: 0.3, radiance: [20, 18, 15]},
         {type: 'tube', from: [-3, 2, -2], to: [-1, 2, -2], radius: 0.05, radiance: [40, 12, 30]},
-        {type: 'spot', position: [0, 6, 0], radius: 0.1, direction: [0, -1, 0], angle: 30, feather: 0.2, radiance: [50, 50, 50]},
-        {type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 3, radiance: [300, 280, 240]},
+        {type: 'spot', position: [0, 6, 0], radius: 0.1, direction: [0, -1, 0], angle: 60, feather: 0.2, radiance: [50, 50, 50]},
+        {type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 6, radiance: [300, 280, 240]},
     ],
 });
 ```
@@ -119,8 +119,8 @@ defineScene({
 | `sphere` | `position` and `radius`. |
 | `rect` | `center`, plus `u` and `v` from the center to the middle of two neighboring edges. It shines toward `cross(u, v)` and is invisible from behind. `rounded` rounds its corners: 0 keeps them sharp, and 1 makes a circle or a pill. |
 | `tube` | `from` and `to`, the middle of each end, and `radius`. `rounded` rounds its ends: 0 keeps them flat, and 1 makes half balls. The length stays the same. |
-| `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees from the middle of the beam to its edge. It is invisible from outside the beam. |
-| `sun` | `direction` from the scene toward the sun, and `angle`, the degrees from its center to its edge. |
+| `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees across the whole beam, as in Blender. It is invisible from outside the beam. |
+| `sun` | `direction` from the scene toward the sun, and `angle`, the degrees across the whole sun, as in Blender. The real sun is about 0.5. |
 
 `radiance` is the linear RGB brightness of the light's surface, so it sets both the color and the
 strength. Values above 1 are fine, and there is no upper limit. A bigger light gives the scene more light:
@@ -153,11 +153,11 @@ skips the scan:
 ```ts
 defineScene({
     environment,   // draws the sun and the sky
-    lights: [{type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 16}],
+    lights: [{type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 30}],
 });
 ```
 
-Here `angle` is where the sun's brightness falls to half.
+Here `angle` is the degrees across the part of the sun that is at least half as bright as its middle.
 
 **Shapes that glow in `map` light the scene as they are.** Listing one without `radiance`, as a `sphere`,
 `rect` or `tube` around it, aims some bounces there. It doesn't have to fit exactly. For small lights,

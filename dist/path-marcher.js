@@ -2106,7 +2106,7 @@ function I1(n, t) {
   }, f = (i, c, h, { u = M, v: m = M, size: d = 0, beam: v = [10, 11], feather: g = o("feather") }) => `Light(${i}, ${U(c)}, ${U(u)}, ${U(m)}, ${k(d)}, ${U(v)}, ${k(g)}, ${U(h ?? M)}, ${n.visible === !0}, ${h !== void 0})`;
   switch (n == null ? void 0 : n.type) {
     case "sun": {
-      const i = s("direction", n.direction), c = a(), h = 2 * Math.sin(l("angle", n.angle, 0, 90, " degrees") * Math.PI / 360) ** 2;
+      const i = s("direction", n.direction), c = a(), h = 2 * Math.sin(l("angle", n.angle, 0, 180, " degrees") * Math.PI / 720) ** 2;
       return c ? f("SUN_DISC", i, c, { size: h }) : f("SUN_LOBE", i, c, { size: Math.LN2 / h });
     }
     case "sphere":
@@ -2120,7 +2120,7 @@ function I1(n, t) {
       return m > 0 && Number.isFinite(m) || e(".from and .to must be apart"), f("TUBE", i.map((d, v) => d + u[v]), a(), { u, v: [o("rounded") * Math.min(h, m), 0, 0], size: h });
     }
     case "spot": {
-      const i = l("angle", n.angle, 0, 180, " degrees") * Math.PI / 180;
+      const i = l("angle", n.angle, 0, 360, " degrees") * Math.PI / 360;
       return f("BALL", r("position", n.position), a() ?? e(".radiance is required for a spot"), {
         u: s("direction", n.direction),
         size: l("radius", n.radius, 0, 1 / 0),
@@ -4640,7 +4640,7 @@ function A3(n, t, e, r) {
   return w3(o).map(({ toward: i, tight: c }) => ({
     type: "sun",
     direction: i.map((h) => Number(h.toFixed(3))),
-    angle: Number((Math.acos(1 - Math.LN2 / c) * 180 / Math.PI).toPrecision(2))
+    angle: Number((2 * Math.acos(1 - Math.LN2 / c) * 180 / Math.PI).toPrecision(2))
   }));
 }
 const W = 8;

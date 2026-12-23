@@ -5,7 +5,7 @@ export interface SunLight {
     type: 'sun';
     /** Direction from the scene toward the center of the sun, of any length. */
     direction: Vec3;
-    /** Degrees from the sun's center to its edge, or to half brightness when environment() draws it. Above 0, up to 90. */
+    /** Degrees across the whole sun, or across the part at least half as bright as its middle when environment() draws it. Above 0, up to 180. */
     angle: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
     radiance?: Vec3;
@@ -71,7 +71,7 @@ export interface SpotLight {
     radius: number;
     /** Direction the beam points, of any length. */
     direction: Vec3;
-    /** Degrees from the middle of the beam to its edge. Above 0, up to 180. */
+    /** Degrees across the whole beam, from edge to edge. Above 0, up to 360. */
     angle: number;
     /** How far the beam fades in from its edge, from 0, a hard edge, to 1, from the middle out. Default: 0. */
     feather?: number;
@@ -125,10 +125,10 @@ function lightConstant(light: Light, index: number) {
     switch (light?.type) {
         case 'sun': {
             const direction = unit('direction', light.direction), radiance = glow();
-            // 1 - cos(a) = 2 sin²(a / 2), which stays precise for small angles.
-            const drop = 2 * Math.sin(number('angle', light.angle, 0, 90, ' degrees') * Math.PI / 360) ** 2;
+            // From the middle to the edge is a = angle / 2. 1 - cos(a) = 2 sin²(a / 2) stays precise for small angles.
+            const drop = 2 * Math.sin(number('angle', light.angle, 0, 180, ' degrees') * Math.PI / 720) ** 2;
             if (radiance) return write('SUN_DISC', direction, radiance, {size: drop});
-            // exp(-size * (1 - cos)) falls to half at this angle.
+            // exp(-size * (1 - cos)) falls to half at this edge.
             return write('SUN_LOBE', direction, radiance, {size: Math.LN2 / drop});
         }
         case 'sphere':
@@ -147,11 +147,11 @@ function lightConstant(light: Light, index: number) {
             return write('TUBE', from.map((value, i) => value + half[i]), glow(), {u: half, v: [share('rounded') * Math.min(radius, length), 0, 0], size: radius});
         }
         case 'spot': {
-            const angle = number('angle', light.angle, 0, 180, ' degrees') * Math.PI / 180;
+            const edge = number('angle', light.angle, 0, 360, ' degrees') * Math.PI / 360;
             return write('BALL', vector('position', light.position), glow() ?? fail('.radiance is required for a spot'), {
                 u: unit('direction', light.direction), size: number('radius', light.radius, 0, Infinity),
                 // The beam fades instead of the ball's glow. A sliver of fade keeps a hard edge defined.
-                beam: [angle * (1 - Math.max(share('feather'), 1e-4)), angle], feather: 0,
+                beam: [edge * (1 - Math.max(share('feather'), 1e-4)), edge], feather: 0,
             });
         }
         default:
