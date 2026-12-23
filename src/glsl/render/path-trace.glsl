@@ -130,7 +130,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     // follow the light from there too. Choosing one of the two instead would skip surface samples at
     // random, and their even spread is what keeps surfaces clean.
     bool meetsMist = false;
-    vec3 mistPoint;
+    vec3 mistPoint, mistDirection;
     float mistThrough = 1.0; // share of the mist's light that shows past feathered lamps
     int scatters = 0;
     for (int part = 0; part < 2; part++) {
@@ -145,6 +145,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         steps = 0;
         sobolBounce = MIST_PATH;
         rayOrigin = mistPoint;
+        rayDirection = mistDirection;
         accumulate += mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
         throughput = mistThrough * FOG_COLOR;
         scatters = 1;
@@ -228,7 +229,8 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // A march that ran out of steps before the mist counts as absorbed below.
         if (cameraRay) {
             meetsMist = mistDist < ray.dist;
-            if (meetsMist) mistPoint = rayOrigin + rayDirection * mistDist;
+            mistPoint = rayOrigin + rayDirection * mistDist;
+            mistDirection = rayDirection;
             throughput *= fogTransmittance(rayOrigin, rayDirection, ray.dist);
         } else if (!ray.hit && mistDist <= limit && ray.dist >= limit) {
             steps += ray.steps;

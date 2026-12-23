@@ -185,7 +185,7 @@ Give the scene a `fog` to fill its air with mist, for haze with distance, glowin
 ```ts
 defineScene({
     // map, surfaceMaterial, environment, camera, lights …
-    fog: {density: 0.03, color: [0.95, 0.97, 1], falloff: 0.4},
+    fog: {density: 0.06, color: [0.95, 0.97, 1], forward: 0.5},
 });
 ```
 
@@ -193,15 +193,22 @@ defineScene({
 | --- | --- |
 | `density` | How much mist there is. At `1 / density` scene units, 37% of the light still gets through. |
 | `color` | Share of red, green and blue that survives each scatter, from 0 to 1. White by default. Lower values make smoke. |
-| `falloff` | How quickly the mist thins with height, 0 by default. `density` is the value at y = 0, and 37% of it is left `1 / falloff` units above. |
+| `falloff` | How quickly the mist thins with height, 1 by default. 37% of it is left `1 / falloff` units above `ground`. At 0 it is the same everywhere. |
+| `ground` | Height (y) where `density` applies, 0 by default. The mist gets thicker below it. |
+| `forward` | Which way light scatters, from -1 to 1. At 0, the default, it is even. Real fog is about 0.8: light mostly goes on ahead, so mist glows around lamps and toward the sun. Below 0, it glows on the side away from them. |
 
-Mist scatters light evenly in every direction and stays out of glass. It catches light from `lights` and
-from a sun that `environment` draws.
+Use a `falloff` of 0 for rooms and scenes lit by lamps. Outdoors, mist without end hides the sky and the sun,
+which leaves the image black. In a scene with pits or valleys, set `ground` to the lowest point you can see,
+because the mist doubles about every `0.7 / falloff` units below it.
+
+Mist stays out of glass. It catches light from `lights` and from a sun that `environment` draws.
 
 **Fog needs more render time.** Each sample takes 1.5 to 3 times as long and is noisier too. To look equally
 clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. A small light over
-wide, open ground is the slowest case: each sample can take about 8 times as long. Paths scatter
-furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
+wide, open ground is the slowest case: each sample can take about 8 times as long. With a `falloff` of 0,
+paths scatter furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
+A higher `forward` adds grain: to look equally clean, 0.5 takes about 1.5 times as long as 0, and 0.8 takes 4
+to 7 times.
 
 Shapes that glow in `map` light the mist too, but small, bright ones leave a lot of grain. Use a light with
 `visible: true` for those. Each scatter counts as a hit toward `maxSurfaceHits`, so raise that limit if
