@@ -143,9 +143,9 @@ export function testFog(gl: WebGL2RenderingContext) {
     // Checking lights from the mist changes the noise, not the average.
     const lights: [string, Light, string][] = [
         ['sphere', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, feather: 0.8, radiance: [6, 6, 6]}, '0.0'],
-        ['spot', {type: 'spot', position: [0, 2.5, -2], radius: 0.4, direction: [0, -1, 0], angle: 30, radiance: [20, 20, 20]}, '0.0'],
-        ['sun', {type: 'sun', direction: [0.4, 1, 0.3], angle: 14, radiance: [12, 12, 12]}, '0.0'],
-        ['sun in the sky', {type: 'sun', direction: [0.4, 1, 0.3], angle: 13}, '12.0 * pow(max(0.0, dot(d, normalize(vec3(0.4, 1.0, 0.3)))), 27.0)'],
+        ['spot', {type: 'spot', position: [0, 2.5, -2], radius: 0.4, direction: [0, -1, 0], angle: 60, radiance: [20, 20, 20]}, '0.0'],
+        ['sun', {type: 'sun', direction: [0.4, 1, 0.3], angle: 28, radiance: [12, 12, 12]}, '0.0'],
+        ['sun in the sky', {type: 'sun', direction: [0.4, 1, 0.3], angle: 26}, '12.0 * pow(max(0.0, dot(d, normalize(vec3(0.4, 1.0, 0.3)))), 27.0)'],
     ];
     for (const [name, light, sky] of lights) {
         const [bounced, checked] = [false, true].map(check => read(gl, {

@@ -63,19 +63,20 @@ function rejects(light: unknown, reason: RegExp) {
 
 export function testSunAiming(gl: WebGL2RenderingContext) {
     rejects({type: 'lamp'}, /lights\[0\]\.type/);
-    rejects({type: 'sun', direction: [0, 0, 0], angle: 5}, /direction must not be zero/);
-    rejects({type: 'sun', direction: [0, NaN, 1], angle: 5}, /three finite numbers/);
+    rejects({type: 'sun', direction: [0, 0, 0], angle: 10}, /direction must not be zero/);
+    rejects({type: 'sun', direction: [0, NaN, 1], angle: 10}, /three finite numbers/);
     rejects({type: 'sun', direction: [0, 1, 0], angle: 0}, /angle/);
     rejects({type: 'sun', direction: [0, 1, 0]}, /angle/);
+    rejects({type: 'sun', direction: [0, 1, 0], angle: 181}, /at most 180 degrees/);
     if (makeShaders({lights: []}).pass.draw !== makeShaders().pass.draw) throw Error('An empty list changed the shader');
 
     const width = gl.drawingBufferWidth;
     const sun = (direction: number[], angle: number) => ({type: 'sun', direction, angle}) as Light;
     const plain = summarize(read(gl, []), width);
     const cases: [string, Light[]][] = [
-        ['aimed', [sun(S, 8.7)]],
-        ['pointed the wrong way', [sun([-0.7, 0.4, 0.5], 8.7)]],
-        ['two suns, one narrow', [sun(S, 8.7), sun([0, 0.2, 1], 0.5)]],
+        ['aimed', [sun(S, 17.4)]],
+        ['pointed the wrong way', [sun([-0.7, 0.4, 0.5], 17.4)]],
+        ['two suns, one narrow', [sun(S, 17.4), sun([0, 0.2, 1], 1)]],
     ];
     const lines: string[] = [], failures: string[] = [];
     for (const [label, lights] of cases) {

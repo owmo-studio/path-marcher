@@ -4,7 +4,7 @@ export interface SunLight {
     type: 'sun';
     /** Direction from the scene toward the center of the sun, of any length. */
     direction: Vec3;
-    /** Degrees from the sun's center to its edge, or to half brightness when environment() draws it. Above 0, up to 90. */
+    /** Degrees across the whole sun, or across the part at least half as bright as its middle when environment() draws it. Above 0, up to 180. */
     angle: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
     radiance?: Vec3;
@@ -66,7 +66,7 @@ export interface SpotLight {
     radius: number;
     /** Direction the beam points, of any length. */
     direction: Vec3;
-    /** Degrees from the middle of the beam to its edge. Above 0, up to 180. */
+    /** Degrees across the whole beam, from edge to edge. Above 0, up to 360. */
     angle: number;
     /** How far the beam fades in from its edge, from 0, a hard edge, to 1, from the middle out. Default: 0. */
     feather?: number;

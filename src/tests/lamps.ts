@@ -7,8 +7,8 @@ const materials = ['matte', 'glossy', 'rough metal', 'coated'];
 const lamps: [string, Light][] = [
     ['sphere', {type: 'sphere', position: [0.3, 1.5, -0.4], radius: 0.6, radiance: [4, 2, 1]}],
     ['rect', {type: 'rect', center: [-0.6, 1.2, 0.3], u: [0.7, 0, 0], v: [0, 0.3, 0.6], radiance: [4, 2, 1]}],
-    ['spot', {type: 'spot', position: [0.5, 1.6, 0.2], radius: 0.5, direction: [-0.4, -1, 0], angle: 45, feather: 0.45, radiance: [6, 3, 2]}],
-    ['sun', {type: 'sun', direction: [0.6, 1, 0.3], angle: 20, radiance: [4, 2, 1]}],
+    ['spot', {type: 'spot', position: [0.5, 1.6, 0.2], radius: 0.5, direction: [-0.4, -1, 0], angle: 90, feather: 0.45, radiance: [6, 3, 2]}],
+    ['sun', {type: 'sun', direction: [0.6, 1, 0.3], angle: 40, radiance: [4, 2, 1]}],
 ];
 const feathered: [string, Light][] = [
     ['feathered sphere', {...lamps[0][1], feather: 1} as Light],
@@ -92,12 +92,12 @@ export function testLamps(gl: WebGL2RenderingContext) {
     rejects({type: 'sphere', position: [0, 1], radius: 1}, /position must be three finite numbers/);
     rejects({type: 'sphere', position, radius: 1, radiance: [1, -1, 1]}, /radiance must not be negative/);
     rejects({type: 'rect', center: position, u: [1, 0, 0], v: [2, 0, 0], radiance: [1, 1, 1]}, /parallel/);
-    rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 30}, /radiance is required/);
+    rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 60}, /radiance is required/);
     rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], visible: 1}, /visible must be true or false/);
     rejects({type: 'sphere', position, radius: 1, visible: true}, /visible only works with radiance/);
-    rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 200, radiance: [1, 1, 1]}, /angle/);
+    rejects({type: 'spot', position, radius: 1, direction: [0, -1, 0], angle: 400, radiance: [1, 1, 1]}, /angle/);
     rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], feather: 1.5}, /feather must be from 0 to 1/);
-    rejects({type: 'sun', direction: position, angle: 5, feather: 0.5}, /feather only works with radiance/);
+    rejects({type: 'sun', direction: position, angle: 10, feather: 0.5}, /feather only works with radiance/);
     rejects({type: 'rect', center: position, u: [1, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1], rounded: -1}, /rounded must be from 0 to 1/);
     rejects({type: 'tube', from: position, to: position, radius: 1, radiance: [1, 1, 1]}, /must be apart/);
     const off = makeShaders({lights: [{type: 'sphere', position: [0, 1, 0], radius: 1, radiance: [0, 0, 0]}]});
@@ -164,7 +164,7 @@ export function testLamps(gl: WebGL2RenderingContext) {
     }
 
     // Seen directly: a panel from the front and the back, and a spot from inside and outside its beam.
-    const views = read(gl, [lamps[1][1], {...lamps[2][1], angle: 20, feather: 0, direction: [0, -1, 0], position: [0, 6, 0]} as Light], true, `
+    const views = read(gl, [lamps[1][1], {...lamps[2][1], angle: 40, feather: 0, direction: [0, -1, 0], position: [0, 6, 0]} as Light], true, `
         vec3 origins[4] = vec3[4](vec3(-0.6, 0.3, 0.3), vec3(-0.6, 3.0, 0.3), vec3(0.0, 4.0, 0.0), vec3(3.0, 6.0, 0.0));
         vec3 targets[4] = vec3[4](vec3(-0.6, 1.2, 0.3), vec3(-0.6, 1.2, 0.3), vec3(0.0, 6.0, 0.0), vec3(0.0, 6.0, 0.0));
         uint view = pixel.x % 4u;
@@ -201,14 +201,14 @@ export function testLamps(gl: WebGL2RenderingContext) {
     };
     const panel4: Light = {type: 'rect', center: [0, 0, 0], u: [2, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1]};
     const globe: Light = {type: 'sphere', position: [0, 0, 0], radius: 2, radiance: [1, 1, 1]};
-    const beam: Light = {type: 'spot', position: [0, 0, 0], radius: 0.01, direction: [0, -1, 0], angle: 20, radiance: [1, 1, 1]};
-    const disc: Light = {type: 'sun', direction: [0, 1, 0], angle: 20, radiance: [1, 1, 1]};
+    const beam: Light = {type: 'spot', position: [0, 0, 0], radius: 0.01, direction: [0, -1, 0], angle: 40, radiance: [1, 1, 1]};
+    const disc: Light = {type: 'sun', direction: [0, 1, 0], angle: 40, radiance: [1, 1, 1]};
     const line: [number, number][] = [[0, 0], [0.5, 0], [0.75, 0], [0.98, 0]];
     for (const light of [globe, beam, disc]) {
         const looks = ([[0, [1, 1, 1, 1]], [1, [1, 0.5, 0.15625, 0.001184]], [0.5, [1, 1, 0.5, 0.004672]]] as const)
             .map(([feather, expected]) => [feather, across({...light, feather} as Light, line), expected] as const);
         for (const [feather, seen, expected] of looks) {
-            // A sun fades by the sine of its angle, which differs a little at 20 degrees.
+            // A sun fades by the sine of its angle, which differs a little 20 degrees from its middle.
             if (seen.some((value, i) => Math.abs(value - expected[i]) > (light.type === 'sun' ? 6e-3 : 2e-3))) failures.push(`${light.type} with feather ${feather} looks ${seen}, expected ${expected}`);
         }
     }
@@ -245,7 +245,7 @@ export function testLamps(gl: WebGL2RenderingContext) {
     const shown = (visible?: boolean) => summarize(read(gl, [
         {type: 'sphere', position: [0, 2, 0], radius: 0.3, radiance: [4, 2, 1], visible},
         {type: 'rect', center: [5, 3, 0], u: [0.5, 0, 0], v: [0, 0, 0.5], radiance: [4, 2, 1], visible},
-        {type: 'sun', direction: [0, 1, 1], angle: 5, radiance: [4, 2, 1], visible},
+        {type: 'sun', direction: [0, 1, 1], angle: 10, radiance: [4, 2, 1], visible},
     ], true, `
         vec3 origins[4] = vec3[4](vec3(0.0, 2.0, 3.0), vec3(5.0, 1.0, 0.0), vec3(10.0, 1.0, 0.0), vec3(0.0, 1.0, -3.0));
         vec3 toward[4] = vec3[4](vec3(0.0, 0.0, -1.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 1.0), vec3(0.0, -1.0, 1.0));
