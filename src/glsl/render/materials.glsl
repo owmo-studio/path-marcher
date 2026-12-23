@@ -31,6 +31,7 @@ struct Material {
     float absorptionCoefficient; // [0, ∞] amount of absorption
     float cloudiness;            // [0, ∞] how often light scatters inside glass, per scene unit
     float ior;                   // [0, ∞] index of refraction
+    float dispersion;            // [0, ∞] how far glass spreads colors apart, 20 / Abbe number
 
     // DO NOT SET
     vec3 matID;
@@ -60,6 +61,7 @@ Material newMaterial(vec3 matID) {
     mat.absorptionCoefficient = 0.01;
     mat.cloudiness = 0.0;
     mat.ior = 1.0;
+    mat.dispersion = 0.0;
 
     mat.matID = matID;
     mat.roughnessX = 0.0;

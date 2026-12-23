@@ -1,9 +1,13 @@
+#include <materialForm>
 #include <lights>
 
 struct Trace {
     bool isRefracted;
     bool hasBeenRefracted;
     float lastIOR;
+#ifdef DISPERSIVE_GLASS
+    float wavelength; // the one color that this path follows, or 0 while it carries all of them
+#endif
     float facingWeight; // scales facing in the alpha channel, so aiming bounces doesn't change its average
 #ifdef LIGHT_COUNT
     vec3 checkToward; // direction of the light check at this hit
@@ -16,6 +20,9 @@ Trace newTrace() {
     Trace trace;
     trace.isRefracted = trace.hasBeenRefracted = false;
     trace.lastIOR = trace.facingWeight = 1.0;
+#ifdef DISPERSIVE_GLASS
+    trace.wavelength = 0.0;
+#endif
 #ifdef LIGHT_COUNT
     trace.checkToward = trace.checkLight = vec3(0.0);
     trace.lampShare = vec3(1.0);
@@ -23,9 +30,9 @@ Trace newTrace() {
     return trace;
 }
 
-#include <materialForm>
 #include <rayMarch>
 
+#include <dispersion>
 #include <bsdf>
 
 #ifdef LIGHT_COUNT

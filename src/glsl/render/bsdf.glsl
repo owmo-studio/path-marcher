@@ -77,14 +77,22 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
     } else if (rnd < cdf[5]) // REFRACTION
     {
         reflects = false;
-        float eta = s.iorIncident / s.iorTransmitted;
+        float iorTransmitted = s.iorTransmitted;
+        vec3 transmittance = s.transmittingDielectric * (1.0 - s.F_dielectric);
+#ifdef DISPERSIVE_GLASS
+        // Reflections leave the path with all its colors. Only light that enters the glass gets one.
+        if (!trace.isRefracted && trace.wavelength == 0.0 && s.mat.dispersion > 0.0 && iorTransmitted != 1.0) {
+            transmittance *= pickWavelength(shuffledPair(WAVELENGTH), trace.wavelength);
+            iorTransmitted = iorAt(s.mat, trace.wavelength);
+        }
+#endif
+        float eta = s.iorIncident / iorTransmitted;
         rayOutgoing = eta == 1.0 ? -s.view : refract(-s.view, s.facet, eta);
         if (dot(n, s.view) <= 0.0 || dot(n, rayOutgoing) >= 0.0)
             return vec4(0.0);
 
         trace.isRefracted = !trace.isRefracted;
-        trace.lastIOR = s.iorTransmitted;
-        vec3 transmittance = s.transmittingDielectric * (1.0 - s.F_dielectric);
+        trace.lastIOR = iorTransmitted;
         // At equal indices transmission is discrete and goes straight through.
         if (eta == 1.0) return vec4(s.baseShare * transmittance, s.refractW);
 
