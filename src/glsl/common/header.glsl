@@ -18,7 +18,8 @@ precision highp float;
 #define MAX_DIST _MAX_DISTANCE_
 // Allow shallow rays to clear a close approach and continue toward later surfaces.
 #define MAX_STEPS _MAX_STEPS_
-#define STEP_SCALE 1.0
+#define STEP_SCALE _STEP_SCALE_
+#define CUT_FACE_REACH _CUT_FACE_REACH_
 #define EPSILON 0.0001
 #define NUDGE (EPSILON * 2.0)
 // Bound each interior walk so very dense or complex bodies cannot stall the GPU.
