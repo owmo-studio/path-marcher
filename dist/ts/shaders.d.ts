@@ -19,6 +19,9 @@ declare const modules: {
     lights: string;
     aim: string;
     lightConstants: string;
+    fog: string;
+    fogLight: string;
+    fogConstants: string;
     diffuse: string;
     reflectance: string;
     normalDistribution: string;

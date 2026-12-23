@@ -140,11 +140,11 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     // are divided by the combined density of the check and the bounce, and nothing counts twice.
     trace.checkLight = vec3(0.0);
     if (ANY_DRAWN && aim.checks) {
-        trace.checkToward = sampleLights(aim, true, point, shuffledPair(LIGHT_POINT));
-        float density = lightsPdf(aim, true, point, trace.checkToward);
+        trace.checkToward = sampleLights(aim, DRAWN, point, shuffledPair(LIGHT_POINT));
+        float density = lightsPdf(aim, DRAWN, point, trace.checkToward);
         // Leave out a direction that the density rules out, such as the back of a panel.
         if (density > 0.0) trace.checkLight = evaluateLobes(s, trace.checkToward, 1.0 - aim.share,
-            density + (ANY_UNDRAWN ? aim.share * lightsPdf(aim, false, point, trace.checkToward) : 0.0)).rgb;
+            density + (ANY_UNDRAWN ? aim.share * lightsPdf(aim, UNDRAWN, point, trace.checkToward) : 0.0)).rgb;
     }
 
     // Aimed bounces carry every reflecting lobe at once, so a highlight is found as often as matte
@@ -154,15 +154,15 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     bool aimed = ANY_UNDRAWN && diffuseUV.x < aim.share;
     vec4 bsdf;
     if (aimed) {
-        rayOutgoing = sampleLights(aim, false, point, vec2(diffuseUV.x / aim.share, diffuseUV.y));
+        rayOutgoing = sampleLights(aim, UNDRAWN, point, vec2(diffuseUV.x / aim.share, diffuseUV.y));
         reflects = true;
     } else {
         diffuseUV.x = (diffuseUV.x - aim.share) / (1.0 - aim.share);
         bsdf = sampleLobe(s, rnd, diffuseUV, rayOutgoing, ray, trace, reflects);
         if (!(bsdf.a > 0.0)) return bsdf;
     }
-    float aimedDensity = ANY_UNDRAWN && reflects && aim.share > 0.0 ? aim.share * lightsPdf(aim, false, point, rayOutgoing) : 0.0;
-    float checkDensity = ANY_DRAWN && reflects && aim.checks ? lightsPdf(aim, true, point, rayOutgoing) : 0.0;
+    float aimedDensity = ANY_UNDRAWN && reflects && aim.share > 0.0 ? aim.share * lightsPdf(aim, UNDRAWN, point, rayOutgoing) : 0.0;
+    float checkDensity = ANY_DRAWN && reflects && aim.checks ? lightsPdf(aim, DRAWN, point, rayOutgoing) : 0.0;
     if (aimed) {
         if (aimedDensity <= 0.0) return vec4(0.0);
         vec4 all = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity);

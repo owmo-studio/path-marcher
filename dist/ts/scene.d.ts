@@ -1,4 +1,5 @@
 import type { CameraSettings } from './camera.js';
+import type { Fog } from './fog.js';
 import type { Light } from './lights.js';
 /** GLSL scene inputs for the WebGL 2 path marcher, plus the initial view. */
 export interface Scene {
@@ -19,5 +20,7 @@ export interface Scene {
      * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
+    /** Mist in the air. Left out, the air is clear. */
+    fog?: Fog;
 }
-export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, lights, camera, }?: Partial<Scene>): Scene;
+export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, lights, fog, camera, }?: Partial<Scene>): Scene;

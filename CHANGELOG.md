@@ -9,6 +9,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about the
   same render time. Neither changes average brightness. Scenes without `lights` render as before,
   apart from rounding.
+- **Added** `fog` to the scene: even mist, or mist that thins with height. It catches light from `lights`
+  and stays out of glass. It adds render time and grain. Scenes without `fog` render as before.
 - **Added** `Material.cloudiness`, which makes glass scatter light inside itself, for milky and hazy
   glass. At 0, the default, images don't change.
 - **Added** `Material.dispersion`, which makes glass spread colors apart, for rainbow edges and fire in

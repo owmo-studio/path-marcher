@@ -146,6 +146,31 @@ sample, and suits large, soft suns. For small lights, `radiance` is much cleaner
 direction adds grain but doesn't change the lighting. Surfaces that face the sun but sit in shadow can
 get slightly noisier.
 
+## Fog
+
+Give the scene a `fog` to fill its air with mist, for haze with distance, glowing lamps and beams of light:
+
+```ts
+defineScene({
+    // map, surfaceMaterial, environment, camera, lights …
+    fog: {density: 0.03, color: [0.95, 0.97, 1], falloff: 0.4},
+});
+```
+
+| Setting | Effect |
+| --- | --- |
+| `density` | How much mist there is. At `1 / density` scene units, 37% of the light still gets through. |
+| `color` | Share of red, green and blue that survives each scatter, from 0 to 1. White by default. Lower values make smoke. |
+| `falloff` | How quickly the mist thins with height, 0 by default. `density` is the value at y = 0, and 37% of it is left `1 / falloff` units above. |
+
+Mist scatters light evenly in every direction and stays out of glass. List your lights in `lights`, even a
+sun that `environment` draws, or lit mist gets very grainy.
+
+**Fog needs more render time.** Each sample takes 1.5 to 3 times as long and is noisier too. To look equally
+clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. Each scatter counts
+as a hit toward `maxSurfaceHits`, so raise that limit if thick white fog looks too dark. Mist reaches as
+far as `maxDistance` along each ray, and the sky is behind it. The facing total ignores mist.
+
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
 the renderer's `presentation` option.
