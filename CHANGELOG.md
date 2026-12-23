@@ -28,7 +28,8 @@ last. The defaults changed from 0.5 to 0.7 and from 0.1 to 0.3, which look the s
 - **Less grain:** when `environment` draws a sun, the renderer finds it and aims some bounces there. In
   tests, outdoor scenes needed about a fifth of the samples for the same grain. The average brightness
   stays the same. The default scene gets this too.
-- **Added** `fog` to the scene: even mist, or mist that thins with height. It catches light from `lights`
+- **Added** `fog` to the scene: mist that thins with height, or even mist with a `falloff` of 0. `ground` sets
+  where it lies, and `forward` makes it glow around lights as real fog does. It catches light from `lights`
   and from a sun in the sky, and stays out of glass. It adds render time and grain. Scenes without `fog`
   render as before.
 - **Added** `Material.cloudiness`, which makes glass scatter light inside itself, for milky and hazy

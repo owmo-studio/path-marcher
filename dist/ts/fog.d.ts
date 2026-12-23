@@ -5,10 +5,17 @@ export interface Fog {
     /** Linear RGB share of the light that survives each scatter, from 0 to 1. Default: white. */
     color?: [number, number, number];
     /**
-     * How quickly the fog thins with height, per scene unit. `density` then applies at y = 0, and falls
-     * to 37% at 1 / falloff units above it. Default: 0, the same everywhere.
+     * How quickly the fog thins with height, per scene unit. It falls to 37% of `density` at 1 / falloff
+     * units above the ground. 0 is the same everywhere, which hides the sky. Default: 1.
      */
     falloff?: number;
+    /** Height (y) of the ground, where `density` applies. Fog gets thicker below it. Default: 0. */
+    ground?: number;
+    /**
+     * Which way light scatters, from -1 to 1. Above 0 it mostly goes on ahead, as in real fog, which glows
+     * around lights and the sun. Below 0 it mostly turns back. Default: 0, evenly in every direction.
+     */
+    forward?: number;
 }
 /** Check the scene's fog and turn it into GLSL constants. No fog gives no code. */
 export declare function fogConstants(fog?: Fog): string;
