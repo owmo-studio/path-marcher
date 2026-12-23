@@ -87,7 +87,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // Offset into the hemisphere of the outgoing ray, including internal reflections.
         rayDirection = outDirection;
         vec3 offsetNormal = dot(rayDirection, ray.normal) >= 0.0 ? ray.normal : -ray.normal;
-        rayOrigin = ray.point + offsetNormal * NUDGE;
+        rayOrigin = ray.point + offsetNormal * (2.0 * surfaceEpsilon(ray.point));
 
         steps += ray.steps;
 
