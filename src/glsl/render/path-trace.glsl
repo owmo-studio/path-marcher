@@ -48,8 +48,8 @@ Trace newTrace() {
 // include the sky that the scene draws.
 vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
     vec3 radiance;
-    float lampDist = nearestLamp(point, toward, radiance);
-    if (lampDist == NO_LAMP) radiance = sky ? environment(toward) + sunDiscs(toward) : sunDiscs(toward);
+    float lampDist = nearestLamp(point, toward, false, radiance);
+    if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
     if (radiance == vec3(0.0)) return radiance;
     float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
     Ray ray = rayMarch(point, toward, limit, false);
@@ -111,7 +111,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #ifdef LIGHT_COUNT
         // Lamps are not part of the scene's shapes. March only as far as the nearest one.
         vec3 lampRadiance;
-        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, lampRadiance) : NO_LAMP;
+        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, bounce == 0, lampRadiance) : NO_LAMP;
         float limit = min(lampDist, float(MAX_DIST));
 #else
         float limit = float(MAX_DIST);
@@ -189,7 +189,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             const float skyShare = 1.0;
 #endif
             if (!exhausted) accumulate += throughput * (lampDist < NO_LAMP ? trace.lampShare * lampRadiance
-                : skyShare * environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection) : vec3(0.0)));
+                : skyShare * environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0)));
 #else
             if (!exhausted) accumulate += environment(rayDirection) * throughput;
 #endif

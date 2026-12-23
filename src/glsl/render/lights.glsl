@@ -10,6 +10,7 @@ struct Light {
     float size;     // radius of a ball, 1 - cos(angle) of a sun's disc, or how tight a sun's lobe is
     vec2 beam;      // cosines where a spot's beam ends and where it reaches full brightness
     vec3 radiance;
+    bool visible;   // whether the camera sees it directly. Reflections and glass always show it.
     bool drawn;     // whether the renderer draws it, or the scene's own shapes and sky do
 };
 
@@ -41,13 +42,14 @@ float panelDistance(Light light, vec3 origin, vec3 direction) {
     return dist > 0.0 && max(place.x, place.y) <= 1.0001 ? dist : -1.0;
 }
 
-// The nearest lamp that the renderer draws along a ray, and its brightness from there.
-float nearestLamp(vec3 origin, vec3 direction, out vec3 radiance) {
+// The nearest lamp that the renderer draws along a ray, and its brightness from there. Rays from the
+// camera pass through hidden lamps.
+float nearestLamp(vec3 origin, vec3 direction, bool fromCamera, out vec3 radiance) {
     float nearest = NO_LAMP;
     radiance = vec3(0.0);
     for (int i = 0; i < LIGHT_COUNT; i++) {
         Light light = LIGHTS[i];
-        if (!light.drawn || light.kind < BALL) continue;
+        if (!light.drawn || light.kind < BALL || (fromCamera && !light.visible)) continue;
         float dist = -1.0;
         vec3 glow = light.radiance;
         if (light.kind == PANEL) {
@@ -72,12 +74,13 @@ float nearestLamp(vec3 origin, vec3 direction, out vec3 radiance) {
 }
 
 // Suns that the renderer draws behind everything.
-vec3 sunDiscs(vec3 direction) {
+vec3 sunDiscs(vec3 direction, bool fromCamera) {
     vec3 radiance = vec3(0.0);
     for (int i = 0; i < LIGHT_COUNT; i++) {
         Light light = LIGHTS[i];
+        if (light.kind != SUN_DISC || (fromCamera && !light.visible)) continue;
         vec3 offset = direction - light.center;
-        if (light.kind == SUN_DISC && 0.5 * dot(offset, offset) <= light.size) radiance += light.radiance;
+        if (0.5 * dot(offset, offset) <= light.size) radiance += light.radiance;
     }
     return radiance;
 }
