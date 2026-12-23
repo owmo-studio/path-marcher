@@ -27,6 +27,10 @@ struct Lobes {
     float opaqueShare;           // opaqueDielectric, or 0 when that share has no color to return
     float iorIncident, iorTransmitted;
     float metalLoss;             // light a white metal loses between its bumps, per unit it reflects
+#ifdef GLASS
+    bool roughGlass;             // whether light can bounce between the bumps of this glass
+    float glassLoss;             // the light that adds, per unit of one bounce. For light checks only
+#endif
     vec3 F, F_dielectric;        // Fresnel reflectance at the base facet
     float sheenRoughness, sheenBaseLoss;
     vec3 sheenReflectance;
@@ -178,6 +182,11 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 #ifdef DISPERSIVE_GLASS
     if (!trace.isRefracted && trace.wavelength > 0.0) s.iorTransmitted = iorAt(mat, trace.wavelength);
 #endif
+#ifdef GLASS
+    s.roughGlass = s.transmittingDielectric > 0.0 && s.iorIncident != s.iorTransmitted
+        && max(mat.roughnessX, mat.roughnessY) > 1e-4;
+    s.glassLoss = 0.0;
+#endif
     vec3 v = normalize(-rayIncoming);
     float reflectance = baseReflectance(s, clamp(abs(dot(v, h)), 0.0, 1.0), s.F_dielectric, s.F);
     float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5) : 0.0;
@@ -279,6 +288,9 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
     }
     vec3 F_dielectric, F;
     float reflectance = baseReflectance(s, cosHalf, F_dielectric, F);
+#ifdef GLASS
+    F += s.transmittingDielectric * s.glassLoss * F_dielectric;
+#endif
     if (reflectance > 0.0) {
         lobe = reflectionLobe(s, light, NoL, NoV, halfway, F, reflectionChance(s, reflectance, F_dielectric));
         total += lobe / (share * lobe.a + other);

@@ -24,6 +24,7 @@ import sdf from '../glsl/render/sdf.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
 import dispersion from '../glsl/render/dispersion.glsl';
 import lobes from '../glsl/render/bsdf-lobes.glsl';
+import glassBumps from '../glsl/render/glass-bumps.glsl';
 import subsurface from '../glsl/render/subsurface.glsl';
 import lights from '../glsl/render/lights.glsl';
 import aim from '../glsl/render/aim.glsl';
@@ -53,7 +54,7 @@ import defaultDisplay from '../glsl/passes/default-display.glsl';
 const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
-    rayMarch, sdf, bsdf, dispersion, lobes, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
+    rayMarch, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
     map, surfaceMaterial, cutFace: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
@@ -121,7 +122,7 @@ export function takesHit(surfaceMaterial: string) {
 
 // Material settings whose code is left out of the shader unless the scene mentions them by name.
 // Without this, scenes that don't use them would still render a few percent slower.
-const optionalSettings = {cloudiness: 'CLOUDY_GLASS', dispersion: 'DISPERSIVE_GLASS'};
+const optionalSettings = {transmission: 'GLASS', cloudiness: 'CLOUDY_GLASS', dispersion: 'DISPERSIVE_GLASS'};
 
 function settingDefines(sceneCode: string) {
     const code = withoutComments(sceneCode);

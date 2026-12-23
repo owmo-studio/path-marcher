@@ -71,7 +71,7 @@ float sobolSample(uint row, uint block) {
 
 // More pairs without more table rows: the first two Sobol dimensions, with the order of the samples
 // shuffled differently for each hit and purpose (Burley 2020, "Practical Hash-based Owen Scrambling").
-const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u;
+const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u, BUMPS = 4u;
 // The path that starts in mist uses the numbers of later hits, so it differs from the surface path.
 const uint MIST_PATH = 24u;
 
@@ -83,6 +83,12 @@ vec2 shuffledPair(uint purpose) {
         if ((index & 1u) != 0u) value.y ^= column;
     value = uvec2(sobolScramble(value.x, sobolHash(key ^ 1u)), sobolScramble(value.y, sobolHash(key ^ 2u)));
     return vec2(value >> 8u) * (1.0 / 16777216.0);
+}
+
+// Plain random numbers, for events with many draws. They are faster, and evenly spread ones gain little that deep.
+vec2 randomPair(uint draw) {
+    uint key = sobolHash(sobolPixelKey ^ sobolHash(sobolIndex ^ sobolHash(256u * sobolBounce + draw)));
+    return vec2(key >> 8u, sobolHash(key + 1u) >> 8u) * (1.0 / 16777216.0);
 }
 
 float surfaceSample(uint first, uint stride) {

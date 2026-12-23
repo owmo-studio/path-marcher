@@ -36,6 +36,7 @@ import {testMaterialHit, testMaterialTangent} from './material-hit';
 import {testStepsInFlight} from './steps-in-flight';
 import {testRoughMetal} from './rough-metal';
 import {testShuffledPairs} from './shuffled-pairs';
+import {testRoughGlass} from './rough-glass';
 import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testSunAiming} from './sun-aiming';
@@ -128,6 +129,7 @@ async function testMaterials() {
             ['clearcoat', () => testClearcoat(gl, quad, draw)],
             ['mixed-coat', () => testMixedCoat(gl, quad, draw)],
             ['rough-metal', () => testRoughMetal(gl)],
+            ['rough-glass', () => testRoughGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],

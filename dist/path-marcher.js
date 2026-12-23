@@ -1873,10 +1873,10 @@ function T1(e, t) {
   n.texStorage2D(n.TEXTURE_2D, 1, n.R32UI, I, s), n.texSubImage2D(n.TEXTURE_2D, 0, 0, 0, I, s, n.RED_INTEGER, n.UNSIGNED_INT, c), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MIN_FILTER, n.NEAREST), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MAG_FILTER, n.NEAREST), n.uniform1i(t, 1), n.activeTexture(n.TEXTURE0);
 }
 const w1 = 16, N = /* @__PURE__ */ new Map();
-function E1(e, t) {
+function S1(e, t) {
   for (N.delete(e), N.set(e, t); N.size > w1; ) N.delete(N.keys().next().value);
 }
-function S1(e, t) {
+function E1(e, t) {
   var s;
   const n = N.get(e), i = e.split(`
 `), c = /* @__PURE__ */ new Set();
@@ -1893,10 +1893,10 @@ ${[...c].join(`
 function e1(e, t, n) {
   const { gl: i } = e, c = e.shader(t);
   if (i.shaderSource(c, n), i.compileShader(c), i.getShaderParameter(c, i.COMPILE_STATUS)) return c;
-  const s = S1(n, i.getShaderInfoLog(c) ?? "");
+  const s = E1(n, i.getShaderInfoLog(c) ?? "");
   throw new Error(`createShader: ${t === i.VERTEX_SHADER ? "VERTEX" : "FRAGMENT"}: ${s}`);
 }
-function P(e, t) {
+function H(e, t) {
   const { gl: n } = e, i = e.texture();
   return n.bindTexture(n.TEXTURE_2D, i), n.texImage2D(n.TEXTURE_2D, 0, n.RGBA32F, t.width, t.height, 0, n.RGBA, n.FLOAT, null), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MIN_FILTER, n.NEAREST), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MAG_FILTER, n.NEAREST), n.bindTexture(n.TEXTURE_2D, null), i;
 }
@@ -1936,7 +1936,7 @@ function G(e, t, n, i, c, s = null) {
   };
 }
 function _1(e, t) {
-  let n = P(e, t), i = P(e, t);
+  let n = H(e, t), i = H(e, t);
   return {
     get input() {
       return n;
@@ -1976,7 +1976,7 @@ const L1 = ({ resources: e, SHADERS: t, resolution: n, tileSize: i, keepSweepHis
     u
   );
   o.prep(), T1(e, o.uSobolDirections), o.post();
-  const l = { width: i, height: i }, f = _1(e, l), d = c ? P(e, n) : null;
+  const l = { width: i, height: i }, f = _1(e, l), d = c ? H(e, n) : null;
   if (c) {
     if (r.bindFramebuffer(r.FRAMEBUFFER, u), r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, d, 0), !d || r.checkFramebufferStatus(r.FRAMEBUFFER) !== r.FRAMEBUFFER_COMPLETE)
       throw Error("Could not allocate progressive preview history");
@@ -1988,19 +1988,19 @@ const L1 = ({ resources: e, SHADERS: t, resolution: n, tileSize: i, keepSweepHis
       throw new Error("Camera requires a finite lens and distinct position and look-at points");
     const L = h.sceneUnit ?? 1;
     if (!(Number.isFinite(L) && L > 0)) throw new Error("sceneUnit must be a positive length in metres");
-    const E = h.orthoScale ?? 0;
-    if (!Number.isFinite(E) || E < 0) throw new Error("Invalid orthographic scale");
-    if (v && (!Number.isFinite(g) || !(w > 0 && Number.isFinite(w)) || E > 0))
+    const S = h.orthoScale ?? 0;
+    if (!Number.isFinite(S) || S < 0) throw new Error("Invalid orthographic scale");
+    if (v && (!Number.isFinite(g) || !(w > 0 && Number.isFinite(w)) || S > 0))
       throw new Error("Print views require a perspective camera, finite offset and positive registration distance");
     o.prep(), r.uniform3fv(o.uCameraPosition, h.position), r.uniform3fv(o.uCameraLookAt, h.lookAt), r.uniform1f(o.uFocalLength, h.focalLength), r.uniform1f(o.uSensorHeight, h.sensorHeight);
     const R = h.focalLength / (2 * h.fStop) / (1e3 * L);
-    r.uniform1f(o.uApertureRadius, v || h.fStop <= 0 ? 0 : R), r.uniform1f(o.uFocusDistance, p), r.uniform1f(o.uOrthoScale, E), r.uniform1f(o.uViewOffset, g), r.uniform1f(o.uFilmShift, g === 0 ? 0 : -g / w), o.post();
+    r.uniform1f(o.uApertureRadius, v || h.fStop <= 0 ? 0 : R), r.uniform1f(o.uFocusDistance, p), r.uniform1f(o.uOrthoScale, S), r.uniform1f(o.uViewOffset, g), r.uniform1f(o.uFilmShift, g === 0 ? 0 : -g / w), o.post();
   }
   return m(s, a), {
     beginView: m,
     execute: ({ bucket: h, sample: v, restoreHistory: g, saveHistory: b }) => {
-      const { x: y, y: T } = h, p = Math.min(i, n.width - y), w = Math.min(i, n.height - T), L = f.input, E = f.output;
-      o.prep(), r.activeTexture(r.TEXTURE0), r.bindTexture(r.TEXTURE_2D, L), d && g && (r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, d, 0), r.copyTexSubImage2D(r.TEXTURE_2D, 0, 0, 0, y, T, p, w)), r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, E, 0), r.drawBuffers([r.COLOR_ATTACHMENT0]), r.uniform2fv(o.uvOffset, h.uvOffset), r.uniform2fv(o.uvScale, h.uvScale), r.uniform1i(o.uSample, v), r.uniform2fv(o.uResolution, [h.size, h.size]), r.uniform2fv(o.uCanvasResolution, [n.width, n.height]), r.uniform1i(o.uTexture, 0);
+      const { x: y, y: T } = h, p = Math.min(i, n.width - y), w = Math.min(i, n.height - T), L = f.input, S = f.output;
+      o.prep(), r.activeTexture(r.TEXTURE0), r.bindTexture(r.TEXTURE_2D, L), d && g && (r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, d, 0), r.copyTexSubImage2D(r.TEXTURE_2D, 0, 0, 0, y, T, p, w)), r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, S, 0), r.drawBuffers([r.COLOR_ATTACHMENT0]), r.uniform2fv(o.uvOffset, h.uvOffset), r.uniform2fv(o.uvScale, h.uvScale), r.uniform1i(o.uSample, v), r.uniform2fv(o.uResolution, [h.size, h.size]), r.uniform2fv(o.uCanvasResolution, [n.width, n.height]), r.uniform1i(o.uTexture, 0);
       const R = p < i || w < i;
       R && (r.scissor(0, 0, p, w), r.enable(r.SCISSOR_TEST));
       try {
@@ -2008,7 +2008,7 @@ const L1 = ({ resources: e, SHADERS: t, resolution: n, tileSize: i, keepSweepHis
       } finally {
         R && r.disable(r.SCISSOR_TEST), o.post();
       }
-      return f.swap(), E;
+      return f.swap(), S;
     }
   };
 }, A1 = ({ resources: e, SHADERS: t }) => {
@@ -2087,7 +2087,7 @@ function I1(e) {
 const float FOG_DENSITY = ${c(t)}, FOG_FALLOFF = ${c(i)};
 const vec3 FOG_COLOR = vec3(${n.map(c).join(", ")});`;
 }
-const H = (e) => e.toExponential(9), U = (e) => `vec${e.length}(${e.map(H).join(", ")})`, k = [0, 0, 0], $ = { focus: 0, gain: 1 };
+const P = (e) => e.toExponential(9), U = (e) => `vec${e.length}(${e.map(P).join(", ")})`, B = [0, 0, 0], $ = { focus: 0, gain: 1 };
 function O1(e) {
   if (e === 180) return $;
   const t = e * Math.PI / 360, n = 1 / Math.tan(t);
@@ -2125,7 +2125,7 @@ function U1(e, t) {
     return l === void 0 ? 180 : (e.radiance === void 0 && n(".spread only works with radiance, for lights that the renderer draws"), s("spread", l, 0, 180, " degrees"));
   };
   (e == null ? void 0 : e.spread) !== void 0 && e.type !== "rect" && e.type !== "tube" && n(".spread only works on a rect or a tube");
-  const o = (l, f, d, { u: m = k, v: h = k, size: v = 0, beam: g = [10, 11], feather: b = r("feather"), spread: { focus: y, gain: T } = $ }) => `Light(${l}, ${U(f)}, ${U(m)}, ${U(h)}, ${H(v)}, ${U(g)}, ${H(b)}, ${H(y)}, ${U((d ?? k).map((p) => p * T))}, ${e.visible === !0}, ${d !== void 0})`;
+  const o = (l, f, d, { u: m = B, v: h = B, size: v = 0, beam: g = [10, 11], feather: b = r("feather"), spread: { focus: y, gain: T } = $ }) => `Light(${l}, ${U(f)}, ${U(m)}, ${U(h)}, ${P(v)}, ${U(g)}, ${P(b)}, ${P(y)}, ${U((d ?? B).map((p) => p * T))}, ${e.visible === !0}, ${d !== void 0})`;
   switch (e == null ? void 0 : e.type) {
     case "sun": {
       const l = c("direction", e.direction), f = a(), d = 2 * Math.sin(s("angle", e.angle, 0, 180, " degrees") * Math.PI / 720) ** 2;
@@ -2162,7 +2162,7 @@ function U1(e, t) {
       return n(`.type must be 'sun', 'sphere', 'rect', 'tube' or 'spot', received ${JSON.stringify(e == null ? void 0 : e.type)}`);
   }
 }
-function H1(e = []) {
+function P1(e = []) {
   const t = e.map(U1).filter((s, a) => {
     var r;
     return ((r = e[a].radiance) == null ? void 0 : r.every((u) => u === 0)) !== !0;
@@ -2178,10 +2178,10 @@ const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${t.join(`,
     `)});`;
 }
-const P1 = 2048, G1 = 128, z1 = 1, M1 = 15;
-function k1(e = {}) {
+const H1 = 2048, G1 = 128, z1 = 1, M1 = 15;
+function B1(e = {}) {
   const {
-    maxSteps: t = P1,
+    maxSteps: t = H1,
     maxDistance: n = G1,
     stepScale: i = z1,
     cutFaceReach: c = M1
@@ -2196,7 +2196,7 @@ function k1(e = {}) {
     throw Error(`marchLimits.cutFaceReach must be a positive finite number, received ${c}`);
   return { maxSteps: t, maxDistance: n, stepScale: i, cutFaceReach: c };
 }
-var W1 = `#version 300 es
+var k1 = `#version 300 es
 
 precision highp int;
 precision highp float;
@@ -2222,7 +2222,7 @@ precision highp float;
 #define MAX_SURFACE_HITS 1
 #else
 #define MAX_SURFACE_HITS _MAX_SURFACE_HITS_
-#endif`, B1 = `uniform int uSample;
+#endif`, W1 = `uniform int uSample;
 uniform vec2 uResolution;
 uniform sampler2D uTexture;`, r1 = `in vec3 aPosition;
 in vec2 aTexcoord;
@@ -2350,7 +2350,7 @@ float sobolSample(uint row, uint block) {
     return float(sobolScramble(value, sobolHash(sobolPixelKey ^ dimensionKey)) >> 8u) * (1.0 / 16777216.0);
 }
 
-const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u;
+const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u, BUMPS = 4u;
 
 const uint MIST_PATH = 24u;
 
@@ -2362,6 +2362,11 @@ vec2 shuffledPair(uint purpose) {
         if ((index & 1u) != 0u) value.y ^= column;
     value = uvec2(sobolScramble(value.x, sobolHash(key ^ 1u)), sobolScramble(value.y, sobolHash(key ^ 2u)));
     return vec2(value >> 8u) * (1.0 / 16777216.0);
+}
+
+vec2 randomPair(uint draw) {
+    uint key = sobolHash(sobolPixelKey ^ sobolHash(sobolIndex ^ sobolHash(256u * sobolBounce + draw)));
+    return vec2(key >> 8u, sobolHash(key + 1u) >> 8u) * (1.0 / 16777216.0);
 }
 
 float surfaceSample(uint first, uint stride) {
@@ -2618,6 +2623,7 @@ SDF opIntersectionSmooth(SDF a, SDF b, float k) {
 }
 
 #endif`, j1 = `#include <lobes>
+#include <glassBumps>
 #include <subsurface>
 #include <aim>
 
@@ -2682,7 +2688,18 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
     {
         rayOutgoing = normalize(reflect(-s.view, s.facet));
         float NoL, NoV;
-        if (!litFromAbove(s, rayOutgoing, NoL, NoV)) return vec4(0.0);
+        bool lit = litFromAbove(s, rayOutgoing, NoL, NoV);
+#ifdef GLASS
+        if (s.roughGlass) {
+            float escapes = lit ? escapeChance(s, rayOutgoing, true) : 0.0;
+            if (bumpPair(0u).x >= escapes)
+                return bounceBetweenBumps(s, s.baseShare * s.transmittingDielectric * s.F_dielectric / s.reflectW,
+                    s.iorTransmitted, rayOutgoing, trace, reflects);
+            vec4 lobe = reflectionLobe(s, rayOutgoing, NoL, NoV, s.facet, s.F, s.reflectW);
+            return vec4(lobe.rgb / escapes, lobe.a);
+        }
+#endif
+        if (!lit) return vec4(0.0);
         return reflectionLobe(s, rayOutgoing, NoL, NoV, s.facet, s.F, s.reflectW);
 
     } else if (rnd < cdf[4]) 
@@ -2706,31 +2723,17 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
 #endif
         float eta = s.iorIncident / iorTransmitted;
         rayOutgoing = eta == 1.0 ? -s.view : refract(-s.view, s.facet, eta);
+        vec3 carried = s.baseShare * transmittance / s.refractW;
+#ifdef GLASS
+        if (s.roughGlass && bumpPair(0u).x >= escapeChance(s, rayOutgoing, false))
+            return bounceBetweenBumps(s, carried, iorTransmitted, rayOutgoing, trace, reflects);
+#endif
         if (dot(n, s.view) <= 0.0 || dot(n, rayOutgoing) >= 0.0)
             return vec4(0.0);
 
-        trace.isRefracted = !trace.isRefracted;
-        trace.lastIOR = iorTransmitted;
         
-        if (eta == 1.0) return vec4(s.baseShare * transmittance, s.refractW);
-
-        vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
-        vec3 localView = toLocal(s.t, s.b, n, s.view);
-        vec3 localLight = toLocal(s.t, s.b, n, -rayOutgoing);
-        float D = D_GGX_Anisotropic(toLocal(s.t, s.b, n, s.facet), slopeWidth);
-        float visibility = visibilityGGXCorrelated(localView, localLight, slopeWidth);
-
-        float viewCosHalf = dot(s.view, s.facet);
-        float lightCosHalf = abs(dot(rayOutgoing, s.facet));
-        
-        float halfDenom = ((eta - 1.0) * (eta + 1.0)) / (eta * viewCosHalf + lightCosHalf);
-        float jacobian = lightCosHalf / (halfDenom * halfDenom);
-        float halfPdf = ggxVisibleNormalPdfFactor(localView, slopeWidth) * D * viewCosHalf;
-
-        
-        float cosine = abs(dot(n, rayOutgoing));
-        vec3 btdf = transmittance * (4.0 * visibility * D * viewCosHalf * jacobian * eta * eta);
-        return vec4(s.baseShare * btdf * cosine, s.refractW * halfPdf * jacobian);
+        crossSurface(trace, iorTransmitted);
+        return vec4(carried * (eta * eta), 1.0);
     }
 
     
@@ -2753,6 +2756,10 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         aim.share = 0.0;
         aim.checks = false;
     }
+
+#ifdef GLASS
+    if (s.roughGlass && (aim.checks || aim.share > 0.0)) s.glassLoss = extraBumps(s);
+#endif
 
     
     
@@ -2851,6 +2858,10 @@ struct Lobes {
     float opaqueShare;           
     float iorIncident, iorTransmitted;
     float metalLoss;             
+#ifdef GLASS
+    bool roughGlass;             
+    float glassLoss;             
+#endif
     vec3 F, F_dielectric;        
     float sheenRoughness, sheenBaseLoss;
     vec3 sheenReflectance;
@@ -2993,6 +3004,11 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 #ifdef DISPERSIVE_GLASS
     if (!trace.isRefracted && trace.wavelength > 0.0) s.iorTransmitted = iorAt(mat, trace.wavelength);
 #endif
+#ifdef GLASS
+    s.roughGlass = s.transmittingDielectric > 0.0 && s.iorIncident != s.iorTransmitted
+        && max(mat.roughnessX, mat.roughnessY) > 1e-4;
+    s.glassLoss = 0.0;
+#endif
     vec3 v = normalize(-rayIncoming);
     float reflectance = baseReflectance(s, clamp(abs(dot(v, h)), 0.0, 1.0), s.F_dielectric, s.F);
     float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5) : 0.0;
@@ -3088,6 +3104,9 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
     }
     vec3 F_dielectric, F;
     float reflectance = baseReflectance(s, cosHalf, F_dielectric, F);
+#ifdef GLASS
+    F += s.transmittingDielectric * s.glassLoss * F_dielectric;
+#endif
     if (reflectance > 0.0) {
         lobe = reflectionLobe(s, light, NoL, NoV, halfway, F, reflectionChance(s, reflectance, F_dielectric));
         total += lobe / (share * lobe.a + other);
@@ -3097,7 +3116,67 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
         total += lobe / (share * lobe.a + other);
     }
     return total;
-}`, J1 = `bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direction, float clearance, out vec3 throughput) {
+}`, J1 = `void crossSurface(inout Trace trace, float iorTransmitted) {
+    trace.isRefracted = !trace.isRefracted;
+    trace.lastIOR = iorTransmitted;
+}
+
+#ifdef GLASS
+
+const uint MAX_BUMPS = 32u;
+
+vec2 bumpPair(uint draw) { return draw == 0u ? shuffledPair(BUMPS) : randomPair(draw); }
+
+float escapeChance(in Lobes s, vec3 light, bool reflects) {
+    vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
+    vec3 localView = normalize(s.viewLocal);
+    vec3 localLight = toLocal(s.t, s.b, s.n, reflects ? light : -light);
+    if (localLight.z <= 0.0 || localView.z <= 0.0) return 0.0;
+    float viewRoot = length(vec3(localView.xy * slopeWidth, localView.z));
+    float lightRoot = length(vec3(localLight.xy * slopeWidth, localLight.z));
+    return localLight.z * (viewRoot + localView.z) / (localLight.z * viewRoot + localView.z * lightRoot);
+}
+
+bool tryBump(in Lobes s, uint draw, float iorTransmitted, out vec3 facet, out vec3 light, out bool reflects) {
+    facet = D_GGX_VNDF(s.viewLocal, s.mat.roughnessX, s.mat.roughnessY, bumpPair(2u * draw));
+    facet = normalize(toWorld(s.t, s.b, s.n, facet));
+    vec2 choice = bumpPair(2u * draw + 1u);
+    reflects = choice.x < F_Dielectric(clamp(dot(s.view, facet), 0.0, 1.0), s.iorIncident, iorTransmitted);
+    light = reflects ? reflect(-s.view, facet) : refract(-s.view, facet, s.iorIncident / iorTransmitted);
+    return choice.y < escapeChance(s, light, reflects);
+}
+
+vec4 bounceBetweenBumps(in Lobes s, vec3 carried, float iorTransmitted, out vec3 rayOutgoing, inout Trace trace, out bool reflects) {
+    vec3 facet;
+    reflects = false;
+    rayOutgoing = vec3(0.0);
+    if (dot(s.n, s.view) <= 0.0) return vec4(0.0);
+    for (uint bump = 1u; bump < MAX_BUMPS; bump++) {
+        if (!tryBump(s, bump, iorTransmitted, facet, rayOutgoing, reflects)) continue;
+        if (!reflects) {
+            crossSurface(trace, iorTransmitted);
+            float eta = s.iorIncident / iorTransmitted;
+            return vec4(carried * (eta * eta), 1.0);
+        }
+        
+        float NoL, NoV;
+        if (!litFromAbove(s, rayOutgoing, NoL, NoV)) return vec4(0.0);
+        vec3 F_dielectric, F;
+        float reflectance = baseReflectance(s, clamp(dot(s.view, facet), 0.0, 1.0), F_dielectric, F);
+        float density = reflectionLobe(s, rayOutgoing, NoL, NoV, facet, F, reflectionChance(s, reflectance, F_dielectric)).a;
+        return vec4(carried * s.mat.specularTint * density, density);
+    }
+    return vec4(0.0);
+}
+
+float extraBumps(in Lobes s) {
+    vec3 facet, light;
+    bool reflects;
+    for (uint bump = 0u; bump < MAX_BUMPS; bump++)
+        if (tryBump(s, MAX_BUMPS + bump, s.iorTransmitted, facet, light, reflects)) return float(bump);
+    return float(MAX_BUMPS);
+}
+#endif`, Z1 = `bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direction, float clearance, out vec3 throughput) {
     vec3 albedo = 1.0 - exp(color * (-5.09406 + color * (2.61188 - 4.31805 * color)));
     vec3 fit = 1.9 - color + 3.5 * (color - 0.8) * (color - 0.8);
     
@@ -3147,7 +3226,7 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
         direction = uniformSphere(vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
     }
     return false;
-}`, Z1 = `const int SUN_LOBE = 0; 
+}`, e3 = `const int SUN_LOBE = 0; 
 const int SUN_DISC = 1; 
 const int BALL = 2;     
 const int PANEL = 3;    
@@ -3626,7 +3705,7 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
     view.arriving = glow * view.solidAngle * clamp(rise + wide, 0.0, 1.0);
     return view;
 }
-#endif`, e3 = `#ifdef LIGHT_COUNT
+#endif`, n3 = `#ifdef LIGHT_COUNT
 
 const float AIM_SHARE = 0.5;
 
@@ -3709,7 +3788,7 @@ float lightsPdf(in Aim aim, int group, vec3 point, vec3 direction) {
             density += aim.chance[i] * lightPdf(LIGHTS[i], point, direction);
     return density;
 }
-#endif`, n3 = `#ifdef FOG
+#endif`, t3 = `#ifdef FOG
 
 float fogDensity(float height) { return FOG_DENSITY * exp(clamp(-FOG_FALLOFF * height, -60.0, 40.0)); }
 
@@ -3732,7 +3811,7 @@ float fogDistance(vec3 origin, vec3 direction, float random) {
     if (climb >= 1.0) return 1e30;
     return skipped + (abs(climb) < 1e-3 ? level * (1.0 + 0.5 * climb) : -log(1.0 - climb) * level / climb);
 }
-#endif`, t3 = `#ifdef FOG
+#endif`, i3 = `#ifdef FOG
 
 const float EVENLY = 0.25 / PI;
 
@@ -3787,7 +3866,7 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, out vec3 rayOutgoi
     return vec3(0.0);
 #endif
 }
-#endif`, i3 = `struct Hit {
+#endif`, a3 = `struct Hit {
     vec3 matID;          
     vec3 point;          
     vec3 normal;         
@@ -3864,7 +3943,7 @@ vec3 boundedReflectance(vec3 color) {
     color = max(color, vec3(0.0));
     float peak = max(color.r, max(color.g, color.b));
     return color / max(1.0, peak);
-}`, a3 = `struct Ray {
+}`, r3 = `struct Ray {
     float dist;
     vec3 matID;
     vec3 point;
@@ -4043,7 +4122,7 @@ float interiorMarch(vec3 rayOrigin, vec3 rayDirection, float flight, inout float
         }
     }
     return lower;
-}`, r3 = `#include <materialForm>
+}`, o3 = `#include <materialForm>
 #include <fogConstants>
 #include <fog>
 #include <lights>
@@ -4369,7 +4448,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #endif
 
     return vec4(accumulate, facingAlpha);
-}`, o3 = `#include <sdf>
+}`, s3 = `#include <sdf>
 
 #include <materials>
 #include <surfaceMaterial>
@@ -4408,7 +4487,7 @@ vec4 render(in vec4 accumulatedAverage) {
     vec4 result = pathTrace(rayOrigin, rayDirection);
     result = finiteSample(result);
     return accumulatedAverage + (result - accumulatedAverage) / float(uSample);
-}`, s3 = `float dot2(in vec3 v) { return dot(v, v); }
+}`, c3 = `float dot2(in vec3 v) { return dot(v, v); }
 float lenSQ(vec2 v) { return v.x * v.x + v.y * v.y; }
 float lenSQ(vec3 v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 float vmax(vec2 v) { return max(v.x, v.y); }
@@ -4418,7 +4497,7 @@ float vmin(vec2 v) { return min(v.x, v.y); }
 float vmin(vec3 v) { return min(min(v.x, v.y), v.z); }
 float vmin(vec4 v) { return min(min(v.x, v.y), min(v.z, v.w)); }
 float luma(vec3 color) { return dot(color, vec3(0.299, 0.587, 0.114)); }
-float pow2(float x) { return x * x; }`, c3 = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
+float pow2(float x) { return x * x; }`, l3 = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
 const float EON_C2 = 2.0 / 3.0 - 28.0 / (15.0 * PI);
 
 float eonDeficitFactor(float cosine) {
@@ -4442,7 +4521,7 @@ vec3 evaluateEON(vec3 albedo, float roughness, float NoL, float NoV, float light
     vec3 multipleAlbedo = albedo * albedo * (1.0 - averageDeficit) / (1.0 - albedo * averageDeficit);
     float compensation = B * eonDeficitFactor(NoL) * eonDeficitFactor(NoV) / (EON_C1 - EON_C2);
     return (albedo * single + multipleAlbedo * compensation) * RECIPROCAL_PI;
-}`, l3 = `float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
+}`, f3 = `float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
     if (iorIncident == iorTransmitted) return 0.0;
 
     float eta = iorIncident / iorTransmitted;
@@ -4459,7 +4538,7 @@ vec3 evaluateEON(vec3 albedo, float roughness, float NoL, float NoV, float light
 
 vec3 F_Schlick(float cosTheta, vec3 F0) {
     return F0 + (vec3(1.0) - F0) * pow(1.0 - clamp(cosTheta, 0.0, 1.0), 5.0); 
-}`, f3 = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
+}`, u3 = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
     vec3 v = normalize(vec3(viewLocal.x * roughnessX, viewLocal.y * roughnessY, viewLocal.z));
     float phi = 2.0 * PI * sampleUV.y;
     float z = (1.0 - sampleUV.x) * (1.0 + v.z) - v.z;
@@ -4496,7 +4575,7 @@ float ggxVisibleNormalPdfFactor(vec3 viewLocal, vec2 slopeWidth) {
 
 float pdfGGXVisibleReflection(vec3 viewLocal, vec2 slopeWidth, float density) {
     return 0.25 * density * ggxVisibleNormalPdfFactor(viewLocal, slopeWidth);
-}`, u3 = `float G_SchlickGGX(float cosTheta, float alpha) {
+}`, d3 = `float G_SchlickGGX(float cosTheta, float alpha) {
     float k = (alpha + 1.0) * (alpha + 1.0) / 8.0;
     return cosTheta / (cosTheta * (1.0 - k) + k);
 }
@@ -4518,7 +4597,7 @@ float visibilityGGXCorrelated(vec3 viewLocal, vec3 lightLocal, vec2 slopeWidth) 
     float viewRoot = length(vec3(viewLocal.xy * slopeWidth, viewLocal.z));
     float lightRoot = length(vec3(lightLocal.xy * slopeWidth, lightLocal.z));
     return 0.5 / (lightLocal.z * viewRoot + viewLocal.z * lightRoot);
-}`, d3 = `uniform vec2 uCanvasResolution;
+}`, h3 = `uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 
@@ -4533,7 +4612,7 @@ layout(location = 0) out vec4 out_rgba;
 void main() {
     vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
     out_rgba = render(history);
-}`, h3 = `in vec2 vTexcoord;
+}`, m3 = `in vec2 vTexcoord;
 
 layout(location = 0) out vec4 out_rgba;
 
@@ -4558,11 +4637,11 @@ void main() {
     }
 #endif
     out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)), 1.0);
-}`, m3 = `layout(location = 0) out vec4 out_rgba;
+}`, v3 = `layout(location = 0) out vec4 out_rgba;
 
 void main() {
     out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0);
-}`, v3 = `uniform vec2 uCanvasResolution;
+}`, g3 = `uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 #include <noise>
@@ -4599,38 +4678,39 @@ void main() {
     vec3 radiance = max(hdr.rgb, vec3(0.0));
     return displayLinearToSRGB(radiance / (1.0 + radiance));
 }`;
-const { map: g3, surfaceMaterial: p3, environment: b3 } = X(), x3 = {
-  render: o3,
+const { map: p3, surfaceMaterial: b3, environment: x3 } = X(), y3 = {
+  render: s3,
   random: X1,
   noise: V1,
   vectors: $1,
   camera: q1,
-  materials: i3,
-  environment: b3,
-  pathTrace: r3,
-  rayMarch: a3,
+  materials: a3,
+  environment: x3,
+  pathTrace: o3,
+  rayMarch: r3,
   sdf: Y1,
   bsdf: j1,
   dispersion: K1,
   lobes: Q1,
-  subsurface: J1,
-  lights: Z1,
-  aim: e3,
+  glassBumps: J1,
+  subsurface: Z1,
+  lights: e3,
+  aim: n3,
   lightConstants: "",
-  fog: n3,
-  fogLight: t3,
+  fog: t3,
+  fogLight: i3,
   fogConstants: "",
-  diffuse: c3,
-  reflectance: l3,
-  normalDistribution: f3,
-  geometricAttenuation: u3,
-  map: g3,
-  surfaceMaterial: p3,
+  diffuse: l3,
+  reflectance: f3,
+  normalDistribution: u3,
+  geometricAttenuation: d3,
+  map: p3,
+  surfaceMaterial: b3,
   cutFace: "",
   materialForm: "",
   displayTransform: o1
 };
-function y3(e = {}) {
+function T3(e = {}) {
   const t = [];
   for (const [n, i] of Object.entries(e)) {
     if (!/^[A-Za-z_]\w*$/.test(n)) throw Error(`defines: invalid macro name "${n}"`);
@@ -4653,7 +4733,7 @@ function D(e, t) {
 `) + 1).trim() ? e.origins[e.origins.length - 1] : t.origins[0];
   return { text: e.text + t.text, origins: [...e.origins.slice(0, -1), i, ...t.origins.slice(1)] };
 }
-function W(e, t, n, i = 0, c = 1) {
+function k(e, t, n, i = 0, c = 1) {
   if (i > 32) throw Error(`Shader includes nest too deeply at ${t}`);
   let s = O("", t, c), a = c, r = 0;
   for (const u of e.matchAll(/#include <(\w+)>/g)) {
@@ -4661,44 +4741,44 @@ function W(e, t, n, i = 0, c = 1) {
     if (!Object.prototype.hasOwnProperty.call(n, o)) continue;
     const l = e.slice(r, u.index);
     s = D(s, O(l, t, a)), a += l.split(`
-`).length - 1, s = D(s, W(n[o], o, n, i + 1)), r = u.index + u[0].length;
+`).length - 1, s = D(s, k(n[o], o, n, i + 1)), r = u.index + u[0].length;
   }
   return D(s, O(e.slice(r), t, a));
 }
 const s1 = (e) => e.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ");
-function T3(e) {
+function w3(e) {
   return /\bMaterial\s+getMaterial\s*\(\s*(?:(?:const|in|highp|mediump|lowp)\s+)*Hit\b/.test(s1(e));
 }
-const w3 = { cloudiness: "CLOUDY_GLASS", dispersion: "DISPERSIVE_GLASS" };
+const S3 = { transmission: "GLASS", cloudiness: "CLOUDY_GLASS", dispersion: "DISPERSIVE_GLASS" };
 function E3(e) {
   const t = s1(e);
-  return Object.entries(w3).filter(([n]) => new RegExp(`\\b${n}\\b`).test(t)).map(([, n]) => `#define ${n}
+  return Object.entries(S3).filter(([n]) => new RegExp(`\\b${n}\\b`).test(t)).map(([, n]) => `#define ${n}
 `).join("");
 }
 function F(e, t = {}) {
-  const { rouletteDepth: n, maxSurfaceHits: i } = b1(t), { maxSteps: c, maxDistance: s, stepScale: a, cutFaceReach: r } = k1(t), u = W1.replaceAll("_ROULETTE_DEPTH_", String(n)).replaceAll("_MAX_SURFACE_HITS_", String(i)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", a.toExponential()).replaceAll("_CUT_FACE_REACH_", r.toExponential()), o = { ...x3, ...t.modules };
-  T3(o.surfaceMaterial) && (o.materialForm = `#define MATERIAL_TAKES_HIT
+  const { rouletteDepth: n, maxSurfaceHits: i } = b1(t), { maxSteps: c, maxDistance: s, stepScale: a, cutFaceReach: r } = B1(t), u = k1.replaceAll("_ROULETTE_DEPTH_", String(n)).replaceAll("_MAX_SURFACE_HITS_", String(i)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", a.toExponential()).replaceAll("_CUT_FACE_REACH_", r.toExponential()), o = { ...y3, ...t.modules };
+  w3(o.surfaceMaterial) && (o.materialForm = `#define MATERIAL_TAKES_HIT
 `), o.materialForm += E3([e, t.library ?? "", ...Object.values(t.modules ?? {})].join(`
 `));
-  const l = [["uniforms", B1], ["utils", s3]];
+  const l = [["uniforms", W1], ["utils", c3]];
   t.library && l.push(["library", t.library]), l.push([t.name ?? "shader", e]);
   const f = u.indexOf(`
 `);
   let d = O(u.slice(0, f + 1), "header", 1);
-  const m = y3(t.defines);
+  const m = T3(t.defines);
   m && (d = D(d, O(`${m}
-`, "defines", 1))), d = D(d, W(u.slice(f + 1), "header", o, 0, 2));
+`, "defines", 1))), d = D(d, k(u.slice(f + 1), "header", o, 0, 2));
   for (const [v, g] of l)
     d = D(d, O(`
 
-`, v, 0)), d = D(d, W(g, v, o));
+`, v, 0)), d = D(d, k(g, v, o));
   const h = d.text.replaceAll("_SOBOL_ROWS_", String(x1));
-  return E1(h, d.origins), h;
+  return S1(h, d.origins), h;
 }
-function S3(e, t, n = "", i = {}) {
+function _3(e, t, n = "", i = {}) {
   return {
     vert: F(r1, { name: "quad", defines: i }),
-    frag: F(v3, {
+    frag: F(g3, {
       library: n,
       defines: { ...i, SKY_CELLS: t },
       name: "sky-scan",
@@ -4706,7 +4786,7 @@ function S3(e, t, n = "", i = {}) {
     })
   };
 }
-function _3(e = {}, t = {}, { displayTransform: n = o1, postShader: i = m3 } = {}, c = "", s = {}) {
+function L3(e = {}, t = {}, { displayTransform: n = o1, postShader: i = v3 } = {}, c = "", s = {}) {
   const { map: a, surfaceMaterial: r, environment: u, nextCutFace: o } = X(e), l = o ? `#define SCENE_HAS_CUT_FACES
 ${o}` : "";
   return {
@@ -4714,14 +4794,14 @@ ${o}` : "";
       quad: F(r1, { name: "quad", defines: s })
     },
     pass: {
-      draw: F(d3, { ...t, library: c, defines: s, name: "draw", modules: { map: a, surfaceMaterial: r, environment: u, cutFace: l, lightConstants: H1(e.lights), fogConstants: I1(e.fog) } }),
-      view: F(h3, { library: c, defines: s, name: "view", modules: { displayTransform: n } }),
+      draw: F(h3, { ...t, library: c, defines: s, name: "draw", modules: { map: a, surfaceMaterial: r, environment: u, cutFace: l, lightConstants: P1(e.lights), fogConstants: I1(e.fog) } }),
+      view: F(m3, { library: c, defines: s, name: "view", modules: { displayTransform: n } }),
       post: F(i, { library: c, defines: s, name: "post" })
     }
   };
 }
-const _ = 32, L3 = 3, n1 = 0.5, A3 = 0.8, c1 = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], q = ({ toward: e, tight: t }, n) => t / (2 * Math.PI * (1 - Math.exp(-2 * t))) * Math.exp(-t * (1 - c1(e, n)));
-function R3(e, t, n) {
+const _ = 32, A3 = 3, n1 = 0.5, R3 = 0.8, c1 = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], q = ({ toward: e, tight: t }, n) => t / (2 * Math.PI * (1 - Math.exp(-2 * t))) * Math.exp(-t * (1 - c1(e, n)));
+function D3(e, t, n) {
   let i = n;
   for (let c = 0, s = 1 / 0; c < 60 && s > 1e-3; c++) {
     const a = Math.max(0, 1 - i.reduce((u, { share: o }) => u + o, 0)) / (4 * Math.PI), r = i.map(() => ({ light: 0, along: [0, 0, 0] }));
@@ -4758,11 +4838,11 @@ function t1(e, t, n) {
     return i + (a > 0 ? s / a ** 2 - 1 : 0);
   }, 0);
 }
-function D3(e) {
+function N3(e) {
   const t = e.reduce((i, { light: c }) => i + c, 0);
   let n = [];
   if (!(t > 0 && Number.isFinite(t))) return n;
-  for (; n.length < L3; ) {
+  for (; n.length < A3; ) {
     const i = Math.max(0, 1 - n.reduce((u, { share: o }) => u + o, 0)) / (4 * Math.PI);
     let c = e[0], s = 0;
     for (const u of e) {
@@ -4770,18 +4850,18 @@ function D3(e) {
       l > s && ([c, s] = [u, l]);
     }
     if (!(s > 0)) break;
-    const a = R3(e, t, [...n, { toward: c.toward, tight: 10, share: 0.2 }]), r = a.map(({ toward: u }) => u);
-    if (!(t1(e, a, r) < A3 * t1(e, n, r))) break;
+    const a = D3(e, t, [...n, { toward: c.toward, tight: 10, share: 0.2 }]), r = a.map(({ toward: u }) => u);
+    if (!(t1(e, a, r) < R3 * t1(e, n, r))) break;
     n = a;
   }
   return n;
 }
-function N3(e, t, n, i) {
+function F3(e, t, n, i) {
   var u;
   if ((u = t.lights) != null && u.some(({ type: o }) => o === "sun")) return [];
   const c = 6 * _, s = new Float32Array(c * _ * 4), a = new i1(e);
   try {
-    const { vert: o, frag: l } = S3(t, _, n, i), f = P(a, { width: c, height: _ }), d = G(a, o, l, [], [e.COLOR_ATTACHMENT0], V(a, [f]));
+    const { vert: o, frag: l } = _3(t, _, n, i), f = H(a, { width: c, height: _ }), d = G(a, o, l, [], [e.COLOR_ATTACHMENT0], V(a, [f]));
     d.prep(), d.draw({ resolution: { width: c, height: _ } }), e.readPixels(0, 0, c, _, e.RGBA, e.FLOAT, s), d.post();
   } catch {
     return [];
@@ -4794,25 +4874,25 @@ function N3(e, t, n, i) {
     if (!Number.isFinite(h + m)) return [];
     h > 0 && r.push({ light: m, toward: [l / h, f / h, d / h], along: [l, f, d], area: y });
   }
-  return D3(r).map(({ toward: o, tight: l }) => ({
+  return N3(r).map(({ toward: o, tight: l }) => ({
     type: "sun",
     direction: o.map((f) => Number(f.toFixed(3))),
     angle: Number((2 * Math.acos(1 - Math.LN2 / l) * 180 / Math.PI).toPrecision(2))
   }));
 }
-const B = 8;
-function F3(e, t, n) {
+const W = 8;
+function I3(e, t, n) {
   if (!n) return t;
-  const i = e <= 4 ? 2 ** (e - 1) : B * (e - 3);
+  const i = e <= 4 ? 2 ** (e - 1) : W * (e - 3);
   return Math.min(i, t);
 }
-function I3(e, t) {
-  return !t || e <= 1 ? 1 : e <= B ? Math.ceil(Math.log2(e)) + 1 : 3 + Math.ceil(e / B);
+function O3(e, t) {
+  return !t || e <= 1 ? 1 : e <= W ? Math.ceil(Math.log2(e)) + 1 : 3 + Math.ceil(e / W);
 }
-function* O3(e, t, n) {
+function* C3(e, t, n) {
   let i = 0;
   for (let c = 1; i < t; c++) {
-    const s = F3(c, t, n);
+    const s = I3(c, t, n);
     for (const [a, r] of e.entries())
       for (let u = i + 1; u <= s; u++) {
         const o = u === s;
@@ -4832,13 +4912,13 @@ function* O3(e, t, n) {
     i = s;
   }
 }
-const C3 = 2;
+const U3 = 2;
 function H3(e, t) {
   const { samples: n, tileSize: i = 512, progressive: c = !0, printView: s, bounceLimits: a, marchLimits: r, onProgress: u } = t;
   if (!e.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
   if (!Number.isSafeInteger(n) || n < 1 || n > C)
     throw Error(`samples must be an integer from 1 to ${C}, received ${n}`);
-  const o = n, l = X(t.scene), f = [...l.lights ?? [], ...N3(e, l, t.glslLibrary, t.defines)], d = _3({ ...l, lights: f }, { ...a, ...r }, t.presentation, t.glslLibrary, t.defines), m = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, h = R1(m, i);
+  const o = n, l = X(t.scene), f = [...l.lights ?? [], ...F3(e, l, t.glslLibrary, t.defines)], d = L3({ ...l, lights: f }, { ...a, ...r }, t.presentation, t.glslLibrary, t.defines), m = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, h = R1(m, i);
   if (!h.length) throw Error("Invalid tile count");
   const v = new i1(e);
   let g, b;
@@ -4857,22 +4937,22 @@ function H3(e, t) {
   } catch (x) {
     v.dispose();
     const A = [];
-    for (let S = e.getError(); S !== e.NO_ERROR; S = e.getError())
-      A.push(`0x${S.toString(16)}`);
+    for (let E = e.getError(); E !== e.NO_ERROR; E = e.getError())
+      A.push(`0x${E.toString(16)}`);
     if (A.length) {
-      const S = x instanceof Error ? x.message : String(x);
-      throw Error(`${S} (WebGL ${A.join(", ")})`);
+      const E = x instanceof Error ? x.message : String(x);
+      throw Error(`${E} (WebGL ${A.join(", ")})`);
     }
     throw x;
   }
-  const y = O3(h, o, c), T = I3(o, c), p = [];
-  let w = !1, L = !1, E = !1;
+  const y = C3(h, o, c), T = O3(o, c), p = [];
+  let w = !1, L = !1, S = !1;
   function R() {
     return e.drawingBufferWidth === m.width && e.drawingBufferHeight === m.height;
   }
   function Y() {
-    if (!E) {
-      E = !0;
+    if (!S) {
+      S = !0;
       try {
         !e.isContextLost() && R() && b.finishPreview();
       } finally {
@@ -4884,15 +4964,15 @@ function H3(e, t) {
   function l1() {
     const x = y.next();
     if (x.done) throw Error("Render schedule ended without a completed GPU fence");
-    const { bucket: A, present: S, sample: f1, tileIndex: z, sweep: j, sweepStart: u1, sweepEnd: d1, final: K } = x.value, h1 = g.execute(x.value);
-    S && (j === 1 && z === 0 && (e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT)), b.execute(A, h1, z === h.length - 1));
+    const { bucket: A, present: E, sample: f1, tileIndex: z, sweep: j, sweepStart: u1, sweepEnd: d1, final: K } = x.value, h1 = g.execute(x.value);
+    E && (j === 1 && z === 0 && (e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT)), b.execute(A, h1, z === h.length - 1));
     const Q = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!Q) throw Error("Could not fence tile draw");
     p.push({ fence: Q, final: K }), w = K, e.flush(), u == null || u({ sample: f1, samplesPerTile: o, tileIndex: z, tileCount: h.length, sweep: j, totalSweeps: T, sweepStart: u1, sweepEnd: d1 });
   }
   return {
     step() {
-      if (E) throw Error("Renderer has been disposed");
+      if (S) throw Error("Renderer has been disposed");
       if (e.isContextLost())
         throw Error("WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.");
       if (!R()) {
@@ -4901,20 +4981,20 @@ function H3(e, t) {
       }
       if (L) return !0;
       for (; p.length; ) {
-        const { fence: x, final: A } = p[0], S = e.clientWaitSync(x, 0, 0);
-        if (S === e.TIMEOUT_EXPIRED) break;
-        if (S !== e.ALREADY_SIGNALED && S !== e.CONDITION_SATISFIED)
+        const { fence: x, final: A } = p[0], E = e.clientWaitSync(x, 0, 0);
+        if (E === e.TIMEOUT_EXPIRED) break;
+        if (E !== e.ALREADY_SIGNALED && E !== e.CONDITION_SATISFIED)
           throw Error(A ? "Could not verify final canvas draw" : "Could not verify tile draw");
         if (e.deleteSync(x), p.shift(), A)
           return L = !0, !0;
       }
-      for (; !w && p.length < C3; ) l1();
+      for (; !w && p.length < U3; ) l1();
       return !1;
     },
     dispose: Y
   };
 }
-const P3 = Object.freeze({
+const G3 = Object.freeze({
   preserveDrawingBuffer: !0,
   antialias: !1,
   depth: !1,
@@ -4922,10 +5002,10 @@ const P3 = Object.freeze({
   powerPreference: "high-performance"
 });
 export {
-  P3 as CONTEXT_ATTRIBUTES,
+  G3 as CONTEXT_ATTRIBUTES,
   M1 as DEFAULT_CUT_FACE_REACH,
   G1 as DEFAULT_MAX_DISTANCE,
-  P1 as DEFAULT_MAX_STEPS,
+  H1 as DEFAULT_MAX_STEPS,
   p1 as DEFAULT_MAX_SURFACE_HITS,
   g1 as DEFAULT_ROULETTE_DEPTH,
   z1 as DEFAULT_STEP_SCALE,

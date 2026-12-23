@@ -38,6 +38,9 @@ last. The defaults changed from 0.5 to 0.7 and from 0.1 to 0.3, which look the s
 - **Changed** rough metals are brighter. They used to lose the light that bounces between their
   microscopic bumps: about 13% at `roughness` 0.55 and 67% at 1.0. Colored metals also get slightly
   richer. Materials without `metallic` render as before.
+- **Fixed** rough glass losing light, clear or cloudy. A white block with an `ior` of 1.45 returned 94% of
+  its light at `roughness` 0.45, 71% at 0.7 and 39% at 1.0. Now white glass returns all of it at any
+  `roughness` and `ior`, so rough glass looks brighter. Smooth glass renders as before.
 
 ## 1.2.0
 
