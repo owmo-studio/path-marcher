@@ -21,10 +21,10 @@ export function testMixedCoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                     startSobol(xy, uint(uSample));
                     Material m = newMaterial();
                     m.albedo = vec3(${albedo.join(', ')});
-                    m.roughness = ${roughness};
+                    m.roughness = sqrt(${roughness});
                     m.ior = 1.0; // Index-match the base to isolate diffuse and coat.
                     m.clearcoat = ${strength.toFixed(1)};
-                    m.clearcoatRoughness = ${coatWidth};
+                    m.clearcoatRoughness = sqrt(${coatWidth});
                     Ray ray = newRay();
                     ray.normal = vec3(0, 0, 1);
                     Trace trace = newTrace();

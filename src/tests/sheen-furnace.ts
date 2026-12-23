@@ -28,7 +28,7 @@ export function testSheenFurnace(
                     Material m = newMaterial();
                     m.ior = 1.0;
                     m.albedo = vec3(${albedo});
-                    m.roughness = ${roughness.toFixed(2)};
+                    m.roughness = sqrt(${roughness.toFixed(2)});
                     m.sheen = ${strength.toFixed(1)};
                     m.sheenRoughness = 1.0;
                     m.sheenColor = vec3(1, 0, 0);

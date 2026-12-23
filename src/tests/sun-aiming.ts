@@ -20,10 +20,10 @@ function read(gl: WebGL2RenderingContext, lights: Light[]) {
             uint kind = pixel.x % 4u;
             Material m = newMaterial();
             m.albedo = vec3(0.8, 0.5, 0.3);
-            m.roughness = 0.4;
+            m.roughness = sqrt(0.4);
             if (kind == 1u) { m.sheen = 1.0; m.sheenRoughness = 1.0; m.albedo = vec3(0.1); }
             if (kind == 2u) m.metallic = 1.0;
-            if (kind == 3u) { m.clearcoat = 1.0; m.clearcoatRoughness = 0.2; m.metallic = 0.3; m.ior = 1.5; m.anisotropy = 0.5; }
+            if (kind == 3u) { m.clearcoat = 1.0; m.clearcoatRoughness = sqrt(0.2); m.metallic = 0.3; m.ior = 1.5; m.anisotropy = 0.5; }
             Ray ray = newRay();
             ray.normal = vec3(0, 0, 1);
             Trace trace = newTrace();

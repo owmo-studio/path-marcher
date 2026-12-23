@@ -18,7 +18,7 @@ struct Material {
     vec3 subsurfaceColor;        // peak-limited color of the light that comes back out, vec3(0) uses albedo
     vec3 subsurfaceRadius;       // distance red, green and blue travel between scatters, in scene units
     float metallic;              // 0 dielectric, 1 metallic
-    float roughness;             // [0, 1] smooth to rough
+    float roughness;             // [0, 1] smooth to rough, on the same scale as Blender
     vec3 specularTint;           // peak-limited reflection tint, vec3(0) uses white
     float anisotropy;            // [-1, 1] 0 round highlights, > 0 stretched along tangent, < 0 across it
     vec3 tangent;                // direction for anisotropy, any length, vec3(0) picks one from the normal
@@ -48,12 +48,12 @@ Material newMaterial(vec3 matID) {
     mat.subsurfaceColor = vec3(0.0);
     mat.subsurfaceRadius = vec3(0.1);
     mat.metallic = 0.0;
-    mat.roughness = 0.5;
+    mat.roughness = 0.7;
     mat.specularTint = vec3(0.0);
     mat.anisotropy = 0.0;
     mat.tangent = vec3(0.0);
     mat.clearcoat = 0.0;
-    mat.clearcoatRoughness = 0.1;
+    mat.clearcoatRoughness = 0.3;
     mat.sheen = 0.0;
     mat.sheenColor = vec3(0.0);
     mat.sheenRoughness = 0.1;

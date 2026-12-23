@@ -220,7 +220,7 @@ the renderer's `presentation` option.
 | --- | --- | --- |
 | `albedo` | `vec3(0.5)` | Linear RGB surface color. On metal it is the reflection color. On glass it tints the inside. |
 | `emission` | `vec3(0)` | Linear RGB light given off. It can exceed 1. |
-| `roughness` | 0.5 | 0 is mirror-smooth, 1 is fully rough. |
+| `roughness` | 0.7 | 0 is mirror-smooth, 1 is fully rough. The same scale as Blender and glTF. |
 | `metallic` | 0 | 0 is a non-metal, 1 is metal. Metals keep their brightness at any roughness, and strongly brushed ones render slightly dark. |
 | `ior` | **1.0** | Index of refraction for non-metals. **At 1.0 there is no reflection at all.** Use about 1.5 for plastic, glass or glazed ceramic, and 1.33 for water. |
 | `transmission` | 0 | 1 is clear glass. Also needs an `ior` above 1 to bend light. |
@@ -228,12 +228,12 @@ the renderer's `presentation` option.
 | `dispersion` | 0 | How far glass spreads colors apart, for rainbow edges and sparkle in gems. See [Dispersion](#dispersion). |
 | `cloudiness` | 0 | How much glass scatters light inside itself, from 0 for clear to milky. See [Cloudy glass](#cloudy-glass). |
 | `clearcoat` | 0 | Strength of a thin clear lacquer over the surface, from 0 to 1. |
-| `clearcoatRoughness` | 0.1 | Roughness of that lacquer. |
+| `clearcoatRoughness` | 0.3 | Roughness of that lacquer, on the same scale. |
 | `sheen` | 0 | Soft glow at grazing angles for cloth, from 0 to 1. |
 | `sheenColor` | `vec3(0)` | Sheen color. `vec3(0)` means white. |
 | `sheenRoughness` | 0.1 | Width of the sheen. |
 | `anisotropy` | 0 | Stretches highlights for brushed metal, from -1 to 1. Positive stretches along `tangent`, negative across it. |
-| `tangent` | `vec3(0)` | Brush direction for `anisotropy`. `vec3(0)` picks one from the normal. See [Writing a material](#writing-a-material). |
+| `tangent` | `vec3(0)` | Direction for `anisotropy`. `vec3(0)` picks one from the normal. See [Writing a material](#writing-a-material). |
 | `specularTint` | `vec3(0)` | Tints reflections. `vec3(0)` means white, for no tint. |
 | `subsurface`, `subsurfaceColor`, `subsurfaceRadius` | 0, `vec3(0)`, `vec3(0.1)` | See [Subsurface scattering](#subsurface-scattering). |
 
@@ -269,8 +269,9 @@ The older form still works unchanged:
 `facingRatio` is `facingTotal`, and its `steps` leaves out the ray that just landed.
 
 For brushed metal, set `mat.anisotropy` and `mat.tangent`. Positive anisotropy stretches
-highlights along the tangent and negative stretches them across it. The renderer flattens the
-tangent onto the surface, so `vec3(0, 1, 0)` brushes every side of an object vertically.
+highlights along the tangent and negative stretches them across it. Real highlights stretch across
+the scratches, so point the tangent across the brushing: `vec3(0, 1, 0)` looks brushed around an
+object, as if turned on a lathe. The renderer flattens the tangent onto the surface.
 Without a tangent, the direction comes from the normal and can jump, leaving a visible seam.
 
 ## Subsurface scattering

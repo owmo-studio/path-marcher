@@ -69,7 +69,7 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
                     Material mat = newMaterial();
                     mat.ior = 1.0;
                     mat.albedo = vec3(${albedo.toFixed(6)});
-                    mat.roughness = 0.6;
+                    mat.roughness = sqrt(0.6);
                     mat.sheen = 1.0;
                     mat.sheenColor = vec3(1.0);
                     mat.sheenRoughness = ${sheenRoughness};

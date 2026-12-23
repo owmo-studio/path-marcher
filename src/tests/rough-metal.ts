@@ -21,7 +21,7 @@ function reflected(gl: WebGL2RenderingContext) {
             Material m = newMaterial();
             m.metallic = 1.0;
             m.albedo = kind == 3u ? vec3(1.0, 0.77, 0.34) : vec3(1.0);
-            m.roughness = widths[pixel.x % ${roughness.length}u];
+            m.roughness = sqrt(widths[pixel.x % ${roughness.length}u]);
             m.anisotropy = kind == 1u ? 1.0 : kind == 2u ? -0.5 : 0.0;
             Ray ray = newRay();
             ray.normal = vec3(0, 0, 1);

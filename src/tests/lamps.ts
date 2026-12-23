@@ -47,9 +47,9 @@ function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body 
             Material m = newMaterial(hit.matID);
             m.albedo = vec3(0.8, 0.6, 0.4);
             m.roughness = 0.0;
-            if (hit.matID.x > 0.5) { m.roughness = 0.35; m.ior = 1.5; }
+            if (hit.matID.x > 0.5) { m.roughness = sqrt(0.35); m.ior = 1.5; }
             if (hit.matID.x > 1.5) { m.metallic = 1.0; m.anisotropy = 0.4; }
-            if (hit.matID.x > 2.5) { m.metallic = 0.3; m.clearcoat = 1.0; m.clearcoatRoughness = 0.15; }
+            if (hit.matID.x > 2.5) { m.metallic = 0.3; m.clearcoat = 1.0; m.clearcoatRoughness = sqrt(0.15); }
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',

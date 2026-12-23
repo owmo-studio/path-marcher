@@ -9,7 +9,7 @@ export function testMaterialColors(gl: WebGL2RenderingContext, vertex: string, d
             label: 'Gold reflectance', setup: `
                 m.albedo = vec3(1.022, 0.782, 0.344);
                 m.metallic = 1.0;
-                m.roughness = 0.05;
+                m.roughness = sqrt(0.05);
                 m.anisotropy = -0.125;`,
             colors: 'if (reference) m.albedo = vec3(1, 0.782 / 1.022, 0.344 / 1.022);', ratio: [1, 1, 1],
         },
