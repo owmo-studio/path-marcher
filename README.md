@@ -171,9 +171,13 @@ Mist scatters light evenly in every direction and stays out of glass. List your 
 sun that `environment` draws, or lit mist gets very grainy.
 
 **Fog needs more render time.** Each sample takes 1.5 to 3 times as long and is noisier too. To look equally
-clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. Each scatter counts
-as a hit toward `maxSurfaceHits`, so raise that limit if thick white fog looks too dark. Mist reaches as
-far as `maxDistance` along each ray, and the sky is behind it. The facing total ignores mist.
+clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. A small light over
+wide, open ground is the slowest case: each sample can take about 20 times as long.
+
+Shapes that glow in `map` light the mist too, but small, bright ones leave a lot of grain. Use a light with
+`visible: true` for those. Each scatter counts as a hit toward `maxSurfaceHits`, so raise that limit if
+thick white fog looks too dark. Mist reaches as far as `maxDistance` along each ray, and the sky is behind
+it. The facing total ignores mist.
 
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
