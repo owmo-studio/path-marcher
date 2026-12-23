@@ -17,6 +17,15 @@ struct Aim {
     float chance[LIGHT_COUNT]; // chance of each light. Drawn lights add up to 1, and so do the others.
 };
 
+// Turn how much each light matters into chances.
+void shareChances(inout Aim aim, float brightness, float drawnSeen, float otherSeen) {
+    aim.checks = drawnSeen > 0.0;
+    for (int i = 0; i < LIGHT_COUNT; i++) {
+        if (aim.chance[i] <= 0.0) continue;
+        aim.chance[i] = LIGHTS[i].drawn ? mix(aim.chance[i] / brightness, 1.0 / drawnSeen, EVEN_SHARE) : 1.0 / otherSeen;
+    }
+}
+
 Aim aimAtLights(in Lobes s, vec3 point) {
     Aim aim;
     float matte = s.opaqueDielectric * (1.0 - clamp(s.mat.subsurface, 0.0, 1.0));
@@ -52,20 +61,20 @@ Aim aimAtLights(in Lobes s, vec3 point) {
             otherSeen += 1.0;
         }
     }
-    aim.checks = drawnSeen > 0.0;
     aim.share /= max(otherSeen, 1.0);
-    for (int i = 0; i < LIGHT_COUNT; i++) {
-        if (aim.chance[i] <= 0.0) continue;
-        aim.chance[i] = LIGHTS[i].drawn ? mix(aim.chance[i] / brightness, 1.0 / drawnSeen, EVEN_SHARE) : 1.0 / otherSeen;
-    }
+    shareChances(aim, brightness, drawnSeen, otherSeen);
     return aim;
 }
 
-// A direction toward one of the lights that the renderer draws, or one that it doesn't.
-vec3 sampleLights(in Aim aim, bool drawn, vec3 point, vec2 sampleUV) {
+const int UNDRAWN = 0, DRAWN = 1, EITHER = 2;
+
+bool inGroup(int i, int group) { return group == EITHER || LIGHTS[i].drawn == (group == DRAWN); }
+
+// A direction toward one of a group of lights.
+vec3 sampleLights(in Aim aim, int group, vec3 point, vec2 sampleUV) {
     int pick = 0;
     for (int i = 0; i < LIGHT_COUNT; i++) {
-        if (LIGHTS[i].drawn != drawn || aim.chance[i] <= 0.0) continue;
+        if (!inGroup(i, group) || aim.chance[i] <= 0.0) continue;
         pick = i;
         if (sampleUV.x < aim.chance[i]) break;
         sampleUV.x -= aim.chance[i];
@@ -75,10 +84,10 @@ vec3 sampleLights(in Aim aim, bool drawn, vec3 point, vec2 sampleUV) {
 }
 
 // The density of sampleLights() at a direction.
-float lightsPdf(in Aim aim, bool drawn, vec3 point, vec3 direction) {
+float lightsPdf(in Aim aim, int group, vec3 point, vec3 direction) {
     float density = 0.0;
     for (int i = 0; i < LIGHT_COUNT; i++)
-        if (LIGHTS[i].drawn == drawn && aim.chance[i] > 0.0)
+        if (inGroup(i, group) && aim.chance[i] > 0.0)
             density += aim.chance[i] * lightPdf(LIGHTS[i], point, direction);
     return density;
 }

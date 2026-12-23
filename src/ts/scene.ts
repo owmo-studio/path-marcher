@@ -1,4 +1,5 @@
 import type {CameraSettings} from './camera.js';
+import type {Fog} from './fog.js';
 import type {Light} from './lights.js';
 import sphere from '../glsl/scenes/default/map.glsl';
 import greyMaterial from '../glsl/scenes/default/materials.glsl';
@@ -23,6 +24,8 @@ export interface Scene {
      * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
+    /** Mist in the air. Left out, the air is clear. */
+    fog?: Fog;
 }
 
 export function defineScene({
@@ -31,7 +34,8 @@ export function defineScene({
     environment = sky,
     nextCutFace,
     lights = [],
+    fog,
     camera = {position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0},
 }: Partial<Scene> = {}): Scene {
-    return {map, surfaceMaterial, environment, nextCutFace, camera, lights};
+    return {map, surfaceMaterial, environment, nextCutFace, camera, lights, fog};
 }

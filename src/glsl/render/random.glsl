@@ -72,6 +72,8 @@ float sobolSample(uint row, uint block) {
 // More pairs without more table rows: the first two Sobol dimensions, with the order of the samples
 // shuffled differently for each hit and purpose (Burley 2020, "Practical Hash-based Owen Scrambling").
 const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u;
+// The path that starts in mist uses the numbers of later hits, so it differs from the surface path.
+const uint MIST_PATH = 24u;
 
 vec2 shuffledPair(uint purpose) {
     uint key = sobolHash(sobolPixelKey ^ sobolHash(0x51633e2du + 16u * sobolBounce + purpose));

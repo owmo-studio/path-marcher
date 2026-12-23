@@ -36,6 +36,7 @@ import {testMaterialHit, testMaterialTangent} from './material-hit';
 import {testStepsInFlight} from './steps-in-flight';
 import {testRoughMetal} from './rough-metal';
 import {testLamps} from './lamps';
+import {testFog} from './fog';
 import {testSunAiming} from './sun-aiming';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
@@ -126,6 +127,7 @@ async function testMaterials() {
             ['rough-metal', () => testRoughMetal(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
             ['lamps', () => testLamps(gl)],
+            ['fog', () => testFog(gl)],
             ['sheen', () => testSheen(gl, quad, draw)],
             ['sheen-furnace', () => testSheenFurnace(gl, quad, draw)],
             ['diffuse-furnace', () => testSheenFurnace(gl, quad, draw, 'rough white')],
