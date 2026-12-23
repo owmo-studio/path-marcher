@@ -4,13 +4,13 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-- **Added** `lights` to the scene: `sphere`, `rect`, `spot` and `sun`. With `radiance`, the renderer
-  draws the light and checks it directly at each surface, so small lights stay clean. Without it, the
-  entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about the
-  same render time. Neither changes average brightness. The camera doesn't see lights with `radiance`
-  unless they set `visible: true`. Reflections always do. `feather` fades any of them toward its edge,
-  and `rounded` rounds the corners of a `rect`. Scenes without `lights` render as before, apart from
-  rounding.
+- **Added** `lights` to the scene: `sphere`, `rect`, `tube`, `spot` and `sun`. With `radiance`, the
+  renderer draws the light and checks it directly at each surface, so small lights stay clean. Without
+  it, the entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about
+  the same render time. Neither changes average brightness. The camera doesn't see lights with
+  `radiance` unless they set `visible: true`. Reflections always do. `feather` fades any of them toward
+  its edge, and `rounded` rounds the corners of a `rect` or the ends of a `tube`. Scenes without
+  `lights` render as before, apart from rounding.
 - **Added** `fog` to the scene: even mist, or mist that thins with height. It catches light from `lights`
   and stays out of glass. It adds render time and grain. Scenes without `fog` render as before.
 - **Added** `Material.cloudiness`, which makes glass scatter light inside itself, for milky and hazy

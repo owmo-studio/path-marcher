@@ -2,12 +2,13 @@ const int SUN_LOBE = 0; // a sun that environment() draws, as a rounded lobe of 
 const int SUN_DISC = 1; // a sun that the renderer draws
 const int BALL = 2;     // a sphere or a spot
 const int PANEL = 3;    // a rectangle that shines toward cross(u, v)
+const int TUBE = 4;
 
 struct Light {
     int kind;
     vec3 center;    // position, or the unit direction toward a sun
-    vec3 u, v;      // half-edges of a panel. u is the direction of a spot's beam.
-    float size;     // radius of a ball, how round a panel is, 1 - cos(angle) of a sun's disc, or how tight its lobe is
+    vec3 u, v;      // half-edges of a panel. u is a spot's direction, or half of a tube. v.x is how far a tube's ends curve.
+    float size;     // radius of a ball or a tube, how round a panel is, 1 - cos(angle) of a sun's disc, or how tight its lobe is
     vec2 beam;      // angles from the middle of a spot's beam where it starts to fade and where it ends
     float feather;  // how much of the way from its edge to its middle the glow fades
     vec3 radiance;
@@ -75,6 +76,110 @@ float panelPlace(Light light, vec2 place) {
     return across2 > 1.0003 ? 2.0 : placeFrom(place.x * place.x, across2);
 }
 
+#ifdef TUBE_LIGHTS
+// Where a line enters and leaves a tube, and whether through its ends (1) or its side (0).
+struct TubeHits { vec2 dist, end; };
+
+// A point or direction split into its part across a tube, in xyz, and its part along it, in w.
+vec4 alongTube(Light light, vec3 vector) {
+    vec3 axis = normalize(light.u);
+    float along = dot(vector, axis);
+    return vec4(vector - along * axis, along);
+}
+
+// Where a line crosses a unit ball or circle, measured from the closest point so that small, distant
+// tubes stay precise. It misses when the first distance is the larger one.
+vec2 crossUnit(vec4 origin, vec4 direction) {
+    float length2 = dot(direction, direction);
+    if (length2 < 1e-20) return dot(origin, origin) < 1.0 ? vec2(-1e30, 1e30) : vec2(1e30, -1e30);
+    float middle = -dot(origin, direction) / length2;
+    vec4 miss = origin + middle * direction;
+    float half2 = (1.0 - dot(miss, miss)) / length2;
+    return half2 > 0.0 ? middle + vec2(-1.0, 1.0) * sqrt(half2) : vec2(1e30, -1e30);
+}
+
+// The line starts at `origin` from the middle of the tube. It leaves before it enters when it misses.
+TubeHits crossTube(Light light, vec4 origin, vec4 direction) {
+    float curve = light.v.x, straight = length(light.u) - curve;
+    vec4 across = vec4(vec3(1.0 / light.size), 0.0);
+    vec2 side = crossUnit(origin * across, direction * across);
+    vec2 slab = abs(direction.w) > 1e-12
+        ? (vec2(-straight, straight) * sign(direction.w) - origin.w) / direction.w
+        : (abs(origin.w) <= straight ? vec2(-1e30, 1e30) : vec2(1e30, -1e30));
+    TubeHits hits = TubeHits(vec2(max(side.x, slab.x), min(side.y, slab.y)), vec2(slab.x > side.x, slab.y < side.y));
+    if (hits.dist.x > hits.dist.y) hits.dist = vec2(1e30, -1e30);
+    if (curve > 0.0) {
+        // Each round end is half of an ellipsoid. The other half is inside the tube.
+        vec4 shape = vec4(vec3(1.0 / light.size), 1.0 / curve);
+        for (float which = -1.0; which < 2.0; which += 2.0) {
+            vec2 end = crossUnit((origin - vec4(0.0, 0.0, 0.0, which * straight)) * shape, direction * shape);
+            if (end.x > end.y) continue;
+            if (end.x < hits.dist.x) { hits.dist.x = end.x; hits.end.x = 1.0; }
+            if (end.y > hits.dist.y) { hits.dist.y = end.y; hits.end.y = 1.0; }
+        }
+    }
+    return hits;
+}
+
+// How far the place where a line meets a tube is from its middle, from 0 to 1 at its outline and ends.
+float tubePlace(Light light, vec4 origin, vec4 direction, float dist) {
+    vec4 hit = origin + dist * direction;
+    float along = min(1.0, abs(hit.w) / length(light.u));
+    // How close the line gets to the middle of the tube, out of how wide the tube is where it lands.
+    vec3 beside = cross(direction.xyz, origin.xyz);
+    float miss2 = dot(beside, beside) / max(dot(direction.xyz, direction.xyz), 1e-12);
+    return placeFrom(along * along, min(1.0, miss2 / max(dot(hit.xyz, hit.xyz), 1e-12)));
+}
+
+// The area of a tube's side, and a rough area of its ends. They set how often each gets a sample.
+vec2 tubeAreas(Light light) {
+    return TAU * light.size * vec2(2.0 * (length(light.u) - light.v.x), light.size + light.v.x);
+}
+
+// A direction toward a random place on a tube, on either side of it.
+vec3 sampleTube(Light light, vec3 point, vec2 sampleUV) {
+    vec2 areas = tubeAreas(light);
+    float straight = length(light.u) - light.v.x, share = areas.x / (areas.x + areas.y);
+    vec3 axis = normalize(light.u), tangent, bitTangent;
+    orthonormalBasis(axis, tangent, bitTangent);
+    float along, wide = 1.0;
+    if (sampleUV.x < share) {
+        along = straight * (2.0 * sampleUV.x / share - 1.0);
+    } else {
+        // Even over a half ball, stretched to the shape of the end.
+        float height = 2.0 * (sampleUV.x - share) / (1.0 - share) - 1.0;
+        along = sign(height) * straight + height * light.v.x;
+        wide = sqrt(max(0.0, 1.0 - height * height));
+    }
+    float turn = TAU * sampleUV.y;
+    vec3 place = axis * along + light.size * wide * (cos(turn) * tangent + sin(turn) * bitTangent);
+    return normalize(light.center + place - point);
+}
+
+// The density of sampleTube() at a direction, from both places where the line crosses the tube.
+float tubePdf(Light light, vec3 point, vec3 toward) {
+    vec4 origin = alongTube(light, point - light.center), direction = alongTube(light, toward);
+    TubeHits hits = crossTube(light, origin, direction);
+    if (hits.dist.x > hits.dist.y) return 0.0;
+    vec2 areas = tubeAreas(light);
+    float density = 0.0;
+    for (int i = 0; i < 2; i++) {
+        float dist = i == 0 ? hits.dist.x : hits.dist.y;
+        if (dist <= 0.0) continue;
+        vec4 hit = origin + dist * direction;
+        vec3 wide = hit.xyz / light.size;
+        // Surface area over solid angle. Both end terms share a factor that cancels.
+        float facing = dot(wide, direction.xyz);
+        if ((i == 0 ? hits.end.x : hits.end.y) > 0.5) {
+            float height = sqrt(max(0.0, 1.0 - dot(wide, wide)));
+            facing = 2.0 * TAU * light.size * (light.v.x * facing + light.size * height * sign(hit.w) * direction.w) / areas.y;
+        }
+        density += dist * dist / max(abs(facing), 1e-12);
+    }
+    return density / (areas.x + areas.y);
+}
+#endif
+
 // Where a ray meets a lamp, or -1 when it misses. Cover is how much of the lamp's brightness it finds
 // there, and how much of what is behind the lamp is hidden.
 float lampDistance(Light light, vec3 origin, vec3 direction, out float cover) {
@@ -84,6 +189,13 @@ float lampDistance(Light light, vec3 origin, vec3 direction, out float cover) {
         vec2 place;
         dist = panelDistance(light, origin, direction, place);
         if (dist > 0.0) cover = featherBrightness(light, panelPlace(light, place));
+#ifdef TUBE_LIGHTS
+    } else if (light.kind == TUBE) {
+        vec4 start = alongTube(light, origin - light.center), along = alongTube(light, direction);
+        vec2 hits = crossTube(light, start, along).dist;
+        if (hits.x <= hits.y) dist = hits.x > 0.0 ? hits.x : hits.y;
+        if (dist > 0.0) cover = light.feather > 0.0 ? featherBrightness(light, tubePlace(light, start, along, dist)) : 1.0;
+#endif
     } else {
         vec3 toCenter = light.center - origin;
         float middle = dot(toCenter, direction);
@@ -180,6 +292,9 @@ vec3 sampleLight(Light light, vec3 point, vec2 sampleUV) {
         vec2 place = 2.0 * sampleUV - 1.0;
         return normalize(light.center + place.x * light.u + place.y * light.v - point);
     }
+#ifdef TUBE_LIGHTS
+    if (light.kind == TUBE) return sampleTube(light, point, sampleUV);
+#endif
     if (light.kind == BALL) {
         vec3 toCenter = light.center - point;
         float distance2 = max(dot(toCenter, toCenter), 1e-20);
@@ -199,6 +314,9 @@ float lightPdf(Light light, vec3 point, vec3 direction) {
         float dist = panelDistance(light, point, direction, place);
         return dist > 0.0 ? dist * dist / (4.0 * -dot(cross(light.u, light.v), direction)) : 0.0;
     }
+#ifdef TUBE_LIGHTS
+    if (light.kind == TUBE) return tubePdf(light, point, direction);
+#endif
     vec3 axis = light.center;
     float drop = light.size;
     if (light.kind == BALL) {
@@ -239,6 +357,14 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
             spread = min(1.0, light.size / sqrt(distance2));
             // Judge a spot by the part of the ball nearest the middle of its beam.
             glow *= beamBrightness(light, max(0.0, beamAngle(light, -view.toward) - asin(spread)));
+#ifdef TUBE_LIGHTS
+        } else if (light.kind == TUBE) {
+            float halfLength = length(light.u), dist = sqrt(distance2);
+            float end = abs(dot(light.u, view.toward)) / halfLength;
+            view.solidAngle = light.size / dist * (4.0 * halfLength * sqrt(max(0.0, 1.0 - end * end)) / sqrt(distance2 + halfLength * halfLength)
+                + PI * light.size * end / dist);
+            spread = (abs(dot(normal, light.u)) + light.size) / dist;
+#endif
         } else {
             vec3 facing = cross(light.u, light.v);
             float height = -dot(facing, toCenter);
