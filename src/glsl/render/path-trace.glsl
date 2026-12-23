@@ -77,6 +77,35 @@ vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
 
 #include <fogLight>
 
+#ifdef CLOUDY_GLASS
+// Milky glass scatters light hundreds of times, and thin sheets reflect it inside just as often. These have
+// a limit of their own, so they don't use up the surface hits.
+const int MAX_GLASS_EVENTS = 1024;
+// The first few use evenly spread numbers, which cuts grain in thin haze. Later ones are quicker without.
+const int EVEN_GLASS_EVENTS = 4;
+#endif
+
+#ifndef DISABLE_RUSSIAN_ROULETTE
+// End paths at random in proportion to the light they have lost. The others carry what those had.
+bool endsPath(inout vec3 throughput, inout Trace trace) {
+    float peak = max(throughput.r, max(throughput.g, throughput.b));
+    // Air surrounds the single tracked medium. Its entry radiance factor is
+    // reversed on exit, so remove it only when estimating survival.
+    float etaScale = trace.isRefracted ? trace.lastIOR * trace.lastIOR : 1.0;
+    float survival = min(1.0, peak * etaScale);
+#ifdef LIGHT_COUNT
+    // Aimed bounces change how bright a path is, so they change its odds here. Weigh facing
+    // by the odds the path would have had.
+    trace.facingWeight = min(trace.facingWeight, peak * etaScale) / survival;
+#endif
+    if (survival < 1.0) {
+        if (surfaceSample(PATH_ROULETTE, 2u) >= survival) return true;
+        throughput /= survival;
+    }
+    return false;
+}
+#endif
+
 vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
     Trace trace = newTrace();
@@ -93,6 +122,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     vec3 mediumAbsorption = vec3(0.0);
 #ifdef CLOUDY_GLASS
     float mediumCloudiness = 0.0;
+    int glassEvents = 0;
 #endif
     int bounce = 0;
 #ifdef FOG
@@ -125,6 +155,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce);
 #endif
+#ifdef CLOUDY_GLASS
+        sobolBounce += uint(glassEvents);
+        bool even = glassEvents < EVEN_GLASS_EVENTS;
+#endif
 #ifdef LIGHT_COUNT
         // Lamps are not part of the scene's shapes. March only as far as the nearest one.
         vec3 lampRadiance;
@@ -137,7 +171,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // In cloudy glass, pick how far light gets before it scatters, and march no further.
         float scatterDist = 1e30;
         if (trace.isRefracted && mediumCloudiness > 0.0)
-            scatterDist = -log(1.0 - shuffledPair(SCATTER_DISTANCE).x) / mediumCloudiness;
+            scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / mediumCloudiness;
         limit = min(limit, scatterDist);
 #endif
 #ifdef FOG
@@ -174,14 +208,18 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
 #ifdef CLOUDY_GLASS
         if (!ray.hit && ray.dist >= scatterDist) {
-            // Scatter evenly in every direction. This counts as a hit, but adds nothing to facing.
+            // Scatter evenly in every direction. This adds nothing to facing.
             steps += ray.steps;
             rayOrigin += rayDirection * scatterDist;
-            rayDirection = uniformSphere(surfacePair(DIFFUSE_DIRECTION, 4u));
+            rayDirection = uniformSphere(even ? surfacePair(DIFFUSE_DIRECTION, 4u) : randomPair(DEEP_DIRECTION));
 #ifdef LIGHT_COUNT
             trace.lampShare = vec3(1.0);
 #endif
-            // Light only fades between scatters. The next surface decides whether the path goes on.
+            if (++glassEvents >= MAX_GLASS_EVENTS) break;
+#ifndef DISABLE_RUSSIAN_ROULETTE
+            if (!even && endsPath(throughput, trace)) break;
+#endif
+            bounce--;
             continue;
         }
 #endif
@@ -297,20 +335,14 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         float peak = max(throughput.r, max(throughput.g, throughput.b));
         if (!(peak > 0.0)) break;
         int surfaceHits = bounce + 1;
-        if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS) {
-            // Air surrounds the single tracked medium. Its entry radiance factor is
-            // reversed on exit, so remove it only when estimating survival.
-            float etaScale = trace.isRefracted ? trace.lastIOR * trace.lastIOR : 1.0;
-            float survival = min(1.0, peak * etaScale);
-#ifdef LIGHT_COUNT
-            // Aimed bounces change how bright a path is, so they change its odds here. Weigh facing
-            // by the odds the path would have had.
-            trace.facingWeight = min(trace.facingWeight, peak * etaScale) / survival;
+        if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS && endsPath(throughput, trace)) break;
 #endif
-            if (survival < 1.0) {
-                if (surfaceSample(PATH_ROULETTE, 2u) >= survival) break;
-                throughput /= survival;
-            }
+
+#ifdef CLOUDY_GLASS
+        // Reflections inside cloudy glass count as its events.
+        if (mediumCloudiness > 0.0 && trace.isRefracted && trace.hasBeenRefracted) {
+            if (++glassEvents >= MAX_GLASS_EVENTS) break;
+            bounce--;
         }
 #endif
     }

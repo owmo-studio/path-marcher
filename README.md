@@ -319,8 +319,9 @@ scattering, you can see into the object, and what is inside or behind it fades w
 `absorptionCoefficient` still tint the light. Use a white `albedo` for pure white glass.
 
 Cloudy glass is grainier than clear glass, because surfaces and lights outside are only found by chance
-from inside it. Large, soft lights are much cleaner than small ones. Each scatter counts as a hit toward
-`maxSurfaceHits`, so raise that limit if very milky glass looks too dark.
+from inside it. Large, soft lights are much cleaner than small ones. Light can scatter 1,024 times inside
+the glass, apart from `maxSurfaceHits`. Only very large, milky objects need more, and those come out slightly
+darker.
 
 ## Dispersion
 
