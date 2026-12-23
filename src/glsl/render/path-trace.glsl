@@ -102,6 +102,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     bool meetsMist = false;
     vec3 mistPoint;
     float mistThrough = 1.0; // share of the mist's light that shows past feathered lamps
+    int scatters = 0;
     for (int part = 0; part < 2; part++) {
     if (part == 1) {
         if (!meetsMist) break;
@@ -116,6 +117,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         rayOrigin = mistPoint;
         accumulate += mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
         throughput = mistThrough * FOG_COLOR;
+        scatters = 1;
     }
     for (bounce = part; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce) + uint(part) * MIST_PATH;
@@ -197,7 +199,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             // Dark mist absorbs some paths, and the rest carry its color.
             float brightest = max(FOG_COLOR.r, max(FOG_COLOR.g, FOG_COLOR.b));
             if (surfaceSample(PATH_ROULETTE, 2u) >= brightest) break;
-            throughput *= FOG_COLOR / brightest;
+            float weight;
+            if (stopsScattering(++scatters, weight)) break;
+            throughput *= FOG_COLOR / brightest * weight;
+            trace.facingWeight *= weight;
             continue;
         }
 #endif

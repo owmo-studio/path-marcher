@@ -6,8 +6,11 @@ import {readMaterialSamples} from './read-material-samples';
 const views = 4;
 
 // Average color for each of four views, one per pixel column.
-function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, body: string, {batches = 16, maxDistance = 128, check = true} = {}) {
-    const {vert: {quad}, pass: {draw}} = makeShaders(scene, {maxDistance});
+function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, body: string, {batches = 16, maxDistance = 128, check = true, shorten = true} = {}) {
+    const {vert: {quad}, pass} = makeShaders(scene, {maxDistance});
+    const walkLine = 'bool rare = scatters == 8, rarer = scatters == 24;';
+    if (!shorten && !pass.draw.includes(walkLine)) throw Error('Could not find where long walks stop');
+    const draw = shorten ? pass.draw : pass.draw.replace(walkLine, 'bool rare = false, rarer = false;');
     const switchLine = 'aim.checks = seen > 0.0;';
     if (!check && !draw.includes(switchLine)) throw Error('Could not find the light check in mist');
     const pixels = readMaterialSamples(gl, quad, (check ? draw : draw.replace(switchLine, 'aim.checks = false;').replace('aim.checks = drawnSeen > 0.0;', 'aim.checks = false;'))
@@ -107,6 +110,18 @@ export function testFog(gl: WebGL2RenderingContext) {
         }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 15});
         for (const {mean, error} of white) if (Math.abs(mean - 1) > 5 * error + 1e-3) failures.push(`White fog with ${lights.length} lights averages ${mean}`);
     }
+
+    // Only some samples follow long walks through the mist. The average is the same as when all of them do.
+    const [every, some] = [false, true].map(shorten => read(gl, {
+        fog: {density: 0.6, color: [1, 1, 1]}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
+        surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.9); m.roughness = 0.0; return m; }',
+        environment: 'vec3 environment(vec3 d) { return vec3(max(d.y, 0.0)); }',
+    }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 8, batches: 96, shorten}));
+    for (const [view, a] of every.entries()) {
+        const b = some[view], allowed = 5 * Math.hypot(a.error, b.error);
+        if (Math.abs(a.mean - b.mean) > allowed) failures.push(`Long walks, view ${view}: ${a.mean} became ${b.mean}, allowed ${allowed}`);
+    }
+    lines.push(`long walks ${every.map(({mean}) => mean.toFixed(3)).join(', ')} and ${some.map(({mean}) => mean.toFixed(3)).join(', ')}`);
 
     // Mist stays out of glass: only 1 of the 4 units behind the front face is air.
     const glass = read(gl, {

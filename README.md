@@ -181,7 +181,8 @@ sun that `environment` draws, or lit mist gets very grainy.
 
 **Fog needs more render time.** Each sample takes 1.5 to 3 times as long and is noisier too. To look equally
 clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. A small light over
-wide, open ground is the slowest case: each sample can take about 20 times as long.
+wide, open ground is the slowest case: each sample can take about 8 times as long. Paths scatter
+furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
 
 Shapes that glow in `map` light the mist too, but small, bright ones leave a lot of grain. Use a light with
 `visible: true` for those. Each scatter counts as a hit toward `maxSurfaceHits`, so raise that limit if
