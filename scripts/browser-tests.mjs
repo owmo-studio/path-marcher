@@ -15,7 +15,8 @@ const browser = await chromium.launch({
 async function run(path) {
     const page = await browser.newPage();
     try {
-        await page.goto(base + path);
+        // The page only counts as loaded once its test ends, which can take minutes. Don't wait for that here.
+        await page.goto(base + path, {waitUntil: 'commit'});
         const result = await page.waitForSelector('#result[data-status]', {timeout: 600_000});
         return {status: await result.getAttribute('data-status'), text: (await result.textContent()) ?? ''};
     } catch (error) {

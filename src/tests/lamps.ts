@@ -174,8 +174,9 @@ export function testLamps(gl: WebGL2RenderingContext) {
             int kind = LIGHTS[0].kind;
             vec3 start = vec3(2.0 * place.x, -50.0, place.y), along = vec3(0.0, 1.0, 0.0);
             if (LIGHTS[0].beam.y < 9.0) { // in the beam of a spot
-                along = vec3(-sin(place.x * turn), cos(place.x * turn), 0.0);
-                start = -50.0 * along;
+                // Some GPUs compute sin() and cos() roughly, and a spot is tiny.
+                along = normalize(vec3(-sin(place.x * turn), cos(place.x * turn), 0.0));
+                start = -5.0 * along;
             }
             if (kind == SUN_DISC) radiance = sunDiscs(vec3(sin(place.x * turn), cos(place.x * turn), 0.0), false);
             else nearestLamp(start, along, false, radiance);
