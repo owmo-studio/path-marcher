@@ -8,6 +8,8 @@ export interface SunLight {
     angle: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
     radiance?: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
 }
 /** A glowing ball. */
 export interface SphereLight {
@@ -16,6 +18,8 @@ export interface SphereLight {
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
 }
 /** A glowing panel that shines from one side, toward cross(u, v). It is invisible from behind. */
 export interface RectLight {
@@ -27,6 +31,8 @@ export interface RectLight {
     v: Vec3;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
 }
 /** A glowing ball that shines in a beam. It is invisible from outside the beam. */
 export interface SpotLight {
@@ -41,6 +47,8 @@ export interface SpotLight {
     softness?: number;
     /** Linear RGB brightness of the surface in the middle of the beam. */
     radiance: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
+    visible?: boolean;
 }
 export type Light = SunLight | SphereLight | RectLight | SpotLight;
 /** Check the scene's lights and turn them into GLSL constants. No lights gives no code. */

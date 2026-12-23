@@ -2084,7 +2084,9 @@ function w1(n, t) {
     if (n.radiance === void 0) return;
     const s = r("radiance", n.radiance);
     return s.every((i) => i >= 0) ? s : e(".radiance must not be negative");
-  }, o = (s, i, u, { u: m = z, v: d = z, size: h = 0, beam: f = [-3, -2] }) => `Light(${s}, ${I(i)}, ${I(m)}, ${I(d)}, ${J(h)}, ${I(f)}, ${I(u ?? z)}, ${u !== void 0})`;
+  };
+  (n == null ? void 0 : n.visible) !== void 0 && (typeof n.visible != "boolean" && e(`.visible must be true or false, received ${n.visible}`), n.radiance === void 0 && e(".visible only works with radiance, for lights that the renderer draws"));
+  const o = (s, i, u, { u: m = z, v: d = z, size: h = 0, beam: f = [-3, -2] }) => `Light(${s}, ${I(i)}, ${I(m)}, ${I(d)}, ${J(h)}, ${I(f)}, ${I(u ?? z)}, ${n.visible === !0}, ${u !== void 0})`;
   switch (n == null ? void 0 : n.type) {
     case "sun": {
       const s = c("direction", n.direction), i = a(), u = 2 * Math.sin(l("angle", n.angle, 0, 90, " degrees") * Math.PI / 360) ** 2;
@@ -3058,6 +3060,7 @@ struct Light {
     float size;     
     vec2 beam;      
     vec3 radiance;
+    bool visible;   
     bool drawn;     
 };
 
@@ -3087,12 +3090,12 @@ float panelDistance(Light light, vec3 origin, vec3 direction) {
     return dist > 0.0 && max(place.x, place.y) <= 1.0001 ? dist : -1.0;
 }
 
-float nearestLamp(vec3 origin, vec3 direction, out vec3 radiance) {
+float nearestLamp(vec3 origin, vec3 direction, bool fromCamera, out vec3 radiance) {
     float nearest = NO_LAMP;
     radiance = vec3(0.0);
     for (int i = 0; i < LIGHT_COUNT; i++) {
         Light light = LIGHTS[i];
-        if (!light.drawn || light.kind < BALL) continue;
+        if (!light.drawn || light.kind < BALL || (fromCamera && !light.visible)) continue;
         float dist = -1.0;
         vec3 glow = light.radiance;
         if (light.kind == PANEL) {
@@ -3116,12 +3119,13 @@ float nearestLamp(vec3 origin, vec3 direction, out vec3 radiance) {
     return nearest;
 }
 
-vec3 sunDiscs(vec3 direction) {
+vec3 sunDiscs(vec3 direction, bool fromCamera) {
     vec3 radiance = vec3(0.0);
     for (int i = 0; i < LIGHT_COUNT; i++) {
         Light light = LIGHTS[i];
+        if (light.kind != SUN_DISC || (fromCamera && !light.visible)) continue;
         vec3 offset = direction - light.center;
-        if (light.kind == SUN_DISC && 0.5 * dot(offset, offset) <= light.size) radiance += light.radiance;
+        if (0.5 * dot(offset, offset) <= light.size) radiance += light.radiance;
     }
     return radiance;
 }
@@ -3570,8 +3574,8 @@ Trace newTrace() {
 
 vec3 checkedLight(vec3 point, vec3 toward) {
     vec3 radiance;
-    float lampDist = nearestLamp(point, toward, radiance);
-    if (lampDist == NO_LAMP) radiance = sunDiscs(toward);
+    float lampDist = nearestLamp(point, toward, false, radiance);
+    if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false);
     if (radiance == vec3(0.0)) return radiance;
     float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
     Ray ray = rayMarch(point, toward, limit, false);
@@ -3602,7 +3606,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #ifdef LIGHT_COUNT
         
         vec3 lampRadiance;
-        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, lampRadiance) : NO_LAMP;
+        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, bounce == 0, lampRadiance) : NO_LAMP;
         float limit = min(lampDist, float(MAX_DIST));
 #else
         float limit = float(MAX_DIST);
@@ -3650,7 +3654,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #endif
 #ifdef LIGHT_COUNT
             if (!exhausted) accumulate += throughput * (lampDist < NO_LAMP ? trace.lampShare * lampRadiance
-                : environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection) : vec3(0.0)));
+                : environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0)));
 #else
             if (!exhausted) accumulate += environment(rayDirection) * throughput;
 #endif

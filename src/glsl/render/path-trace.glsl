@@ -32,8 +32,8 @@ Trace newTrace() {
 // Light that the renderer's own lamps and suns send to a point, if nothing is in the way.
 vec3 checkedLight(vec3 point, vec3 toward) {
     vec3 radiance;
-    float lampDist = nearestLamp(point, toward, radiance);
-    if (lampDist == NO_LAMP) radiance = sunDiscs(toward);
+    float lampDist = nearestLamp(point, toward, false, radiance);
+    if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false);
     if (radiance == vec3(0.0)) return radiance;
     float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
     Ray ray = rayMarch(point, toward, limit, false);
@@ -64,7 +64,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #ifdef LIGHT_COUNT
         // Lamps are not part of the scene's shapes. March only as far as the nearest one.
         vec3 lampRadiance;
-        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, lampRadiance) : NO_LAMP;
+        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, bounce == 0, lampRadiance) : NO_LAMP;
         float limit = min(lampDist, float(MAX_DIST));
 #else
         float limit = float(MAX_DIST);
@@ -112,7 +112,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #endif
 #ifdef LIGHT_COUNT
             if (!exhausted) accumulate += throughput * (lampDist < NO_LAMP ? trace.lampShare * lampRadiance
-                : environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection) : vec3(0.0)));
+                : environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0)));
 #else
             if (!exhausted) accumulate += environment(rayDirection) * throughput;
 #endif
