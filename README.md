@@ -63,6 +63,18 @@ the pixel in. Grazing views that end too early, or scenes larger than the march
 distance, can raise `marchLimits.maxSteps` (an integer from 1 to 2,147,483,647) and
 `marchLimits.maxDistance` (a positive number of scene units).
 
+Two more `marchLimits` settings trade speed against safety:
+
+- `stepScale` (0.001 to 1, default 1) shortens every march step. Lower it when a heavily
+  distorted `map` leaves holes or torn edges.
+- `cutFaceReach` (scene units, default 15) only affects scenes with a `nextCutFace` query. Rays
+  within this distance of a surface stop at every cell plane. A lower value renders faster.
+  Too low a value skips geometry just past a cell boundary and tears shapes.
+  **Tune it with a test suite, not from the cell size.** Render a spread of seeds that covers
+  every cell layout at 15 and at lower values, then keep the lowest value that matches, plus
+  some margin. The suggested value for OrthoMaps is 8, which matched the default on all 46
+  artworks tested. Test again if its cells, shapes or scale change.
+
 Build scenes near the origin and at a modest scale. Numbers get coarser with distance, so
 surface normals slowly lose accuracy: roughly 1° at 50 to 100 units from the origin and a few
 degrees beyond 200. A `maxDistance` above 200 widens the tolerances to keep distant surfaces solid.
