@@ -46,6 +46,24 @@ export interface RectLight {
     visible?: boolean;
 }
 
+/** A glowing tube, such as a neon or fluorescent light. */
+export interface TubeLight {
+    type: 'tube';
+    /** The middle of one end. */
+    from: Vec3;
+    /** The middle of the other end. */
+    to: Vec3;
+    radius: number;
+    /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
+    radiance?: Vec3;
+    /** How round the ends are, from 0, flat, to 1, half a ball. The length stays the same. Needs `radiance`. Default: 0. */
+    rounded?: number;
+    /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
+}
+
 /** A glowing ball that shines in a beam. It is invisible from outside the beam. */
 export interface SpotLight {
     type: 'spot';
@@ -63,7 +81,7 @@ export interface SpotLight {
     visible?: boolean;
 }
 
-export type Light = SunLight | SphereLight | RectLight | SpotLight;
+export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
 
 const float = (value: number) => value.toExponential(9);
 const vec = (values: number[]) => `vec${values.length}(${values.map(float).join(', ')})`;
@@ -121,6 +139,13 @@ function lightConstant(light: Light, index: number) {
             if (!(area > 1e-6 * Math.hypot(...u) * Math.hypot(...v))) fail('.u and .v must not be zero or parallel');
             return write('PANEL', vector('center', light.center), glow(), {u, v, size: share('rounded')});
         }
+        case 'tube': {
+            const from = vector('from', light.from), to = vector('to', light.to), radius = number('radius', light.radius, 0, Infinity);
+            const half = to.map((value, i) => (value - from[i]) / 2), length = Math.hypot(...half);
+            if (!(length > 0 && Number.isFinite(length))) fail('.from and .to must be apart');
+            // A short tube has less room for its round ends.
+            return write('TUBE', from.map((value, i) => value + half[i]), glow(), {u: half, v: [share('rounded') * Math.min(radius, length), 0, 0], size: radius});
+        }
         case 'spot': {
             const angle = number('angle', light.angle, 0, 180, ' degrees') * Math.PI / 180;
             return write('BALL', vector('position', light.position), glow() ?? fail('.radiance is required for a spot'), {
@@ -130,7 +155,7 @@ function lightConstant(light: Light, index: number) {
             });
         }
         default:
-            return fail(`.type must be 'sun', 'sphere', 'rect' or 'spot', received ${JSON.stringify((light as Light | undefined)?.type)}`);
+            return fail(`.type must be 'sun', 'sphere', 'rect', 'tube' or 'spot', received ${JSON.stringify((light as Light | undefined)?.type)}`);
     }
 }
 
@@ -142,7 +167,7 @@ export function lightConstants(lights: Light[] = []) {
     // Constants let the compiler leave out the half that a scene doesn't use.
     const drawn = lit.map(light => light.endsWith('true)'));
     const feathered = lights.some(light => light.type !== 'sun' && light.feather);
-    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}
+    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${lights.some(light => light.type === 'tube') ? '\n#define TUBE_LIGHTS' : ''}
 const bool ANY_DRAWN = ${drawn.includes(true)}, ANY_UNDRAWN = ${drawn.includes(false)};
 const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${lit.join(',\n    ')});`;

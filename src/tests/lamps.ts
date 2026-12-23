@@ -15,6 +15,11 @@ const feathered: [string, Light][] = [
     ['feathered round rect', {...lamps[1][1], feather: 0.5, rounded: 1} as Light],
     ['feathered sun', {...lamps[3][1], feather: 0.7} as Light],
 ];
+const tubes: [string, Light][] = [
+    ['tube', {type: 'tube', from: [-1.2, 1.1, 0.4], to: [0.8, 1.6, -0.5], radius: 0.2, radiance: [6, 3, 2]}],
+    ['feathered round tube', {type: 'tube', from: [0.1, 1, 0.9], to: [-0.3, 1.3, -0.4], radius: 0.4, rounded: 0.6, feather: 0.6, radiance: [8, 3, 2]}],
+    ['tube seen end-on', {type: 'tube', from: [0.2, 0.9, 0.1], to: [0.6, 2.9, 0.3], radius: 0.4, radiance: [4, 2, 1]}],
+];
 
 // Light leaving a floor of four materials, in a black room lit only by the given lights.
 function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body = `
@@ -26,6 +31,7 @@ function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body 
     const copies = scene.map ? lights : lights.flatMap(light => materials.map((_, kind) => {
         const move = (p: [number, number, number]): [number, number, number] => [p[0] + kind * 100, p[1], p[2]];
         if (light.type === 'sun') return kind ? undefined : light;
+        if (light.type === 'tube') return {...light, from: move(light.from), to: move(light.to)};
         return light.type === 'rect' ? {...light, center: move(light.center)} : {...light, position: move(light.position)};
     }).filter(copy => copy !== undefined)) as Light[];
     const {vert: {quad}, pass: {draw}} = makeShaders({
@@ -93,12 +99,13 @@ export function testLamps(gl: WebGL2RenderingContext) {
     rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], feather: 1.5}, /feather must be from 0 to 1/);
     rejects({type: 'sun', direction: position, angle: 5, feather: 0.5}, /feather only works with radiance/);
     rejects({type: 'rect', center: position, u: [1, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1], rounded: -1}, /rounded must be from 0 to 1/);
+    rejects({type: 'tube', from: position, to: position, radius: 1, radiance: [1, 1, 1]}, /must be apart/);
     const off = makeShaders({lights: [{type: 'sphere', position: [0, 1, 0], radius: 1, radiance: [0, 0, 0]}]});
     if (off.pass.draw !== makeShaders().pass.draw) throw Error('A light with no brightness changed the shader');
 
     const width = gl.drawingBufferWidth;
     const lines: string[] = [], failures: string[] = [];
-    const cases = [...[...lamps, ...feathered].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
+    const cases = [...[...lamps, ...feathered, ...tubes].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
     for (const [name, lights] of cases) {
         const bounced = summarize(read(gl, [...lights], false), width);
         const checked = summarize(read(gl, [...lights], true), width);
@@ -119,6 +126,12 @@ export function testLamps(gl: WebGL2RenderingContext) {
     const exact = 0.8 * 4 * 0.6 ** 2 / distance2 * 1.5 / Math.sqrt(distance2);
     const ball = summarize(read(gl, [lamps[0][1]], true), width)[0];
     if (Math.abs(ball.mean - exact) > 5 * ball.error + 1e-3) failures.push(`Matte under sphere: ${ball.mean}, exact ${exact} ± ${ball.error}`);
+    // The shortest tube with round ends is that ball. A thin tube overhead has an exact answer too.
+    const stub = summarize(read(gl, [{type: 'tube', from: [0.3, 0.9, -0.4], to: [0.3, 2.1, -0.4], radius: 0.6, rounded: 1, radiance: [4, 2, 1]}], true), width)[0];
+    if (Math.abs(stub.mean - exact) > 5 * stub.error + 1e-3) failures.push(`Matte under a ball-shaped tube: ${stub.mean}, exact ${exact} ± ${stub.error}`);
+    const thin = summarize(read(gl, [{type: 'tube', from: [-1, 1.5, 0], to: [1, 1.5, 0], radius: 0.01, radiance: [100, 100, 100]}], true), width)[0];
+    const reach = Math.atan(1 / 1.5), line2 = 0.8 / Math.PI * 100 * 0.02 / 1.5 * (reach + Math.sin(reach) * Math.cos(reach));
+    if (Math.abs(thin.mean - line2) > 5 * thin.error + 1e-3) failures.push(`Matte under a thin tube: ${thin.mean}, exact ${line2} ± ${thin.error}`);
 
     // Shapes that glow in the scene itself: listing them, even a panel seen from behind, only cuts noise.
     const glowing = (lights: Light[]) => summarize(read(gl, lights, true, `
@@ -199,15 +212,19 @@ export function testLamps(gl: WebGL2RenderingContext) {
             if (seen.some((value, i) => Math.abs(value - expected[i]) > (light.type === 'sun' ? 6e-3 : 2e-3))) failures.push(`${light.type} with feather ${feather} looks ${seen}, expected ${expected}`);
         }
     }
-    // This panel is twice as long as it is wide. Its ends round like a pill, and each way fades by itself.
+    // A panel and a tube, twice as long as they are wide, look the same from here. Their ends round like
+    // a pill, and each way fades by itself.
+    const tube4: Light = {type: 'tube', from: [-2, 0, 0], to: [2, 0, 0], radius: 1, radiance: [1, 1, 1]};
     for (const [settings, places, expected] of [
         [{}, [[0, 0], [0.99, 0.99], [1.01, 0], [0, 1.01]], [1, 1, 0, 0]],
         [{rounded: 1}, [[0.98, 0], [0, 0.98], [0.84, 0.7], [0.87, 0.74]], [1, 1, 1, 0]],
         [{feather: 1}, [[0.5, 0], [0.75, 0], [0, 0.5], [0.99, 0.99]], [0.5, 0.15625, 0.5, 0]],
         [{feather: 0.5, rounded: 1}, [[0.75, 0], [0, 0.75], [0.5, 0], [0.853, 0.706]], [0.5, 0.5, 1, 0]],
     ] as [Partial<Light>, [number, number][], number[]][]) {
-        const seen = across({...panel4, ...settings} as Light, places);
-        if (seen.some((value, i) => Math.abs(value - expected[i]) > 2e-3)) failures.push(`rect with ${JSON.stringify(settings)} looks ${seen}, expected ${expected}`);
+        for (const light of [panel4, tube4]) {
+            const seen = across({...light, ...settings} as Light, places);
+            if (seen.some((value, i) => Math.abs(value - expected[i]) > 2e-3)) failures.push(`${light.type} with ${JSON.stringify(settings)} looks ${seen}, expected ${expected}`);
+        }
     }
 
     // Faded edges let what is behind them show. The camera looks halfway across a feathered sphere: at the
@@ -249,5 +266,5 @@ export function testLamps(gl: WebGL2RenderingContext) {
     if (!near(visible, [4, 4, 4.25, 4])) failures.push(`Visible lights: ${visible}`);
     if (byDefault.join() !== hidden.join()) failures.push(`Lights are not hidden by default: ${byDefault}`);
     if (failures.length) throw Error([...lines, ...failures].join('\n'));
-    return `The light check keeps the average light. For ${materials.join(', ')}: ${lines.join('; ')}. Matte under sphere ${ball.mean.toFixed(4)}, exact ${exact.toFixed(4)}.`;
+    return `The light check keeps the average light. For ${materials.join(', ')}: ${lines.join('; ')}. Matte under sphere ${ball.mean.toFixed(4)} and the same tube ${stub.mean.toFixed(4)}, exact ${exact.toFixed(4)}. Under thin tube ${thin.mean.toFixed(4)}, exact ${line2.toFixed(4)}.`;
 }

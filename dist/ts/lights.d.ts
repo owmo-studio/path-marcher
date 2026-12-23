@@ -42,6 +42,23 @@ export interface RectLight {
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
+/** A glowing tube, such as a neon or fluorescent light. */
+export interface TubeLight {
+    type: 'tube';
+    /** The middle of one end. */
+    from: Vec3;
+    /** The middle of the other end. */
+    to: Vec3;
+    radius: number;
+    /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
+    radiance?: Vec3;
+    /** How round the ends are, from 0, flat, to 1, half a ball. The length stays the same. Needs `radiance`. Default: 0. */
+    rounded?: number;
+    /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
+}
 /** A glowing ball that shines in a beam. It is invisible from outside the beam. */
 export interface SpotLight {
     type: 'spot';
@@ -58,7 +75,7 @@ export interface SpotLight {
     /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
     visible?: boolean;
 }
-export type Light = SunLight | SphereLight | RectLight | SpotLight;
+export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
 /** Check the scene's lights and turn them into GLSL constants. No lights gives no code. */
 export declare function lightConstants(lights?: Light[]): string;
 export {};
