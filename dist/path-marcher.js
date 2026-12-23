@@ -1983,28 +1983,28 @@ const x1 = ({ resources: n, SHADERS: t, resolution: e, tileSize: r, keepSweepHis
     o.bindFramebuffer(o.FRAMEBUFFER, null);
   }
   function h(f, v) {
-    const g = (v == null ? void 0 : v.offset) ?? 0, [w, _, b] = f.position, x = Math.hypot(w - f.lookAt[0], _ - f.lookAt[1], b - f.lookAt[2]), E = (v == null ? void 0 : v.distance) ?? x;
+    const g = (v == null ? void 0 : v.offset) ?? 0, [w, _, b] = f.position, x = Math.hypot(w - f.lookAt[0], _ - f.lookAt[1], b - f.lookAt[2]), y = (v == null ? void 0 : v.distance) ?? x;
     if (!Number.isFinite(x) || x <= 0 || !(Number.isFinite(f.sensorHeight) && f.sensorHeight > 0) || !(Number.isFinite(f.focalLength) && f.focalLength > 0) || !Number.isFinite(f.fStop))
       throw new Error("Camera requires a finite lens and distinct position and look-at points");
     const S = f.sceneUnit ?? 1;
     if (!(Number.isFinite(S) && S > 0)) throw new Error("sceneUnit must be a positive length in metres");
     const T = f.orthoScale ?? 0;
     if (!Number.isFinite(T) || T < 0) throw new Error("Invalid orthographic scale");
-    if (v && (!Number.isFinite(g) || !(E > 0 && Number.isFinite(E)) || T > 0))
+    if (v && (!Number.isFinite(g) || !(y > 0 && Number.isFinite(y)) || T > 0))
       throw new Error("Print views require a perspective camera, finite offset and positive registration distance");
     i.prep(), o.uniform3fv(i.uCameraPosition, f.position), o.uniform3fv(i.uCameraLookAt, f.lookAt), o.uniform1f(i.uFocalLength, f.focalLength), o.uniform1f(i.uSensorHeight, f.sensorHeight);
     const A = f.focalLength / (2 * f.fStop) / (1e3 * S);
-    o.uniform1f(i.uApertureRadius, v || f.fStop <= 0 ? 0 : A), o.uniform1f(i.uFocusDistance, x), o.uniform1f(i.uOrthoScale, T), o.uniform1f(i.uViewOffset, g), o.uniform1f(i.uFilmShift, g === 0 ? 0 : -g / E), i.post();
+    o.uniform1f(i.uApertureRadius, v || f.fStop <= 0 ? 0 : A), o.uniform1f(i.uFocusDistance, x), o.uniform1f(i.uOrthoScale, T), o.uniform1f(i.uViewOffset, g), o.uniform1f(i.uFilmShift, g === 0 ? 0 : -g / y), i.post();
   }
   return h(l, a), {
     beginView: h,
     execute: ({ bucket: f, sample: v, restoreHistory: g, saveHistory: w }) => {
-      const { x: _, y: b } = f, x = Math.min(r, e.width - _), E = Math.min(r, e.height - b), S = m.input, T = m.output;
-      i.prep(), o.activeTexture(o.TEXTURE0), o.bindTexture(o.TEXTURE_2D, S), d && g && (o.framebufferTexture2D(o.FRAMEBUFFER, o.COLOR_ATTACHMENT0, o.TEXTURE_2D, d, 0), o.copyTexSubImage2D(o.TEXTURE_2D, 0, 0, 0, _, b, x, E)), o.framebufferTexture2D(o.FRAMEBUFFER, o.COLOR_ATTACHMENT0, o.TEXTURE_2D, T, 0), o.drawBuffers([o.COLOR_ATTACHMENT0]), o.uniform2fv(i.uvOffset, f.uvOffset), o.uniform2fv(i.uvScale, f.uvScale), o.uniform1i(i.uSample, v), o.uniform2fv(i.uResolution, [f.size, f.size]), o.uniform2fv(i.uCanvasResolution, [e.width, e.height]), o.uniform1i(i.uTexture, 0);
-      const A = x < r || E < r;
-      A && (o.scissor(0, 0, x, E), o.enable(o.SCISSOR_TEST));
+      const { x: _, y: b } = f, x = Math.min(r, e.width - _), y = Math.min(r, e.height - b), S = m.input, T = m.output;
+      i.prep(), o.activeTexture(o.TEXTURE0), o.bindTexture(o.TEXTURE_2D, S), d && g && (o.framebufferTexture2D(o.FRAMEBUFFER, o.COLOR_ATTACHMENT0, o.TEXTURE_2D, d, 0), o.copyTexSubImage2D(o.TEXTURE_2D, 0, 0, 0, _, b, x, y)), o.framebufferTexture2D(o.FRAMEBUFFER, o.COLOR_ATTACHMENT0, o.TEXTURE_2D, T, 0), o.drawBuffers([o.COLOR_ATTACHMENT0]), o.uniform2fv(i.uvOffset, f.uvOffset), o.uniform2fv(i.uvScale, f.uvScale), o.uniform1i(i.uSample, v), o.uniform2fv(i.uResolution, [f.size, f.size]), o.uniform2fv(i.uCanvasResolution, [e.width, e.height]), o.uniform1i(i.uTexture, 0);
+      const A = x < r || y < r;
+      A && (o.scissor(0, 0, x, y), o.enable(o.SCISSOR_TEST));
       try {
-        i.draw({ resolution: u }), d && w && (o.bindTexture(o.TEXTURE_2D, d), o.copyTexSubImage2D(o.TEXTURE_2D, 0, _, b, 0, 0, x, E));
+        i.draw({ resolution: u }), d && w && (o.bindTexture(o.TEXTURE_2D, d), o.copyTexSubImage2D(o.TEXTURE_2D, 0, _, b, 0, 0, x, y));
       } finally {
         A && o.disable(o.SCISSOR_TEST), i.post();
       }
@@ -2043,7 +2043,7 @@ const x1 = ({ resources: n, SHADERS: t, resolution: e, tileSize: r, keepSweepHis
     }
   };
 };
-function E1({ width: n, height: t }, e) {
+function y1({ width: n, height: t }, e) {
   if (!Number.isSafeInteger(e) || e <= 0) throw Error("Tile size must be a positive integer");
   const r = Math.min(e, Math.max(n, t)), c = [];
   for (let l = 0; l < n; l += r)
@@ -2053,7 +2053,7 @@ function E1({ width: n, height: t }, e) {
     }
   return c;
 }
-var y1 = `SDF map(vec3 point) {
+var E1 = `SDF map(vec3 point) {
     return SDF(sdSphere(point, 1.0), vec3(0.0));
 }`, T1 = `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal) {
     return newMaterial(id);
@@ -2064,7 +2064,7 @@ var y1 = `SDF map(vec3 point) {
     return sky + vec3(5.0) * sun;
 }`;
 function B({
-  map: n = y1,
+  map: n = E1,
   surfaceMaterial: t = T1,
   environment: e = S1,
   nextCutFace: r,
@@ -4093,7 +4093,7 @@ function g3(n, t) {
   if (!n.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
   if (!Number.isSafeInteger(e) || e < 1 || e > F)
     throw Error(`samples must be an integer from 1 to ${F}, received ${e}`);
-  const i = e, u = B(t.scene), m = u3(u, { ...a, ...o }, t.presentation, t.glslLibrary, t.defines), d = { width: n.drawingBufferWidth, height: n.drawingBufferHeight }, h = E1(d, r);
+  const i = e, u = B(t.scene), m = u3(u, { ...a, ...o }, t.presentation, t.glslLibrary, t.defines), d = { width: n.drawingBufferWidth, height: n.drawingBufferHeight }, h = y1(d, r);
   if (!h.length) throw Error("Invalid tile count");
   const f = new c1(n);
   let v, g;
@@ -4112,16 +4112,16 @@ function g3(n, t) {
   } catch (p) {
     f.dispose();
     const R = [];
-    for (let y = n.getError(); y !== n.NO_ERROR; y = n.getError())
-      R.push(`0x${y.toString(16)}`);
+    for (let E = n.getError(); E !== n.NO_ERROR; E = n.getError())
+      R.push(`0x${E.toString(16)}`);
     if (R.length) {
-      const y = p instanceof Error ? p.message : String(p);
-      throw Error(`${y} (WebGL ${R.join(", ")})`);
+      const E = p instanceof Error ? p.message : String(p);
+      throw Error(`${E} (WebGL ${R.join(", ")})`);
     }
     throw p;
   }
   const w = h3(h, i, c), _ = m3(i, c), b = [];
-  let x = !1, E = !1, S = !1;
+  let x = !1, y = !1, S = !1;
   function T() {
     return n.drawingBufferWidth === d.width && n.drawingBufferHeight === d.height;
   }
@@ -4139,8 +4139,8 @@ function g3(n, t) {
   function n1() {
     const p = w.next();
     if (p.done) throw Error("Render schedule ended without a completed GPU fence");
-    const { bucket: R, present: y, sample: t1, tileIndex: U, sweep: G, sweepStart: a1, sweepEnd: i1, final: V } = p.value, r1 = v.execute(p.value);
-    y && (G === 1 && U === 0 && (n.clearColor(0, 0, 0, 1), n.clear(n.COLOR_BUFFER_BIT)), g.execute(R, r1, U === h.length - 1));
+    const { bucket: R, present: E, sample: t1, tileIndex: U, sweep: G, sweepStart: a1, sweepEnd: i1, final: V } = p.value, r1 = v.execute(p.value);
+    E && (G === 1 && U === 0 && (n.clearColor(0, 0, 0, 1), n.clear(n.COLOR_BUFFER_BIT)), g.execute(R, r1, U === h.length - 1));
     const X = n.fenceSync(n.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!X) throw Error("Could not fence tile draw");
     b.push({ fence: X, final: V }), x = V, n.flush(), s == null || s({ sample: t1, samplesPerTile: i, tileIndex: U, tileCount: h.length, sweep: G, totalSweeps: _, sweepStart: a1, sweepEnd: i1 });
@@ -4154,14 +4154,14 @@ function g3(n, t) {
         const p = `Drawing buffer resized from ${d.width}×${d.height} to ${n.drawingBufferWidth}×${n.drawingBufferHeight} during render`;
         throw A(), Error(p);
       }
-      if (E) return !0;
+      if (y) return !0;
       for (; b.length; ) {
-        const { fence: p, final: R } = b[0], y = n.clientWaitSync(p, 0, 0);
-        if (y === n.TIMEOUT_EXPIRED) break;
-        if (y !== n.ALREADY_SIGNALED && y !== n.CONDITION_SATISFIED)
+        const { fence: p, final: R } = b[0], E = n.clientWaitSync(p, 0, 0);
+        if (E === n.TIMEOUT_EXPIRED) break;
+        if (E !== n.ALREADY_SIGNALED && E !== n.CONDITION_SATISFIED)
           throw Error(R ? "Could not verify final canvas draw" : "Could not verify tile draw");
         if (n.deleteSync(p), b.shift(), R)
-          return E = !0, !0;
+          return y = !0, !0;
       }
       for (; !x && b.length < v3; ) n1();
       return !1;
