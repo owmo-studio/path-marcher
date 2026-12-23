@@ -7,8 +7,9 @@ struct Light {
     int kind;
     vec3 center;    // position, or the unit direction toward a sun
     vec3 u, v;      // half-edges of a panel. u is the direction of a spot's beam.
-    float size;     // radius of a ball, 1 - cos(angle) of a sun's disc, or how tight a sun's lobe is
-    vec2 beam;      // cosines where a spot's beam ends and where it reaches full brightness
+    float size;     // radius of a ball, how round a panel is, 1 - cos(angle) of a sun's disc, or how tight its lobe is
+    vec2 beam;      // angles from the middle of a spot's beam where it starts to fade and where it ends
+    float feather;  // how much of the way from its edge to its middle the glow fades
     vec3 radiance;
     bool visible;   // whether the camera sees it directly. Reflections and glass always show it.
     bool drawn;     // whether the renderer draws it, or the scene's own shapes and sky do
@@ -25,12 +26,24 @@ float ballDrop(Light light, float distance2) {
     return sin2 >= 1.0 ? 2.0 : sin2 / (1.0 + sqrt(1.0 - sin2));
 }
 
-float beamBrightness(Light light, vec3 outward) {
-    return smoothstep(light.beam.x, light.beam.y, dot(light.u, outward));
+float beamBrightness(Light light, float angle) {
+    return 1.0 - smoothstep(light.beam.x, light.beam.y, angle);
 }
 
-// Where a line meets a panel: its distance, or -1 when it misses or arrives from behind.
-float panelDistance(Light light, vec3 origin, vec3 direction) {
+float beamAngle(Light light, vec3 outward) { return acos(clamp(dot(light.u, outward), -1.0, 1.0)); }
+
+// How bright a light looks at a place on it, from 0 in its middle to 1 at its edge.
+float featherBrightness(Light light, float place) {
+    return light.feather > 0.0 ? 1.0 - smoothstep(1.0 - light.feather, 1.0, place) : float(place < 1.5);
+}
+
+// The same over the whole of a round light, on average.
+float featherAverage(Light light) { return 1.0 - light.feather + 0.3 * light.feather * light.feather; }
+
+// Where a line meets a panel, before rounding its corners: its distance, or -1 when it misses or
+// arrives from behind. The place runs from 0 in the middle to 1 at the edges, along u and v.
+float panelDistance(Light light, vec3 origin, vec3 direction, out vec2 place) {
+    place = vec2(0.0);
     vec3 normal = cross(light.u, light.v);
     float approach = dot(normal, direction);
     if (approach >= 0.0) return -1.0;
@@ -38,40 +51,107 @@ float panelDistance(Light light, vec3 origin, vec3 direction) {
     float dist = dot(normal, toCenter) / approach;
     vec3 offset = direction * dist - toCenter;
     float area2 = dot(normal, normal);
-    vec2 place = abs(vec2(dot(offset, cross(light.v, normal)), dot(offset, cross(normal, light.u)))) / area2;
+    place = abs(vec2(dot(offset, cross(light.v, normal)), dot(offset, cross(normal, light.u)))) / area2;
     return dist > 0.0 && max(place.x, place.y) <= 1.0001 ? dist : -1.0;
 }
 
-// The nearest lamp that the renderer draws along a ray, and its brightness from there. Rays from the
-// camera pass through hidden lamps.
+// Combine how far a place is from the middle along a light and across it, both squared, into one
+// distance. It is 1 on every edge and round near the middle.
+float placeFrom(float along2, float across2) { return sqrt(max(0.0, along2 + across2 * (1.0 - along2))); }
+
+// How far a place on a panel is from its middle, from 0 to 1 at its edge, or 2 past a rounded corner.
+float panelPlace(Light light, vec2 place) {
+    vec2 halves = vec2(length(light.u), length(light.v));
+    if (halves.x < halves.y) {
+        halves = halves.yx;
+        place = place.yx;
+    }
+    // Corners round equally both ways, so they narrow only the ends of a long panel. Between sharp and
+    // fully round, each is part of a squircle.
+    float corner = max(0.0, 1.0 - (1.0 - place.x) * halves.x / halves.y);
+    corner = min(corner * corner, 0.99999);
+    float width2 = (1.0 - corner) / (1.0 - (1.0 - light.size * light.size) * corner);
+    float across2 = place.y * place.y / width2;
+    return across2 > 1.0003 ? 2.0 : placeFrom(place.x * place.x, across2);
+}
+
+// Where a ray meets a lamp, or -1 when it misses. Cover is how much of the lamp's brightness it finds
+// there, and how much of what is behind the lamp is hidden.
+float lampDistance(Light light, vec3 origin, vec3 direction, out float cover) {
+    float dist = -1.0;
+    cover = 0.0;
+    if (light.kind == PANEL) {
+        vec2 place;
+        dist = panelDistance(light, origin, direction, place);
+        if (dist > 0.0) cover = featherBrightness(light, panelPlace(light, place));
+    } else {
+        vec3 toCenter = light.center - origin;
+        float middle = dot(toCenter, direction);
+        vec3 miss = toCenter - middle * direction;
+        float half2 = light.size * light.size - dot(miss, miss);
+        if (half2 >= 0.0) {
+            float reach = sqrt(half2);
+            dist = middle > reach ? middle - reach : middle + reach;
+            cover = beamBrightness(light, beamAngle(light, -direction)) * featherBrightness(light, length(miss) / light.size);
+        }
+    }
+    return cover > 0.0 ? dist : -1.0;
+}
+
+bool isLampFor(Light light, bool fromCamera) { return light.drawn && light.kind >= BALL && (light.visible || !fromCamera); }
+
+// The nearest solid lamp that the renderer draws along a ray, and its brightness from there. Rays from
+// the camera pass through hidden lamps.
 float nearestLamp(vec3 origin, vec3 direction, bool fromCamera, out vec3 radiance) {
     float nearest = NO_LAMP;
     radiance = vec3(0.0);
     for (int i = 0; i < LIGHT_COUNT; i++) {
         Light light = LIGHTS[i];
-        if (!light.drawn || light.kind < BALL || (fromCamera && !light.visible)) continue;
-        float dist = -1.0;
-        vec3 glow = light.radiance;
-        if (light.kind == PANEL) {
-            dist = panelDistance(light, origin, direction);
-        } else {
-            vec3 toCenter = light.center - origin;
-            float middle = dot(toCenter, direction);
-            vec3 miss = toCenter - middle * direction;
-            float half2 = light.size * light.size - dot(miss, miss);
-            if (half2 >= 0.0) {
-                float reach = sqrt(half2);
-                dist = middle > reach ? middle - reach : middle + reach;
-                glow *= beamBrightness(light, -direction);
-            }
-        }
-        if (dist > 0.0 && dist < nearest && glow != vec3(0.0)) {
+        if (!isLampFor(light, fromCamera)) continue;
+        float cover, dist = lampDistance(light, origin, direction, cover);
+        if (dist > 0.0 && dist < nearest && cover >= 1.0) {
             nearest = dist;
-            radiance = glow;
+            radiance = light.radiance;
         }
     }
     return nearest;
 }
+
+#ifdef FEATHERED_LIGHTS
+// Feathered edges are partly see-through, so a ray goes on behind them.
+struct FeatheredLamps {
+    vec3 radiance;  // light from every feathered edge along the ray
+    float through;  // share of what is behind them that still shows
+    float farthest; // distance to the last one, or 0
+};
+
+// Everything up to a limit. Light fades on its way through glass that absorbs it, and through fog.
+FeatheredLamps featheredLamps(vec3 origin, vec3 direction, float limit, bool fromCamera, vec3 absorption, bool inFog) {
+    FeatheredLamps lamps = FeatheredLamps(vec3(0.0), 1.0, 0.0);
+    float dists[LIGHT_COUNT], covers[LIGHT_COUNT];
+    for (int i = 0; i < LIGHT_COUNT; i++) {
+        dists[i] = -1.0;
+        covers[i] = 0.0;
+        if (!isLampFor(LIGHTS[i], fromCamera)) continue;
+        dists[i] = lampDistance(LIGHTS[i], origin, direction, covers[i]);
+        if (covers[i] >= 1.0 || dists[i] >= limit) dists[i] = -1.0;
+    }
+    for (int i = 0; i < LIGHT_COUNT; i++) {
+        if (dists[i] <= 0.0) continue;
+        float shows = covers[i];
+        for (int j = 0; j < LIGHT_COUNT; j++)
+            if (dists[j] > 0.0 && (dists[j] < dists[i] || (dists[j] == dists[i] && j < i))) shows *= 1.0 - covers[j];
+        vec3 glow = LIGHTS[i].radiance * shows * exp(-dists[i] * absorption);
+#ifdef FOG
+        if (inFog) glow *= fogTransmittance(origin, direction, dists[i]);
+#endif
+        lamps.radiance += glow;
+        lamps.through *= 1.0 - covers[i];
+        lamps.farthest = max(lamps.farthest, dists[i]);
+    }
+    return lamps;
+}
+#endif
 
 // Suns that the renderer draws behind everything.
 vec3 sunDiscs(vec3 direction, bool fromCamera) {
@@ -80,7 +160,8 @@ vec3 sunDiscs(vec3 direction, bool fromCamera) {
         Light light = LIGHTS[i];
         if (light.kind != SUN_DISC || (fromCamera && !light.visible)) continue;
         vec3 offset = direction - light.center;
-        if (0.5 * dot(offset, offset) <= light.size) radiance += light.radiance;
+        float fall = 0.5 * dot(offset, offset);
+        if (fall <= light.size) radiance += light.radiance * featherBrightness(light, sqrt(fall / light.size));
     }
     return radiance;
 }
@@ -114,7 +195,8 @@ vec3 sampleLight(Light light, vec3 point, vec2 sampleUV) {
 // The density of sampleLight() at a direction.
 float lightPdf(Light light, vec3 point, vec3 direction) {
     if (light.kind == PANEL) {
-        float dist = panelDistance(light, point, direction);
+        vec2 place;
+        float dist = panelDistance(light, point, direction, place);
         return dist > 0.0 ? dist * dist / (4.0 * -dot(cross(light.u, light.v), direction)) : 0.0;
     }
     vec3 axis = light.center;
@@ -143,7 +225,7 @@ struct LightView {
 LightView viewLight(Light light, vec3 point, vec3 normal) {
     LightView view;
     float spread; // sine of the angle it fills, from its middle to its edge
-    float glow = luma(light.radiance);
+    float glow = luma(light.radiance) * featherAverage(light);
     if (light.kind < BALL) {
         view.toward = light.center;
         view.solidAngle = light.kind == SUN_LOBE ? TAU / light.size : TAU * light.size;
@@ -156,8 +238,7 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
             view.solidAngle = TAU * ballDrop(light, distance2);
             spread = min(1.0, light.size / sqrt(distance2));
             // Judge a spot by the part of the ball nearest the middle of its beam.
-            float off = max(0.0, acos(clamp(-dot(light.u, view.toward), -1.0, 1.0)) - asin(spread));
-            glow *= smoothstep(light.beam.x, light.beam.y, cos(off));
+            glow *= beamBrightness(light, max(0.0, beamAngle(light, -view.toward) - asin(spread)));
         } else {
             vec3 facing = cross(light.u, light.v);
             float height = -dot(facing, toCenter);

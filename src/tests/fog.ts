@@ -94,13 +94,19 @@ export function testFog(gl: WebGL2RenderingContext) {
         void main() { startSobol(uvec2(gl_FragCoord.xy), 0u); out_rgba = vec4(pathTrace(vec3(0), vec3(0, 0, -1)).rgb, 1.0); }`);
     if (!ids.every((value, i) => i % 4 === 3 || value === 0.25)) failures.push('Mist changed the material ID view');
 
-    // White mist and a white floor under a white sky show nothing but white.
-    const white = read(gl, {
-        fog: {density: 0.1}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
-        surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(1.0); m.roughness = 0.0; return m; }',
-        environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
-    }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 15});
-    for (const {mean} of white) if (Math.abs(mean - 1) > 2e-3) failures.push(`White fog averages ${mean}`);
+    // White mist and a white floor under a white sky show nothing but white, even through the faded edges
+    // of lights that are just as bright.
+    const glow = {radiance: [1, 1, 1] as [number, number, number], feather: 1, visible: true};
+    const whiteLights: Light[] = [{type: 'sphere', position: [0, 1, -3], radius: 1.5, ...glow},
+        {type: 'rect', center: [0.3, 1, -2], u: [1, 0, 0], v: [0, 1, 0], ...glow}];
+    for (const lights of [[], whiteLights]) {
+        const white = read(gl, {
+            lights, fog: {density: 0.1}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
+            surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(1.0); m.roughness = 0.0; return m; }',
+            environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
+        }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 15});
+        for (const {mean, error} of white) if (Math.abs(mean - 1) > 5 * error + 1e-3) failures.push(`White fog with ${lights.length} lights averages ${mean}`);
+    }
 
     // Mist stays out of glass: only 1 of the 4 units behind the front face is air.
     const glass = read(gl, {
@@ -121,7 +127,7 @@ export function testFog(gl: WebGL2RenderingContext) {
 
     // Checking lights from the mist changes the noise, not the average.
     const lights: [string, Light, string][] = [
-        ['sphere', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, radiance: [6, 6, 6]}, '0.0'],
+        ['sphere', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, feather: 0.8, radiance: [6, 6, 6]}, '0.0'],
         ['spot', {type: 'spot', position: [0, 2.5, -2], radius: 0.4, direction: [0, -1, 0], angle: 30, radiance: [20, 20, 20]}, '0.0'],
         ['sun', {type: 'sun', direction: [0.4, 1, 0.3], angle: 14, radiance: [12, 12, 12]}, '0.0'],
         ['sun in the sky', {type: 'sun', direction: [0.4, 1, 0.3], angle: 13}, '12.0 * pow(max(0.0, dot(d, normalize(vec3(0.4, 1.0, 0.3)))), 27.0)'],

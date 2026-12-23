@@ -8,6 +8,8 @@ export interface SunLight {
     angle: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
     radiance?: Vec3;
+    /** How far the glow fades in from the edge of the disc, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -18,6 +20,8 @@ export interface SphereLight {
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** How far the glow fades in from the outline, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -31,6 +35,10 @@ export interface RectLight {
     v: Vec3;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** How round the corners are, from 0, sharp, to 1, which makes a circle or a pill. Needs `radiance`. Default: 0. */
+    rounded?: number;
+    /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    feather?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -41,10 +49,10 @@ export interface SpotLight {
     radius: number;
     /** Direction the beam points, of any length. */
     direction: Vec3;
-    /** Degrees from the middle of the beam to where it falls to half brightness. Above 0, up to 90. */
+    /** Degrees from the middle of the beam to its edge. Above 0, up to 180. */
     angle: number;
-    /** Degrees over which the edge of the beam fades. Default: 5. */
-    softness?: number;
+    /** How far the beam fades in from its edge, from 0, a hard edge, to 1, from the middle out. Default: 0. */
+    feather?: number;
     /** Linear RGB brightness of the surface in the middle of the beam. */
     radiance: Vec3;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
