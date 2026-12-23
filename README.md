@@ -87,7 +87,7 @@ Pass any of these to `defineScene` to override the defaults. All but `lights` an
 | `surfaceMaterial` | `Material getMaterial(Hit hit)` builds on `newMaterial(hit.matID)`. See [Writing a material](#writing-a-material). |
 | `environment` | `vec3 environment(vec3 direction)` returns linear RGB radiance on a miss. |
 | `nextCutFace` | Optional `vec4 nextCutFace(vec3 point, vec3 direction)` supplies a cell-plane normal and forward distance for discontinuous geometry. |
-| `lights` | Optional list of light sources to look for. See [Lights](#lights). |
+| `lights` | Optional list of lamps and suns. See [Lights](#lights). |
 | `camera` | Position, look-at point, focal length and sensor height (mm), f-stop, optional `sceneUnit` and optional orthographic scale. |
 
 The camera is a thin lens focused on the look-at point. Focal length and sensor height
@@ -102,25 +102,49 @@ look-at plane registered, for stereo or lenticular views.
 
 ## Lights
 
-A bounce picks its direction at random, so it rarely finds a small, bright sun. That shows up as grain.
-List the sun and the renderer aims at it:
+```ts
+defineScene({
+    lights: [
+        {type: 'rect', center: [0, 8, 0], u: [1, 0, 0], v: [0, 0, 1], radiance: [8, 8, 8]},
+        {type: 'sphere', position: [2, 5, 0], radius: 0.3, radiance: [20, 18, 15]},
+        {type: 'spot', position: [0, 6, 0], radius: 0.1, direction: [0, -1, 0], angle: 30, radiance: [50, 50, 50]},
+        {type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 3, radiance: [300, 280, 240]},
+    ],
+});
+```
+
+| Type | Settings |
+| --- | --- |
+| `sphere` | `position` and `radius`. |
+| `rect` | `center`, plus `u` and `v` from the center to the middle of two neighboring edges. It shines toward `cross(u, v)` and is invisible from behind. |
+| `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees from the middle of the beam to half brightness. `softness` is the degrees over which its edge fades, 5 by default. It is invisible from outside the beam. |
+| `sun` | `direction` from the scene toward the sun, and `angle`, the degrees from its center to its edge. |
+
+`radiance` is the linear RGB brightness of the light's surface. The renderer draws the light, so the
+camera and mirrors see it. Don't also draw it in `map` or `environment`, or it counts twice. A smaller
+light needs a higher `radiance` to light the scene equally.
+
+At each surface, the renderer checks one light directly. Small, bright lights then stay clean, but a
+sample takes up to about twice as long. Glass blocks this check, so light focused through glass, or off
+shiny metal, still relies on bounces and needs more samples, especially from small lights. Subsurface
+scattering relies on bounces too.
+
+### Lights that the scene draws
+
+Leave out `radiance` when `environment` draws the sun, or when a shape in `map` glows. The entry then
+only tells some bounces where to aim:
 
 ```ts
 defineScene({
-    environment,   // still draws the sun and the sky
+    environment,   // draws the sun and the sky
     lights: [{type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 16}],
 });
 ```
 
-| Setting | Meaning |
-| --- | --- |
-| `direction` | From the scene toward the center of the sun, any length. Use the same direction as `environment`. |
-| `angle` | Degrees from the sun's center to where its brightness falls to half, up to 90. For a sharp-edged sun, use its radius. |
-
-The entry is a hint. `environment` still makes the light, so a wrong direction adds grain but doesn't
-change the lighting. It helps matte, coated, sheen and rough metal surfaces. Mirror-like reflections,
-clear glass and subsurface scattering don't need it or don't use it. Surfaces that face the sun but
-sit in shadow can get slightly noisier.
+Here a sun's `angle` is where its brightness falls to half. This cuts grain at no extra cost per
+sample, and suits large, soft suns. For small lights, `radiance` is much cleaner. A wrong position or
+direction adds grain but doesn't change the lighting. Surfaces that face the sun but sit in shadow can
+get slightly noisier.
 
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through

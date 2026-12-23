@@ -15,8 +15,8 @@ export interface Scene {
     nextCutFace?: string;
     camera: CameraSettings;
     /**
-     * Where the light comes from. An entry is a hint that cuts grain: environment() still draws the
-     * light, so a wrong direction adds noise without relighting the scene.
+     * Lamps and suns. With `radiance`, the renderer draws the light. Without it, environment() or a
+     * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
 }

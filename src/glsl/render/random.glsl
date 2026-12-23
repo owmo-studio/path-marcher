@@ -1,6 +1,6 @@
 // Fast Owen scrambling adapted from pbrt-v4. See THIRD_PARTY_NOTICES.md.
 uniform highp usampler2D uSobolDirections;
-uint sobolGray, sobolPixelKey, sobolBounce;
+uint sobolIndex, sobolGray, sobolPixelKey, sobolBounce;
 
 uint sobolHash(uint x) {
     x ^= x >> 16u;
@@ -19,6 +19,7 @@ uint sobolReverse(uint x) {
 }
 
 void startSobol(uvec2 pixel, uint index) {
+    sobolIndex = index;
     sobolGray = index ^ (index >> 1u);
     sobolPixelKey = sobolHash(sobolHash(pixel.x) ^ pixel.y);
     sobolBounce = 0u;
@@ -40,6 +41,17 @@ const uint FLIGHT_DISTANCE = 773u, FLIGHT_CHANNEL = 774u, PHASE_DIRECTION = 775u
 const uint SOBOL_LAST_ROW = max(SHEEN_DIRECTION + 1u + 6u * 63u, PHASE_DIRECTION + 1u + 4u * 63u + 256u * 3u);
 bool sobolCoordinatesExceedTable[SOBOL_LAST_ROW < _SOBOL_ROWS_u ? 1 : -1];
 
+// Shuffle every level of the binary intervals a number falls in, keeping samples evenly spread.
+uint sobolScramble(uint value, uint key) {
+    value = sobolReverse(value);
+    value ^= value * 0x3d20adeau;
+    value += key;
+    value *= (key >> 16u) | 1u;
+    value ^= value * 0x05526c56u;
+    value ^= value * 0x53a22864u;
+    return sobolReverse(value);
+}
+
 // For unusually deep paths, generate fresh odd initial numerators for
 // each column (the index fits in 31 bits). This avoids recycling a
 // previous bounce's matrix or bounding the length of an interior walk.
@@ -54,14 +66,21 @@ float sobolSample(uint row, uint block) {
             : (sobolHash(dimensionKey + bit) | 1u) << (31u - bit);
         value ^= column;
     }
-    uint key = sobolHash(sobolPixelKey ^ dimensionKey);
-    value = sobolReverse(value);
-    value ^= value * 0x3d20adeau;
-    value += key;
-    value *= (key >> 16u) | 1u;
-    value ^= value * 0x05526c56u;
-    value ^= value * 0x53a22864u;
-    return float(sobolReverse(value) >> 8u) * (1.0 / 16777216.0);
+    return float(sobolScramble(value, sobolHash(sobolPixelKey ^ dimensionKey)) >> 8u) * (1.0 / 16777216.0);
+}
+
+// More pairs without more table rows: the first two Sobol dimensions, with the order of the samples
+// shuffled differently for each hit and purpose (Burley 2020, "Practical Hash-based Owen Scrambling").
+const uint LIGHT_POINT = 1u;
+
+vec2 shuffledPair(uint purpose) {
+    uint key = sobolHash(sobolPixelKey ^ sobolHash(0x51633e2du + 16u * sobolBounce + purpose));
+    uint index = sobolReverse(sobolScramble(sobolReverse(sobolIndex), key));
+    uvec2 value = uvec2(sobolReverse(index), 0u);
+    for (uint column = 1u << 31u; index != 0u; index >>= 1u, column ^= column >> 1u)
+        if ((index & 1u) != 0u) value.y ^= column;
+    value = uvec2(sobolScramble(value.x, sobolHash(key ^ 1u)), sobolScramble(value.y, sobolHash(key ^ 2u)));
+    return vec2(value >> 8u) * (1.0 / 16777216.0);
 }
 
 float surfaceSample(uint first, uint stride) {

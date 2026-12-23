@@ -4,9 +4,11 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-- **Added** `lights` to the scene, starting with `{type: 'sun', direction, angle}`. It aims bounces at a
-  sun that `environment` draws, which cuts grain for about the same render time. Average brightness is
-  the same. Scenes without `lights` render as before, apart from rounding.
+- **Added** `lights` to the scene: `sphere`, `rect`, `spot` and `sun`. With `radiance`, the renderer
+  draws the light and checks it directly at each surface, so small lights stay clean. Without it, the
+  entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about the
+  same render time. Neither changes average brightness. Scenes without `lights` render as before,
+  apart from rounding.
 - **Changed** rough metals are brighter. They used to lose the light that bounces between their
   microscopic bumps: about 13% at `roughness` 0.3 and 67% at 1.0. Colored metals also get slightly
   richer. Materials without `metallic` render as before.

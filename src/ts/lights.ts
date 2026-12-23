@@ -1,42 +1,124 @@
-/** A sun or another distant light that the scene's environment() draws. */
+type Vec3 = [number, number, number];
+
+/** A sun or another distant light. */
 export interface SunLight {
     type: 'sun';
     /** Direction from the scene toward the center of the sun, of any length. */
-    direction: [number, number, number];
-    /** Degrees from the sun's center to where its brightness falls to half, above 0 and up to 90. */
+    direction: Vec3;
+    /** Degrees from the sun's center to its edge, or to half brightness when environment() draws it. Above 0, up to 90. */
     angle: number;
+    /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
+    radiance?: Vec3;
 }
 
-export type Light = SunLight;
+/** A glowing ball. */
+export interface SphereLight {
+    type: 'sphere';
+    position: Vec3;
+    radius: number;
+    /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
+    radiance?: Vec3;
+}
+
+/** A glowing panel that shines from one side, toward cross(u, v). It is invisible from behind. */
+export interface RectLight {
+    type: 'rect';
+    center: Vec3;
+    /** From the center to the middle of one edge. */
+    u: Vec3;
+    /** From the center to the middle of a neighboring edge. */
+    v: Vec3;
+    /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
+    radiance?: Vec3;
+}
+
+/** A glowing ball that shines in a beam. It is invisible from outside the beam. */
+export interface SpotLight {
+    type: 'spot';
+    position: Vec3;
+    radius: number;
+    /** Direction the beam points, of any length. */
+    direction: Vec3;
+    /** Degrees from the middle of the beam to where it falls to half brightness. Above 0, up to 90. */
+    angle: number;
+    /** Degrees over which the edge of the beam fades. Default: 5. */
+    softness?: number;
+    /** Linear RGB brightness of the surface in the middle of the beam. */
+    radiance: Vec3;
+}
+
+export type Light = SunLight | SphereLight | RectLight | SpotLight;
 
 const float = (value: number) => value.toExponential(9);
+const vec = (values: number[]) => `vec${values.length}(${values.map(float).join(', ')})`;
+const cosine = (degrees: number) => Math.cos(degrees * Math.PI / 180);
+const NONE = [0, 0, 0];
 
-function fail(index: number, message: string): never {
-    throw Error(`lights[${index}]${message}`);
-}
+/** Check one light and write it as a GLSL Light. See lights.glsl for the fields. */
+function lightConstant(light: Light, index: number) {
+    const fail = (message: string): never => {
+        throw Error(`lights[${index}]${message}`);
+    };
+    const vector = (name: string, value: unknown): number[] =>
+        Array.isArray(value) && value.length === 3 && value.every(Number.isFinite)
+            ? value : fail(`.${name} must be three finite numbers`);
+    const unit = (name: string, value: unknown) => {
+        const v = vector(name, value), length = Math.hypot(...v);
+        return length > 0 && Number.isFinite(length) ? v.map(component => component / length) : fail(`.${name} must not be zero`);
+    };
+    const number = (name: string, value: unknown, above: number, most: number, unitName = ''): number =>
+        typeof value === 'number' && Number.isFinite(value) && value > above && value <= most ? value
+            : fail(`.${name} must be more than ${above}${most < Infinity ? ` and at most ${most}` : ''}${unitName}, received ${value}`);
+    const glow = () => {
+        if (light.radiance === undefined) return undefined;
+        const value = vector('radiance', light.radiance);
+        return value.every(channel => channel >= 0) ? value : fail('.radiance must not be negative');
+    };
+    const write = (kind: string, center: number[], radiance: number[] | undefined,
+        {u = NONE, v = NONE, size = 0, beam = [-3, -2]}: {u?: number[]; v?: number[]; size?: number; beam?: number[]}) =>
+        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${vec(radiance ?? NONE)}, ${radiance !== undefined})`;
 
-function unitVector(index: number, name: string, value: unknown): number[] {
-    if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite)) {
-        fail(index, `.${name} must be three finite numbers`);
+    switch (light?.type) {
+        case 'sun': {
+            const direction = unit('direction', light.direction), radiance = glow();
+            // 1 - cos(a) = 2 sin²(a / 2), which stays precise for small angles.
+            const drop = 2 * Math.sin(number('angle', light.angle, 0, 90, ' degrees') * Math.PI / 360) ** 2;
+            if (radiance) return write('SUN_DISC', direction, radiance, {size: drop});
+            // exp(-size * (1 - cos)) falls to half at this angle.
+            return write('SUN_LOBE', direction, radiance, {size: Math.LN2 / drop});
+        }
+        case 'sphere':
+            return write('BALL', vector('position', light.position), glow(), {size: number('radius', light.radius, 0, Infinity)});
+        case 'rect': {
+            const u = vector('u', light.u), v = vector('v', light.v);
+            const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+            if (!(area > 1e-6 * Math.hypot(...u) * Math.hypot(...v))) fail('.u and .v must not be zero or parallel');
+            return write('PANEL', vector('center', light.center), glow(), {u, v});
+        }
+        case 'spot': {
+            const angle = number('angle', light.angle, 0, 90, ' degrees');
+            const softness = light.softness ?? 5;
+            if (!(Number.isFinite(softness) && softness >= 0)) fail(`.softness must be 0 or more degrees, received ${softness}`);
+            const edge = Math.max(softness, 0.01) / 2;
+            return write('BALL', vector('position', light.position), glow() ?? fail('.radiance is required for a spot'), {
+                u: unit('direction', light.direction), size: number('radius', light.radius, 0, Infinity),
+                beam: [cosine(Math.min(180, angle + edge)), cosine(Math.max(0, angle - edge))],
+            });
+        }
+        default:
+            return fail(`.type must be 'sun', 'sphere', 'rect' or 'spot', received ${JSON.stringify((light as Light | undefined)?.type)}`);
     }
-    const length = Math.hypot(...value);
-    if (!(length > 0 && Number.isFinite(length))) fail(index, `.${name} must not be zero`);
-    return value.map(component => component / length);
 }
 
 /** Check the scene's lights and turn them into GLSL constants. No lights gives no code. */
 export function lightConstants(lights: Light[] = []) {
-    const suns = lights.map((light, index) => {
-        if (light?.type !== 'sun') fail(index, `.type must be 'sun', received ${JSON.stringify(light?.type)}`);
-        const direction = unitVector(index, 'direction', light.direction);
-        const {angle} = light;
-        if (!(Number.isFinite(angle) && angle > 0 && angle <= 90)) {
-            fail(index, `.angle must be more than 0 and at most 90 degrees, received ${angle}`);
-        }
-        // exp(-concentration * (1 - cos)) falls to half at this angle. 1 - cos(a) = 2 sin²(a / 2).
-        const concentration = Math.LN2 / (2 * Math.sin(angle * Math.PI / 360) ** 2);
-        return `vec4(${[...direction, concentration].map(float).join(', ')})`;
-    });
-    if (!suns.length) return '';
-    return `#define SUN_COUNT ${suns.length}\nconst vec4 SUNS[SUN_COUNT] = vec4[SUN_COUNT](${suns.join(', ')});`;
+    // A light with no brightness is off.
+    const lit = lights.map(lightConstant).filter((_, index) => lights[index].radiance?.every(channel => channel === 0) !== true);
+    if (!lit.length) return '';
+    // Constants let the compiler leave out the half that a scene doesn't use.
+    const drawn = lit.map(light => light.endsWith('true)'));
+    return `#define LIGHT_COUNT ${lit.length}
+const bool ANY_DRAWN = ${drawn.includes(true)}, ANY_UNDRAWN = ${drawn.includes(false)};
+const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
+    ${lit.join(',\n    ')});`;
 }

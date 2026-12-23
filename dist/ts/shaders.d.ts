@@ -16,6 +16,7 @@ declare const modules: {
     lobes: string;
     subsurface: string;
     lights: string;
+    aim: string;
     lightConstants: string;
     diffuse: string;
     reflectance: string;
