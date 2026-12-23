@@ -61,5 +61,10 @@ export interface PresentationOptions {
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
 }
+/** The shaders that measure how much light comes from each part of the sky. */
+export declare function makeSkyScan(scene: Scene, cells: number, library?: string, defines?: ShaderDefines): {
+    vert: string;
+    frag: string;
+};
 export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines): Shaders;
 export {};

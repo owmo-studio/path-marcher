@@ -144,8 +144,11 @@ scattering relies on bounces too.
 
 ### Lights that the scene draws
 
-Leave out `radiance` when `environment` draws the sun, or when a shape in `map` glows. The entry then
-only tells some bounces where to aim:
+**A sun in the sky needs no entry.** When `environment` draws one, or up to three, the renderer finds them
+at the start of a render and aims some bounces there. This cuts grain, not brightness, and costs no extra
+time per sample. The scan takes under a tenth of a second. It can miss a sun smaller than about a fifth
+of a degree. In that case, or to choose for yourself, list the sun without `radiance`, and the renderer
+skips the scan:
 
 ```ts
 defineScene({
@@ -154,10 +157,14 @@ defineScene({
 });
 ```
 
-Here a sun's `angle` is where its brightness falls to half. This cuts grain at no extra cost per
-sample, and suits large, soft suns. For small lights, `radiance` is much cleaner. A wrong position or
-direction adds grain but doesn't change the lighting. Surfaces that face the sun but sit in shadow can
-get slightly noisier.
+Here `angle` is where the sun's brightness falls to half.
+
+**Shapes that glow in `map` light the scene as they are.** Listing one without `radiance`, as a `sphere`,
+`rect` or `tube` around it, aims some bounces there. It doesn't have to fit exactly. For small lights,
+`radiance` is much cleaner.
+
+A wrong position, direction or size adds grain but doesn't change the lighting. Surfaces that face a light but
+sit in its shadow can get slightly noisier.
 
 ## Fog
 
@@ -176,8 +183,8 @@ defineScene({
 | `color` | Share of red, green and blue that survives each scatter, from 0 to 1. White by default. Lower values make smoke. |
 | `falloff` | How quickly the mist thins with height, 0 by default. `density` is the value at y = 0, and 37% of it is left `1 / falloff` units above. |
 
-Mist scatters light evenly in every direction and stays out of glass. List your lights in `lights`, even a
-sun that `environment` draws, or lit mist gets very grainy.
+Mist scatters light evenly in every direction and stays out of glass. It catches light from `lights` and
+from a sun that `environment` draws.
 
 **Fog needs more render time.** Each sample takes 1.5 to 3 times as long and is noisier too. To look equally
 clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. A small light over
