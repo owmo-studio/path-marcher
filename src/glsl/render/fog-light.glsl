@@ -29,6 +29,17 @@ Aim aimFromMist(vec3 point) {
 }
 #endif
 
+// White mist can scatter a path dozens of times. Late scatters take most of the time and usually bring
+// back little light, so 1 in 4 samples goes past the 8th, and 1 in 4 of those past the 24th. Each
+// counts 4 times as much, which keeps the average. Whole samples take part, not single pixels, because
+// a GPU keeps neighboring pixels waiting for the longest path among them.
+bool stopsScattering(int scatters, out float weight) {
+    uint turn = uint(uSample);
+    bool rare = scatters == 8, rarer = scatters == 24;
+    weight = rare || rarer ? 4.0 : 1.0;
+    return (rare && turn % 4u != 2u) || (rarer && turn % 16u != 10u);
+}
+
 // Scatter evenly at a point in the mist. Returns the light that one light check finds from there, per
 // unit that the path carries. A bounce can reach the same light, so both are divided by their
 // combined density.

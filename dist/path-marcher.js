@@ -3605,6 +3605,13 @@ Aim aimFromMist(vec3 point) {
 }
 #endif
 
+bool stopsScattering(int scatters, out float weight) {
+    uint turn = uint(uSample);
+    bool rare = scatters == 8, rarer = scatters == 24;
+    weight = rare || rarer ? 4.0 : 1.0;
+    return (rare && turn % 4u != 2u) || (rarer && turn % 16u != 10u);
+}
+
 vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, out vec3 rayOutgoing) {
     rayOutgoing = uniformSphere(surfacePair(DIFFUSE_DIRECTION, 4u));
 #ifdef LIGHT_COUNT
@@ -3982,6 +3989,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     bool meetsMist = false;
     vec3 mistPoint;
     float mistThrough = 1.0; 
+    int scatters = 0;
     for (int part = 0; part < 2; part++) {
     if (part == 1) {
         if (!meetsMist) break;
@@ -3996,6 +4004,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         rayOrigin = mistPoint;
         accumulate += mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
         throughput = mistThrough * FOG_COLOR;
+        scatters = 1;
     }
     for (bounce = part; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce) + uint(part) * MIST_PATH;
@@ -4077,7 +4086,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             
             float brightest = max(FOG_COLOR.r, max(FOG_COLOR.g, FOG_COLOR.b));
             if (surfaceSample(PATH_ROULETTE, 2u) >= brightest) break;
-            throughput *= FOG_COLOR / brightest;
+            float weight;
+            if (stopsScattering(++scatters, weight)) break;
+            throughput *= FOG_COLOR / brightest * weight;
+            trace.facingWeight *= weight;
             continue;
         }
 #endif
