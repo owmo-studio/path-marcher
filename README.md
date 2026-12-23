@@ -232,7 +232,7 @@ the renderer's `presentation` option.
 | `ior` | **1.0** | Index of refraction for non-metals. **At 1.0 there is no reflection at all.** Use about 1.5 for plastic, glass or glazed ceramic, and 1.33 for water. |
 | `transmission` | 0 | 1 is clear glass. Also needs an `ior` above 1 to bend light. |
 | `absorptionCoefficient` | 0.01 | How strongly glass takes on its `albedo` color with depth, per scene unit. |
-| `dispersion` | 0 | How far glass spreads colors apart, for rainbow edges and sparkle in gems. See [Dispersion](#dispersion). |
+| `dispersion` | 0 | How far glass spreads colors apart, for rainbow edges and sparkle in gems. 0 is off, and 1 is a good value to start from. See [Dispersion](#dispersion). |
 | `cloudiness` | 0 | How much glass scatters light inside itself, from 0 for clear to milky. See [Cloudy glass](#cloudy-glass). |
 | `clearcoat` | 0 | Strength of a thin clear lacquer over the surface, from 0 to 1. |
 | `clearcoatRoughness` | 0.3 | Roughness of that lacquer, on the same scale. |
@@ -337,12 +337,21 @@ Real glass bends blue light more than red, which puts rainbow edges on prisms an
 ```glsl
 mat.ior = 2.417;
 mat.transmission = 1.0;
-mat.dispersion = 0.36;   // like diamond
+mat.dispersion = 1.0;   // a good value to start from. Real diamond is 0.36
 ```
 
-`dispersion` is 20 divided by the material's Abbe number, the same scale glTF uses. Water, window glass
-and diamond are about 0.3 to 0.4, and heavy crystal glass is up to about 0.8. Higher values exaggerate the
-effect. `ior` stays the value for yellow light, so the average color of the glass doesn't change.
+At 0, the default, it is off and costs nothing. 1 is about as strong as real glass gets, so the effect is
+easy to see. Higher values exaggerate it. For real materials, use:
+
+| Material | `ior` | `dispersion` |
+| --- | --- | --- |
+| Window glass, simple prisms (BK7) | 1.52 | 0.31 |
+| Prisms made to split light (F2) | 1.62 | 0.55 |
+| Strongest common prism glass (N-SF11) | 1.785 | 0.78 |
+| Diamond | 2.417 | 0.36 |
+
+The scale is the one glTF uses: 20 divided by the material's Abbe number. `ior` stays the value for yellow
+light, so the average color of the glass doesn't change.
 
 Each path through the glass follows one color, so expect some colored grain that clears with more samples.
 

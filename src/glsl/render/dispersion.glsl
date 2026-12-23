@@ -3,27 +3,28 @@
 // that spreads colors, and keeps it. Wavelengths are in nanometers.
 
 // How red, green and blue divide up the spectrum: the eye's response (CIE 1931) in linear sRGB, with
-// colors outside sRGB clipped, fitted with one band each. Red also has a small violet end. Every channel
-// adds up to 1, so all wavelengths together are exactly white.
-const vec4 BAND_CENTER = vec4(609.2, 540.7, 451.8, 435.0); // red, green, blue, violet end of red
-const vec4 BAND_WIDTH = vec4(14.2, 15.4, 11.7, 6.9);
-const float VIOLET_SHARE = 0.046;
-
-vec3 colorBands(float wavelength) {
-    vec4 fall = exp(-abs(wavelength - BAND_CENTER) / BAND_WIDTH);
-    vec4 bands = fall / (BAND_WIDTH * (1.0 + fall) * (1.0 + fall));
-    return vec3(mix(bands.r, bands.a, VIOLET_SHARE), bands.g, bands.b);
-}
+// colors outside sRGB clipped. Each channel is fitted with two bands, which puts 97% of it or more in the
+// right place, and red also has a small violet end. The shares of a channel add up to 1, so all
+// wavelengths together are exactly white.
+struct Band { float center, width, share; int channel; };
+const Band BANDS[7] = Band[](
+    Band(435.2, 8.0, 0.043, 0), Band(435.2, 7.6, 0.303, 2), Band(459.3, 11.8, 0.697, 2), Band(528.1, 14.7, 0.656, 1),
+    Band(562.7, 11.8, 0.344, 1), Band(590.6, 10.6, 0.292, 0), Band(616.6, 15.2, 0.665, 0));
 
 // Pick a wavelength as often as the three channels hold it on average. Returns its color, which
 // averages to white.
 vec3 pickWavelength(vec2 random, out float wavelength) {
-    float channel = 3.0 * random.x;
-    int band = channel < VIOLET_SHARE ? 3 : min(int(channel), 2);
+    float pick = 3.0 * random.x;
+    int band = 0;
+    while (band < 6 && pick >= BANDS[band].share) pick -= BANDS[band++].share;
     float within = clamp(random.y, 1e-6, 1.0 - 1e-6);
-    wavelength = BAND_CENTER[band] + BAND_WIDTH[band] * log(within / (1.0 - within));
-    vec3 bands = colorBands(wavelength);
-    return 3.0 * bands / (bands.r + bands.g + bands.b);
+    wavelength = BANDS[band].center + BANDS[band].width * log(within / (1.0 - within));
+    vec3 color = vec3(0.0);
+    for (int i = 0; i < 7; i++) {
+        float fall = exp(-abs(wavelength - BANDS[i].center) / BANDS[i].width);
+        color[BANDS[i].channel] += BANDS[i].share * fall / (BANDS[i].width * (1.0 + fall) * (1.0 + fall));
+    }
+    return 3.0 * color / (color.r + color.g + color.b);
 }
 
 // Index of refraction at one wavelength, from Cauchy's equation. `ior` is the value for yellow light
