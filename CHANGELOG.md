@@ -9,8 +9,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   it, the entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about
   the same render time. Neither changes average brightness. The camera doesn't see lights with
   `radiance` unless they set `visible: true`. Reflections always do. `feather` fades any of them toward
-  its edge, and `rounded` rounds the corners of a `rect` or the ends of a `tube`. Scenes without
-  `lights` render as before, apart from rounding.
+  its edge, and `rounded` rounds the corners of a `rect` or the ends of a `tube`. `spread` focuses a `rect`
+  or a `tube`, down to a straight column of light. Scenes without `lights` render as before, apart from
+  rounding.
 - **Less grain:** when `environment` draws a sun, the renderer finds it and aims some bounces there. In
   tests, outdoor scenes needed about a fifth of the samples for the same grain. The average brightness
   stays the same. The default scene gets this too.

@@ -21,6 +21,13 @@ const tubes: [string, Light][] = [
     ['tube seen end-on', {type: 'tube', from: [0.2, 0.9, 0.1], to: [0.6, 2.9, 0.3], radius: 0.4, radiance: [4, 2, 1]}],
 ];
 
+const narrow: [string, Light][] = [
+    ['narrow rect', {type: 'rect', center: [0.1, 1.5, -0.1], u: [0.8, 0, 0.1], v: [0, 0.1, 0.7], spread: 40, radiance: [4, 2, 1]}],
+    ['narrow feathered round rect', {type: 'rect', center: [0.3, 1.4, 0], u: [0.9, 0.2, 0], v: [0, 0, 0.5], spread: 70, rounded: 1, feather: 0.5, radiance: [6, 2, 1]}],
+    ['narrow tube', {...tubes[0][1], spread: 50} as Light],
+    ['narrow round tube', {type: 'tube', from: [-0.4, 1, 0.3], to: [0.5, 1.5, -0.2], radius: 0.4, rounded: 0.8, spread: 100, radiance: [6, 3, 2]}],
+];
+
 // Light leaving a floor of four materials, in a black room lit only by the given lights.
 function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body = `
         uint kind = pixel.x % 4u;
@@ -100,12 +107,17 @@ export function testLamps(gl: WebGL2RenderingContext) {
     rejects({type: 'sun', direction: position, angle: 10, feather: 0.5}, /feather only works with radiance/);
     rejects({type: 'rect', center: position, u: [1, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1], rounded: -1}, /rounded must be from 0 to 1/);
     rejects({type: 'tube', from: position, to: position, radius: 1, radiance: [1, 1, 1]}, /must be apart/);
+    rejects({type: 'rect', center: position, u: [1, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1], spread: 0}, /spread must be more than 0 and at most 180/);
+    rejects({type: 'tube', from: position, to: [1, 1, 0], radius: 1, spread: 20}, /spread only works with radiance/);
+    rejects({type: 'sphere', position, radius: 1, radiance: [1, 1, 1], spread: 20}, /spread only works on a rect or a tube/);
+    const flat = (spread?: number): Light => ({type: 'rect', center: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1], radiance: [1, 1, 1], spread});
+    if (makeShaders({lights: [flat(180)]}).pass.draw !== makeShaders({lights: [flat()]}).pass.draw) throw Error('A spread of 180 changed the shader');
     const off = makeShaders({lights: [{type: 'sphere', position: [0, 1, 0], radius: 1, radiance: [0, 0, 0]}]});
     if (off.pass.draw !== makeShaders().pass.draw) throw Error('A light with no brightness changed the shader');
 
     const width = gl.drawingBufferWidth;
     const lines: string[] = [], failures: string[] = [];
-    const cases = [...[...lamps, ...feathered, ...tubes].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
+    const cases = [...[...lamps, ...feathered, ...tubes, ...narrow].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
     for (const [name, lights] of cases) {
         const bounced = summarize(read(gl, [...lights], false), width);
         const checked = summarize(read(gl, [...lights], true), width);
@@ -132,6 +144,63 @@ export function testLamps(gl: WebGL2RenderingContext) {
     const thin = summarize(read(gl, [{type: 'tube', from: [-1, 1.5, 0], to: [1, 1.5, 0], radius: 0.01, radiance: [100, 100, 100]}], true), width)[0];
     const reach = Math.atan(1 / 1.5), line2 = 0.8 / Math.PI * 100 * 0.02 / 1.5 * (reach + Math.sin(reach) * Math.cos(reach));
     if (Math.abs(thin.mean - line2) > 5 * thin.error + 1e-3) failures.push(`Matte under a thin tube: ${thin.mean}, exact ${line2} ± ${thin.error}`);
+
+    // Total light doesn't depend on the spread. Right under a panel or a long tube, that leaves the floor
+    // exactly as bright as under an endless, even one.
+    const plainFloor = {map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }'};
+    const overAll = (columns: {mean: number; error: number}[]) =>
+        ({mean: columns.reduce((sum, {mean}) => sum + mean / 4, 0), error: Math.hypot(...columns.map(({error}) => error / 4))});
+    for (const spread of [60, 2]) {
+        const [panel, tube] = [
+            {type: 'rect', center: [0, 1.5, 0], u: [1, 0, 0], v: [0, 0, 1], spread, radiance: [4, 2, 1]},
+            {type: 'tube', from: [-3, 1.5, 0], to: [3, 1.5, 0], radius: 0.005, spread, radiance: [400, 200, 100]},
+        ].map(light => overAll(summarize(read(gl, [light as Light], true, `
+            vec3 from = normalize(vec3(-0.5, 0.75, 0.2));
+            out_rgba = vec4(pathTrace(0.1 * from, -from).rgb, 1.0);`, plainFloor), width)));
+        const under = 0.8 * 400 * 0.005 / 1.5;
+        if (Math.abs(panel.mean - 3.2) > 5 * panel.error + 2e-3) failures.push(`Matte under a panel with spread ${spread}: ${panel.mean}, exact 3.2 ± ${panel.error}`);
+        if (Math.abs(tube.mean - under) > 5 * tube.error + 2e-3) failures.push(`Matte under a long tube with spread ${spread}: ${tube.mean}, exact ${under} ± ${tube.error}`);
+        lines.push(`spread ${spread}: ${panel.mean.toFixed(4)} under a panel (exact 3.2), ${tube.mean.toFixed(4)} under a long tube (exact ${under.toFixed(4)})`);
+    }
+
+    // The same for a small panel and a short, thick tube, adding up the light that lands on a large ball around them.
+    const small: Light[] = [180, 30].flatMap(spread => [
+        {type: 'rect', center: [0, 0, 0], u: [1, 0, 0], v: [0, 0.4, 0.8], spread, radiance: [1, 1, 1]},
+        {type: 'tube', from: [-0.5, 0, 0], to: [0.5, 0, 0], radius: 0.4, rounded: 0.5, spread, radiance: [1, 1, 1]},
+    ] as Light[]);
+    const landing = summarize(read(gl, small, true, `
+        vec3 place = uniformSphere(surfacePair(DIFFUSE_DIRECTION, 4u)) * 9.0;
+        Light light = LIGHTS[pixel.x % 4u];
+        vec3 toward = sampleLight(light, place, shuffledPair(LIGHT_POINT));
+        float cover, density = lightPdf(light, place, toward), dist = lampDistance(light, place, toward, cover);
+        float arriving = dist > 0.0 && density > 0.0 ? light.radiance.r * cover * max(0.0, dot(toward, -place) / 9.0) / density : 0.0;
+        out_rgba = vec4(arriving * 4.0 * PI * 81.0, 0.0, 0.0, 1.0);`, {map: 'SDF map(vec3 p) { return SDF(p.y + 100.0, vec3(0.0)); }'}), width);
+    for (const [i, type] of ['panel', 'tube'].entries()) {
+        const even = landing[i], focused = landing[i + 2];
+        if (Math.abs(even.mean - focused.mean) > 5 * Math.hypot(even.error, focused.error)) failures.push(`A narrow ${type} gives ${focused.mean} ± ${focused.error} of light, an even one ${even.mean} ± ${even.error}`);
+        lines.push(`all light of a small ${type} ${even.mean.toFixed(3)}, narrow ${focused.mean.toFixed(3)}`);
+    }
+
+    // At a tiny spread, light is a column with the shape of the panel: even inside, half on its edge, and
+    // gone outside. A visible one shows from below, but not from the side.
+    const column: Light = {type: 'rect', center: [0, 2, 0], u: [0.5, 0, 0], v: [0, 0, 0.5], spread: 1, radiance: [4, 2, 1]};
+    const lit = summarize(read(gl, [column], true, `
+        vec3 from = normalize(vec3(-0.5, 0.75, 0.2)), target = vec3(float[4](0.0, 0.45, 0.5, 0.55)[pixel.x % 4u], 0.0, 0.0);
+        out_rgba = vec4(pathTrace(target + 0.1 * from, -from).rgb, 1.0);`, plainFloor), width);
+    for (const [i, expected] of [3.2, 3.2, 1.6, 0].entries()) {
+        if (Math.abs(lit[i].mean - expected) > 5 * lit[i].error + 5e-3) failures.push(`Column of light at place ${i}: ${lit[i].mean} ± ${lit[i].error}, exact ${expected}`);
+    }
+    const half60 = Math.PI / 6, straightOn = 4 / (1 - half60 / Math.tan(half60));
+    const sides = summarize(read(gl, [{...column, spread: 60, visible: true}], true, `
+        float turn = radians(float[4](0.0, 15.0, 29.9, 45.0)[pixel.x % 4u]);
+        vec3 direction = normalize(vec3(-sin(turn), cos(turn), 0.0));
+        out_rgba = vec4(pathTrace(vec3(0.0, 2.0, 0.0) - direction, direction).rgb, 1.0);`, {
+        map: 'SDF map(vec3 p) { return SDF(p.y + 100.0, vec3(0.0)); }', environment: 'vec3 environment(vec3 d) { return vec3(0.25); }',
+    }), width).map(({mean}) => mean);
+    for (const [i, turn] of [0, 15, 29.9, 45].entries()) {
+        const shows = Math.max(0, 1 - Math.tan(turn * Math.PI / 180) / Math.tan(half60)), expected = straightOn * shows + 0.25 * (1 - shows);
+        if (Math.abs(sides[i] - expected) > 0.02) failures.push(`Panel with spread 60 seen from ${turn} degrees: ${sides[i]}, expected ${expected}`);
+    }
 
     // Shapes that glow in the scene itself: listing them, even a panel seen from behind, only cuts noise.
     const glowing = (lights: Light[]) => summarize(read(gl, lights, true, `
