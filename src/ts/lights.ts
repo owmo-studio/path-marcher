@@ -42,6 +42,12 @@ export interface RectLight {
     rounded?: number;
     /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
     feather?: number;
+    /**
+     * Degrees across the directions that every point of the panel shines in, around straight ahead. Near 0,
+     * the light leaves as a straight column. Above 0, up to 180. The total light stays the same, so a
+     * narrow panel is brighter. Needs `radiance`. Default: 180.
+     */
+    spread?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -60,6 +66,12 @@ export interface TubeLight {
     rounded?: number;
     /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
     feather?: number;
+    /**
+     * Degrees across the directions that the tube shines in along its length, around straight out from its
+     * side. Near 0, it only lights a band as wide as the tube is long. Above 0, up to 180. The total light
+     * stays the same, so a narrow tube is brighter. Needs `radiance`. Default: 180.
+     */
+    spread?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -86,6 +98,34 @@ export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
 const float = (value: number) => value.toExponential(9);
 const vec = (values: number[]) => `vec${values.length}(${values.map(float).join(', ')})`;
 const NONE = [0, 0, 0];
+
+/** How fast a panel or a tube dims away from straight ahead, and how much brighter it gets to make up for it. */
+interface Spread { focus: number; gain: number }
+const EVEN: Spread = {focus: 0, gain: 1};
+
+function panelSpread(degrees: number): Spread {
+    if (degrees === 180) return EVEN;
+    // The light that leaves in every direction, 1 - focus * tan(a), adds up to this share of an even panel's.
+    const half = degrees * Math.PI / 360, focus = 1 / Math.tan(half);
+    return {focus, gain: 1 / (1 - half * focus)};
+}
+
+function tubeSpread(degrees: number, straight: number, curve: number, radius: number): Spread {
+    if (degrees === 180) return EVEN;
+    const steps = 1000;
+    // Add up brightness times how large the tube looks, over the directions between its side and its ends.
+    const total = (half: number, focus: number) => {
+        let sum = 0;
+        for (let i = 0; i < steps; i++) {
+            const a = (i + 0.5) / steps * half;
+            const size = 4 * straight * radius * Math.cos(a) + Math.PI * radius * Math.hypot(radius * Math.sin(a), curve * Math.cos(a));
+            sum += Math.max(0, 1 - focus * Math.tan(a)) * size * Math.cos(a) * half / steps;
+        }
+        return sum;
+    };
+    const half = degrees * Math.PI / 360, focus = 1 / Math.tan(half);
+    return {focus, gain: total(Math.PI / 2, 0) / total(half, focus)};
+}
 
 /** Check one light and write it as a GLSL Light. See lights.glsl for the fields. */
 function lightConstant(light: Light, index: number) {
@@ -118,9 +158,17 @@ function lightConstant(light: Light, index: number) {
         if (light.radiance === undefined) fail(`.${name} only works with radiance, for lights that the renderer draws`);
         return value;
     };
+    const spread = () => {
+        const {spread: value} = light as {spread?: number};
+        if (value === undefined) return 180;
+        if (light.radiance === undefined) fail('.spread only works with radiance, for lights that the renderer draws');
+        return number('spread', value, 0, 180, ' degrees');
+    };
+    if ((light as {spread?: number})?.spread !== undefined && light.type !== 'rect' && light.type !== 'tube') fail('.spread only works on a rect or a tube');
     const write = (kind: string, center: number[], radiance: number[] | undefined,
-        {u = NONE, v = NONE, size = 0, beam = [10, 11], feather = share('feather')}: {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number}) =>
-        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${float(feather)}, ${vec(radiance ?? NONE)}, ${light.visible === true}, ${radiance !== undefined})`;
+        {u = NONE, v = NONE, size = 0, beam = [10, 11], feather = share('feather'), spread: {focus, gain} = EVEN}:
+        {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number; spread?: Spread}) =>
+        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${float(feather)}, ${float(focus)}, ${vec((radiance ?? NONE).map(channel => channel * gain))}, ${light.visible === true}, ${radiance !== undefined})`;
 
     switch (light?.type) {
         case 'sun': {
@@ -137,14 +185,17 @@ function lightConstant(light: Light, index: number) {
             const u = vector('u', light.u), v = vector('v', light.v);
             const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
             if (!(area > 1e-6 * Math.hypot(...u) * Math.hypot(...v))) fail('.u and .v must not be zero or parallel');
-            return write('PANEL', vector('center', light.center), glow(), {u, v, size: share('rounded')});
+            return write('PANEL', vector('center', light.center), glow(), {u, v, size: share('rounded'), spread: panelSpread(spread())});
         }
         case 'tube': {
             const from = vector('from', light.from), to = vector('to', light.to), radius = number('radius', light.radius, 0, Infinity);
             const half = to.map((value, i) => (value - from[i]) / 2), length = Math.hypot(...half);
             if (!(length > 0 && Number.isFinite(length))) fail('.from and .to must be apart');
             // A short tube has less room for its round ends.
-            return write('TUBE', from.map((value, i) => value + half[i]), glow(), {u: half, v: [share('rounded') * Math.min(radius, length), 0, 0], size: radius});
+            const curve = share('rounded') * Math.min(radius, length);
+            return write('TUBE', from.map((value, i) => value + half[i]), glow(), {
+                u: half, v: [curve, 0, 0], size: radius, spread: tubeSpread(spread(), length - curve, curve, radius),
+            });
         }
         case 'spot': {
             const edge = number('angle', light.angle, 0, 360, ' degrees') * Math.PI / 360;
@@ -166,8 +217,10 @@ export function lightConstants(lights: Light[] = []) {
     if (!lit.length) return '';
     // Constants let the compiler leave out the half that a scene doesn't use.
     const drawn = lit.map(light => light.endsWith('true)'));
-    const feathered = lights.some(light => light.type !== 'sun' && light.feather);
-    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${lights.some(light => light.type === 'tube') ? '\n#define TUBE_LIGHTS' : ''}
+    const narrowed = lights.some(light => (light.type === 'rect' || light.type === 'tube') && (light.spread ?? 180) < 180);
+    // Lights with a narrow spread fade from view to the side, much like a feathered edge.
+    const feathered = narrowed || lights.some(light => light.type !== 'sun' && light.feather);
+    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${narrowed ? '\n#define SPREAD_LIGHTS' : ''}${lights.some(light => light.type === 'tube') ? '\n#define TUBE_LIGHTS' : ''}
 const bool ANY_DRAWN = ${drawn.includes(true)}, ANY_UNDRAWN = ${drawn.includes(false)};
 const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${lit.join(',\n    ')});`;

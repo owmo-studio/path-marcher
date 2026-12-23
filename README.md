@@ -117,8 +117,8 @@ defineScene({
 | Type | Settings |
 | --- | --- |
 | `sphere` | `position` and `radius`. |
-| `rect` | `center`, plus `u` and `v` from the center to the middle of two neighboring edges. It shines toward `cross(u, v)` and is invisible from behind. `rounded` rounds its corners: 0 keeps them sharp, and 1 makes a circle or a pill. |
-| `tube` | `from` and `to`, the middle of each end, and `radius`. `rounded` rounds its ends: 0 keeps them flat, and 1 makes half balls. The length stays the same. |
+| `rect` | `center`, plus `u` and `v` from the center to the middle of two neighboring edges. It shines toward `cross(u, v)` and is invisible from behind. `rounded` rounds its corners: 0 keeps them sharp, and 1 makes a circle or a pill. `spread` focuses its light. |
+| `tube` | `from` and `to`, the middle of each end, and `radius`. `rounded` rounds its ends: 0 keeps them flat, and 1 makes half balls. The length stays the same. `spread` focuses its light. |
 | `spot` | `position`, `radius`, and `direction` for the beam. `angle` is the degrees across the whole beam, as in Blender. It is invisible from outside the beam. |
 | `sun` | `direction` from the scene toward the sun, and `angle`, the degrees across the whole sun, as in Blender. The real sun is about 0.5. |
 
@@ -132,6 +132,18 @@ from the middle out. On a `spot`, it fades the beam toward the outer cone. It ne
 and what is behind a light shows through its faded edge.
 `radiance` stays the brightness of the middle, so a feathered light gives less light: about 70% less from a
 round light at 1. To soften shadows, make the light bigger instead.
+
+**`spread` focuses a `rect` or a `tube`,** like a grid on a softbox. It is the degrees across the directions
+that every point of the light shines in, up to 180, the default:
+
+```ts
+{type: 'rect', center: [0, 8, 0], u: [1, 0, 0], v: [0, 0, 1], spread: 20, radiance: [8, 8, 8]}
+```
+
+Light is strongest straight ahead and fades to nothing at the edge of the spread. Near 0, a panel gives a
+straight column of light in its own shape, like sun through a window, and a tube only lights a band as wide
+as it is long. The total light stays the same, so a narrow light is brighter where it lands, and very bright
+to look straight into. From outside its spread, the light itself is invisible.
 
 **The camera doesn't see these lights,** so you can place them anywhere, even in the frame. Reflections
 still show them, which gives glossy surfaces their highlights, and so does glass. Set `visible: true` on a

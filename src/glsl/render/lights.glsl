@@ -11,6 +11,7 @@ struct Light {
     float size;     // radius of a ball or a tube, how round a panel is, 1 - cos(angle) of a sun's disc, or how tight its lobe is
     vec2 beam;      // angles from the middle of a spot's beam where it starts to fade and where it ends
     float feather;  // how much of the way from its edge to its middle the glow fades
+    float focus;    // how fast a panel or a tube dims away from straight ahead. 0 shines evenly.
     vec3 radiance;
     bool visible;   // whether the camera sees it directly. Reflections and glass always show it.
     bool drawn;     // whether the renderer draws it, or the scene's own shapes and sky do
@@ -41,8 +42,19 @@ float featherBrightness(Light light, float place) {
 // The same over the whole of a round light, on average.
 float featherAverage(Light light) { return 1.0 - light.feather + 0.3 * light.feather * light.feather; }
 
+#ifdef SPREAD_LIGHTS
+// How bright a panel or a tube looks from the side, for a view that is this steep: the tangent of the
+// angle from straight ahead. A grid in front of a softbox hides its light in the same way.
+float spreadBrightness(Light light, float slope) { return max(0.0, 1.0 - light.focus * slope); }
+
+float panelSlope(Light light, vec3 direction) {
+    vec3 normal = cross(light.u, light.v);
+    return length(cross(normal, direction)) / max(abs(dot(normal, direction)), 1e-20);
+}
+#endif
+
 // Where a line meets a panel, before rounding its corners: its distance, or -1 when it misses or
-// arrives from behind. The place runs from 0 in the middle to 1 at the edges, along u and v.
+// arrives from behind. The place runs from -1 to 1 along u and v.
 float panelDistance(Light light, vec3 origin, vec3 direction, out vec2 place) {
     place = vec2(0.0);
     vec3 normal = cross(light.u, light.v);
@@ -52,9 +64,44 @@ float panelDistance(Light light, vec3 origin, vec3 direction, out vec2 place) {
     float dist = dot(normal, toCenter) / approach;
     vec3 offset = direction * dist - toCenter;
     float area2 = dot(normal, normal);
-    place = abs(vec2(dot(offset, cross(light.v, normal)), dot(offset, cross(normal, light.u)))) / area2;
-    return dist > 0.0 && max(place.x, place.y) <= 1.0001 ? dist : -1.0;
+    place = vec2(dot(offset, cross(light.v, normal)), dot(offset, cross(normal, light.u))) / area2;
+    return dist > 0.0 && max(abs(place.x), abs(place.y)) <= 1.0001 ? dist : -1.0;
 }
+
+#ifdef SPREAD_LIGHTS
+// The lowest and highest places on a panel that can shine on a point. Nothing does when they are equal.
+// Whole is the share of the spread that lands on the panel, roughly.
+vec4 panelWindow(Light light, vec3 point, out float whole) {
+    vec3 normal = cross(light.u, light.v), offset = point - light.center;
+    float area2 = dot(normal, normal);
+    vec2 below = vec2(dot(offset, cross(light.v, normal)), dot(offset, cross(normal, light.u))) / area2;
+    vec2 reach = max(0.0, dot(offset, normal)) / (area2 * light.focus) * vec2(length(light.v), length(light.u));
+    vec4 window = clamp(vec4(below - reach, below + reach), -1.0, 1.0);
+    vec2 share = (window.zw - window.xy) / max(2.0 * reach, 1e-20);
+    whole = share.x * share.y;
+    return window;
+}
+
+// Directions as bright as a panel looks from them, straight ahead most often. This suits points where
+// most of the spread lands on the panel. Elsewhere, an even pick from the window wastes fewer.
+const float MOSTLY_WHOLE = 0.5;
+
+vec3 sampleSpread(Light light, vec2 sampleUV) {
+    vec3 normal = normalize(cross(light.u, light.v)), tangent, bitTangent;
+    orthonormalBasis(normal, tangent, bitTangent);
+    // Solves 3r² - 2r³ = u, the share of the light within a radius r.
+    float slope = (0.5 - sin(asin(clamp(1.0 - 2.0 * sampleUV.x, -1.0, 1.0)) / 3.0)) / light.focus;
+    float turn = TAU * sampleUV.y;
+    return normalize(slope * (cos(turn) * tangent + sin(turn) * bitTangent) - normal);
+}
+
+float spreadPdf(Light light, vec3 direction) {
+    vec3 normal = normalize(cross(light.u, light.v));
+    float cosine = -dot(normal, direction);
+    if (cosine <= 0.0) return 0.0;
+    return 3.0 * light.focus * light.focus * spreadBrightness(light, panelSlope(light, direction)) / (PI * cosine * cosine * cosine);
+}
+#endif
 
 // Combine how far a place is from the middle along a light and across it, both squared, into one
 // distance. It is 1 on every edge and round near the middle.
@@ -62,6 +109,7 @@ float placeFrom(float along2, float across2) { return sqrt(max(0.0, along2 + acr
 
 // How far a place on a panel is from its middle, from 0 to 1 at its edge, or 2 past a rounded corner.
 float panelPlace(Light light, vec2 place) {
+    place = abs(place);
     vec2 halves = vec2(length(light.u), length(light.v));
     if (halves.x < halves.y) {
         halves = halves.yx;
@@ -131,23 +179,39 @@ float tubePlace(Light light, vec4 origin, vec4 direction, float dist) {
     return placeFrom(along * along, min(1.0, miss2 / max(dot(hit.xyz, hit.xyz), 1e-12)));
 }
 
-// The area of a tube's side, and a rough area of its ends. They set how often each gets a sample.
-vec2 tubeAreas(Light light) {
-    return TAU * light.size * vec2(2.0 * (length(light.u) - light.v.x), light.size + light.v.x);
+// How far along a tube its light can come from to reach a point, from its middle. The point starts
+// from there too.
+vec2 tubeWindow(Light light, vec4 origin) {
+#ifdef SPREAD_LIGHTS
+    if (light.focus > 0.0) return origin.w + vec2(-1.0, 1.0) * (length(origin.xyz) + light.size) / light.focus;
+#endif
+    return vec2(-1e30, 1e30);
+}
+
+// The area of a tube's side, and rough areas of its two ends, inside a window. They set how often each
+// gets a sample.
+vec3 tubeAreas(Light light, vec2 window) {
+    float whole = length(light.u), straight = whole - light.v.x;
+    vec2 side = clamp(window, -straight, straight);
+    bvec2 ends = bvec2(window.x < -straight && window.y > -whole, window.y > straight && window.x < whole);
+    return TAU * light.size * vec3(side.y - side.x, 0.5 * (light.size + light.v.x) * vec2(ends));
 }
 
 // A direction toward a random place on a tube, on either side of it.
 vec3 sampleTube(Light light, vec3 point, vec2 sampleUV) {
-    vec2 areas = tubeAreas(light);
-    float straight = length(light.u) - light.v.x, share = areas.x / (areas.x + areas.y);
+    vec2 window = tubeWindow(light, alongTube(light, point - light.center));
+    vec3 areas = tubeAreas(light, window);
+    float straight = length(light.u) - light.v.x, share = areas.x / max(areas.x + areas.y + areas.z, 1e-30);
     vec3 axis = normalize(light.u), tangent, bitTangent;
     orthonormalBasis(axis, tangent, bitTangent);
     float along, wide = 1.0;
     if (sampleUV.x < share) {
-        along = straight * (2.0 * sampleUV.x / share - 1.0);
+        vec2 side = clamp(window, -straight, straight);
+        along = mix(side.x, side.y, sampleUV.x / share);
     } else {
         // Even over a half ball, stretched to the shape of the end.
-        float height = 2.0 * (sampleUV.x - share) / (1.0 - share) - 1.0;
+        float height = (sampleUV.x - share) / (1.0 - share);
+        height = areas.y <= 0.0 ? height : areas.z <= 0.0 ? height - 1.0 : 2.0 * height - 1.0;
         along = sign(height) * straight + height * light.v.x;
         wide = sqrt(max(0.0, 1.0 - height * height));
     }
@@ -161,8 +225,10 @@ float tubePdf(Light light, vec3 point, vec3 toward) {
     vec4 origin = alongTube(light, point - light.center), direction = alongTube(light, toward);
     TubeHits hits = crossTube(light, origin, direction);
     if (hits.dist.x > hits.dist.y) return 0.0;
-    vec2 areas = tubeAreas(light);
-    float density = 0.0;
+    vec2 window = tubeWindow(light, origin);
+    vec3 areas = tubeAreas(light, window);
+    float total = areas.x + areas.y + areas.z, density = 0.0;
+    if (total <= 0.0) return 0.0;
     for (int i = 0; i < 2; i++) {
         float dist = i == 0 ? hits.dist.x : hits.dist.y;
         if (dist <= 0.0) continue;
@@ -171,12 +237,14 @@ float tubePdf(Light light, vec3 point, vec3 toward) {
         // Surface area over solid angle. Both end terms share a factor that cancels.
         float facing = dot(wide, direction.xyz);
         if ((i == 0 ? hits.end.x : hits.end.y) > 0.5) {
+            float area = hit.w < 0.0 ? areas.y : areas.z;
+            if (area <= 0.0) continue;
             float height = sqrt(max(0.0, 1.0 - dot(wide, wide)));
-            facing = 2.0 * TAU * light.size * (light.v.x * facing + light.size * height * sign(hit.w) * direction.w) / areas.y;
-        }
+            facing = TAU * light.size * (light.v.x * facing + light.size * height * sign(hit.w) * direction.w) / area;
+        } else if (hit.w < window.x || hit.w > window.y) continue;
         density += dist * dist / max(abs(facing), 1e-12);
     }
-    return density / (areas.x + areas.y);
+    return density / total;
 }
 #endif
 
@@ -189,12 +257,18 @@ float lampDistance(Light light, vec3 origin, vec3 direction, out float cover) {
         vec2 place;
         dist = panelDistance(light, origin, direction, place);
         if (dist > 0.0) cover = featherBrightness(light, panelPlace(light, place));
+#ifdef SPREAD_LIGHTS
+        if (light.focus > 0.0) cover *= spreadBrightness(light, panelSlope(light, direction));
+#endif
 #ifdef TUBE_LIGHTS
     } else if (light.kind == TUBE) {
         vec4 start = alongTube(light, origin - light.center), along = alongTube(light, direction);
         vec2 hits = crossTube(light, start, along).dist;
         if (hits.x <= hits.y) dist = hits.x > 0.0 ? hits.x : hits.y;
         if (dist > 0.0) cover = light.feather > 0.0 ? featherBrightness(light, tubePlace(light, start, along, dist)) : 1.0;
+#ifdef SPREAD_LIGHTS
+        if (light.focus > 0.0) cover *= spreadBrightness(light, abs(along.w) / max(length(along.xyz), 1e-20));
+#endif
 #endif
     } else {
         vec3 toCenter = light.center - origin;
@@ -290,6 +364,14 @@ vec3 directionAround(vec3 axis, float drop, float turn) {
 vec3 sampleLight(Light light, vec3 point, vec2 sampleUV) {
     if (light.kind == PANEL) {
         vec2 place = 2.0 * sampleUV - 1.0;
+#ifdef SPREAD_LIGHTS
+        if (light.focus > 0.0) {
+            float whole;
+            vec4 window = panelWindow(light, point, whole);
+            if (whole >= MOSTLY_WHOLE) return sampleSpread(light, sampleUV);
+            place = mix(window.xy, window.zw, sampleUV);
+        }
+#endif
         return normalize(light.center + place.x * light.u + place.y * light.v - point);
     }
 #ifdef TUBE_LIGHTS
@@ -311,8 +393,18 @@ vec3 sampleLight(Light light, vec3 point, vec2 sampleUV) {
 float lightPdf(Light light, vec3 point, vec3 direction) {
     if (light.kind == PANEL) {
         vec2 place;
-        float dist = panelDistance(light, point, direction, place);
-        return dist > 0.0 ? dist * dist / (4.0 * -dot(cross(light.u, light.v), direction)) : 0.0;
+        float dist = panelDistance(light, point, direction, place), area = 4.0;
+#ifdef SPREAD_LIGHTS
+        if (light.focus > 0.0) {
+            float whole;
+            vec4 window = panelWindow(light, point, whole);
+            if (whole >= MOSTLY_WHOLE) return spreadPdf(light, direction);
+            vec2 sides = window.zw - window.xy;
+            area = sides.x * sides.y;
+            if (area <= 0.0 || any(greaterThan(vec4(window.xy - place, place - window.zw), vec4(1e-4)))) return 0.0;
+        }
+#endif
+        return dist > 0.0 ? dist * dist / (area * -dot(cross(light.u, light.v), direction)) : 0.0;
     }
 #ifdef TUBE_LIGHTS
     if (light.kind == TUBE) return tubePdf(light, point, direction);
@@ -340,36 +432,73 @@ struct LightView {
     float solidAngle, above, arriving;
 };
 
+#ifdef SPREAD_LIGHTS
+// Shrink a panel or a tube to the part that can shine on a point, about as bright as it looks from
+// there. Returns whether any part can.
+bool narrowTo(inout Light light, vec3 point) {
+    float slope;
+    if (light.kind == PANEL) {
+        float whole;
+        vec4 window = panelWindow(light, point, whole);
+        vec2 halves = 0.5 * (window.zw - window.xy), middle = 0.5 * (window.xy + window.zw);
+        if (min(halves.x, halves.y) <= 0.0) return false;
+        light.center += middle.x * light.u + middle.y * light.v;
+        slope = panelSlope(light, light.center - point);
+        light.u *= halves.x;
+        light.v *= halves.y;
+#ifdef TUBE_LIGHTS
+    } else {
+        vec4 origin = alongTube(light, point - light.center);
+        float whole = length(light.u);
+        vec2 window = clamp(tubeWindow(light, origin), -whole, whole);
+        if (window.x >= window.y) return false;
+        slope = abs(0.5 * (window.x + window.y) - origin.w) / max(length(origin.xyz), 1e-20);
+        light.center += 0.5 * (window.x + window.y) / whole * light.u;
+        light.u *= 0.5 * (window.y - window.x) / whole;
+#endif
+    }
+    // The middle can be dark while a corner still shines.
+    light.radiance *= max(0.1, spreadBrightness(light, slope));
+    return true;
+}
+#endif
+
 LightView viewLight(Light light, vec3 point, vec3 normal) {
     LightView view;
-    float spread; // sine of the angle it fills, from its middle to its edge
-    float glow = luma(light.radiance) * featherAverage(light);
+    float wide; // sine of the angle it fills, from its middle to its edge
+    float glow;
     if (light.kind < BALL) {
+        glow = luma(light.radiance) * featherAverage(light);
         view.toward = light.center;
         view.solidAngle = light.kind == SUN_LOBE ? TAU / light.size : TAU * light.size;
-        spread = light.kind == SUN_LOBE ? min(1.0, 2.0 / sqrt(light.size)) : sqrt(light.size * (2.0 - light.size));
+        wide = light.kind == SUN_LOBE ? min(1.0, 2.0 / sqrt(light.size)) : sqrt(light.size * (2.0 - light.size));
     } else {
+#ifdef SPREAD_LIGHTS
+        // Judge a panel or a tube by the part of it that can shine here.
+        if (light.focus > 0.0 && !narrowTo(light, point)) return LightView(vec3(0.0, 1.0, 0.0), 0.0, 0.0, 0.0);
+#endif
+        glow = luma(light.radiance) * featherAverage(light);
         vec3 toCenter = light.center - point;
         float distance2 = max(dot(toCenter, toCenter), 1e-20);
         view.toward = toCenter / sqrt(distance2);
         if (light.kind == BALL) {
             view.solidAngle = TAU * ballDrop(light, distance2);
-            spread = min(1.0, light.size / sqrt(distance2));
+            wide = min(1.0, light.size / sqrt(distance2));
             // Judge a spot by the part of the ball nearest the middle of its beam.
-            glow *= beamBrightness(light, max(0.0, beamAngle(light, -view.toward) - asin(spread)));
+            glow *= beamBrightness(light, max(0.0, beamAngle(light, -view.toward) - asin(wide)));
 #ifdef TUBE_LIGHTS
         } else if (light.kind == TUBE) {
             float halfLength = length(light.u), dist = sqrt(distance2);
             float end = abs(dot(light.u, view.toward)) / halfLength;
             view.solidAngle = light.size / dist * (4.0 * halfLength * sqrt(max(0.0, 1.0 - end * end)) / sqrt(distance2 + halfLength * halfLength)
                 + PI * light.size * end / dist);
-            spread = (abs(dot(normal, light.u)) + light.size) / dist;
+            wide = (abs(dot(normal, light.u)) + light.size) / dist;
 #endif
         } else {
             vec3 facing = cross(light.u, light.v);
             float height = -dot(facing, toCenter);
             view.solidAngle = 4.0 * max(height, 0.0) / (sqrt(distance2) * (distance2 + length(facing)));
-            spread = (abs(dot(normal, light.u)) + abs(dot(normal, light.v))) / sqrt(distance2);
+            wide = (abs(dot(normal, light.u)) + abs(dot(normal, light.v))) / sqrt(distance2);
             if (height <= 0.0) glow = view.solidAngle = 0.0;
         }
     }
@@ -379,8 +508,8 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
         return view;
     }
     float rise = dot(normal, view.toward);
-    view.above = view.solidAngle > 0.0 ? clamp((rise + spread) / max(2.0 * spread, 1e-6), 0.0, 1.0) : 0.0;
-    view.arriving = glow * view.solidAngle * clamp(rise + spread, 0.0, 1.0);
+    view.above = view.solidAngle > 0.0 ? clamp((rise + wide) / max(2.0 * wide, 1e-6), 0.0, 1.0) : 0.0;
+    view.arriving = glow * view.solidAngle * clamp(rise + wide, 0.0, 1.0);
     return view;
 }
 #endif

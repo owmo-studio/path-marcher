@@ -39,6 +39,12 @@ export interface RectLight {
     rounded?: number;
     /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
     feather?: number;
+    /**
+     * Degrees across the directions that every point of the panel shines in, around straight ahead. Near 0,
+     * the light leaves as a straight column. Above 0, up to 180. The total light stays the same, so a
+     * narrow panel is brighter. Needs `radiance`. Default: 180.
+     */
+    spread?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
@@ -56,6 +62,12 @@ export interface TubeLight {
     rounded?: number;
     /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
     feather?: number;
+    /**
+     * Degrees across the directions that the tube shines in along its length, around straight out from its
+     * side. Near 0, it only lights a band as wide as the tube is long. Above 0, up to 180. The total light
+     * stays the same, so a narrow tube is brighter. Needs `radiance`. Default: 180.
+     */
+    spread?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
     visible?: boolean;
 }
