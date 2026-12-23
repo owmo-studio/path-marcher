@@ -9,6 +9,8 @@ export interface SunLight {
     angle: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
     radiance?: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
 }
 
 /** A glowing ball. */
@@ -18,6 +20,8 @@ export interface SphereLight {
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
 }
 
 /** A glowing panel that shines from one side, toward cross(u, v). It is invisible from behind. */
@@ -30,6 +34,8 @@ export interface RectLight {
     v: Vec3;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
     radiance?: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    visible?: boolean;
 }
 
 /** A glowing ball that shines in a beam. It is invisible from outside the beam. */
@@ -45,6 +51,8 @@ export interface SpotLight {
     softness?: number;
     /** Linear RGB brightness of the surface in the middle of the beam. */
     radiance: Vec3;
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
+    visible?: boolean;
 }
 
 export type Light = SunLight | SphereLight | RectLight | SpotLight;
@@ -74,9 +82,13 @@ function lightConstant(light: Light, index: number) {
         const value = vector('radiance', light.radiance);
         return value.every(channel => channel >= 0) ? value : fail('.radiance must not be negative');
     };
+    if (light?.visible !== undefined) {
+        if (typeof light.visible !== 'boolean') fail(`.visible must be true or false, received ${light.visible}`);
+        if (light.radiance === undefined) fail('.visible only works with radiance, for lights that the renderer draws');
+    }
     const write = (kind: string, center: number[], radiance: number[] | undefined,
         {u = NONE, v = NONE, size = 0, beam = [-3, -2]}: {u?: number[]; v?: number[]; size?: number; beam?: number[]}) =>
-        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${vec(radiance ?? NONE)}, ${radiance !== undefined})`;
+        `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${vec(radiance ?? NONE)}, ${light.visible === true}, ${radiance !== undefined})`;
 
     switch (light?.type) {
         case 'sun': {

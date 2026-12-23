@@ -7,7 +7,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `lights` to the scene: `sphere`, `rect`, `spot` and `sun`. With `radiance`, the renderer
   draws the light and checks it directly at each surface, so small lights stay clean. Without it, the
   entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about the
-  same render time. Neither changes average brightness. Scenes without `lights` render as before,
+  same render time. Neither changes average brightness. The camera doesn't see lights with `radiance`
+  unless they set `visible: true`. Reflections always do. Scenes without `lights` render as before,
   apart from rounding.
 - **Added** `Material.cloudiness`, which makes glass scatter light inside itself, for milky and hazy
   glass. At 0, the default, images don't change.
