@@ -2584,7 +2584,9 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(cosThetaClearcoat, 1.0, 1.5) : 0.0;
 
     vec3 F = mix(F_dielectric, F_metal, metallic);
-    float F_luma = clamp(luma(F), 0.0, 1.0);
+    
+    
+    float reflectance = clamp(max(F.r, max(F.g, F.b)), 0.0, 1.0);
 
     
     float diffuse = clamp(luma(mat.albedo), 0.0, 1.0);
@@ -2616,12 +2618,13 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     
     float clearcoatW = clearcoat * F_clearcoat;
     float baseShare = 1.0 - clearcoatW;
-    float reflectW = F_luma;
+    float reflectW = reflectance;
     vec3 transmittance = transmittingDielectric * (1.0 - F_dielectric);
     float refractW = transmittance.r; 
 
     float baseSum = diffuseW + sheenW + subsurfaceW + reflectW + refractW;
-    float baseScale = baseShare / max(1.0, baseSum);
+    
+    float baseScale = baseShare / max(baseSum, 1e-6);
     diffuseW *= baseScale;
     sheenW *= baseScale;
     subsurfaceW *= baseScale;
