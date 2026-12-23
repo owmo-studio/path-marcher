@@ -2,12 +2,14 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.3.0
 
-**This version changes how rough and shiny materials look until you convert them.** `roughness` and
-`clearcoatRoughness` now use the same scale as Blender and glTF, which square the number. Values between 0
-and 1 look shinier than before. To keep a look, replace each value with its square root, or write
-`mat.roughness = sqrt(0.3);`:
+Lights, fog, milky glass and rainbow colors, plus brighter rough metals and rough glass.
+
+**Existing artworks need a small change:** rough and shiny materials look different until you convert
+them. `roughness` and `clearcoatRoughness` now use the same scale as Blender and glTF, which square the
+number. Values between 0 and 1 look shinier than before. To keep a look, replace each value with its square
+root, or write `mat.roughness = sqrt(0.3);`:
 
 | Before | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 0.8 |
 | --- | --- | --- | --- | --- | --- | --- |
