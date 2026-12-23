@@ -15,6 +15,7 @@ declare const modules: {
     bsdf: string;
     dispersion: string;
     lobes: string;
+    glassBumps: string;
     subsurface: string;
     lights: string;
     aim: string;

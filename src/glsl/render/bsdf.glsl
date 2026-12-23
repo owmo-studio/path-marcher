@@ -1,4 +1,5 @@
 #include <lobes>
+#include <glassBumps>
 #include <subsurface>
 #include <aim>
 
@@ -64,7 +65,18 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
     {
         rayOutgoing = normalize(reflect(-s.view, s.facet));
         float NoL, NoV;
-        if (!litFromAbove(s, rayOutgoing, NoL, NoV)) return vec4(0.0);
+        bool lit = litFromAbove(s, rayOutgoing, NoL, NoV);
+#ifdef GLASS
+        if (s.roughGlass) {
+            float escapes = lit ? escapeChance(s, rayOutgoing, true) : 0.0;
+            if (bumpPair(0u).x >= escapes)
+                return bounceBetweenBumps(s, s.baseShare * s.transmittingDielectric * s.F_dielectric / s.reflectW,
+                    s.iorTransmitted, rayOutgoing, trace, reflects);
+            vec4 lobe = reflectionLobe(s, rayOutgoing, NoL, NoV, s.facet, s.F, s.reflectW);
+            return vec4(lobe.rgb / escapes, lobe.a);
+        }
+#endif
+        if (!lit) return vec4(0.0);
         return reflectionLobe(s, rayOutgoing, NoL, NoV, s.facet, s.F, s.reflectW);
 
     } else if (rnd < cdf[4]) // CLEARCOAT
@@ -88,31 +100,17 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
 #endif
         float eta = s.iorIncident / iorTransmitted;
         rayOutgoing = eta == 1.0 ? -s.view : refract(-s.view, s.facet, eta);
+        vec3 carried = s.baseShare * transmittance / s.refractW;
+#ifdef GLASS
+        if (s.roughGlass && bumpPair(0u).x >= escapeChance(s, rayOutgoing, false))
+            return bounceBetweenBumps(s, carried, iorTransmitted, rayOutgoing, trace, reflects);
+#endif
         if (dot(n, s.view) <= 0.0 || dot(n, rayOutgoing) >= 0.0)
             return vec4(0.0);
 
-        trace.isRefracted = !trace.isRefracted;
-        trace.lastIOR = iorTransmitted;
-        // At equal indices transmission is discrete and goes straight through.
-        if (eta == 1.0) return vec4(s.baseShare * transmittance, s.refractW);
-
-        vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
-        vec3 localView = toLocal(s.t, s.b, n, s.view);
-        vec3 localLight = toLocal(s.t, s.b, n, -rayOutgoing);
-        float D = D_GGX_Anisotropic(toLocal(s.t, s.b, n, s.facet), slopeWidth);
-        float visibility = visibilityGGXCorrelated(localView, localLight, slopeWidth);
-
-        float viewCosHalf = dot(s.view, s.facet);
-        float lightCosHalf = abs(dot(rayOutgoing, s.facet));
-        // Rationalized form of eta * viewCosHalf - lightCosHalf from Snell's law.
-        float halfDenom = ((eta - 1.0) * (eta + 1.0)) / (eta * viewCosHalf + lightCosHalf);
-        float jacobian = lightCosHalf / (halfDenom * halfDenom);
-        float halfPdf = ggxVisibleNormalPdfFactor(localView, slopeWidth) * D * viewCosHalf;
-
-        // visibility includes 1 / (4 |n.view| |n.light|). eta² is for camera-path radiance.
-        float cosine = abs(dot(n, rayOutgoing));
-        vec3 btdf = transmittance * (4.0 * visibility * D * viewCosHalf * jacobian * eta * eta);
-        return vec4(s.baseShare * btdf * cosine, s.refractW * halfPdf * jacobian);
+        // Nothing else reaches this direction, so its density can stay 1. eta² is for camera-path radiance.
+        crossSurface(trace, iorTransmitted);
+        return vec4(carried * (eta * eta), 1.0);
     }
 
     // Only a material with nothing to reflect, scatter or transmit gets here.
@@ -135,6 +133,10 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         aim.share = 0.0;
         aim.checks = false;
     }
+
+#ifdef GLASS
+    if (s.roughGlass && (aim.checks || aim.share > 0.0)) s.glassLoss = extraBumps(s);
+#endif
 
     // The caller finds out whether this light gets here. A bounce can reach the same light, so both
     // are divided by the combined density of the check and the bounce, and nothing counts twice.

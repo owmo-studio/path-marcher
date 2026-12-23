@@ -4,7 +4,7 @@ import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
 const materials = ['matte', 'glossy', 'rough metal', 'coated'];
-const lamps: [string, Light][] = [
+export const lamps: [string, Light][] = [
     ['sphere', {type: 'sphere', position: [0.3, 1.5, -0.4], radius: 0.6, radiance: [4, 2, 1]}],
     ['rect', {type: 'rect', center: [-0.6, 1.2, 0.3], u: [0.7, 0, 0], v: [0, 0.3, 0.6], radiance: [4, 2, 1]}],
     ['spot', {type: 'spot', position: [0.5, 1.6, 0.2], radius: 0.5, direction: [-0.4, -1, 0], angle: 90, feather: 0.45, radiance: [6, 3, 2]}],
@@ -29,11 +29,11 @@ const narrow: [string, Light][] = [
 ];
 
 // Light leaving a floor of four materials, in a black room lit only by the given lights.
-function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body = `
+export function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body = `
         uint kind = pixel.x % 4u;
         vec3 target = vec3(float(kind) * 100.0, 0.0, 0.0);
         vec3 from = normalize(vec3(-0.5, 0.75, 0.2));
-        out_rgba = vec4(pathTrace(target + from, -from).rgb, 1.0);`, scene: Partial<Scene> = {}) {
+        out_rgba = vec4(pathTrace(target + from, -from).rgb, 1.0);`, scene: Partial<Scene> = {}, samples = 32) {
     // Each material has its own floor, 100 units from the next, with its own copy of the lights.
     const copies = scene.map ? lights : lights.flatMap(light => materials.map((_, kind) => {
         const move = (p: [number, number, number]): [number, number, number] => [p[0] + kind * 100, p[1], p[2]];
@@ -64,10 +64,10 @@ function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body 
             uvec2 pixel = uvec2(gl_FragCoord.xy);
             startSobol(pixel, uint(uSample));
             ${body}
-        }`, 32);
+        }`, samples);
 }
 
-function summarize(pixels: Float32Array, width: number) {
+export function summarize(pixels: Float32Array, width: number) {
     return materials.map((_, kind) => {
         let n = 0, sum = 0, squares = 0;
         for (let i = 0; i < pixels.length; i += 4) {
