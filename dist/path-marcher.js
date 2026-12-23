@@ -2962,8 +2962,10 @@ vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
 Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
     float dist = 0.0;
     vec3 point = rayOrigin;
-    SDF sdf = map(point);
-    float startSide = sign(sdf.dist);
+    
+    
+    float field = map(point).dist;
+    float startSide = sign(field);
     float lower = 0.0, upper = -1.0;
     float lowerClearance = 0.0, upperClearance = 0.0;
 #ifdef SCENE_HAS_CUT_FACES
@@ -2973,14 +2975,14 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
 
     int s = 0;
     for (; s < MAX_STEPS; ++s) {
-        if (sdf.dist == 0.0) {
+        if (field == 0.0) {
             hit = true;
             break;
         }
 
         
         
-        float clearance = startSide * sdf.dist;
+        float clearance = startSide * field;
         if (clearance < 0.0) {
             upper = dist;
             upperClearance = clearance;
@@ -3001,16 +3003,15 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
                     if (face.w <= upper - lower + 0.04 * EPSILON && abs(incidence) > 1e-6) {
                         dist = clamp(lower + face.w, lower, upper);
                         point = rayOrigin + rayDirection * dist;
-                        sdf = map(rayOrigin + rayDirection * (startSide > 0.0 ? upper : lower));
+                        SDF beyond = map(rayOrigin + rayDirection * (startSide > 0.0 ? upper : lower));
                         vec3 outward = -sign(incidence) * startSide * normalize(face.xyz);
-                        return Ray(dist, sdf.matID, point, outward, sign(sdf.dist), s, true);
+                        return Ray(dist, beyond.matID, point, outward, sign(beyond.dist), s, true);
                     }
                 }
 #endif
                 
                 dist = mix(lower, upper, lowerClearance / (lowerClearance - upperClearance));
                 point = rayOrigin + rayDirection * dist;
-                sdf = map(point);
                 hit = true;
                 break;
             }
@@ -3048,11 +3049,12 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
         if (nextDist == dist) break;
         dist = nextDist;
         point = rayOrigin + rayDirection * dist;
-        sdf = map(point);
+        field = map(point).dist;
     }
 
-    vec3 normal = hit ? calcNormal(point, rayDirection, startSide) : vec3(0.0);
-    return Ray(dist, sdf.matID, point, normal, sign(sdf.dist), s, hit);
+    if (!hit) return Ray(dist, vec3(-1.0), point, vec3(0.0), sign(field), s, false);
+    SDF sdf = map(point);
+    return Ray(dist, sdf.matID, point, calcNormal(point, rayDirection, startSide), sign(sdf.dist), s, true);
 }
 
 float interiorMarch(vec3 rayOrigin, vec3 rayDirection, float flight, inout float clearance, inout int queries, out bool exits) {

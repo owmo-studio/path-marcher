@@ -4,6 +4,7 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Faster:** the march reads the material ID once, at the hit. `map` is unchanged.
 - **Added** `marchLimits.stepScale`, which shortens march steps for distorted shapes.
 - **Added** `marchLimits.cutFaceReach`, which can speed up scenes that supply `nextCutFace`.
 
