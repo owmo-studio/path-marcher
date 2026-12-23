@@ -9,6 +9,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   entry aims bounces at a sun or glowing shape that the scene draws, which cuts grain for about the
   same render time. Neither changes average brightness. Scenes without `lights` render as before,
   apart from rounding.
+- **Added** `Material.cloudiness`, which makes glass scatter light inside itself, for milky and hazy
+  glass. At 0, the default, images don't change.
 - **Changed** rough metals are brighter. They used to lose the light that bounces between their
   microscopic bumps: about 13% at `roughness` 0.3 and 67% at 1.0. Colored metals also get slightly
   richer. Materials without `metallic` render as before.

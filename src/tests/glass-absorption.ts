@@ -9,8 +9,8 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
     // from an error in absorption. The production marcher still computes every hit.
     const measuredMarcher = marcher + `
         float insideDistance = 0.0;
-        Ray measureMarch(vec3 origin, vec3 direction) {
-            Ray r = rayMarch(origin, direction);
+        Ray measureMarch(vec3 origin, vec3 direction, float limit, bool shade) {
+            Ray r = rayMarch(origin, direction, limit, shade);
             if (r.hit && map(origin).dist < 0.0) insideDistance += r.dist;
             return r;
         }

@@ -55,6 +55,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     vec3 throughput = vec3(1.0);
 
     vec3 mediumAbsorption = vec3(0.0);
+#ifdef CLOUDY_GLASS
+    float mediumCloudiness = 0.0;
+#endif
     int bounce = 0;
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce);
@@ -63,12 +66,20 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         vec3 lampRadiance;
         float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, lampRadiance) : NO_LAMP;
         float limit = min(lampDist, float(MAX_DIST));
-        Ray ray = rayMarch(rayOrigin, rayDirection, limit, true);
-        // A lamp that touches a surface is in front of it.
-        if (ray.dist > lampDist - 2.0 * EPSILON) ray.hit = false;
 #else
         float limit = float(MAX_DIST);
-        Ray ray = rayMarch(rayOrigin, rayDirection);
+#endif
+#ifdef CLOUDY_GLASS
+        // In cloudy glass, pick how far light gets before it scatters, and march no further.
+        float scatterDist = 1e30;
+        if (trace.isRefracted && mediumCloudiness > 0.0)
+            scatterDist = -log(1.0 - shuffledPair(SCATTER_DISTANCE).x) / mediumCloudiness;
+        limit = min(limit, scatterDist);
+#endif
+        Ray ray = rayMarch(rayOrigin, rayDirection, limit, true);
+#ifdef LIGHT_COUNT
+        // A lamp that touches a surface is in front of it.
+        if (ray.dist > lampDist - 2.0 * EPSILON) ray.hit = false;
 #endif
 #ifdef DEBUG_DRAW_STEPS
         marched += ray.steps;
@@ -77,6 +88,20 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // Attenuate the segment before collecting light at its endpoint.
         if (trace.isRefracted)
             throughput *= exp(-ray.dist * mediumAbsorption);
+
+#ifdef CLOUDY_GLASS
+        if (!ray.hit && ray.dist >= scatterDist) {
+            // Scatter evenly in every direction. This counts as a hit, but adds nothing to facing.
+            steps += ray.steps;
+            rayOrigin += rayDirection * scatterDist;
+            rayDirection = uniformSphere(surfacePair(DIFFUSE_DIRECTION, 4u));
+#ifdef LIGHT_COUNT
+            trace.lampShare = vec3(1.0);
+#endif
+            // Light only fades between scatters. The next surface decides whether the path goes on.
+            continue;
+        }
+#endif
 
         if (!ray.hit) {
             // A march that used its whole step budget short of its limit never resolved.
@@ -142,8 +167,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         throughput *= bsdf.rgb / bsdf.a;
 
         // An entry sets the medium for subsequent segments, including internal reflections.
-        if (trace.isRefracted && !trace.hasBeenRefracted)
+        if (trace.isRefracted && !trace.hasBeenRefracted) {
             mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
+#ifdef CLOUDY_GLASS
+            mediumCloudiness = mat.cloudiness;
+#endif
+        }
 
         // Offset into the hemisphere of the outgoing ray, including internal reflections.
         rayDirection = outDirection;

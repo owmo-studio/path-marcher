@@ -22,6 +22,7 @@ import {testIsotropicMetal} from './isotropic-metal';
 import {testEonGrazing} from './eon-grazing';
 import {testDielectricEntry} from './dielectric-entry';
 import {testGlassAbsorption} from './glass-absorption';
+import {testCloudyGlass} from './cloudy-glass';
 import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
@@ -117,6 +118,7 @@ async function testMaterials() {
             ['dielectric-entry', () => testDielectricEntry(gl, quad, draw)],
             ['glass-exit', () => testGlassExit(gl, quad, draw)],
             ['glass-absorption', () => testGlassAbsorption(gl, quad)],
+            ['cloudy-glass', () => testCloudyGlass(gl, quad)],
             ['clearcoat', () => testClearcoat(gl, quad, draw)],
             ['mixed-coat', () => testMixedCoat(gl, quad, draw)],
             ['rough-metal', () => testRoughMetal(gl)],

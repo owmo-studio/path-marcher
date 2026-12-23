@@ -163,6 +163,7 @@ the renderer's `presentation` option.
 | `ior` | **1.0** | Index of refraction for non-metals. **At 1.0 there is no reflection at all.** Use about 1.5 for plastic, glass or glazed ceramic, and 1.33 for water. |
 | `transmission` | 0 | 1 is clear glass. Also needs an `ior` above 1 to bend light. |
 | `absorptionCoefficient` | 0.01 | How strongly glass takes on its `albedo` color with depth, per scene unit. |
+| `cloudiness` | 0 | How much glass scatters light inside itself, from 0 for clear to milky. See [Cloudy glass](#cloudy-glass). |
 | `clearcoat` | 0 | Strength of a thin clear lacquer over the surface, from 0 to 1. |
 | `clearcoatRoughness` | 0.1 | Roughness of that lacquer. |
 | `sheen` | 0 | Soft glow at grazing angles for cloth, from 0 to 1. |
@@ -237,6 +238,25 @@ below 0.001 units are treated as 0.001.
 `transmission` instead. Objects that touch or overlap count as one body to the walk.
 A walk ends as absorbed after 1,024 scatters or 8,192 distance evaluations. This only
 affects near-white bodies much larger than their radius, which come out slightly darker.
+
+## Cloudy glass
+
+For opal, sea glass, hazy resin or murky water, let glass scatter light inside itself:
+
+```glsl
+mat.ior = 1.5;
+mat.transmission = 1.0;
+mat.cloudiness = 2.0;   // light travels about 1 / 2 a scene unit before it scatters
+```
+
+Compare `1.0 / cloudiness` with the thickness of the object. If it is longer than the object, the glass
+looks hazy and you can see through it. If it is much shorter, the glass looks milky. Unlike subsurface
+scattering, you can see into the object, and what is inside or behind it fades with depth. `albedo` and
+`absorptionCoefficient` still tint the light. Use a white `albedo` for pure white glass.
+
+Cloudy glass is grainier than clear glass, because surfaces and lights outside are only found by chance
+from inside it. Large, soft lights are much cleaner than small ones. Each scatter counts as a hit toward
+`maxSurfaceHits`, so raise that limit if very milky glass looks too dark.
 
 ## GLSL toolkit
 
