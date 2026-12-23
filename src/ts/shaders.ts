@@ -107,10 +107,22 @@ function expand(text: string, module: string, bodies: Record<string, string>, de
     return join(result, literal(text.slice(start), module, line));
 }
 
+const withoutComments = (glsl: string) => glsl.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ' ');
+
 /** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
 export function takesHit(surfaceMaterial: string) {
-    const code = surfaceMaterial.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ' ');
-    return /\bMaterial\s+getMaterial\s*\(\s*(?:(?:const|in|highp|mediump|lowp)\s+)*Hit\b/.test(code);
+    return /\bMaterial\s+getMaterial\s*\(\s*(?:(?:const|in|highp|mediump|lowp)\s+)*Hit\b/.test(withoutComments(surfaceMaterial));
+}
+
+// Material settings whose code is left out of the shader unless the scene mentions them by name.
+// Without this, scenes that don't use them would still render a few percent slower.
+const optionalSettings = {cloudiness: 'CLOUDY_GLASS'};
+
+function settingDefines(sceneCode: string) {
+    const code = withoutComments(sceneCode);
+    return Object.entries(optionalSettings)
+        .filter(([setting]) => new RegExp(`\\b${setting}\\b`).test(code))
+        .map(([, macro]) => `#define ${macro}\n`).join('');
 }
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
@@ -125,7 +137,8 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
         .replaceAll('_STEP_SCALE_', stepScale.toExponential())
         .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
     const bodies = {...modules, ...options.modules};
-    if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT';
+    if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT\n';
+    bodies.materialForm += settingDefines([source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n'));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);
     parts.push([options.name ?? 'shader', source]);

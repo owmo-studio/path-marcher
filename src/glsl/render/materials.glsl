@@ -29,6 +29,7 @@ struct Material {
     float sheenRoughness;        // [0, 1] sheen smooth to rough
     float transmission;          // [0, 1]
     float absorptionCoefficient; // [0, ∞] amount of absorption
+    float cloudiness;            // [0, ∞] how often light scatters inside glass, per scene unit
     float ior;                   // [0, ∞] index of refraction
 
     // DO NOT SET
@@ -57,6 +58,7 @@ Material newMaterial(vec3 matID) {
     mat.sheenRoughness = 0.1;
     mat.transmission = 0.0;
     mat.absorptionCoefficient = 0.01;
+    mat.cloudiness = 0.0;
     mat.ior = 1.0;
 
     mat.matID = matID;
