@@ -75,6 +75,10 @@ Two more `marchLimits` settings trade speed against safety:
   some margin. The suggested value for OrthoMaps is 8, which matched the default on all 46
   artworks tested. Test again if its cells, shapes or scale change.
 
+Build scenes near the origin and at a modest scale. Numbers get coarser with distance, so
+surface normals slowly lose accuracy: roughly 1° at 50 to 100 units from the origin and a few
+degrees beyond 200. A `maxDistance` above 200 widens the tolerances to keep distant surfaces solid.
+
 Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
 
 | Option | GLSL function or setting |

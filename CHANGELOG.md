@@ -11,6 +11,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   individual pixels differ, and the facing total in the alpha channel is higher.
 - **Fixed** depth of field: the plane of focus is now flat, as on a real lens, instead of curved.
   Images with an `fStop` above 0 change slightly.
+- **Fixed** sky showing through surfaces more than about 1,000 units along a ray. Applies when
+  `marchLimits.maxDistance` is above 200.
 
 ## 1.1.0
 

@@ -28,6 +28,7 @@ import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
 import {testMarchSettings} from './march-settings';
 import {testLobeSelection} from './lobe-selection';
+import {testDistantSurfaces} from './distant-surfaces';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -94,6 +95,7 @@ async function testMaterials() {
             ['unit-sphere', () => testUnitSphere(gl)],
             ['march-budget', () => testMarchBudget(gl)],
             ['march-settings', () => testMarchSettings(gl)],
+            ['distant-surfaces', () => testDistantSurfaces(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
             ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
             ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],
