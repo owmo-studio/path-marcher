@@ -45,7 +45,7 @@ const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, sdf, bsdf, subsurface, diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, surfaceMaterial, cutFace: '', displayTransform: defaultDisplay,
+    map, surfaceMaterial, cutFace: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends BounceLimits, MarchLimits {
@@ -103,16 +103,25 @@ function expand(text: string, module: string, bodies: Record<string, string>, de
     return join(result, literal(text.slice(start), module, line));
 }
 
+/** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
+export function takesHit(surfaceMaterial: string) {
+    const code = surfaceMaterial.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ' ');
+    return /\bMaterial\s+getMaterial\s*\(\s*(?:(?:const|in|highp|mediump|lowp)\s+)*Hit\b/.test(code);
+}
+
 export function assembleShader(source: string, options: ShaderOptions = {}) {
     const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
-    const {maxSteps, maxDistance} = resolveMarchLimits(options);
+    const {maxSteps, maxDistance, stepScale, cutFaceReach} = resolveMarchLimits(options);
     const shaderHeader = header
         .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
         .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits))
         .replaceAll('_MAX_STEPS_', String(maxSteps))
         // An exponent literal is always a valid GLSL float, including for whole numbers.
-        .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential());
+        .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential())
+        .replaceAll('_STEP_SCALE_', stepScale.toExponential())
+        .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
     const bodies = {...modules, ...options.modules};
+    if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT';
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);
     parts.push([options.name ?? 'shader', source]);

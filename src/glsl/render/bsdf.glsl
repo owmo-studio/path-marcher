@@ -4,6 +4,17 @@
 #include <diffuse>
 #include <subsurface>
 
+// Follow the authored tangent, flattened onto the surface. Without one, or where it points
+// straight along the normal, use the automatic basis.
+void materialBasis(vec3 n, vec3 tangent, out vec3 t, out vec3 b) {
+    orthonormalBasis(n, t, b);
+    if (tangent == vec3(0.0)) return;
+    vec3 flattened = tangent - n * dot(n, tangent);
+    if (dot(flattened, flattened) <= 1e-8 * dot(tangent, tangent)) return;
+    t = normalize(flattened);
+    b = cross(n, t);
+}
+
 // Sheen BRDF with the GGX normal density factored out.
 float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
     float grazing = 1.0 - clamp(dot(view, facet), 0.0, 1.0);
@@ -34,7 +45,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 
     vec3 t, b;
     vec3 n = normalize(ray.normal);
-    orthonormalBasis(n, t, b);
+    materialBasis(n, mat.tangent, t, b);
 
     vec3 viewLocal = toLocal(t, b, n, rayIncoming);
     vec3 h = D_GGX_VNDF(viewLocal, mat.roughnessX, mat.roughnessY, surfacePair(BASE_FACET, 4u));
@@ -95,7 +106,9 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(cosThetaClearcoat, 1.0, 1.5) : 0.0;
 
     vec3 F = mix(F_dielectric, F_metal, metallic);
-    float F_luma = clamp(luma(F), 0.0, 1.0);
+    // A colored metal can reflect one channel almost fully. Select by the peak channel so
+    // that light is not discarded by a lower average.
+    float reflectance = clamp(max(F.r, max(F.g, F.b)), 0.0, 1.0);
 
     // Lobe Weights
     float diffuse = clamp(luma(mat.albedo), 0.0, 1.0);
@@ -127,12 +140,13 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     // The coat reflects its Fresnel share first. Sample every base lobe from the remainder.
     float clearcoatW = clearcoat * F_clearcoat;
     float baseShare = 1.0 - clearcoatW;
-    float reflectW = F_luma;
+    float reflectW = reflectance;
     vec3 transmittance = transmittingDielectric * (1.0 - F_dielectric);
     float refractW = transmittance.r; // Dielectric Fresnel is achromatic.
 
     float baseSum = diffuseW + sheenW + subsurfaceW + reflectW + refractW;
-    float baseScale = baseShare / max(1.0, baseSum);
+    // Share the whole remainder between the base lobes. Any gap would end paths that carry light.
+    float baseScale = baseShare / max(baseSum, 1e-6);
     diffuseW *= baseScale;
     sheenW *= baseScale;
     subsurfaceW *= baseScale;
@@ -313,7 +327,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         bsdf.rgb = transmittance * (4.0 * visibility * D * viewCosHalf * jacobian * eta * eta);
         bsdf.a = refractW * halfPdf * jacobian;
     } else {
-        // The remaining probability represents absorption.
+        // Only a material with nothing to reflect, scatter or transmit gets here.
         rayOutgoing = vec3(0.0);
         return vec4(0.0);
     }

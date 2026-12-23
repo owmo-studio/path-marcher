@@ -4,6 +4,7 @@ struct Trace {
     float lastIOR;
 };
 
+#include <materialForm>
 #include <rayMarch>
 
 #include <bsdf>
@@ -16,6 +17,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     trace.lastIOR = 1.0;
 
     int steps = 0;
+#ifdef DEBUG_DRAW_STEPS
+    int marched = 0;
+#endif
     float facingRatio = 0.0;
     vec3 accumulate = vec3(0.0);
     vec3 throughput = vec3(1.0);
@@ -25,6 +29,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce);
         Ray ray = rayMarch(rayOrigin, rayDirection);
+#ifdef DEBUG_DRAW_STEPS
+        marched += ray.steps;
+#endif
 
         // Attenuate the segment before collecting light at its endpoint.
         if (trace.isRefracted)
@@ -56,7 +63,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         if (trace.isRefracted)
             ray.normal = -ray.normal;
 
+#ifdef MATERIAL_TAKES_HIT
+        Material mat = getMaterial(Hit(ray.matID, ray.point, ray.normal, rayDirection,
+            clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
+#else
         Material mat = getMaterial(ray.matID, steps, facingRatio, ray.point, ray.normal);
+#endif
 
 #ifdef DEBUG_DRAW_MATIDS
         accumulate = mat.matID;
@@ -81,7 +93,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // Offset into the hemisphere of the outgoing ray, including internal reflections.
         rayDirection = outDirection;
         vec3 offsetNormal = dot(rayDirection, ray.normal) >= 0.0 ? ray.normal : -ray.normal;
-        rayOrigin = ray.point + offsetNormal * NUDGE;
+        rayOrigin = ray.point + offsetNormal * (2.0 * surfaceEpsilon(ray.point));
 
         steps += ray.steps;
 
@@ -103,7 +115,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     }
 
 #ifdef DEBUG_DRAW_STEPS
-    accumulate = vec3(clamp(smoothstep(0.0, 1.0, float(steps) / ((float(MAX_STEPS) * float(MAX_SURFACE_HITS)) * STEP_SCALE)), 0.0, 1.0));
+    // The macro's number is the step count drawn at full brightness. It is empty when set to true.
+    int fullScale = DEBUG_DRAW_STEPS + 0;
+    accumulate = vec3(min(float(marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
 #endif
 
     return vec4(accumulate, facingRatio);
