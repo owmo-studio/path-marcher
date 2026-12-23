@@ -38,8 +38,8 @@ export function observeClearcoat(drawShader: string) {
     const coatBranch = /else\s+if\s*\(rnd\s*<\s*cdf\[4\]\)\s*(?:\/\/[^\n]*\s*)?\{/;
     if (!coatBranch.test(drawShader)) throw Error('Could not instrument the clearcoat branch');
     return drawShader
-        .replace('vec4 BSDF(', 'vec3 selectedFacet;\nvec4 BSDF(')
-        .replace(coatBranch, '$& trace.hasBeenRefracted = true; selectedFacet = h_clearcoat;')
+        .replace('vec4 sampleLobe(', 'vec3 selectedFacet;\nvec4 sampleLobe(')
+        .replace(coatBranch, '$& trace.hasBeenRefracted = true; selectedFacet = s.coatFacet;')
         .replace('void main()', 'void originalMain()');
 }
 
@@ -58,7 +58,7 @@ export function testClearcoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                 startSobol(pixel, uint(uSample));
                 Ray ray;
                 ray.normal = vec3(0.0, 0.0, 1.0);
-                Trace trace = Trace(false, false, 1.0);
+                Trace trace = newTrace();
                 Material mat = newMaterial();
                 mat.albedo = vec3(0.0);
                 mat.ior = 1.0;

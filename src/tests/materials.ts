@@ -32,6 +32,7 @@ import {testDistantSurfaces} from './distant-surfaces';
 import {testDebugSteps} from './debug-steps';
 import {testMaterialHit, testMaterialTangent} from './material-hit';
 import {testStepsInFlight} from './steps-in-flight';
+import {testSunAiming} from './sun-aiming';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -116,6 +117,7 @@ async function testMaterials() {
             ['glass-absorption', () => testGlassAbsorption(gl, quad)],
             ['clearcoat', () => testClearcoat(gl, quad, draw)],
             ['mixed-coat', () => testMixedCoat(gl, quad, draw)],
+            ['sun-aiming', () => testSunAiming(gl)],
             ['sheen', () => testSheen(gl, quad, draw)],
             ['sheen-furnace', () => testSheenFurnace(gl, quad, draw)],
             ['diffuse-furnace', () => testSheenFurnace(gl, quad, draw, 'rough white')],

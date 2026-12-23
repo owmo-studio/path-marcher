@@ -1,4 +1,5 @@
 import type { CameraSettings } from './camera.js';
+import type { Light } from './lights.js';
 /** GLSL scene inputs for the WebGL 2 path marcher, plus the initial view. */
 export interface Scene {
     /** SDF map(vec3 point) returns signed distance and material ID. */
@@ -13,5 +14,10 @@ export interface Scene {
     /** Optional vec4 nextCutFace(vec3 point, vec3 direction) returns a world normal and forward distance. */
     nextCutFace?: string;
     camera: CameraSettings;
+    /**
+     * Where the light comes from. An entry is a hint that cuts grain: environment() still draws the
+     * light, so a wrong direction adds noise without relighting the scene.
+     */
+    lights?: Light[];
 }
-export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, camera, }?: Partial<Scene>): Scene;
+export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, lights, camera, }?: Partial<Scene>): Scene;

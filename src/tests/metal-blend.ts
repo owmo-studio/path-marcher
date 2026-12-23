@@ -22,7 +22,7 @@ export function testMetalBlend(gl: WebGL2RenderingContext, vertex: string, shade
                     m.transmission = ${transmission.toFixed(5)};
                     m.sheen = ${sheen.toFixed(5)};
                     m.sheenRoughness = 1.0;
-                    Trace trace = Trace(false, false, 1.0);
+                    Trace trace = newTrace();
                     vec3 outgoing;
                     vec4 s = BSDF(vec3(${Math.sin(angle).toFixed(10)}, 0, ${Math.cos(angle).toFixed(10)}), outgoing, ray, m, trace);
                     vec3 power = s.a > 0.0 ? s.rgb / s.a : vec3(0);

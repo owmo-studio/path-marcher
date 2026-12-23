@@ -27,7 +27,7 @@ export function testMixedCoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                     m.clearcoatRoughness = ${coatWidth};
                     Ray ray = newRay();
                     ray.normal = vec3(0, 0, 1);
-                    Trace trace = Trace(false, false, 1.0);
+                    Trace trace = newTrace();
                     vec3 outgoing;
                     vec4 s = BSDF(vec3(${Math.sin(radians).toFixed(12)}, 0, ${viewZ.toFixed(12)}), outgoing, ray, m, trace);
                     out_rgba = vec4(s.a == 0.0 ? vec3(0) : s.rgb / s.a, float(trace.hasBeenRefracted));

@@ -2,6 +2,12 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `lights` to the scene, starting with `{type: 'sun', direction, angle}`. It aims bounces at a
+  sun that `environment` draws, which cuts grain for about the same render time. Average brightness is
+  the same. Scenes without `lights` render as before, apart from rounding.
+
 ## 1.2.0
 
 Renders are faster and cleaner, and materials can read more about where a ray landed. Existing

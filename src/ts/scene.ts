@@ -1,4 +1,5 @@
 import type {CameraSettings} from './camera.js';
+import type {Light} from './lights.js';
 import sphere from '../glsl/scenes/default/map.glsl';
 import greyMaterial from '../glsl/scenes/default/materials.glsl';
 import sky from '../glsl/scenes/default/environment.glsl';
@@ -17,6 +18,11 @@ export interface Scene {
     /** Optional vec4 nextCutFace(vec3 point, vec3 direction) returns a world normal and forward distance. */
     nextCutFace?: string;
     camera: CameraSettings;
+    /**
+     * Where the light comes from. An entry is a hint that cuts grain: environment() still draws the
+     * light, so a wrong direction adds noise without relighting the scene.
+     */
+    lights?: Light[];
 }
 
 export function defineScene({
@@ -24,7 +30,8 @@ export function defineScene({
     surfaceMaterial = greyMaterial,
     environment = sky,
     nextCutFace,
+    lights = [],
     camera = {position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0},
 }: Partial<Scene> = {}): Scene {
-    return {map, surfaceMaterial, environment, nextCutFace, camera};
+    return {map, surfaceMaterial, environment, nextCutFace, camera, lights};
 }

@@ -8,7 +8,7 @@ export function readMetalReflection(gl: WebGL2RenderingContext, vertex: string, 
             startSobol(pixel, uint(uSample));
             Ray ray;
             ray.normal = vec3(0.0, 0.0, 1.0);
-            Trace trace = Trace(false, false, 1.0);
+            Trace trace = newTrace();
             Material mat = newMaterial();
             mat.metallic = 1.0;
             mat.albedo = vec3(1.0);

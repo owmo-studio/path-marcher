@@ -32,7 +32,7 @@ export function testSheenFurnace(
                     m.sheen = ${strength.toFixed(1)};
                     m.sheenRoughness = 1.0;
                     m.sheenColor = vec3(1, 0, 0);
-                    Trace trace = Trace(false, false, 1.0);
+                    Trace trace = newTrace();
                     vec3 outgoing;
                     vec4 s = BSDF(vec3(${viewX.toFixed(12)}, 0, ${viewZ.toFixed(12)}), outgoing, ray, m, trace);
                     out_rgba = vec4(s.a > 0.0 ? s.rgb / s.a : s.rgb, s.a);

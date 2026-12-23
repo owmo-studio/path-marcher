@@ -79,7 +79,7 @@ Build scenes near the origin and at a modest scale. Numbers get coarser with dis
 surface normals slowly lose accuracy: roughly 1° at 50 to 100 units from the origin and a few
 degrees beyond 200. A `maxDistance` above 200 widens the tolerances to keep distant surfaces solid.
 
-Pass any of these to `defineScene` to override the defaults. All but `camera` are GLSL strings.
+Pass any of these to `defineScene` to override the defaults. All but `lights` and `camera` are GLSL strings.
 
 | Option | GLSL function or setting |
 | --- | --- |
@@ -87,6 +87,7 @@ Pass any of these to `defineScene` to override the defaults. All but `camera` ar
 | `surfaceMaterial` | `Material getMaterial(Hit hit)` builds on `newMaterial(hit.matID)`. See [Writing a material](#writing-a-material). |
 | `environment` | `vec3 environment(vec3 direction)` returns linear RGB radiance on a miss. |
 | `nextCutFace` | Optional `vec4 nextCutFace(vec3 point, vec3 direction)` supplies a cell-plane normal and forward distance for discontinuous geometry. |
+| `lights` | Optional list of light sources to look for. See [Lights](#lights). |
 | `camera` | Position, look-at point, focal length and sensor height (mm), f-stop, optional `sceneUnit` and optional orthographic scale. |
 
 The camera is a thin lens focused on the look-at point. Focal length and sensor height
@@ -98,6 +99,28 @@ on a real lens at the scene's scale: a miniature modelled in centimetres
 hexagon, which gives six-bladed bokeh. `fStop: 0` renders a pinhole. The renderer's
 `printView` option shifts the eye sideways by `offset` scene units while keeping the
 look-at plane registered, for stereo or lenticular views.
+
+## Lights
+
+A bounce picks its direction at random, so it rarely finds a small, bright sun. That shows up as grain.
+List the sun and the renderer aims at it:
+
+```ts
+defineScene({
+    environment,   // still draws the sun and the sky
+    lights: [{type: 'sun', direction: [-0.6, 0.8, 0.75], angle: 16}],
+});
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `direction` | From the scene toward the center of the sun, any length. Use the same direction as `environment`. |
+| `angle` | Degrees from the sun's center to where its brightness falls to half, up to 90. For a sharp-edged sun, use its radius. |
+
+The entry is a hint. `environment` still makes the light, so a wrong direction adds grain but doesn't
+change the lighting. It helps matte, coated, sheen and rough metal surfaces. Mirror-like reflections,
+clear glass and subsurface scattering don't need it or don't use it. Surfaces that face the sun but
+sit in shadow can get slightly noisier.
 
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through
