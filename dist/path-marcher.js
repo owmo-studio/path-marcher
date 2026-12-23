@@ -1986,21 +1986,21 @@ const m1 = ({ resources: n, SHADERS: t, resolution: e, tileSize: o, keepSweepHis
     const b = (p == null ? void 0 : p.offset) ?? 0, [y, x, h] = f.position, g = Math.hypot(y - f.lookAt[0], x - f.lookAt[1], h - f.lookAt[2]), E = (p == null ? void 0 : p.distance) ?? g;
     if (!Number.isFinite(g) || g <= 0 || !(Number.isFinite(f.sensorHeight) && f.sensorHeight > 0) || !(Number.isFinite(f.focalLength) && f.focalLength > 0) || !Number.isFinite(f.fStop))
       throw new Error("Camera requires a finite lens and distinct position and look-at points");
-    const S = f.sceneUnit ?? 1;
-    if (!(Number.isFinite(S) && S > 0)) throw new Error("sceneUnit must be a positive length in metres");
-    const T = f.orthoScale ?? 0;
-    if (!Number.isFinite(T) || T < 0) throw new Error("Invalid orthographic scale");
-    if (p && (!Number.isFinite(b) || !(E > 0 && Number.isFinite(E)) || T > 0))
+    const T = f.sceneUnit ?? 1;
+    if (!(Number.isFinite(T) && T > 0)) throw new Error("sceneUnit must be a positive length in metres");
+    const S = f.orthoScale ?? 0;
+    if (!Number.isFinite(S) || S < 0) throw new Error("Invalid orthographic scale");
+    if (p && (!Number.isFinite(b) || !(E > 0 && Number.isFinite(E)) || S > 0))
       throw new Error("Print views require a perspective camera, finite offset and positive registration distance");
     i.prep(), r.uniform3fv(i.uCameraPosition, f.position), r.uniform3fv(i.uCameraLookAt, f.lookAt), r.uniform1f(i.uFocalLength, f.focalLength), r.uniform1f(i.uSensorHeight, f.sensorHeight);
-    const R = f.focalLength / (2 * f.fStop) / (1e3 * S);
-    r.uniform1f(i.uApertureRadius, p || f.fStop <= 0 ? 0 : R), r.uniform1f(i.uFocusDistance, g), r.uniform1f(i.uOrthoScale, T), r.uniform1f(i.uViewOffset, b), r.uniform1f(i.uFilmShift, b === 0 ? 0 : -b / E), i.post();
+    const R = f.focalLength / (2 * f.fStop) / (1e3 * T);
+    r.uniform1f(i.uApertureRadius, p || f.fStop <= 0 ? 0 : R), r.uniform1f(i.uFocusDistance, g), r.uniform1f(i.uOrthoScale, S), r.uniform1f(i.uViewOffset, b), r.uniform1f(i.uFilmShift, b === 0 ? 0 : -b / E), i.post();
   }
   return v(s, a), {
     beginView: v,
     execute: ({ bucket: f, sample: p, restoreHistory: b, saveHistory: y }) => {
-      const { x, y: h } = f, g = Math.min(o, e.width - x), E = Math.min(o, e.height - h), S = m.input, T = m.output;
-      i.prep(), r.activeTexture(r.TEXTURE0), r.bindTexture(r.TEXTURE_2D, S), d && b && (r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, d, 0), r.copyTexSubImage2D(r.TEXTURE_2D, 0, 0, 0, x, h, g, E)), r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, T, 0), r.drawBuffers([r.COLOR_ATTACHMENT0]), r.uniform2fv(i.uvOffset, f.uvOffset), r.uniform2fv(i.uvScale, f.uvScale), r.uniform1i(i.uSample, p), r.uniform2fv(i.uResolution, [f.size, f.size]), r.uniform2fv(i.uCanvasResolution, [e.width, e.height]), r.uniform1i(i.uTexture, 0);
+      const { x, y: h } = f, g = Math.min(o, e.width - x), E = Math.min(o, e.height - h), T = m.input, S = m.output;
+      i.prep(), r.activeTexture(r.TEXTURE0), r.bindTexture(r.TEXTURE_2D, T), d && b && (r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, d, 0), r.copyTexSubImage2D(r.TEXTURE_2D, 0, 0, 0, x, h, g, E)), r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, S, 0), r.drawBuffers([r.COLOR_ATTACHMENT0]), r.uniform2fv(i.uvOffset, f.uvOffset), r.uniform2fv(i.uvScale, f.uvScale), r.uniform1i(i.uSample, p), r.uniform2fv(i.uResolution, [f.size, f.size]), r.uniform2fv(i.uCanvasResolution, [e.width, e.height]), r.uniform1i(i.uTexture, 0);
       const R = g < o || E < o;
       R && (r.scissor(0, 0, g, E), r.enable(r.SCISSOR_TEST));
       try {
@@ -2008,7 +2008,7 @@ const m1 = ({ resources: n, SHADERS: t, resolution: e, tileSize: o, keepSweepHis
       } finally {
         R && r.disable(r.SCISSOR_TEST), i.post();
       }
-      return m.swap(), T;
+      return m.swap(), S;
     }
   };
 }, v1 = ({ resources: n, SHADERS: t }) => {
@@ -2081,7 +2081,7 @@ function _1(n = {}) {
     throw Error(`marchLimits.maxDistance must be a positive finite number, received ${e}`);
   return { maxSteps: t, maxDistance: e };
 }
-var T1 = `#version 300 es
+var S1 = `#version 300 es
 
 precision highp int;
 precision highp float;
@@ -2106,7 +2106,7 @@ precision highp float;
 #define MAX_SURFACE_HITS 1
 #else
 #define MAX_SURFACE_HITS _MAX_SURFACE_HITS_
-#endif`, S1 = `uniform int uSample;
+#endif`, T1 = `uniform int uSample;
 uniform vec2 uResolution;
 uniform sampler2D uTexture;`, y1 = `in vec3 aPosition;
 in vec2 aTexcoord;
@@ -2952,8 +2952,10 @@ vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
 Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
     float dist = 0.0;
     vec3 point = rayOrigin;
-    SDF sdf = map(point);
-    float startSide = sign(sdf.dist);
+    
+    
+    float field = map(point).dist;
+    float startSide = sign(field);
     float lower = 0.0, upper = -1.0;
     float lowerClearance = 0.0, upperClearance = 0.0;
 #ifdef SCENE_HAS_CUT_FACES
@@ -2964,14 +2966,14 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
 
     int s = 0;
     for (; s < MAX_STEPS; ++s) {
-        if (sdf.dist == 0.0) {
+        if (field == 0.0) {
             hit = true;
             break;
         }
 
         
         
-        float clearance = startSide * sdf.dist;
+        float clearance = startSide * field;
         if (clearance < 0.0) {
             upper = dist;
             upperClearance = clearance;
@@ -2992,16 +2994,15 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
                     if (face.w <= upper - lower + 0.04 * EPSILON && abs(incidence) > 1e-6) {
                         dist = clamp(lower + face.w, lower, upper);
                         point = rayOrigin + rayDirection * dist;
-                        sdf = map(rayOrigin + rayDirection * (startSide > 0.0 ? upper : lower));
+                        SDF beyond = map(rayOrigin + rayDirection * (startSide > 0.0 ? upper : lower));
                         vec3 outward = -sign(incidence) * startSide * normalize(face.xyz);
-                        return Ray(dist, sdf.matID, point, outward, sign(sdf.dist), s, true);
+                        return Ray(dist, beyond.matID, point, outward, sign(beyond.dist), s, true);
                     }
                 }
 #endif
                 
                 dist = mix(lower, upper, lowerClearance / (lowerClearance - upperClearance));
                 point = rayOrigin + rayDirection * dist;
-                sdf = map(point);
                 hit = true;
                 break;
             }
@@ -3039,11 +3040,12 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) {
         if (nextDist == dist) break;
         dist = nextDist;
         point = rayOrigin + rayDirection * dist;
-        sdf = map(point);
+        field = map(point).dist;
     }
 
-    vec3 normal = hit ? calcNormal(point, rayDirection, startSide) : vec3(0.0);
-    return Ray(dist, sdf.matID, point, normal, sign(sdf.dist), s, hit);
+    if (!hit) return Ray(dist, vec3(-1.0), point, vec3(0.0), sign(field), s, false);
+    SDF sdf = map(point);
+    return Ray(dist, sdf.matID, point, calcNormal(point, rayDirection, startSide), sign(sdf.dist), s, true);
 }
 
 float interiorMarch(vec3 rayOrigin, vec3 rayDirection, float flight, inout float clearance, inout int queries, out bool exits) {
@@ -3438,7 +3440,7 @@ function M(n, t, e, o = 0, c = 1) {
   return A(s, N(n.slice(r), t, a));
 }
 function O(n, t = {}) {
-  const { rouletteDepth: e, maxSurfaceHits: o } = o1(t), { maxSteps: c, maxDistance: s } = _1(t), a = T1.replaceAll("_ROULETTE_DEPTH_", String(e)).replaceAll("_MAX_SURFACE_HITS_", String(o)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()), r = { ...$1, ...t.modules }, l = [["uniforms", S1], ["utils", P1]];
+  const { rouletteDepth: e, maxSurfaceHits: o } = o1(t), { maxSteps: c, maxDistance: s } = _1(t), a = S1.replaceAll("_ROULETTE_DEPTH_", String(e)).replaceAll("_MAX_SURFACE_HITS_", String(o)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()), r = { ...$1, ...t.modules }, l = [["uniforms", T1], ["utils", P1]];
   t.library && l.push(["library", t.library]), l.push([t.name ?? "shader", n]);
   const i = a.indexOf(`
 `);
@@ -3532,15 +3534,15 @@ function e3(n, t) {
     throw _;
   }
   const y = J1(v, i, c), x = Q1(i, c);
-  let h = null, g = !1, E = !1, S = !1;
-  function T() {
+  let h = null, g = !1, E = !1, T = !1;
+  function S() {
     return n.drawingBufferWidth === d.width && n.drawingBufferHeight === d.height;
   }
   function R() {
-    if (!S) {
-      S = !0;
+    if (!T) {
+      T = !0;
       try {
-        !n.isContextLost() && T() && b.finishPreview();
+        !n.isContextLost() && S() && b.finishPreview();
       } finally {
         h && n.deleteSync(h), f.dispose();
       }
@@ -3548,10 +3550,10 @@ function e3(n, t) {
   }
   return {
     step() {
-      if (S) throw Error("Renderer has been disposed");
+      if (T) throw Error("Renderer has been disposed");
       if (n.isContextLost())
         throw Error("WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.");
-      if (!T()) {
+      if (!S()) {
         const L = `Drawing buffer resized from ${d.width}×${d.height} to ${n.drawingBufferWidth}×${n.drawingBufferHeight} during render`;
         throw R(), Error(L);
       }
