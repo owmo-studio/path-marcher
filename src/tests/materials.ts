@@ -35,6 +35,7 @@ import {testDebugSteps} from './debug-steps';
 import {testMaterialHit, testMaterialTangent} from './material-hit';
 import {testStepsInFlight} from './steps-in-flight';
 import {testRoughMetal} from './rough-metal';
+import {testShuffledPairs} from './shuffled-pairs';
 import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testSunAiming} from './sun-aiming';
@@ -103,6 +104,7 @@ async function testMaterials() {
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-lens', () => testCameraLens(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
+            ['shuffled-pairs', () => testShuffledPairs(gl)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
             ['march-budget', () => testMarchBudget(gl)],
