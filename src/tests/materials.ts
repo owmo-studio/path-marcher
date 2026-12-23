@@ -29,6 +29,7 @@ import {testMarchBudget} from './march-budget';
 import {testMarchSettings} from './march-settings';
 import {testLobeSelection} from './lobe-selection';
 import {testDistantSurfaces} from './distant-surfaces';
+import {testDebugSteps} from './debug-steps';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -88,6 +89,7 @@ async function testMaterials() {
             ['presentation', () => testPresentation(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
             ['shader-defines', () => testShaderDefines(gl)],
+            ['debug-steps', () => testDebugSteps(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-lens', () => testCameraLens(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],

@@ -1,9 +1,9 @@
 var e1 = Object.defineProperty;
 var n1 = (n, t, e) => t in n ? e1(n, t, { enumerable: !0, configurable: !0, writable: !0, value: e }) : n[t] = e;
-var V = (n, t, e) => n1(n, typeof t != "symbol" ? t + "" : t, e);
+var G = (n, t, e) => n1(n, typeof t != "symbol" ? t + "" : t, e);
 class t1 {
   constructor(t) {
-    V(this, "releases", []);
+    G(this, "releases", []);
     this.gl = t;
   }
   own(t, e, o) {
@@ -35,15 +35,15 @@ class t1 {
   }
 }
 const a1 = 4, r1 = 64, N = 2147483647;
-function G(n, t) {
+function V(n, t) {
   if (!Number.isSafeInteger(t) || t < 1 || t > N)
     throw Error(`${n} must be an integer from 1 to ${N}, received ${t}`);
   return t;
 }
 function o1(n = {}) {
   return {
-    rouletteDepth: G("bounceLimits.rouletteDepth", n.rouletteDepth ?? a1),
-    maxSurfaceHits: G("bounceLimits.maxSurfaceHits", n.maxSurfaceHits ?? r1)
+    rouletteDepth: V("bounceLimits.rouletteDepth", n.rouletteDepth ?? a1),
+    maxSurfaceHits: V("bounceLimits.maxSurfaceHits", n.maxSurfaceHits ?? r1)
   };
 }
 const $ = `1
@@ -2397,6 +2397,10 @@ float udQuad(in vec3 v1, in vec3 v2, in vec3 v3, in vec3 v4, in vec3 p) {
     return sqrt((sign(dot(cross(v21, nor), p1)) + sign(dot(cross(v32, nor), p2)) + sign(dot(cross(v43, nor), p3)) + sign(dot(cross(v14, nor), p4)) < 3.0) ? min(min(dot2(v21 * clamp(dot(v21, p1) / dot2(v21), 0.0, 1.0) - p1), dot2(v32 * clamp(dot(v32, p2) / dot2(v32), 0.0, 1.0) - p2)), min(dot2(v43 * clamp(dot(v43, p3) / dot2(v43), 0.0, 1.0) - p3), dot2(v14 * clamp(dot(v14, p4) / dot2(v14), 0.0, 1.0) - p4))) : dot(nor, p1) * dot(nor, p1) / dot2(nor));
 }
 
+float udQuad(vec3 v1, vec3 v2, vec3 v3, vec3 v4, vec3 p, float thickness) {
+    return udQuad(v1, v2, v3, v4, p) - thickness;
+}
+
 mat3 rotmat(vec3 axis, float angle) {
     axis = normalize(axis);
     float s = sin(angle);
@@ -3114,6 +3118,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     trace.lastIOR = 1.0;
 
     int steps = 0;
+#ifdef DEBUG_DRAW_STEPS
+    int marched = 0;
+#endif
     float facingRatio = 0.0;
     vec3 accumulate = vec3(0.0);
     vec3 throughput = vec3(1.0);
@@ -3123,6 +3130,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce);
         Ray ray = rayMarch(rayOrigin, rayDirection);
+#ifdef DEBUG_DRAW_STEPS
+        marched += ray.steps;
+#endif
 
         
         if (trace.isRefracted)
@@ -3201,7 +3211,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     }
 
 #ifdef DEBUG_DRAW_STEPS
-    accumulate = vec3(clamp(smoothstep(0.0, 1.0, float(steps) / ((float(MAX_STEPS) * float(MAX_SURFACE_HITS)) * STEP_SCALE)), 0.0, 1.0));
+    
+    int fullScale = DEBUG_DRAW_STEPS + 0;
+    accumulate = vec3(min(float(marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
 #endif
 
     return vec4(accumulate, facingRatio);
@@ -3354,7 +3366,7 @@ float visibilityGGXCorrelated(vec3 viewLocal, vec3 lightLocal, vec2 slopeWidth) 
     float viewRoot = length(vec3(viewLocal.xy * slopeWidth, viewLocal.z));
     float lightRoot = length(vec3(lightLocal.xy * slopeWidth, lightLocal.z));
     return 0.5 / (lightLocal.z * viewRoot + viewLocal.z * lightRoot);
-}`, V1 = `uniform vec2 uCanvasResolution;
+}`, G1 = `uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 
@@ -3369,7 +3381,7 @@ layout(location = 0) out vec4 out_rgba;
 void main() {
     vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
     out_rgba = render(history);
-}`, G1 = `in vec2 vTexcoord;
+}`, V1 = `in vec2 vTexcoord;
 
 layout(location = 0) out vec4 out_rgba;
 
@@ -3483,8 +3495,8 @@ ${i}` : "";
       quad: O(D1, { name: "quad", defines: s })
     },
     pass: {
-      draw: O(V1, { ...t, library: c, defines: s, name: "draw", modules: { map: a, surfaceMaterial: r, environment: l, cutFace: d } }),
-      view: O(G1, { library: c, defines: s, name: "view", modules: { displayTransform: e } }),
+      draw: O(G1, { ...t, library: c, defines: s, name: "draw", modules: { map: a, surfaceMaterial: r, environment: l, cutFace: d } }),
+      view: O(V1, { library: c, defines: s, name: "view", modules: { displayTransform: e } }),
       post: O(o, { library: c, defines: s, name: "post" })
     }
   };

@@ -13,6 +13,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   Images with an `fStop` above 0 change slightly.
 - **Fixed** sky showing through surfaces more than about 1,000 units along a ray. Applies when
   `marchLimits.maxDistance` is above 200.
+- **Fixed** `DEBUG_DRAW_STEPS`, which was effectively black. Set it to a number to choose the scale.
+- **Added** `udQuad(v1, v2, v3, v4, p, thickness)`. Without a thickness the quad is invisible.
+- **Documented** every `Material` setting.
 
 ## 1.1.0
 

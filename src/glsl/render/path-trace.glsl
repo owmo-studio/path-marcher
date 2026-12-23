@@ -16,6 +16,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     trace.lastIOR = 1.0;
 
     int steps = 0;
+#ifdef DEBUG_DRAW_STEPS
+    int marched = 0;
+#endif
     float facingRatio = 0.0;
     vec3 accumulate = vec3(0.0);
     vec3 throughput = vec3(1.0);
@@ -25,6 +28,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
         sobolBounce = uint(bounce);
         Ray ray = rayMarch(rayOrigin, rayDirection);
+#ifdef DEBUG_DRAW_STEPS
+        marched += ray.steps;
+#endif
 
         // Attenuate the segment before collecting light at its endpoint.
         if (trace.isRefracted)
@@ -103,7 +109,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     }
 
 #ifdef DEBUG_DRAW_STEPS
-    accumulate = vec3(clamp(smoothstep(0.0, 1.0, float(steps) / ((float(MAX_STEPS) * float(MAX_SURFACE_HITS)) * STEP_SCALE)), 0.0, 1.0));
+    // The macro's number is the step count drawn at full brightness. It is empty when set to true.
+    int fullScale = DEBUG_DRAW_STEPS + 0;
+    accumulate = vec3(min(float(marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
 #endif
 
     return vec4(accumulate, facingRatio);
