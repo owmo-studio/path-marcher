@@ -2,14 +2,14 @@ import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import type {MarchLimits} from './march-limits.js';
-import {checkOutputs, resolveRegion, type OutputName, type OutputRegion, type RenderOutputs} from './outputs.js';
+import {checkOutputs, collectOutputs, drawnImages, resolveRegion, type OutputName, type OutputRegion, type RenderOutputs} from './outputs.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
 import {renderBuckets} from './render-buckets';
 import {defineScene, type Scene} from './scene.js';
 import {makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
 import {findSkySuns} from './sky-suns.js';
-import {loadTextures} from './textures.js';
+import {FIRST_FREE_UNIT, loadTextures} from './textures.js';
 import {countSweeps, tileSamples} from './tile-schedule';
 
 // Tile samples queued on the GPU at once. The second starts while the page waits for its next
@@ -42,10 +42,17 @@ export interface RenderOptions {
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Images to keep for readOutputs(). Left out, nothing extra is kept. 'light' takes 16 bytes a pixel,
-     * which a progressive render with several tiles already uses.
+     * What to keep for readOutputs(): 'light', 'albedo', 'normal', 'depth' and 'custom'. Left out, nothing
+     * extra is kept. Each image takes 16 bytes a pixel. A progressive render with several tiles already
+     * keeps the light, `normal` and `depth` share one, and `depth` also needs the one that holds `albedo`.
      */
     outputs?: OutputName[];
+    /**
+     * Take each tile's outputs as soon as it has all its samples, instead of keeping them for readOutputs().
+     * With `progressive: false`, no output takes a full-size image, which suits large prints. The arrays
+     * are yours to keep.
+     */
+    onTile?: (tile: RenderOutputs) => void;
 }
 
 export interface Renderer {
@@ -67,7 +74,7 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, outputs = []} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, outputs = [], onTile} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -75,9 +82,12 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     }
     const samplesPerTile = samples;
     checkOutputs(outputs);
-    const keepLight = outputs.includes('light');
+    if (onTile && !outputs.length) throw Error("onTile needs outputs to hand over, such as outputs: ['light']");
+    const images = drawnImages(outputs);
+    const keep = onTile ? [] : images.filter(name => name !== 'light' || outputs.includes('light'));
 
     const scene = defineScene(options.scene);
+    if (images.includes('custom') && !scene.customOutput) throw Error("The 'custom' output needs a customOutput function in the scene");
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
@@ -87,12 +97,12 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let view: ReturnType<typeof makeViewPass>;
     try {
         // The sky may read textures, so they come first.
-        const textures = loadTextures(resources, scene.textures);
+        const textures = loadTextures(resources, scene.textures, FIRST_FREE_UNIT + images.length - 1);
         const lights = [...scene.lights ?? [], ...findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines);
+        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines, images);
         draw = makeDrawPass({
             textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, keepLight,
+            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, images, keep,
         });
         view = makeViewPass({resources, SHADERS});
         const error = GL.getError();
@@ -142,7 +152,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         const step = schedule.next();
         if (step.done) throw Error('Render schedule ended without a completed GPU fence');
         const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
-        const tileTexture = draw.execute({...step.value, saveHistory: step.value.saveHistory || (keepLight && present)});
+        const tileTexture = draw.execute({...step.value, saveHistory: step.value.saveHistory || (keep.length > 0 && present)});
         if (present) {
             finished[tileIndex] = sample;
             if (sweep === 1 && tileIndex === 0) {
@@ -157,6 +167,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         submittedFinal = final;
         GL.flush();
         onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
+        if (onTile && !disposed && sample === samplesPerTile) {
+            const {x, y, size} = bucket;
+            const area = {x, y, width: Math.min(size, resolution.width - x), height: Math.min(size, resolution.height - y)};
+            const collected = collectOutputs(outputs, image => draw.readTile(image, area.width, area.height));
+            assertNoError('read a tile');
+            onTile({...area, samples: sample, tiles: [{...area, samples: sample}], ...collected});
+        }
     }
 
     function assertUsable() {
@@ -179,7 +196,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     return {
         readOutputs(region) {
             assertUsable();
-            if (!keepLight) throw Error("Nothing to read. List what to keep when creating the renderer, such as outputs: ['light']");
+            if (onTile) throw Error('Nothing to read. onTile takes the outputs as each tile finishes, so none are kept');
+            if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as outputs: ['light']");
             const area = resolveRegion('readOutputs', resolution, region);
             const tiles = buckets.flatMap((bucket, i) => {
                 const x = Math.max(area.x, bucket.x), y = Math.max(area.y, bucket.y);
@@ -187,9 +205,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 const height = Math.min(area.y + area.height, bucket.y + bucket.size) - y;
                 return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
             });
-            const light = draw.readLight(area);
-            assertNoError('read the light');
-            return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, light};
+            const collected = collectOutputs(outputs, image => draw.readKept(image, area));
+            assertNoError('read the outputs');
+            return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, ...collected};
         },
         present(light, region) {
             assertUsable();
@@ -218,7 +236,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                     return true;
                 }
             }
-            while (!submittedFinal && pending.length < STEPS_IN_FLIGHT) submit();
+            // A callback may dispose the renderer.
+            while (!disposed && !submittedFinal && pending.length < STEPS_IN_FLIGHT) submit();
             return false;
         },
         dispose,

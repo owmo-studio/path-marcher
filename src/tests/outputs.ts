@@ -66,7 +66,7 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
     // The light explains the canvas, and keeps what the canvas can't show.
     let whole!: RenderOutputs;
     const image = await render({}, renderer => { whole = renderer.readOutputs(); });
-    const {light} = whole;
+    const light = whole.light!;
     if (whole.width !== width || whole.height !== height || whole.samples !== 6) throw Error('Wrong size or sample count');
     expectSame('canvas', image, image.map((_, i) => i % 4 === 3 ? 255 : Math.min(1, Math.max(0, light[[0, 1, 3][i % 4] + i - i % 4])) * 255), 1);
     if (!light.some((v, i) => i % 4 === 0 && v === 6)) throw Error('Light above 1 was lost');
@@ -75,15 +75,15 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
     // Asking for the light doesn't change the picture, and the tiles don't change the light.
     expectSame('picture without outputs', await render({outputs: undefined}), image);
     for (const [label, options] of Object.entries({'one tile': {tileSize: 64}, serial: {progressive: false}, 'serial, one tile': {progressive: false, tileSize: 64}})) {
-        await render(options, renderer => expectSame(label, renderer.readOutputs().light, light, 1e-5));
+        await render(options, renderer => expectSame(label, renderer.readOutputs().light!, light, 1e-5));
     }
 
     const areas = [{x: 0, y: 0, width, height: 9}, {x: 0, y: 9, width: 17, height: height - 9}, {x: 17, y: 9, width: width - 17, height: height - 9}];
     await render({presentation: finish}, renderer => {
         const shown = canvas();
         // Regions match the whole image.
-        for (const area of areas) expectSame('region', renderer.readOutputs(area).light, crop(light, area));
-        expectSame('region to the far corner', renderer.readOutputs({x: 20, y: 25}).light, crop(light, {x: 20, y: 25, width: width - 20, height: height - 25}));
+        for (const area of areas) expectSame('region', renderer.readOutputs(area).light!, crop(light, area));
+        expectSame('region to the far corner', renderer.readOutputs({x: 20, y: 25}).light!, crop(light, {x: 20, y: 25, width: width - 20, height: height - 25}));
 
         // The same light gives the same picture, whole or in regions, and changed light changes it.
         renderer.present(new Float32Array(light.length));
@@ -103,7 +103,7 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
 
     // Partway through, each tile holds its last finished sweep and says how many samples that is.
     const after = new Map<number, Float32Array>([[0, new Float32Array(light.length)]]);
-    for (const samples of [1, 2, 4]) await render({samples}, renderer => after.set(samples, renderer.readOutputs().light));
+    for (const samples of [1, 2, 4]) await render({samples}, renderer => after.set(samples, renderer.readOutputs().light!));
     const counts = new Set<string>();
     let queued = 0;
     const partial = createRenderer(gl, {...settings, onProgress: () => queued++});
@@ -113,7 +113,7 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
             const done = partial.step();
             const outputs = partial.readOutputs();
             for (const {samples, ...area} of outputs.tiles) {
-                expectSame(`tile with ${samples} samples`, crop(outputs.light, area), crop(samples === 6 ? light : after.get(samples)!, area), 1e-5);
+                expectSame(`tile with ${samples} samples`, crop(outputs.light!, area), crop(samples === 6 ? light : after.get(samples)!, area), 1e-5);
             }
             if (outputs.samples !== Math.min(...outputs.tiles.map(tile => tile.samples))) throw Error('Wrong fewest samples');
             counts.add([...new Set(outputs.tiles.map(tile => tile.samples))].join());
@@ -135,7 +135,7 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
         renderer.present(light);
         expectSame('presented without outputs', canvas(), image);
     });
-    expectError(() => createRenderer(gl, {...settings, outputs: ['depth' as 'light']}), /outputs: "depth" is not available. Choose from light/);
+    expectError(() => createRenderer(gl, {...settings, outputs: ['noise' as 'light']}), /outputs: "noise" is not available. Choose from light/);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Outputs raised a WebGL error');
     return 'The light matches the canvas, keeps values above 1 and the facing total, reads whole, in regions and partway, and comes back to the same picture.';
 }

@@ -1,4 +1,5 @@
 import { type BounceLimits } from './bounce-limits.js';
+import { type ImageName } from './outputs.js';
 import { type MarchLimits } from './march-limits.js';
 import { type Scene } from './scene.js';
 declare const modules: {
@@ -11,6 +12,7 @@ declare const modules: {
     environment: string;
     pathTrace: string;
     rayMarch: string;
+    landing: string;
     sdf: string;
     bsdf: string;
     dispersion: string;
@@ -31,6 +33,7 @@ declare const modules: {
     surfaceMaterial: string;
     cutFace: string;
     surfaceNormal: string;
+    customOutput: string;
     materialForm: string;
     displayTransform: string;
 };
@@ -70,5 +73,5 @@ export declare function makeSkyScan(scene: Scene, cells: number, library?: strin
     vert: string;
     frag: string;
 };
-export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines): Shaders;
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines, images?: ImageName[]): Shaders;
 export {};

@@ -208,7 +208,7 @@ export async function testLifecycle(createRenderer, attributes) {
         reader.present(reader.readOutputs().light);
         reader.dispose();
         assertReleased('outputs read partway');
-        expectSetupFailure('light framebuffer', {progressive: false}, /the light output/,
+        expectSetupFailure('light framebuffer', {progressive: false}, /the outputs/,
             {method: 'checkFramebufferStatus', occurrence: 1, value: gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT});
         delete options.outputs;
 

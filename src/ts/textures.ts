@@ -1,7 +1,7 @@
 import type {GLResources} from './gl-resources.js';
 
-// The draw pass keeps its history on unit 0 and the Sobol table on unit 1.
-const FIRST_UNIT = 2;
+/** The draw pass keeps its light on unit 0 and the Sobol table on unit 1. Other outputs come next, then the scene. */
+export const FIRST_FREE_UNIT = 2;
 
 export type TextureFormat = 'r8' | 'rg8' | 'rgba8' | 'r16f' | 'rg16f' | 'rgba16f';
 
@@ -97,14 +97,17 @@ export interface LoadedTextures {
     bind(): void;
 }
 
-/** Upload a scene's textures. Each keeps a texture unit of its own until the resources are released. */
-export function loadTextures(resources: GLResources, textures: SceneTextures = {}): LoadedTextures {
+/**
+ * Upload a scene's textures. Each keeps a texture unit of its own, from `firstUnit` on, until the
+ * resources are released.
+ */
+export function loadTextures(resources: GLResources, textures: SceneTextures = {}, firstUnit = FIRST_FREE_UNIT): LoadedTextures {
     const {gl} = resources;
     const names = Object.keys(textures);
     if (!names.length) return {bind() {}};
     declareTextures(textures); // rejects invalid names
-    const room = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - FIRST_UNIT;
-    if (names.length > room) throw Error(`textures: this GPU has room for ${room} in a scene, received ${names.length}`);
+    const room = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - firstUnit;
+    if (names.length > room) throw Error(`textures: this GPU has room for ${room} in ${firstUnit > FIRST_FREE_UNIT ? 'a scene with these outputs' : 'a scene'}, received ${names.length}`);
     const resolved = names.map(name => resolve(gl, name, textures[name]));
 
     // Don't blame a texture for an error that was already there.
@@ -116,7 +119,7 @@ export function loadTextures(resources: GLResources, textures: SceneTextures = {
     try {
         resolved.forEach(({data, width, height, depth, internal, layout, type, filter, wrap}, i) => {
             const target = depth === undefined ? gl.TEXTURE_2D : gl.TEXTURE_3D;
-            gl.activeTexture(gl.TEXTURE0 + FIRST_UNIT + i);
+            gl.activeTexture(gl.TEXTURE0 + firstUnit + i);
             gl.bindTexture(target, resources.texture());
             gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, filter);
             gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter);
@@ -147,7 +150,7 @@ export function loadTextures(resources: GLResources, textures: SceneTextures = {
     return {
         bind() {
             const program = gl.getParameter(gl.CURRENT_PROGRAM);
-            names.forEach((name, i) => gl.uniform1i(gl.getUniformLocation(program, name), FIRST_UNIT + i));
+            names.forEach((name, i) => gl.uniform1i(gl.getUniformLocation(program, name), firstUnit + i));
         },
     };
 }

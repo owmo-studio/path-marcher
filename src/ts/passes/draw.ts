@@ -3,8 +3,8 @@ import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
 import type {Shaders} from '../shaders.js';
-import type {LoadedTextures} from '../textures.js';
-import type {OutputRegion} from '../outputs.js';
+import {FIRST_FREE_UNIT, type LoadedTextures} from '../textures.js';
+import type {ImageName, OutputRegion} from '../outputs.js';
 import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../webgl.js';
 
 interface Params {
@@ -13,8 +13,10 @@ interface Params {
     resolution: RenderSize;
     tileSize: number;
     keepSweepHistory: boolean;
-    /** Keep each tile's finished light as well, so that it can be read back. */
-    keepLight?: boolean;
+    /** The images to average, light first. */
+    images?: ImageName[];
+    /** Those to keep whole, so that they can be read back. */
+    keep?: ImageName[];
     camera: CameraSettings;
     printView?: PrintView;
     textures?: LoadedTextures;
@@ -27,7 +29,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, keepLight = false, camera, printView, textures}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, images = ['light'], keep = [], camera, printView, textures}: Params) => {
     const GL = resources.gl;
     const frameBuffer = makeFrameBuffer(resources, []);
     const program = makeProgram(
@@ -35,31 +37,46 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         SHADERS.vert.quad,
         SHADERS.pass.draw,
         ['uSobolDirections', 'uSample', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
-            'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
-        [GL.COLOR_ATTACHMENT0],
+            'uSurfaceHistory', 'uAngleHistory', 'uCustomHistory', 'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
+        images.map((_, i) => GL.COLOR_ATTACHMENT0 + i),
         frameBuffer,
     );
 
     program.prep();
     bindSobolDirections(resources, program.uSobolDirections);
     textures?.bind();
+    const historyUniforms = {light: program.uTexture, surface: program.uSurfaceHistory, angle: program.uAngleHistory, custom: program.uCustomHistory};
+    const units = images.map((_, i) => i ? FIRST_FREE_UNIT + i - 1 : 0);
+    images.forEach((name, i) => GL.uniform1i(historyUniforms[name], units[i]));
     program.post();
 
     const tileResolution = {width: tileSize, height: tileSize};
-    const history = makeTileHistory(resources, tileResolution);
+    const histories = images.map(() => makeTileHistory(resources, tileResolution));
 
     // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
-    // The same image holds the light for reading back.
-    const keepsImage = keepSweepHistory || keepLight;
-    const sweepHistory = keepsImage ? makeFloatTexture(resources, resolution) : null;
-    if (keepsImage) {
-        GL.bindFramebuffer(GL.FRAMEBUFFER, frameBuffer);
-        GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, sweepHistory, 0);
-        if (!sweepHistory || GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
-            throw Error(`Could not allocate ${keepSweepHistory ? 'progressive preview history' : 'the light output'}`);
+    // The same textures hold the outputs for reading back.
+    const whole = images.map(name => keepSweepHistory || keep.includes(name) ? makeFloatTexture(resources, resolution) : null);
+    // Copies go through a framebuffer of their own, with one texture at a time.
+    const copyBuffer = makeFrameBuffer(resources, []);
+    const copyFrom = (texture: WebGLTexture) => {
+        GL.bindFramebuffer(GL.FRAMEBUFFER, copyBuffer);
+        GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, texture, 0);
+    };
+    for (const texture of whole) {
+        if (!texture) continue;
+        copyFrom(texture);
+        if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
+            throw Error(`Could not allocate ${keepSweepHistory ? 'progressive preview history' : 'the outputs'}`);
         }
         GL.bindFramebuffer(GL.FRAMEBUFFER, null);
     }
+    const readTexture = (texture: WebGLTexture, {x, y, width, height}: OutputRegion) => {
+        const pixels = new Float32Array(width * height * 4);
+        copyFrom(texture);
+        GL.readPixels(x, y, width, height, GL.RGBA, GL.FLOAT, pixels);
+        GL.bindFramebuffer(GL.FRAMEBUFFER, null);
+        return pixels;
+    };
 
     // Start each view with a fresh sample schedule. Sample one ignores previous tile history.
     function beginView(settings: CameraSettings, view?: PrintView) {
@@ -98,31 +115,33 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
 
     return {
         beginView,
-        /** Read finished light, bottom row first. Tiles without any are zero. */
-        readLight({x, y, width, height}: OutputRegion) {
-            const light = new Float32Array(width * height * 4);
-            GL.bindFramebuffer(GL.FRAMEBUFFER, frameBuffer);
-            GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, sweepHistory, 0);
-            GL.readPixels(x, y, width, height, GL.RGBA, GL.FLOAT, light);
-            GL.bindFramebuffer(GL.FRAMEBUFFER, null);
-            return light;
-        },
+        /** Read a kept image, bottom row first. Tiles without a finished sweep are zero. */
+        readKept: (image: ImageName, region: OutputRegion) => readTexture(whole[images.indexOf(image)]!, region),
+        /** Read the tile that was drawn last, from its lower left corner. */
+        readTile: (image: ImageName, width: number, height: number) =>
+            readTexture(histories[images.indexOf(image)].input, {x: 0, y: 0, width, height}),
         execute: ({bucket, sample, restoreHistory, saveHistory}: DrawSample) => {
             const {x: xmin, y: ymin} = bucket;
             const width = Math.min(tileSize, resolution.width - xmin);
             const height = Math.min(tileSize, resolution.height - ymin);
-            const inputTexture = history.input;
-            const outTexture = history.output;
             program.prep();
 
-            GL.activeTexture(GL.TEXTURE0);
-            GL.bindTexture(GL.TEXTURE_2D, inputTexture);
-            if (sweepHistory && restoreHistory) {
-                GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, sweepHistory, 0);
-                GL.copyTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, xmin, ymin, width, height);
+            if (restoreHistory) {
+                GL.activeTexture(GL.TEXTURE0);
+                whole.forEach((texture, i) => {
+                    if (!texture) return;
+                    copyFrom(texture);
+                    GL.bindTexture(GL.TEXTURE_2D, histories[i].input);
+                    GL.copyTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, xmin, ymin, width, height);
+                });
+                GL.bindFramebuffer(GL.FRAMEBUFFER, frameBuffer);
             }
-            GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, outTexture, 0);
-            GL.drawBuffers([GL.COLOR_ATTACHMENT0]);
+            histories.forEach(({input, output}, i) => {
+                GL.activeTexture(GL.TEXTURE0 + units[i]);
+                GL.bindTexture(GL.TEXTURE_2D, input);
+                GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0 + i, GL.TEXTURE_2D, output, 0);
+            });
+            GL.activeTexture(GL.TEXTURE0);
 
             GL.uniform2fv(program.uvOffset, bucket.uvOffset);
             GL.uniform2fv(program.uvScale, bucket.uvScale);
@@ -130,7 +149,6 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform1i(program.uSample, sample);
             GL.uniform2fv(program.uResolution, [bucket.size, bucket.size]);
             GL.uniform2fv(program.uCanvasResolution, [resolution.width, resolution.height]);
-            GL.uniform1i(program.uTexture, 0);
 
             // Clip in tile-local pixels while keeping the full viewport for history sampling.
             const isPartialTile = width < tileSize || height < tileSize;
@@ -140,17 +158,19 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             }
             try {
                 program.draw({resolution: tileResolution});
-                if (sweepHistory && saveHistory) {
-                    GL.bindTexture(GL.TEXTURE_2D, sweepHistory);
+                if (saveHistory) whole.forEach((texture, i) => {
+                    if (!texture) return;
+                    copyFrom(histories[i].output);
+                    GL.bindTexture(GL.TEXTURE_2D, texture);
                     GL.copyTexSubImage2D(GL.TEXTURE_2D, 0, xmin, ymin, 0, 0, width, height);
-                }
+                });
             } finally {
                 if (isPartialTile) GL.disable(GL.SCISSOR_TEST);
                 program.post();
             }
 
-            history.swap();
-            return outTexture;
+            for (const history of histories) history.swap();
+            return histories[0].input;
         },
     };
 };

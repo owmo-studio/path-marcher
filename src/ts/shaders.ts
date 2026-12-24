@@ -1,6 +1,7 @@
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
 import {fogConstants} from './fog.js';
 import {lightConstants} from './lights.js';
+import {imageDefines, type ImageName} from './outputs.js';
 import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
 import {rememberOrigins, type LineOrigin} from './shader-sources.js';
@@ -32,6 +33,7 @@ import aim from '../glsl/render/aim.glsl';
 import fog from '../glsl/render/fog.glsl';
 import fogLight from '../glsl/render/fog-light.glsl';
 import materials from '../glsl/render/materials.glsl';
+import landing from '../glsl/render/landing.glsl';
 import rayMarch from '../glsl/render/ray-march.glsl';
 import pathTrace from '../glsl/render/path-trace.glsl';
 import render from '../glsl/render/render.glsl';
@@ -55,8 +57,8 @@ import defaultDisplay from '../glsl/passes/default-display.glsl';
 const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
-    rayMarch, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, surfaceMaterial, cutFace: '', surfaceNormal: '', materialForm: '', displayTransform: defaultDisplay,
+    rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
+    map, surfaceMaterial, cutFace: '', surfaceNormal: '', customOutput: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends BounceLimits, MarchLimits {
@@ -203,15 +205,16 @@ export function makeShaders(
     {displayTransform = defaultDisplay, postShader = pass_post}: PresentationOptions = {},
     library = '',
     defines: ShaderDefines = {},
+    images: ImageName[] = ['light'],
 ): Shaders {
-    const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = '', textures} = defineScene(scene);
+    const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = '', customOutput = '', textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     return {
         vert: {
             quad: assembleShader(quad, {name: 'quad', defines}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', textures: declareTextures(textures), modules: {map, surfaceMaterial, environment, cutFace, surfaceNormal, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
+            draw: assembleShader(pass_draw, {...limits, library, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures), modules: {map, surfaceMaterial, environment, cutFace, surfaceNormal, ...images.includes('custom') && {customOutput}, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
         },
