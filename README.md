@@ -11,7 +11,7 @@ scene and browse materials.
 ## Install
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#v1.3.0
+npm install git+https://github.com/owmo-studio/path-marcher.git#v1.4.0
 ```
 
 ## Try it

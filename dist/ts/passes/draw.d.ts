@@ -2,16 +2,18 @@ import type { GLResources } from '../gl-resources';
 import type { RenderSize, RenderTile } from '../render-buckets.js';
 import type { CameraSettings, PrintView } from '../camera.js';
 import type { Shaders } from '../shaders.js';
-import type { LoadedTextures } from '../textures.js';
-import type { OutputRegion } from '../outputs.js';
+import { type LoadedTextures } from '../textures.js';
+import type { ImageName, PassRegion } from '../render-passes.js';
 interface Params {
     resources: GLResources;
     SHADERS: Shaders;
     resolution: RenderSize;
     tileSize: number;
     keepSweepHistory: boolean;
-    /** Keep each tile's finished light as well, so that it can be read back. */
-    keepLight?: boolean;
+    /** The images to average, beauty first. */
+    images?: ImageName[];
+    /** Those to keep whole, so that they can be read back. */
+    keep?: ImageName[];
     camera: CameraSettings;
     printView?: PrintView;
     textures?: LoadedTextures;
@@ -22,10 +24,12 @@ interface DrawSample {
     restoreHistory: boolean;
     saveHistory: boolean;
 }
-export declare const makeDrawPass: ({ resources, SHADERS, resolution, tileSize, keepSweepHistory, keepLight, camera, printView, textures }: Params) => {
+export declare const makeDrawPass: ({ resources, SHADERS, resolution, tileSize, keepSweepHistory, images, keep, camera, printView, textures }: Params) => {
     beginView: (settings: CameraSettings, view?: PrintView) => void;
-    /** Read finished light, bottom row first. Tiles without any are zero. */
-    readLight({ x, y, width, height }: OutputRegion): Float32Array<ArrayBuffer>;
+    /** Read a kept image, bottom row first. Tiles without a finished sweep are zero. */
+    readKept: (image: ImageName, region: PassRegion) => Float32Array<ArrayBuffer>;
+    /** Read the tile that was drawn last, from its lower left corner. */
+    readTile: (image: ImageName, width: number, height: number) => Float32Array<ArrayBuffer>;
     execute: ({ bucket, sample, restoreHistory, saveHistory }: DrawSample) => WebGLTexture;
 };
 export {};

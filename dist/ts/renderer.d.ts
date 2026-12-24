@@ -1,7 +1,7 @@
 import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
 import type { MarchLimits } from './march-limits.js';
-import { type OutputName, type OutputRegion, type RenderOutputs } from './outputs.js';
+import { type PassName, type PassRegion, type RenderPasses } from './render-passes.js';
 import { type Scene } from './scene.js';
 import { type PresentationOptions, type ShaderDefines } from './shaders.js';
 export interface RenderProgress {
@@ -23,31 +23,39 @@ export interface RenderOptions {
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
-    /** GLSL macros and functions shared by the draw, view and post passes, such as a host's shorthand. */
+    /** GLSL macros and functions shared by the draw, view and post shaders, such as a host's shorthand. */
     glslLibrary?: string;
-    /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
+    /** Preprocessor macros for every shader, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Images to keep for readOutputs(). Left out, nothing extra is kept. 'light' takes 16 bytes a pixel,
-     * which a progressive render with several tiles already uses.
+     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'normal', 'averageDepth', and labels from
+     * the scene's `aovs`. Left out, nothing extra is kept. They come from one render, in images of 16 bytes a
+     * pixel. A progressive render with several tiles already keeps `beauty`. `normal` and `averageDepth` share
+     * an image, `averageDepth` also needs the one that holds `albedo`, and the scene's own passes share one.
      */
-    outputs?: OutputName[];
+    passes?: PassName[];
+    /**
+     * Take each tile's passes as soon as it has all its samples, instead of keeping them for readPasses().
+     * With `progressive: false`, no pass takes a full-size image, which suits large prints. The arrays
+     * are yours to keep.
+     */
+    onTile?: (tile: RenderPasses) => void;
 }
 export interface Renderer {
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     /**
-     * Copy the outputs, for the whole image or one region. Works at any time before dispose(), and gives
+     * Copy the passes, for the whole image or one region. Works at any time before dispose(), and gives
      * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
      */
-    readOutputs(region?: Partial<OutputRegion>): RenderOutputs;
+    readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
-     * Show light that has been changed outside the renderer, with the artwork's own displayTransform and
-     * postShader. It takes the layout that readOutputs() returns, including the fourth channel. Call it once
+     * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
+     * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
      * for the whole image or once for each region. Later steps draw over it.
      */
-    present(light: Float32Array, region?: Partial<OutputRegion>): void;
+    present(beauty: Float32Array, region?: Partial<PassRegion>): void;
     dispose(): void;
 }
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */

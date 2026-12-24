@@ -1,4 +1,4 @@
-import {createRenderer, type RenderOptions, type RenderOutputs} from '../path-marcher.js';
+import {createRenderer, type RenderOptions, type RenderPasses} from '../path-marcher.js';
 import {completeRender} from './complete-render';
 
 // A lit ball under a sky brighter than a display can show, so the light runs from 0 to well above 1.
@@ -35,9 +35,9 @@ function expectError(run: () => unknown, pattern: RegExp) {
     if (!pattern.test(message)) throw Error(`Expected ${pattern}, received "${message}"`);
 }
 
-export async function testOutputs(gl: WebGL2RenderingContext) {
+export async function testPasses(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-    const settings: RenderOptions = {scene, samples: 6, tileSize: 13, outputs: ['light'], presentation: plain};
+    const settings: RenderOptions = {scene, samples: 6, tileSize: 13, passes: ['beauty'], presentation: plain};
     const canvas = () => {
         const rgba = new Uint8Array(width * height * 4);
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
@@ -64,26 +64,26 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
     };
 
     // The light explains the canvas, and keeps what the canvas can't show.
-    let whole!: RenderOutputs;
-    const image = await render({}, renderer => { whole = renderer.readOutputs(); });
-    const {light} = whole;
+    let whole!: RenderPasses;
+    const image = await render({}, renderer => { whole = renderer.readPasses(); });
+    const light = whole.beauty!;
     if (whole.width !== width || whole.height !== height || whole.samples !== 6) throw Error('Wrong size or sample count');
     expectSame('canvas', image, image.map((_, i) => i % 4 === 3 ? 255 : Math.min(1, Math.max(0, light[[0, 1, 3][i % 4] + i - i % 4])) * 255), 1);
     if (!light.some((v, i) => i % 4 === 0 && v === 6)) throw Error('Light above 1 was lost');
     if (!light.some((v, i) => i % 4 === 3 && v > 0.9)) throw Error('The facing total was lost');
 
     // Asking for the light doesn't change the picture, and the tiles don't change the light.
-    expectSame('picture without outputs', await render({outputs: undefined}), image);
+    expectSame('picture without passes', await render({passes: undefined}), image);
     for (const [label, options] of Object.entries({'one tile': {tileSize: 64}, serial: {progressive: false}, 'serial, one tile': {progressive: false, tileSize: 64}})) {
-        await render(options, renderer => expectSame(label, renderer.readOutputs().light, light, 1e-5));
+        await render(options, renderer => expectSame(label, renderer.readPasses().beauty!, light, 1e-5));
     }
 
     const areas = [{x: 0, y: 0, width, height: 9}, {x: 0, y: 9, width: 17, height: height - 9}, {x: 17, y: 9, width: width - 17, height: height - 9}];
     await render({presentation: finish}, renderer => {
         const shown = canvas();
         // Regions match the whole image.
-        for (const area of areas) expectSame('region', renderer.readOutputs(area).light, crop(light, area));
-        expectSame('region to the far corner', renderer.readOutputs({x: 20, y: 25}).light, crop(light, {x: 20, y: 25, width: width - 20, height: height - 25}));
+        for (const area of areas) expectSame('region', renderer.readPasses(area).beauty!, crop(light, area));
+        expectSame('region to the far corner', renderer.readPasses({x: 20, y: 25}).beauty!, crop(light, {x: 20, y: 25, width: width - 20, height: height - 25}));
 
         // The same light gives the same picture, whole or in regions, and changed light changes it.
         renderer.present(new Float32Array(light.length));
@@ -96,14 +96,14 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
         if (!renderer.step()) throw Error('Presenting light restarted the render');
         expectSame('after another step', canvas(), shown);
 
-        expectError(() => renderer.readOutputs({x: 1, width}), /readOutputs: the region .* doesn't fit/);
-        expectError(() => renderer.readOutputs({y: 0.5}), /readOutputs: the region/);
+        expectError(() => renderer.readPasses({x: 1, width}), /readPasses: the region .* doesn't fit/);
+        expectError(() => renderer.readPasses({y: 0.5}), /readPasses: the region/);
         expectError(() => renderer.present(light, {width: 2, height: 2}), /present: 2 × 2 pixels need a Float32Array of 16 values/);
     });
 
     // Partway through, each tile holds its last finished sweep and says how many samples that is.
     const after = new Map<number, Float32Array>([[0, new Float32Array(light.length)]]);
-    for (const samples of [1, 2, 4]) await render({samples}, renderer => after.set(samples, renderer.readOutputs().light));
+    for (const samples of [1, 2, 4]) await render({samples}, renderer => after.set(samples, renderer.readPasses().beauty!));
     const counts = new Set<string>();
     let queued = 0;
     const partial = createRenderer(gl, {...settings, onProgress: () => queued++});
@@ -111,12 +111,12 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
         const deadline = performance.now() + 60_000;
         for (;;) {
             const done = partial.step();
-            const outputs = partial.readOutputs();
-            for (const {samples, ...area} of outputs.tiles) {
-                expectSame(`tile with ${samples} samples`, crop(outputs.light, area), crop(samples === 6 ? light : after.get(samples)!, area), 1e-5);
+            const passes = partial.readPasses();
+            for (const {samples, ...area} of passes.tiles) {
+                expectSame(`tile with ${samples} samples`, crop(passes.beauty!, area), crop(samples === 6 ? light : after.get(samples)!, area), 1e-5);
             }
-            if (outputs.samples !== Math.min(...outputs.tiles.map(tile => tile.samples))) throw Error('Wrong fewest samples');
-            counts.add([...new Set(outputs.tiles.map(tile => tile.samples))].join());
+            if (passes.samples !== Math.min(...passes.tiles.map(tile => tile.samples))) throw Error('Wrong fewest samples');
+            counts.add([...new Set(passes.tiles.map(tile => tile.samples))].join());
             if (done) break;
             if (performance.now() > deadline) throw Error('Render did not complete');
             await new Promise(resolve => setTimeout(resolve));
@@ -126,16 +126,16 @@ export async function testOutputs(gl: WebGL2RenderingContext) {
     }
     if (queued !== 9 * 6) throw Error(`Reading changed the schedule: ${queued} samples`);
     for (const expected of ['1,0', '2,1', '4,2', '6,4', '6']) if (!counts.has(expected)) throw Error(`Never saw tiles with ${expected} samples: ${[...counts]}`);
-    expectError(() => partial.readOutputs(), /disposed/);
+    expectError(() => partial.readPasses(), /disposed/);
     expectError(() => partial.present(light), /disposed/);
 
     // Light can be shown without keeping any.
-    await render({outputs: undefined}, renderer => {
-        expectError(() => renderer.readOutputs(), /outputs: \['light'\]/);
+    await render({passes: undefined}, renderer => {
+        expectError(() => renderer.readPasses(), /passes: \['beauty'\]/);
         renderer.present(light);
-        expectSame('presented without outputs', canvas(), image);
+        expectSame('presented without passes', canvas(), image);
     });
-    expectError(() => createRenderer(gl, {...settings, outputs: ['depth' as 'light']}), /outputs: "depth" is not available. Choose from light/);
-    if (gl.getError() !== gl.NO_ERROR) throw Error('Outputs raised a WebGL error');
+    expectError(() => createRenderer(gl, {...settings, passes: ['noise']}), /passes: "noise" is not available. Choose from beauty, albedo, normal, averageDepth$/);
+    if (gl.getError() !== gl.NO_ERROR) throw Error('Passes raised a WebGL error');
     return 'The light matches the canvas, keeps values above 1 and the facing total, reads whole, in regions and partway, and comes back to the same picture.';
 }
