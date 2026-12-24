@@ -30,6 +30,7 @@ declare const modules: {
     map: string;
     surfaceMaterial: string;
     cutFace: string;
+    surfaceNormal: string;
     materialForm: string;
     displayTransform: string;
 };

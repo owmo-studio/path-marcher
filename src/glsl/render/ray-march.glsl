@@ -31,7 +31,36 @@ const bool LONG_RANGE = float(MAX_DIST) > 200.0;
 // Smallest offset that floats resolve cleanly around a point.
 float surfaceEpsilon(vec3 p) { return LONG_RANGE ? max(EPSILON, 5e-7 * vmax(abs(p))) : EPSILON; }
 
+#ifdef SCENE_HAS_SURFACE_NORMAL
+// The direction out of the surface, measured `width` to each side. Zero where the readings show no slope.
+vec3 measureNormal(vec3 p, float width) {
+    vec2 e = vec2(width, 0.0);
+    vec3 plus = vec3(map(p + e.xyy).dist, map(p + e.yxy).dist, map(p + e.yyx).dist);
+    vec3 minus = vec3(map(p - e.xyy).dist, map(p - e.yxy).dist, map(p - e.yyx).dist);
+    vec3 gradient = plus - minus;
+    return dot(gradient, gradient) > 0.0 ? normalize(gradient) : vec3(0.0);
+}
+
+#include <surfaceNormal>
+
+// Read the scene's own normal. Returns false if it can't be used.
+bool suppliedNormal(vec3 p, vec3 rayDirection, float startSide, out vec3 normal) {
+    normal = surfaceNormal(p);
+    // Test the exponent bits, since compilers may assume that numbers are always valid.
+    bool finite = all(lessThan(floatBitsToUint(normal) & 0x7f800000u, uvec3(0x7f800000u)));
+    float size = vmax(abs(normal));
+    if (!finite || size == 0.0) return false;
+    normal = normalize(normal / size);
+    // The way out points against a ray that comes from outside, and along one that comes from inside.
+    return (startSide < 0.0 ? 1.0 : -1.0) * dot(normal, rayDirection) > 0.0;
+}
+#endif
+
 vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
+#ifdef SCENE_HAS_SURFACE_NORMAL
+    vec3 supplied;
+    if (suppliedNormal(p, rayDirection, startSide, supplied)) return supplied;
+#endif
     vec2 e = vec2(surfaceEpsilon(p), 0.0);
     vec3 plus = vec3(map(p + e.xyy).dist, map(p + e.yxy).dist, map(p + e.yyx).dist);
     vec3 minus = vec3(map(p - e.xyy).dist, map(p - e.yxy).dist, map(p - e.yyx).dist);

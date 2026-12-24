@@ -55,7 +55,7 @@ const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, surfaceMaterial, cutFace: '', materialForm: '', displayTransform: defaultDisplay,
+    map, surfaceMaterial, cutFace: '', surfaceNormal: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends BounceLimits, MarchLimits {
@@ -144,6 +144,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
         .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
     const bodies = {...modules, ...options.modules};
     if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT\n';
+    if (bodies.surfaceNormal) bodies.materialForm += '#define SCENE_HAS_SURFACE_NORMAL\n';
     bodies.materialForm += settingDefines([source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n'));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);
@@ -199,14 +200,14 @@ export function makeShaders(
     library = '',
     defines: ShaderDefines = {},
 ): Shaders {
-    const {map, surfaceMaterial, environment, nextCutFace} = defineScene(scene);
+    const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = ''} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     return {
         vert: {
             quad: assembleShader(quad, {name: 'quad', defines}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
+            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace, surfaceNormal, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
         },
