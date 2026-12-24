@@ -13,6 +13,7 @@ export default defineConfig({
             entry: {
                 'path-marcher': source('path-marcher'),
                 'attach-to-engine': source('attach-to-engine'),
+                'load-textures': source('load-textures'),
             },
             formats: ['es'],
             fileName: (_format, name) => `${name}.js`,

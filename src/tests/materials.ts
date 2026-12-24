@@ -9,6 +9,7 @@ import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
 import {testSurfaceNormal} from './surface-normal';
 import {testTextures} from './textures';
+import {testLoadTextures} from './load-textures';
 import {testSubsurfaceBody} from './subsurface-body';
 import {testMaterialColors} from './material-colors';
 import {testSheenFurnace} from './sheen-furnace';
@@ -116,6 +117,7 @@ async function testMaterials() {
             ['seam-normals', () => testSeamNormals(gl)],
             ['surface-normal', () => testSurfaceNormal(gl)],
             ['textures', () => testTextures(gl)],
+            ['load-textures', () => testLoadTextures(gl)],
             ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
             ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],
             ['material-colors', () => testMaterialColors(gl, quad, draw)],

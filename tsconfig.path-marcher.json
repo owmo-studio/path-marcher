@@ -7,5 +7,5 @@
         "rootDir": "src",
         "outDir": "dist"
     },
-    "include": ["src/path-marcher.ts", "src/attach-to-engine.ts", "src/ts/index.d.ts"]
+    "include": ["src/path-marcher.ts", "src/attach-to-engine.ts", "src/load-textures.ts", "src/ts/index.d.ts"]
 }
