@@ -1,0 +1,69 @@
+<!--
+title: Camera
+description: Lenses, focus, blur, flat views and exposure.
+-->
+<header>
+    <h1>Camera</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">The camera works like a real one. Choose a lens, point it, focus it, and open it up for blur.</p>
+    <hero name="camera-hero">
+</header>
+
+<demo name="camera-focal" title="Choose a lens">
+        <p><code>focalLength</code> is in millimeters, just like on a real lens. Low numbers see wide and stretch space. High ones zoom in and flatten it.</p>
+        <p><code>sensorHeight</code> of 24 matches a full-frame camera, so numbers you know from photography work here.</p>
+</demo>
+
+<demo name="camera-fstop" title="Blur the background">
+        <p><code>fStop</code> opens the lens. Lower numbers blur more. 0 is special: it turns blur off, and everything is sharp.</p>
+        <p>Bright spots out of focus become six-sided, as they do with six blades in a lens.</p>
+</demo>
+
+<demo name="camera-focus" title="Choose what’s sharp">
+        <p>The camera focuses on <code>lookAt</code>. To focus on something else without turning the camera, slide that point along the same line of sight.</p>
+</demo>
+
+<demo name="camera-unit" title="Say how big the scene is">
+        <p>A real lens blurs a toy much more than a building. <code>sceneUnit</code> says how many meters one unit is, so the blur fits the scale.</p>
+        <p>If <code>fStop</code> seems to do nothing, this is usually why. Try 0.1 or 0.01.</p>
+</demo>
+
+<section>
+    <h2>Drop the perspective</h2>
+    <p>Set <code>orthoScale</code> for a flat view, as in isometric drawings. It’s the height of the picture in scene units, and it takes over from <code>focalLength</code>.</p>
+    <div class="pair">
+        <figure><shot-only name="camera-perspective"><figcaption>A 32 mm lens</figcaption></figure>
+        <figure><shot-only name="camera-ortho"><figcaption><code>orthoScale: 6.2</code></figcaption></figure>
+    </div>
+    <scene-code name="camera-ortho">
+</section>
+
+<section id="display">
+    <h2>From light to picture</h2>
+    <p>A render holds far more brightness than a screen can show. A display curve squeezes it in. The default one is plain and a little flat. These docs use one that acts more like film, with deeper shadows and softer highlights.</p>
+    <div class="pair">
+        <figure><shot-only name="camera-default"><figcaption>The default</figcaption></figure>
+        <figure><shot-only name="camera-perspective"><figcaption>The film curve</figcaption></figure>
+    </div>
+</section>
+
+<demo name="camera-exposure" title="Exposure">
+        <p>To brighten or darken the whole picture, multiply the light before the curve. This code has both, so you can use it as it is:</p>
+        <p>Pass it to the renderer as <code>presentation: {displayTransform}</code>.</p>
+</demo>
+
+<section>
+    <h2>What it costs</h2>
+    <p>A lens, a flat view and exposure cost nothing. Blur adds grain, most of all around small, bright lamps. It’s quicker to frame the picture with <code>fStop: 0</code> and add blur last.</p>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>There’s no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
+            <tr><td><strong>Everything is blurry</strong></td><td><code>lookAt</code> isn’t on anything. Put it on the surface you want sharp.</td></tr>
+            <tr><td><strong>The picture is black</strong></td><td>The camera may be inside a wall or the floor.</td></tr>
+            <tr><td><strong>Balls look like eggs</strong></td><td>That’s a wide lens near the edge of the frame. Step back and use a longer one.</td></tr>
+        </tbody>
+    </table></div>
+</section>

@@ -1,0 +1,24 @@
+<!--
+title: Shader ball gallery
+description: One shape, one studio, and a wall of materials. Pick one and copy its code.
+-->
+<header>
+    <h1>Material studies</h1>
+    <p class="lead" style="margin-top:1.25rem">One shape, one studio, and a wall of materials. Click one to see it large and copy its code.</p>
+</header>
+
+<section>
+    <h2>Use one</h2>
+    <p>Each study is a function. Put it above <code>getMaterial</code>, and return it for the shape you want.</p>
+    <glsl>
+// paste the study here, such as gold
+
+Material getMaterial(Hit hit) {
+    if (hit.matID.x == 1.0) return gold(hit);
+    return newMaterial(hit.matID);
+}
+</glsl>
+    <p>The ball is about 2 units wide. If your shape is much bigger or smaller, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> to match.</p>
+</section>
+
+<studies>

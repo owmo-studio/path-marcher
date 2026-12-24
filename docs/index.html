@@ -1,25 +1,59 @@
 <!doctype html>
+<!-- Built from docs/pages/index.html by npm run docs:build. Edit that file instead. -->
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
     <title>Path Marcher</title>
     <meta name="description" content="A renderer for algorithmic art. Describe shapes, materials and lights in code, and it follows the light until a picture appears.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
 </head>
 <body>
 <div class="shell">
-<script src="assets/site.js"></script>
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html" aria-current="page">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Material studies</p>
+        <ul>
+            <li><a href="studies.html">Shader ball gallery</a></li>
+            <li><a href="tricks.html">Material tricks</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="clean-images.html">Clean images</a></li>
+            <li><a href="speed.html">Speed</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+        </ul>
+    </div>
+</nav>
 <main>
-
 <header class="hero">
-    <figure><img src="assets/img/home-hall.jpg" alt="Sunlight falls through tall windows into a misty hall, across a brass ball and a blue block." width="1536" height="1024"></figure>
+    <figure class="wide"><img src="assets/img/home-hero.webp" alt="A terracotta courtyard. Sun falls through a row of arches, across a glass ball, a gold ball on a column and a blue cube." width="1800" height="860"></figure>
     <h1>Path Marcher</h1>
     <div>
         <p class="lead">A renderer for algorithmic art. You describe shapes, materials and lights in code, and it follows the light until a picture appears.</p>
-        <div class="actions"><a class="button main" href="how-it-works.html">How it works</a></div>
+        <div class="actions"><a class="button main" href="first-scene.html">Make your first scene</a><a class="button" href="how-it-works.html">How it works</a></div>
     </div>
 </header>
 
@@ -27,22 +61,20 @@
     <h2>Build a scene</h2>
     <p>Start with a shape and a camera. Add the rest as the picture asks for it.</p>
     <div class="cards">
-        <div class="card"><img src="assets/img/home-shapes.jpg" alt="A clay ball, a brass ball and a blue block in front of a wall with three openings." loading="lazy"><h3>Shapes</h3><p>Balls, boxes and anything you can build by joining, cutting and repeating them.</p></div>
-        <div class="card"><img src="assets/img/home-materials.jpg" alt="Rows of steel, gold and copper balls, from polished to rough." loading="lazy"><h3>Materials</h3><p>Metal, plastic, cloth, lacquer and wax, from polished to rough.</p></div>
-        <a class="card" href="glass.html"><img src="assets/img/home-glass.jpg" alt="A prism and a glass ball in front of black and white stripes, with rainbow edges." loading="lazy"><h3>Glass</h3><p>Clear, tinted, frosted or milky, with rainbow edges if you want them.</p></a>
-        <div class="card"><img src="assets/img/home-light.jpg" alt="Five balls lit by a soft panel on the left and a warm spot on the right." loading="lazy"><h3>Light</h3><p>Sun and sky, soft panels, bulbs, tubes and spots.</p></div>
-        <div class="card"><img src="assets/img/home-fog.jpg" alt="Rows of tall blocks fading into pale ground mist." loading="lazy"><h3>Fog</h3><p>Haze for depth, low mist, and beams through a window.</p></div>
-        <div class="card"><img src="assets/img/home-camera.jpg" alt="A dense field of small red, green and blue shapes, blurred toward the edges." loading="lazy"><h3>Camera</h3><p>Lenses, focus and blur that behave like the real thing.</p></div>
+        <a class="card" href="shapes.html"><img src="assets/img/shapes-hero.webp" alt="Seven colorful shapes on plinths." loading="lazy" width="1800" height="860"><h3>Shapes</h3><p>Balls, boxes, and anything you can build by joining, cutting and repeating them.</p></a>
+        <a class="card" href="materials.html"><img src="assets/img/materials-hero.webp" alt="Shader balls in metal, plastic, lacquer, wax and glass." loading="lazy" width="1800" height="860"><h3>Materials</h3><p>Metal, plastic, cloth, lacquer and wax, from polished to rough.</p></a>
+        <a class="card" href="glass.html"><img src="assets/img/glass-hero.webp" alt="A green bottle, a drink, a gem, a frosted block and a milky ball." loading="lazy" width="1800" height="860"><h3>Glass</h3><p>Clear, tinted, frosted or milky, with rainbow edges if you want them.</p></a>
+        <a class="card" href="light.html"><img src="assets/img/light-hero.webp" alt="A steel shader ball in front of a pink neon triangle." loading="lazy" width="1800" height="860"><h3>Light</h3><p>Sun and sky, soft panels, bulbs, tubes and spots.</p></a>
+        <a class="card" href="fog.html"><img src="assets/img/fog-hero.webp" alt="A stone circle in low mist at sunrise." loading="lazy" width="1800" height="860"><h3>Fog</h3><p>Haze for depth, low mist, and beams through a window.</p></a>
+        <a class="card" href="camera.html"><img src="assets/img/camera-hero.webp" alt="Game pieces on a board, one in focus and lamps blurred behind it." loading="lazy" width="1800" height="860"><h3>Camera</h3><p>Lenses, focus and blur that behave like the real thing.</p></a>
     </div>
 </section>
 
-<section class="split">
-    <div>
-        <h2>Material studies</h2>
-        <p>One shape, one light, and a wall of materials to browse. Pick one and copy its code.</p>
-        <p class="small">The gallery comes after we settle on the shader ball. This picture is a stand-in.</p>
-    </div>
-    <img src="assets/img/home-studies.jpg" alt="A milky peach ball and a sea-green block with the sun behind them, standing in for the shader ball gallery." loading="lazy">
+<section>
+    <h2>Material studies</h2>
+    <p>One shape, one studio, and a wall of materials to browse. Pick one and copy its code.</p>
+    <a class="strip" href="studies.html" aria-label="Open the shader ball gallery"><img src="assets/img/study-gold.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-velvet.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-honey.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-aged-copper.webp" alt="" loading="lazy" width="1000" height="1000"></a>
+    <div class="actions"><a class="button" href="studies.html">Open the gallery</a></div>
 </section>
 
 <section>

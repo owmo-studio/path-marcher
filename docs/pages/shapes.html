@@ -1,0 +1,79 @@
+<!--
+title: Shapes
+description: Join, cut, round, repeat and bend simple shapes into anything you like.
+-->
+<header>
+    <h1>Shapes</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Start with balls, boxes and cylinders. Join them, cut them, round them, repeat them and bend them.</p>
+    <hero name="shapes-hero">
+</header>
+
+<demo name="shape-first" title="Place a shape">
+        <p>A shape sits at the middle of the scene until you move it. To move it, subtract the position from <code>p</code>.</p>
+        <p>Boxes take half their size, so <code>vec3(0.6, 0.7, 0.6)</code> is 1.4 tall. The second part of <code>SDF</code> is the material ID.</p>
+</demo>
+
+<section>
+    <h2>From shape to scene</h2>
+    <p>The examples on this page make one shape. <code>map</code> adds the floor, and it can hold as many shapes as you want.</p>
+    <glsl>
+SDF map(vec3 p) {
+    SDF floor = SDF(p.y, vec3(2.0));
+    return opUnion(floor, shape(p));   // whichever is closer
+}
+</glsl>
+</section>
+
+<demo name="shape-blend" title="Melt shapes together">
+        <p><code>opUnionSmooth</code> joins two shapes with a soft seam, and blends their material IDs too. Use it for anything that should look grown or molded.</p>
+        <p>Keep the blend above 0. For a hard seam, use <code>opUnion</code>.</p>
+</demo>
+
+<demo name="shape-cut" title="Cut shapes">
+        <p>Work with the plain distances. <code>max(a, b)</code> keeps where both shapes are, and <code>max(a, -b)</code> cuts <code>b</code> out of <code>a</code>.</p>
+</demo>
+
+<demo name="shape-round" title="Soften edges">
+        <p>Subtract a little from any distance and the shape grows, with round corners. Make the box smaller by the same amount and its size stays the same.</p>
+        <p>Real things rarely have perfectly sharp edges. Even 0.02 catches a thin line of light and looks more real.</p>
+</demo>
+
+<demo name="shape-repeat" title="Repeat a shape">
+        <p><code>pMod2</code> folds space into a grid, so one peg becomes a field of them at almost no cost. It returns the cell number, which you can use to make each one different.</p>
+        <p>Keep the shape well inside its cell, and shorten the steps. A ray only sees the shape in its own cell, so long steps can jump over a taller neighbor.</p>
+</demo>
+
+<demo name="shape-twist" title="Bend and twist">
+        <p>Change <code>p</code> before you measure, and the shape bends with it. Here the angle grows with height.</p>
+        <p>Bending makes the distance less exact. Multiply it by 0.5 to 0.8 so rays take shorter, safer steps.</p>
+</demo>
+
+<demo name="shape-ripple" title="Shape with noise">
+        <p>Add <code>snoise</code> to a distance for stone, skin or bark. Its values run from -1 to 1, so multiply it by how deep the bumps should be.</p>
+</demo>
+
+<section>
+    <h2>What it costs</h2>
+    <p>The renderer calls <code>map</code> for every step of every ray, so this is where most of the time goes.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">What</th><th scope="col">Cost</th><th scope="col">What helps</th></tr></thead>
+        <tbody>
+            <tr><td>More shapes</td><td>Each one adds to every step</td><td>Repeat one shape with <code>pMod2</code>, or mirror it with <code>abs</code>.</td></tr>
+            <tr><td>Noise</td><td>Heavy</td><td>Only work it out near the surface. Further away, the plain shape will do.</td></tr>
+            <tr><td>Shorter steps</td><td>0.5 takes about twice as many</td><td>Shorten only the shape that needs it.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Holes or torn edges</strong></td><td>Rays are jumping too far. Multiply the distance by 0.5, or lower <code>stepScale</code> for the whole scene.</td></tr>
+            <tr><td><strong>Repeated shapes are sliced</strong></td><td>They reach out of their cell. Make the cells bigger or the shapes smaller.</td></tr>
+            <tr><td><strong>Everything is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
+            <tr><td><strong>Far shapes look faceted</strong></td><td>Numbers get coarse far from the middle. Build within about 50 units of it.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Every shape and tool is listed in <a href="glsl-helpers.html">GLSL helpers</a>.</p>
+</section>

@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Documentation renders</title>
+<script type="module">
+import {CONTEXT_ATTRIBUTES, createRenderer} from '/src/path-marcher.ts';
+import {images} from '/docs/scenes/index.js';
+import {film} from '/docs/scenes/film.js';
+
+const render = async (name, samples, scale, finish) => {
+    const {scene, width, height, options = {}} = images[name];
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    const before = performance.now();
+    const renderer = createRenderer(gl, {scene, samples, progressive: false, presentation: {displayTransform: film}, ...options});
+    const start = performance.now();
+    const setup = (start - before) / 1000;
+    try {
+        while (!renderer.step()) await new Promise(resolve => setTimeout(resolve, 0));
+        const result = finish(canvas, gl);
+        // A lost context leaves an empty canvas behind instead of an error.
+        if (gl.isContextLost()) throw Error('WebGL context lost');
+        return {result, seconds: (performance.now() - start) / 1000, setup};
+    } finally {
+        renderer.dispose();
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+};
+window.renderImage = async (name, {samples, scale, quality, type}) => {
+    const {result, ...times} = await render(name, samples, scale, canvas => canvas.toDataURL(type, quality));
+    return {url: result, ...times};
+};
+
+/** How many samples `name` needs before its noisiest parts differ by less than `target` (of 255). */
+window.samplesNeeded = async (name, target) => {
+    const read = (canvas, gl) => {
+        const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+        gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        return {pixels, width: canvas.width, height: canvas.height};
+    };
+    // Compare half a small picture's samples with all of them, one 16-pixel tile at a time.
+    const few = (await render(name, 64, 0.4, read)).result, more = (await render(name, 128, 0.4, read)).result;
+    const tiles = [];
+    for (let top = 0; top + 16 <= few.height; top += 16) for (let left = 0; left + 16 <= few.width; left += 16) {
+        let sum = 0;
+        for (let y = top; y < top + 16; y++) for (let x = left; x < left + 16; x++) for (let c = 0; c < 3; c++) {
+            const i = (y * few.width + x) * 4 + c;
+            sum += (few.pixels[i] - more.pixels[i]) ** 2;
+        }
+        tiles.push(Math.sqrt(sum / 768));
+    }
+    const grain = tiles.sort((a, b) => a - b)[Math.floor(tiles.length * 0.95)];
+    // Grain halves when samples quadruple. The difference above equals the grain of 128 samples.
+    return 128 * (grain / target) ** 2;
+};
+window.ready = true;
+</script>

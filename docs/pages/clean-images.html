@@ -1,0 +1,47 @@
+<!--
+title: Clean images
+description: How many samples to use, where grain comes from, and how to get rid of it.
+-->
+<header>
+    <h1>Clean images</h1>
+    <p class="lead" style="margin-top:1.25rem">Grain is what’s left when a pixel hasn’t seen enough light paths. More samples always help. A better scene often helps more.</p>
+</header>
+
+<demo name="samples" title="Pick a sample count">
+        <p>Use 32 to frame a picture, 256 to judge it, and 1,024 or more for the final.</p>
+        <p>Four times the samples halves the grain. Going from 256 to 1,024 is easy to see. After that, each step costs more and shows less.</p>
+        <p>Powers of two, such as 256, 512 and 1,024, spread the samples most evenly.</p>
+</demo>
+
+<section>
+    <h2>How many these pictures took</h2>
+    <p>The pictures in these docs were measured, then rendered until the grain was hard to see.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Scene</th><th scope="col">Samples</th></tr></thead>
+        <tbody>
+{sample-counts}
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Find the cause first</h2>
+    <p>Grain usually comes from one thing in the scene. Fix that and you may not need more samples at all.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">What you see</th><th scope="col">Why</th><th scope="col">What helps</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Grain everywhere</strong></td><td>A small glowing shape lights the scene</td><td><a href="light.html#light-glow">Turn it into a light</a></td></tr>
+            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>They focus light into tiny spots</td><td>Bigger, softer lights, or a little more roughness</td></tr>
+            <tr><td><strong>Grainy glass</strong></td><td>Frost, cloud and split colors scatter light</td><td>Lower values, larger lights, more samples</td></tr>
+            <tr><td><strong>Colored grain in glass</strong></td><td>With <code>dispersion</code>, each path has one color</td><td>More samples</td></tr>
+            <tr><td><strong>Grainy air</strong></td><td>Fog scatters light</td><td>Lower <code>density</code> or <code>forward</code></td></tr>
+            <tr><td><strong>Grainy blur</strong></td><td>Small, bright lamps out of focus</td><td>Larger, dimmer lamps, or a higher <code>fStop</code></td></tr>
+            <tr><td><strong>Grainy corners of a room</strong></td><td>Light only gets there after several bounces</td><td>Paler walls, or a soft light inside</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Render larger, show smaller</h2>
+    <p>Grain gets smaller along with the picture. If you render at twice the size you need, 256 samples look like 1,024. It takes the same time, and you have a larger file for printing.</p>
+</section>

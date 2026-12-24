@@ -1,4 +1,4 @@
-/* Path Marcher documentation. Plain CSS, no build step. */
+/* Path Marcher documentation. */
 :root {
     color-scheme: light;
     --canvas: #f3f3f3; --paper: #fafafa; --mist: #e2e2e2; --outline: #888; --muted: #616161;
@@ -34,8 +34,7 @@ nav.site li > * { display: block; padding: .3rem 0 .3rem .875rem; margin-left: -
 nav.site a:hover { text-decoration: underline; }
 nav.site a[aria-current] { font-weight: 700; }
 nav.site a[aria-current]::before { content: ''; position: absolute; left: 0; top: .68rem; width: .375rem; height: .375rem; background: var(--orange); }
-nav.site .later { color: var(--outline); }
-nav.site details > summary { display: none; }
+nav.site .menu { display: none; }
 main { padding: 2.5rem 3rem 6rem 2rem; min-width: 0; }
 section { margin-top: clamp(4rem, 8vw, 6.5rem); }
 footer { margin-top: 6rem; display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
@@ -73,6 +72,35 @@ input[type=range]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border: 0
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
 .split .code { margin-top: 1.25rem; }
 
+figure { margin: 0; }
+section > figure, section > .code, section > .scroll, header > figure { margin-top: 1.5rem; }
+section > .code, section > .scroll { max-width: 52rem; }
+section > * + p { margin-top: 1.5rem; }
+section h3 { margin: 2.25rem 0 .5rem; }
+.wide img { aspect-ratio: 2.1; object-fit: cover; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.pair figcaption { margin-top: .625rem; }
+figcaption { font-size: .9375rem; line-height: 1.45; color: var(--graphite); max-width: 38rem; }
+.next { margin-top: 6rem; padding-top: 1.5rem; border-top: 1px solid #d4d4d4; max-width: none; }
+.next a { display: inline-block; font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.05; text-transform: lowercase; text-decoration: none; }
+.next .label { display: block; margin-bottom: .5rem; }
+.next a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.next + footer { margin-top: 4rem; }
+
+/* The material gallery */
+.studies { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.75rem 1.25rem; margin-top: 1.5rem; }
+.study { display: block; text-decoration: none; scroll-margin-top: 2rem; }
+.study span { display: block; margin-top: .625rem; font-size: .9375rem; line-height: 1.3; }
+.study:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.study img { aspect-ratio: 1; }
+.viewer { width: min(76rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: 0; background: var(--paper); color: inherit; }
+.viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.viewer::backdrop { background: rgb(38 38 38 / .82); }
+.viewer img { aspect-ratio: 1; object-fit: cover; }
+.viewer > div { display: flex; flex-direction: column; padding: 1.75rem; min-height: 0; min-width: 0; }
+.viewer .code { min-height: 0; overflow: auto; }
+.viewer .actions [data-close] { margin-left: auto; }
+
 /* Drawings */
 .drawing { margin: 1.5rem 0 0; }
 .drawing svg { display: block; width: 100%; height: auto; background: var(--paper); touch-action: pan-y; }
@@ -90,31 +118,37 @@ td { padding: .625rem 1.5rem .625rem 0; vertical-align: top; border-top: 1px sol
 td:first-child { white-space: nowrap; }
 .scroll { overflow-x: auto; }
 
+.jump { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: 1.5rem; }
+.jump a { padding: .4rem 0; }
+
 /* Home */
 .hero { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 5fr); gap: 1.5rem clamp(1.5rem, 3vw, 3rem); align-items: start; }
 .hero h1 { margin-top: -.06em; }
 .hero figure { margin: 0; grid-column: 1 / -1; }
-.hero img { aspect-ratio: 2.1; object-fit: cover; object-position: 50% 62%; }
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.75rem; }
+.hero img { aspect-ratio: 2.1; object-fit: cover; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 1.5rem; margin-top: 1.75rem; }
 .card { display: block; text-decoration: none; }
 .card img { aspect-ratio: 3 / 2; object-fit: cover; }
 .card h3 { margin: .875rem 0 .25rem; }
 .card p { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--graphite); }
 a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.note { margin: 0 0 2rem; }
 
 @media (max-width: 60rem) {
     .shell { display: block; }
     nav.site { position: relative; height: auto; padding: 1.25rem 1.25rem 0; }
     nav.site .name { margin: 0; padding: .5rem 0; }
-    nav.site details > summary { position: absolute; top: 1.25rem; right: 1.25rem; display: inline-flex; align-items: center; min-height: 2.75rem; list-style: none; cursor: pointer; font-weight: 500; }
-    nav.site summary::-webkit-details-marker { display: none; }
+    nav.site .menu { position: absolute; top: 1.25rem; right: .625rem; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .625rem; border: 0; background: none; color: inherit; font: 500 1.0625rem/1 var(--sans); cursor: pointer; }
+    nav.site .menu[aria-expanded=false] + div { display: none; }
     nav.site li > * { padding-block: .6rem; margin-left: 0; }
     nav.site a[aria-current]::before { top: .98rem; }
     main { padding: 1.25rem 1.25rem 4rem; }
     .split, .hero { grid-template-columns: minmax(0, 1fr); }
     .hero img { aspect-ratio: 3 / 2; }
-    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards, .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .viewer[open] { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+    .viewer > div { padding: 1.25rem; }
+    .viewer .code { overflow: visible; }
 }
-@media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards { grid-template-columns: minmax(0, 1fr); } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards, .pair { grid-template-columns: minmax(0, 1fr); } .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }

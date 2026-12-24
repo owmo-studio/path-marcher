@@ -1,0 +1,83 @@
+<!--
+title: Materials
+description: Metal, plastic, lacquer, cloth, wax and glow, one setting at a time.
+-->
+<header>
+    <h1>Materials</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Every material starts as plain grey. Change a few settings and it becomes gold, plastic, wax or cloth.</p>
+    <hero name="materials-hero">
+</header>
+
+<section>
+    <h2>Set a material</h2>
+    <p><code>getMaterial</code> runs each time light lands on something. <code>hit.matID</code> is the ID you gave the shape in <code>map</code>.</p>
+    <glsl>
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);   // plain grey
+    if (hit.matID.x == 1.0) {
+        mat.albedo = vec3(0.45, 0.03, 0.02);   // color: red, green, blue
+        mat.ior = 1.5;                         // reflects like plastic
+        mat.roughness = 0.2;                   // glossy
+    }
+    return mat;
+}
+</glsl>
+    <p>Every example below goes in the same place. For finished recipes, browse the <a href="studies.html">material studies</a>. For patterns and special effects, see <a href="tricks.html">material tricks</a>.</p>
+</section>
+
+<demo name="material-roughness" title="Metal">
+        <p>Set <code>metallic</code> to 1, and <code>albedo</code> becomes the color of its reflections. <code>roughness</code> goes from a mirror to a soft, dusty glow.</p>
+</demo>
+
+<demo name="material-ior" title="Plastic and paint">
+        <p>Anything that isn’t metal needs <code>ior</code> to reflect. <strong>At the default of 1, it has no reflection at all</strong> and looks like chalk. Use 1.5 for plastic, paint and ceramic.</p>
+</demo>
+
+<demo name="material-clearcoat" title="Lacquer">
+        <p><code>clearcoat</code> adds a thin, clear layer over any material. The color below stays rough while the top shines, like car paint or varnished wood.</p>
+</demo>
+
+<demo name="material-sheen" title="Satin">
+        <p><code>sheen</code> adds a soft shine of its own color over dark cloth. <code>sheenRoughness</code> sets how wide it spreads.</p>
+        <p>For velvet, light the edges yourself with <code>hit.facing</code>. The <a href="studies.html#velvet">velvet study</a> shows how.</p>
+</demo>
+
+<demo name="material-anisotropy" title="Brushed metal">
+        <p><code>anisotropy</code> stretches highlights, as fine scratches do. Above 0 it stretches them along <code>tangent</code>, and below 0 across it.</p>
+        <p>Real highlights stretch across the scratches, so point <code>tangent</code> across the brushing. Straight up looks brushed around, like a turned part.</p>
+</demo>
+
+<demo name="material-subsurface" title="Wax and skin">
+        <p><code>subsurface</code> lets light sink in, scatter and come out somewhere else. <code>subsurfaceRadius</code> sets how far red, green and blue travel.</p>
+        <p>The radius is in scene units, so it depends on the size of the object. A longer red gives thin parts and shadow edges a warm glow.</p>
+</demo>
+
+<demo name="material-emission" title="Glow">
+        <p><code>emission</code> makes a surface give off light. It can go above 1, and past a point it turns white, like an overexposed photo.</p>
+        <p>Glowing shapes light the scene, but small ones leave a lot of grain. For a lamp, <a href="light.html#light-glow">use a light instead</a>.</p>
+</demo>
+
+<section>
+    <h2>What it costs</h2>
+    <p>This is how much longer each material takes to look as clean as plain grey in the same studio.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Material</th><th scope="col">Time</th><th scope="col">What helps</th></tr></thead>
+        <tbody>
+{material-costs}
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Plastic looks like chalk</strong></td><td>Set <code>ior</code> to about 1.5. The default is 1, which doesn’t reflect.</td></tr>
+            <tr><td><strong>Metal looks black</strong></td><td>Metal only shows what’s around it. Add a light, or make the sky brighter.</td></tr>
+            <tr><td><strong>Wax looks like plastic</strong></td><td>The radius is too small for the object. Try a tenth of its size.</td></tr>
+            <tr><td><strong>A color won’t get brighter</strong></td><td>Colors stop at 1, except <code>emission</code>. Add light instead.</td></tr>
+            <tr><td><strong>Brushed metal has a seam</strong></td><td>Set <code>tangent</code>. Without one, the direction can jump.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Every setting and its default is in <a href="settings.html#materials">Settings</a>.</p>
+</section>

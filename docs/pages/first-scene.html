@@ -1,0 +1,88 @@
+<!--
+title: Your first scene
+description: From an empty folder to a lit scene with a gold ball and a glossy block.
+-->
+<header>
+    <h1>Your first scene</h1>
+    <p class="lead" style="margin-top:1.25rem">From an empty folder to a finished picture, one step at a time. You need Node.js and a browser.</p>
+</header>
+
+<section>
+    <h2>Set up a page</h2>
+    <p>Make a folder and install Path Marcher, plus Vite to show the page.</p>
+    <sh>
+mkdir my-scene && cd my-scene
+npm init -y
+npm install vite git+https://github.com/owmo-studio/path-marcher.git#v{version}
+</sh>
+    <p>Add two files. The canvas size is the size of the picture.</p>
+    <h3>index.html</h3>
+    <div class="code"><pre>&lt;!doctype html&gt;
+&lt;canvas width="1080" height="720"&gt;&lt;/canvas&gt;
+&lt;script type="module" src="main.js"&gt;&lt;/script&gt;</pre></div>
+    <h3>main.js</h3>
+    <js>
+import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
+
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+const scene = {};
+const renderer = createRenderer(gl, {scene, samples: 256});
+
+function draw() {
+    if (renderer.step()) renderer.dispose();   // finished
+    else requestAnimationFrame(draw);
+}
+draw();
+</js>
+    <p>Start it, and open the link it prints.</p>
+    <sh>npx vite</sh>
+</section>
+
+<section class="split">
+    <div>
+        <h2>A grey ball</h2>
+        <p>An empty scene uses the defaults: a grey ball, a sky and a sun. The picture starts rough and settles while you watch.</p>
+        <p>Everything from here on goes into <code>scene</code>. Anything you leave out keeps its default.</p>
+    </div>
+    <shot name="first-sphere">
+</section>
+
+<demo name="first-map" title="Add shapes and a camera">
+        <p><code>map</code> says where things are. Each shape gets a number, its material ID, so you can tell them apart later. <a href="shapes.html">More about shapes</a></p>
+        <p>Put these above <code>const scene</code>, then change it to <code>{map, camera}</code>.</p>
+</demo>
+
+<demo name="first-material" title="Give them materials">
+        <p><code>getMaterial</code> runs wherever light lands. Check the ID and set what you want to change. <a href="materials.html">More about materials</a></p>
+        <p>Now it’s <code>{map, camera, surfaceMaterial}</code>.</p>
+</demo>
+
+<demo name="first-light" title="Light it">
+        <p><code>environment</code> is the sky all around. <code>lights</code> are the lamps you place. <a href="light.html">More about light</a></p>
+        <p>Both go into <code>scene</code> too.</p>
+</demo>
+
+<section>
+    <h2>Keep it</h2>
+    <p>When the picture is done, right-click it and save it as an image. For a clean final, raise <code>samples</code> to 1,024 or more. <a href="clean-images.html">More about clean images</a></p>
+    <p>The pictures on the other pages use a display curve that looks more like film. You can <a href="camera.html#display">copy it from the camera page</a>.</p>
+</section>
+
+<section>
+    <h2>The whole file</h2>
+    <p>This is <code>main.js</code> with every step in place.</p>
+    <helper name="first-program">
+</section>
+
+<section>
+    <h2>With OWMO Engine</h2>
+    <p>Engine can run the render and save the picture for you. Give Engine endless samples, and give Path Marcher the real number.</p>
+    <js>
+import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
+
+await engine.init({renderMethod: 'offline', samples: Infinity});
+attachToEngine(engine, () => scene, {samples: 256});
+await engine.run();
+</js>
+</section>

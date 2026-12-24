@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- Built from docs/pages/fog.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fog · Path Marcher</title>
+    <meta name="description" content="Haze for depth, low mist, beams through a window and glowing lamps.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html" aria-current="page">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Material studies</p>
+        <ul>
+            <li><a href="studies.html">Shader ball gallery</a></li>
+            <li><a href="tricks.html">Material tricks</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="clean-images.html">Clean images</a></li>
+            <li><a href="speed.html">Speed</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Fog</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Fill the air with mist. It gives a scene depth, makes lamps glow, and turns sunlight into beams.</p>
+    <figure class="wide"><img src="assets/img/fog-hero.webp" alt="A ring of standing stones at sunrise, with beams of light through low mist." width="1800" height="860"></figure>
+</header>
+
+<section class="split" id="fog-density-demo">
+    <div>
+        <h2>How thick it is</h2>
+        <p><code>density</code> sets how much mist there is. Light travels about <code>1 / density</code> units before it scatters, so 0.05 starts to hide things around 20 units away.</p>
+        <p>A little goes a long way. Start low.</p>
+        <div class="code" data-for="fog-density"><pre>const fog = {density: <b>0.05</b>, falloff: 0.25};</pre></div>
+    </div>
+    <figure class="dial" id="fog-density" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/fog-density-0.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.&quot;},{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/fog-density-1.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.01.&quot;},{&quot;value&quot;:&quot;0.02&quot;,&quot;code&quot;:&quot;0.02&quot;,&quot;src&quot;:&quot;assets/img/fog-density-2.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.02.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/fog-density-3.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/fog-density-4.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.1.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/fog-density-5.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.2.&quot;}]">
+        <img src="assets/img/fog-density-3.webp" alt="A path between tall posts, fading into mist, with density 0.05." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-fog-density">density</label><input id="d-fog-density" type="range" min="0" max="5" value="3" aria-valuetext="0.05"><output for="d-fog-density">0.05</output></div>
+    </figure>
+</section>
+
+<section class="split" id="fog-falloff-demo">
+    <div>
+        <h2>How high it reaches</h2>
+        <p><code>falloff</code> thins the mist with height. Low values fill the sky, and high ones keep it near the ground.</p>
+        <p>Mist is thickest at <code>ground</code>, which is 0 unless you set it. If your scene has pits or valleys, set it to the lowest point you can see.</p>
+        <div class="code" data-for="fog-falloff"><pre>const fog = {density: 0.3, falloff: <b>1</b>};</pre></div>
+    </div>
+    <figure class="dial" id="fog-falloff" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-0.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-1.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-2.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-3.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-4.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 4.&quot;}]">
+        <img src="assets/img/fog-falloff-2.webp" alt="A path between tall posts in low mist, with falloff 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-fog-falloff">falloff</label><input id="d-fog-falloff" type="range" min="0" max="4" value="2" aria-valuetext="1"><output for="d-fog-falloff">1</output></div>
+    </figure>
+</section>
+
+<section class="split" id="fog-beams-demo">
+    <div>
+        <h2>Beams through a window</h2>
+        <p>Mist, one strong light and something in the way. The gaps become beams.</p>
+        <p>Keep the room dark, use a small light, and make it stronger than you think. Beams only show where the rest is dim.</p>
+        <div class="code"><pre>const fog = {density: 0.16, falloff: 0.3};
+const lights = [{type: 'sun', direction: [0.9, 0.62, 0.12], angle: 1, radiance: [90000, 72000, 50000]}];</pre></div>
+    </div>
+    <figure><img src="assets/img/fog-beams.webp" alt="Sunbeams from three tall windows cross a dim room and land on a copper ball." width="1080" height="720" loading="lazy"></figure>
+</section>
+
+<section class="split" id="fog-forward-demo">
+    <div>
+        <h2>Glow around lamps</h2>
+        <p><code>forward</code> sets where light goes when it hits the mist. Higher values send it onward, so a lamp gets a tight, bright glow. Real fog is about 0.8.</p>
+        <p>The lamp here is a light with <code>visible: true</code>. Don’t use a small glowing shape in fog, because it leaves a lot of grain.</p>
+        <div class="code" data-for="fog-forward"><pre>const fog = {density: 0.06, falloff: 0.1, forward: <b>0.3</b>};</pre></div>
+    </div>
+    <figure class="dial" id="fog-forward" data-frames="[{&quot;value&quot;:&quot;-0.5&quot;,&quot;code&quot;:&quot;-0.5&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-0.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward -0.5.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-1.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-2.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-3.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-4.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.8.&quot;}]">
+        <img src="assets/img/fog-forward-2.webp" alt="A street lamp and a bench on a misty night, with forward 0.3." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-fog-forward">forward</label><input id="d-fog-forward" type="range" min="0" max="4" value="2" aria-valuetext="0.3"><output for="d-fog-forward">0.3</output></div>
+    </figure>
+</section>
+
+<section class="split" id="fog-smoke-demo">
+    <div>
+        <h2>Smoke and color</h2>
+        <p><code>color</code> is how much light survives each time it scatters. White is mist. Lower values soak up light, for smoke, dust and dirty air.</p>
+        <div class="code"><pre>const fog = {density: 0.08, falloff: 0.25, color: [0.75, 0.6, 0.48]};</pre></div>
+    </div>
+    <figure><img src="assets/img/fog-smoke.webp" alt="The same path in brown smoke. The posts turn darker and warmer with distance." width="1080" height="720" loading="lazy"></figure>
+</section>
+
+<section>
+    <h2>What it costs</h2>
+    <p>Fog is one of the slowest things you can add. Judge the scene without it first, then switch it on.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">What</th><th scope="col">Time to look as clean as clear air</th></tr></thead>
+        <tbody>
+            <tr><td>Light haze</td><td>About 4 times as long</td></tr>
+            <tr><td>Thick fog</td><td>8 times or more</td></tr>
+            <tr><td><code>forward</code> at 0.5</td><td>1.5 times as long again</td></tr>
+            <tr><td><code>forward</code> at 0.8</td><td>4 to 7 times as long again</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The sun and sky are gone</strong></td><td>With a <code>falloff</code> of 0, mist goes up forever and no sunlight gets through. Set it to 0.1 or more. Use 0 only for rooms lit by lamps.</td></tr>
+            <tr><td><strong>Thick white fog looks too dark</strong></td><td>Raise <code>maxSurfaceHits</code>. Each time light scatters counts as a hit.</td></tr>
+            <tr><td><strong>Beams don’t show</strong></td><td>Make the light stronger and the rest of the scene darker, or raise <code>density</code>.</td></tr>
+            <tr><td><strong>It’s far too thick down low</strong></td><td>Mist keeps getting thicker below <code>ground</code>. Lower it to the bottom of the scene.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Every setting is in <a href="settings.html#fog">Settings</a>.</p>
+</section>
+
+<p class="next"><a href="camera.html"><span class="label">Next</span>Camera</a></p>
+
+<footer class="small"><span>Path Marcher 1.3.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

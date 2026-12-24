@@ -1,22 +1,57 @@
 <!doctype html>
+<!-- Built from docs/pages/how-it-works.html by npm run docs:build. Edit that file instead. -->
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
     <title>How it works · Path Marcher</title>
     <meta name="description" content="Shapes are distances, rays step through them, and light bounces until a picture appears.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+    <script src="assets/how.js" defer></script>
 </head>
 <body>
 <div class="shell">
-<script src="assets/site.js"></script>
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html" aria-current="page">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Material studies</p>
+        <ul>
+            <li><a href="studies.html">Shader ball gallery</a></li>
+            <li><a href="tricks.html">Material tricks</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="clean-images.html">Clean images</a></li>
+            <li><a href="speed.html">Speed</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+        </ul>
+    </div>
+</nav>
 <main>
-
 <header>
     <h1>How it works</h1>
-    <p class="lead" style="margin-top:1.25rem">Three ideas are enough to use Path Marcher well: shapes are distances, rays step through them, and light takes many paths.</p>
+    <p class="lead">Three ideas are enough to use Path Marcher well: shapes are distances, rays step through them, and light takes many paths.</p>
 </header>
 
 <section>
@@ -26,7 +61,7 @@
         <svg viewBox="0 0 960 400" role="img" aria-label="A ball and a block standing on the ground. A circle around the pointer grows until it touches the nearest surface."></svg>
         <div class="bar"><p class="status" aria-live="polite"></p></div>
     </figure>
-    <p style="margin-top:1.5rem">In a scene, that function is called <code>map</code>. It returns the distance and a number that says which material is there.</p>
+    <p>In a scene, that function is called <code>map</code>. It returns the distance and a number that says which material is there.</p>
     <div class="code"><pre>SDF map(vec3 p) {
     SDF ground = SDF(p.y, vec3(0.0));
     SDF ball = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
@@ -42,7 +77,7 @@
         <div class="controls"><label for="aim">aim</label><input id="aim" type="range" min="-30" max="30" step="0.25"><output></output></div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p style="margin-top:1.5rem">Skim the ray just over the ball and the steps get tiny. That’s why close-up edges and grazing views take longer to render.</p>
+    <p>Skim the ray just over the ball and the steps get tiny. That’s why close-up edges and grazing views take longer to render.</p>
 </section>
 
 <section>
@@ -58,24 +93,26 @@
         </div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p style="margin-top:1.5rem">Most paths miss a small lamp, so finding it by luck leaves grain. If you list the lamp in <code>lights</code>, every bounce checks it directly.</p>
+    <p>Most paths miss a small lamp, so finding it by luck leaves grain. If you list the lamp in <code>lights</code>, every bounce checks it directly.</p>
 </section>
 
-<section class="split">
+<section class="split" id="samples-demo">
     <div>
         <h2>Then it averages them</h2>
         <p>One path per pixel is a guess. Each extra one is a sample, and the picture settles as they add up.</p>
         <p>Halving the grain takes about four times the samples. Start around 256 to judge a picture, then go higher for the final.</p>
+        
     </div>
-    <figure class="dial" data-dial="samples" data-setting="samples:" data-values="1 4 16 64 256 1024" data-alt="Five balls in a dark studio, rendered at">
-        <img alt="" width="840" height="560">
-        <div class="controls"><label for="d-samples">samples</label><input id="d-samples" type="range" min="0" value="0"><output></output></div>
+    <figure class="dial" id="samples" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 16.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 64.&quot;},{&quot;value&quot;:&quot;256&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 256.&quot;},{&quot;value&quot;:&quot;1024&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1024.&quot;},{&quot;value&quot;:&quot;4096&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-6.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4096.&quot;}]">
+        <img src="assets/img/samples-0.webp" alt="A shader ball in a warm room, rendered with samples 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-samples">samples</label><input id="d-samples" type="range" min="0" max="6" value="0" aria-valuetext="1"><output for="d-samples">1</output></div>
     </figure>
 </section>
+
+<p class="next"><a href="first-scene.html"><span class="label">Next</span>Your first scene</a></p>
 
 <footer class="small"><span>Path Marcher 1.3.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
 </main>
 </div>
-<script src="assets/how.js"></script>
 </body>
 </html>

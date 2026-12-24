@@ -1,0 +1,157 @@
+<!--
+title: Settings
+description: Every setting for the renderer, scene, camera, lights, fog and materials.
+-->
+<header>
+    <h1>Settings</h1>
+    <p class="lead" style="margin-top:1.25rem">Everything you can set, with its default. Leave out whatever you don’t need.</p>
+    <p class="jump"><a href="#renderer">Renderer</a> <a href="#scene">Scene</a> <a href="#camera">Camera</a> <a href="#lights">Lights</a> <a href="#fog">Fog</a> <a href="#materials">Materials</a> <a href="#hit">Hit</a></p>
+</header>
+
+<section id="renderer">
+    <h2>Renderer</h2>
+    <js>const renderer = createRenderer(gl, {scene, samples: 256});</js>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>scene</code></td><td>A grey ball</td><td>The <a href="#scene">scene</a> to render.</td></tr>
+            <tr><td><code>samples</code></td><td>Required</td><td>Light paths per pixel. More is cleaner.</td></tr>
+            <tr><td><code>progressive</code></td><td>true</td><td>Shows a rough picture first and refines it. <code>false</code> finishes one tile at a time.</td></tr>
+            <tr><td><code>tileSize</code></td><td>512</td><td>Pixels along each side of a tile. Smaller keeps the computer responsive.</td></tr>
+            <tr><td><code>bounceLimits.maxSurfaceHits</code></td><td>64</td><td>How many times a path can land, counting the first.</td></tr>
+            <tr><td><code>bounceLimits.rouletteDepth</code></td><td>4</td><td>After this many hits, dim paths may stop early. This saves time without changing the brightness.</td></tr>
+            <tr><td><code>marchLimits.maxSteps</code></td><td>2048</td><td>Steps before a ray gives up.</td></tr>
+            <tr><td><code>marchLimits.maxDistance</code></td><td>128</td><td>How far a ray goes before it counts as sky, in scene units.</td></tr>
+            <tr><td><code>marchLimits.stepScale</code></td><td>1</td><td>Shortens every step. Lower it if bent shapes tear.</td></tr>
+            <tr><td><code>marchLimits.cutFaceReach</code></td><td>15</td><td>Only for scenes with <code>nextCutFace</code>. How far from a surface rays stop at every cell wall.</td></tr>
+            <tr><td><code>presentation.displayTransform</code></td><td>A plain curve</td><td>GLSL that turns light into screen color. <a href="camera.html#display">See an example</a>.</td></tr>
+            <tr><td><code>presentation.postShader</code></td><td>None</td><td>A full fragment shader that runs over the finished picture.</td></tr>
+            <tr><td><code>glslLibrary</code></td><td>None</td><td>Your own GLSL functions, shared by every part of the scene.</td></tr>
+            <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
+            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the eye sideways for stereo and lenticular prints.</td></tr>
+            <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are drawn.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Set the canvas size before you create the renderer, and always pass <code>CONTEXT_ATTRIBUTES</code> to the first <code>getContext</code>. Call <code>step()</code> until it returns <code>true</code>, then <code>dispose()</code>. To change the size, make a new renderer.</p>
+</section>
+
+<section id="scene">
+    <h2>Scene</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>map</code></td><td>GLSL. <code>SDF map(vec3 p)</code> gives the distance to the nearest surface and its material ID.</td></tr>
+            <tr><td><code>surfaceMaterial</code></td><td>GLSL. <code>Material getMaterial(Hit hit)</code> gives the material where light lands.</td></tr>
+            <tr><td><code>environment</code></td><td>GLSL. <code>vec3 environment(vec3 direction)</code> gives the light of the sky in one direction.</td></tr>
+            <tr><td><code>camera</code></td><td><a href="#camera">Camera</a> settings.</td></tr>
+            <tr><td><code>lights</code></td><td>A list of <a href="#lights">lights</a>.</td></tr>
+            <tr><td><code>fog</code></td><td><a href="#fog">Fog</a> settings.</td></tr>
+            <tr><td><code>nextCutFace</code></td><td>GLSL, for grids whose cells don’t line up. <code>vec4 nextCutFace(vec3 point, vec3 direction)</code> gives the next cell wall’s direction and distance, so rays never skip a cell.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="camera">
+    <h2>Camera</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>position</code></td><td>Where the camera is.</td></tr>
+            <tr><td><code>lookAt</code></td><td>The point it faces and focuses on.</td></tr>
+            <tr><td><code>focalLength</code></td><td>The lens, in millimeters.</td></tr>
+            <tr><td><code>sensorHeight</code></td><td>Height of the sensor, in millimeters. 24 is full-frame.</td></tr>
+            <tr><td><code>fStop</code></td><td>Lower blurs more. 0 turns blur off.</td></tr>
+            <tr><td><code>sceneUnit</code></td><td>How many meters one scene unit is. 1 by default.</td></tr>
+            <tr><td><code>orthoScale</code></td><td>Turns perspective off. It’s the height of the view in scene units.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="lights">
+    <h2>Lights</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Type</th><th scope="col">Settings</th></tr></thead>
+        <tbody>
+            <tr><td><code>sphere</code></td><td><code>position</code>, <code>radius</code></td></tr>
+            <tr><td><code>rect</code></td><td><code>center</code>, <code>u</code> and <code>v</code> from the center to two edges, <code>rounded</code>, <code>spread</code></td></tr>
+            <tr><td><code>tube</code></td><td><code>from</code>, <code>to</code>, <code>radius</code>, <code>rounded</code>, <code>spread</code></td></tr>
+            <tr><td><code>spot</code></td><td><code>position</code>, <code>radius</code>, <code>direction</code> of the beam, <code>angle</code> across it</td></tr>
+            <tr><td><code>sun</code></td><td><code>direction</code> toward the sun, <code>angle</code> across it</td></tr>
+        </tbody>
+    </table></div>
+    <h3>For every light</h3>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>radiance</code></td><td>None</td><td>Color and brightness of its surface. Without it, the light only marks something in the scene that glows, so bounces can aim there.</td></tr>
+            <tr><td><code>feather</code></td><td>0</td><td>Fades it toward the edge, from 0 to 1.</td></tr>
+            <tr><td><code>visible</code></td><td>false</td><td>Shows it to the camera. Reflections always show it.</td></tr>
+            <tr><td><code>rounded</code></td><td>0</td><td>Panels and tubes. At 1, a panel becomes a circle or a pill, and a tube gets round ends.</td></tr>
+            <tr><td><code>spread</code></td><td>180</td><td>Panels and tubes. The directions it shines in, in degrees.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="fog">
+    <h2>Fog</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>density</code></td><td>Required</td><td>How thick it is. Light travels about <code>1 / density</code> units before it scatters.</td></tr>
+            <tr><td><code>falloff</code></td><td>1</td><td>How quickly it thins with height. 0 is the same everywhere.</td></tr>
+            <tr><td><code>ground</code></td><td>0</td><td>The height where <code>density</code> applies.</td></tr>
+            <tr><td><code>color</code></td><td>White</td><td>How much light survives each scatter. Lower makes smoke.</td></tr>
+            <tr><td><code>forward</code></td><td>0</td><td>Where light goes next, from -1 to 1. Real fog is about 0.8.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="materials">
+    <h2>Materials</h2>
+    <p><code>newMaterial(hit.matID)</code> starts with these values.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>albedo</code></td><td><code>vec3(0.5)</code></td><td>Color. On metal, the color of reflections. In glass, the tint.</td></tr>
+            <tr><td><code>roughness</code></td><td>0.7</td><td>0 is a mirror, 1 is fully matte. The same scale as Blender.</td></tr>
+            <tr><td><code>metallic</code></td><td>0</td><td>1 is metal.</td></tr>
+            <tr><td><code>ior</code></td><td>1</td><td>How much it reflects and bends light. 1 is not at all. 1.33 water, 1.5 plastic and glass, 2.42 diamond.</td></tr>
+            <tr><td><code>emission</code></td><td><code>vec3(0)</code></td><td>Light it gives off. It can go above 1.</td></tr>
+            <tr><td><code>specularTint</code></td><td><code>vec3(0)</code></td><td>Color of reflections on non-metals. <code>vec3(0)</code> means white.</td></tr>
+            <tr><td><code>clearcoat</code></td><td>0</td><td>A clear lacquer on top, from 0 to 1.</td></tr>
+            <tr><td><code>clearcoatRoughness</code></td><td>0.3</td><td>Roughness of the lacquer.</td></tr>
+            <tr><td><code>sheen</code></td><td>0</td><td>A soft shine for cloth, from 0 to 1.</td></tr>
+            <tr><td><code>sheenColor</code></td><td><code>vec3(0)</code></td><td>Color of the sheen. <code>vec3(0)</code> means white.</td></tr>
+            <tr><td><code>sheenRoughness</code></td><td>0.1</td><td>How wide the sheen spreads.</td></tr>
+            <tr><td><code>anisotropy</code></td><td>0</td><td>Stretches highlights, from -1 to 1.</td></tr>
+            <tr><td><code>tangent</code></td><td><code>vec3(0)</code></td><td>The direction they stretch in. <code>vec3(0)</code> picks one for you.</td></tr>
+            <tr><td><code>transmission</code></td><td>0</td><td>1 is clear glass. Also needs an <code>ior</code> above 1.</td></tr>
+            <tr><td><code>absorptionCoefficient</code></td><td>0.01</td><td>How fast glass takes on its color with depth.</td></tr>
+            <tr><td><code>cloudiness</code></td><td>0</td><td>How much glass scatters light inside, from clear to milky.</td></tr>
+            <tr><td><code>dispersion</code></td><td>0</td><td>How far glass splits colors. 1 is strong but realistic.</td></tr>
+            <tr><td><code>subsurface</code></td><td>0</td><td>How much light sinks in, from 0 to 1.</td></tr>
+            <tr><td><code>subsurfaceColor</code></td><td><code>vec3(0)</code></td><td>Color of the light that comes back out. <code>vec3(0)</code> uses <code>albedo</code>.</td></tr>
+            <tr><td><code>subsurfaceRadius</code></td><td><code>vec3(0.1)</code></td><td>How far red, green and blue travel inside, in scene units.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="hit">
+    <h2>Hit</h2>
+    <p>What <code>getMaterial</code> receives. <a href="tricks.html">Material tricks</a> shows what you can do with it.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>.</td></tr>
+            <tr><td><code>point</code></td><td><code>vec3</code></td><td>Where the ray landed.</td></tr>
+            <tr><td><code>normal</code></td><td><code>vec3</code></td><td>Which way the surface faces, always toward the ray.</td></tr>
+            <tr><td><code>rayDirection</code></td><td><code>vec3</code></td><td>Which way the ray was going.</td></tr>
+            <tr><td><code>facing</code></td><td><code>float</code></td><td>1 where the surface faces the ray, 0 along its edge.</td></tr>
+            <tr><td><code>facingTotal</code></td><td><code>float</code></td><td><code>facing</code> added up along the path. Inside glass it counts down.</td></tr>
+            <tr><td><code>bounce</code></td><td><code>int</code></td><td>0 for the first landing, then 1, 2 and so on.</td></tr>
+            <tr><td><code>steps</code></td><td><code>int</code></td><td>Steps along the path so far.</td></tr>
+            <tr><td><code>inside</code></td><td><code>bool</code></td><td>True when the ray arrives from inside glass.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Older scenes can keep the longer form, <code>getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)</code>. Its <code>facingRatio</code> is <code>facingTotal</code>.</p>
+</section>

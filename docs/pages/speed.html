@@ -1,0 +1,82 @@
+<!--
+title: Speed
+description: Where the time goes, and how to get it back.
+-->
+<header>
+    <h1>Speed</h1>
+    <p class="lead" style="margin-top:1.25rem">Render time is pixels × samples × steps. Find out which one your scene spends it on, then cut that.</p>
+</header>
+
+<section>
+    <h2>While you’re working</h2>
+    <p>Make the canvas half as wide and half as tall, and it renders four times as fast. Use 32 samples until the picture is right. Leave fog, blur and cloudy glass for last.</p>
+</section>
+
+<section>
+    <h2>See where the steps go</h2>
+    <p>Every step calls <code>map</code>, so steps are the real cost of a scene. This view draws them: the brighter it is, the more steps it took.</p>
+    <div class="pair">
+        <figure><shot-only name="speed-picture"><figcaption>The picture</figcaption></figure>
+        <figure><shot-only name="speed-steps"><figcaption>The steps behind it</figcaption></figure>
+    </div>
+    <scene-code name="speed-steps">
+    <p>The number is how many steps show as white. Rays that pass close to something without landing take the most, and so do rays along the ground toward the horizon.</p>
+</section>
+
+<section>
+    <h2>Make map cheaper</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Repeat instead of adding</strong></td><td>One shape in a <code>pMod2</code> grid costs the same as one shape.</td></tr>
+            <tr><td><strong>Mirror</strong></td><td><code>p.x = abs(p.x)</code> gives you both sides for the price of one.</td></tr>
+            <tr><td><strong>Skip detail far away</strong></td><td>Work out noise only when the plain shape is close.</td></tr>
+            <tr><td><strong>Put patterns in the material</strong></td><td><code>getMaterial</code> runs once per landing, and <code>map</code> runs at every step.</td></tr>
+        </tbody>
+    </table></div>
+    <p>This is how the stones above skip their noise:</p>
+    <glsl>
+float rock(vec3 p) {
+    float d = sdBox(p, vec3(0.5, 1.6, 0.3)) - 0.05;
+    if (d > 0.3) return d - 0.1;              // far away: close enough
+    return d + 0.06 * snoise(p * 3.0);        // near: the real surface
+}
+</glsl>
+</section>
+
+<demo name="bounces" title="Limit the bounces">
+        <p>Light can bounce up to 64 times, but most of it is gone after a few. Fewer bounces are faster and darker, most of all in rooms and glass.</p>
+        <p>Outdoors, 5 is often enough. Glass needs 10 or more.</p>
+</demo>
+
+<section>
+    <h2>What each feature costs</h2>
+    <p>These are rough figures for the time it takes to look equally clean.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Time</th><th scope="col">More</th></tr></thead>
+        <tbody>
+            <tr><td>A light in <code>lights</code></td><td>Up to 2 times per sample, but far fewer samples</td><td><a href="light.html">Light</a></td></tr>
+            <tr><td>Frosted glass</td><td>Up to 5 times</td><td><a href="glass.html">Glass</a></td></tr>
+            <tr><td>Split colors</td><td>2 to 5 times</td><td><a href="glass.html">Glass</a></td></tr>
+            <tr><td>Cloudy glass</td><td>4 to 13 times</td><td><a href="glass.html">Glass</a></td></tr>
+            <tr><td>Fog</td><td>4 to 8 times or more</td><td><a href="fog.html">Fog</a></td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>If the computer feels slow</h2>
+    <p>The renderer works in tiles. Smaller ones let the screen update more often, which keeps the computer usable during a heavy render.</p>
+    <js>const renderer = createRenderer(gl, {scene, samples: 1024, tileSize: 128});</js>
+    <p>If a very heavy scene stops halfway or comes out empty, the graphics card gave up on a step that took too long. A smaller <code>tileSize</code> fixes that too.</p>
+</section>
+
+<section>
+    <h2>If shapes break up in the distance</h2>
+    <p>A ray stops after 2,048 steps or 128 units. For a very large scene, raise the limits. For torn, twisted shapes, shorten the steps.</p>
+    <js>
+const renderer = createRenderer(gl, {
+    scene, samples: 256,
+    marchLimits: {maxDistance: 200, maxSteps: 4096, stepScale: 0.7},
+});
+</js>
+</section>

@@ -27,6 +27,8 @@
     "scripts": {
         "build": "tsc && vite build && tsc -p tsconfig.path-marcher.json",
         "dev": "vite --open /tests/materials.html",
+        "docs:build": "node scripts/build-docs.mjs",
+        "docs:render": "node scripts/render-docs.mjs",
         "test:browser": "node scripts/browser-tests.mjs"
     },
     "devDependencies": {

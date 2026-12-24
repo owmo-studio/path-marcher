@@ -1,0 +1,213 @@
+<!doctype html>
+<!-- Built from docs/pages/materials.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Materials · Path Marcher</title>
+    <meta name="description" content="Metal, plastic, lacquer, cloth, wax and glow, one setting at a time.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html" aria-current="page">Materials</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Material studies</p>
+        <ul>
+            <li><a href="studies.html">Shader ball gallery</a></li>
+            <li><a href="tricks.html">Material tricks</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="clean-images.html">Clean images</a></li>
+            <li><a href="speed.html">Speed</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Materials</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Every material starts as plain grey. Change a few settings and it becomes gold, plastic, wax or cloth.</p>
+    <figure class="wide"><img src="assets/img/materials-hero.webp" alt="Five shader balls in glossy red plastic, gold, marble, aged copper and green glass." width="1800" height="860"></figure>
+</header>
+
+<section>
+    <h2>Set a material</h2>
+    <p><code>getMaterial</code> runs each time light lands on something. <code>hit.matID</code> is the ID you gave the shape in <code>map</code>.</p>
+    <div class="code"><pre>Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);   <i>// plain grey</i>
+    if (hit.matID.x == 1.0) {
+        mat.albedo = vec3(0.45, 0.03, 0.02);   <i>// color: red, green, blue</i>
+        mat.ior = 1.5;                         <i>// reflects like plastic</i>
+        mat.roughness = 0.2;                   <i>// glossy</i>
+    }
+    return mat;
+}</pre></div>
+    <p>Every example below goes in the same place. For finished recipes, browse the <a href="studies.html">material studies</a>. For patterns and special effects, see <a href="tricks.html">material tricks</a>.</p>
+</section>
+
+<section class="split" id="material-roughness-demo">
+    <div>
+        <h2>Metal</h2>
+        <p>Set <code>metallic</code> to 1, and <code>albedo</code> becomes the color of its reflections. <code>roughness</code> goes from a mirror to a soft, dusty glow.</p>
+        <div class="code" data-for="material-roughness"><pre>mat.metallic = 1.0;
+mat.albedo = vec3(1.0, 0.71, 0.29);
+mat.roughness = <b>0.3</b>;</pre></div>
+    </div>
+    <figure class="dial" id="material-roughness" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-0.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 0.&quot;},{&quot;value&quot;:&quot;0.15&quot;,&quot;code&quot;:&quot;0.15&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-1.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 0.15.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-2.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 0.3.&quot;},{&quot;value&quot;:&quot;0.45&quot;,&quot;code&quot;:&quot;0.45&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-3.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 0.45.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-4.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-5.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 0.8.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/material-roughness-6.webp&quot;,&quot;alt&quot;:&quot;A gold shader ball with roughness 1.&quot;}]">
+        <img src="assets/img/material-roughness-2.webp" alt="A gold shader ball with roughness 0.3." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-roughness">roughness</label><input id="d-material-roughness" type="range" min="0" max="6" value="2" aria-valuetext="0.3"><output for="d-material-roughness">0.3</output></div>
+    </figure>
+</section>
+
+<section class="split" id="material-ior-demo">
+    <div>
+        <h2>Plastic and paint</h2>
+        <p>Anything that isn’t metal needs <code>ior</code> to reflect. <strong>At the default of 1, it has no reflection at all</strong> and looks like chalk. Use 1.5 for plastic, paint and ceramic.</p>
+        <div class="code" data-for="material-ior"><pre>mat.albedo = vec3(0.02, 0.15, 0.3);
+mat.roughness = 0.15;
+mat.ior = <b>1.5</b>;</pre></div>
+    </div>
+    <figure class="dial" id="material-ior" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/material-ior-0.webp&quot;,&quot;alt&quot;:&quot;A blue shader ball with ior 1.&quot;},{&quot;value&quot;:&quot;1.2&quot;,&quot;code&quot;:&quot;1.2&quot;,&quot;src&quot;:&quot;assets/img/material-ior-1.webp&quot;,&quot;alt&quot;:&quot;A blue shader ball with ior 1.2.&quot;},{&quot;value&quot;:&quot;1.5&quot;,&quot;code&quot;:&quot;1.5&quot;,&quot;src&quot;:&quot;assets/img/material-ior-2.webp&quot;,&quot;alt&quot;:&quot;A blue shader ball with ior 1.5.&quot;},{&quot;value&quot;:&quot;1.8&quot;,&quot;code&quot;:&quot;1.8&quot;,&quot;src&quot;:&quot;assets/img/material-ior-3.webp&quot;,&quot;alt&quot;:&quot;A blue shader ball with ior 1.8.&quot;},{&quot;value&quot;:&quot;2.4&quot;,&quot;code&quot;:&quot;2.4&quot;,&quot;src&quot;:&quot;assets/img/material-ior-4.webp&quot;,&quot;alt&quot;:&quot;A blue shader ball with ior 2.4.&quot;}]">
+        <img src="assets/img/material-ior-2.webp" alt="A blue shader ball with ior 1.5." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-ior">ior</label><input id="d-material-ior" type="range" min="0" max="4" value="2" aria-valuetext="1.5"><output for="d-material-ior">1.5</output></div>
+    </figure>
+</section>
+
+<section class="split" id="material-clearcoat-demo">
+    <div>
+        <h2>Lacquer</h2>
+        <p><code>clearcoat</code> adds a thin, clear layer over any material. The color below stays rough while the top shines, like car paint or varnished wood.</p>
+        <div class="code" data-for="material-clearcoat"><pre>mat.albedo = vec3(0.45, 0.03, 0.02);
+mat.roughness = 0.8;
+mat.clearcoat = <b>1.0</b>;
+mat.clearcoatRoughness = 0.05;</pre></div>
+    </div>
+    <figure class="dial" id="material-clearcoat" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/material-clearcoat-0.webp&quot;,&quot;alt&quot;:&quot;A red shader ball with clearcoat 0.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/material-clearcoat-1.webp&quot;,&quot;alt&quot;:&quot;A red shader ball with clearcoat 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/material-clearcoat-2.webp&quot;,&quot;alt&quot;:&quot;A red shader ball with clearcoat 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/material-clearcoat-3.webp&quot;,&quot;alt&quot;:&quot;A red shader ball with clearcoat 1.&quot;}]">
+        <img src="assets/img/material-clearcoat-3.webp" alt="A red shader ball with clearcoat 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-clearcoat">clearcoat</label><input id="d-material-clearcoat" type="range" min="0" max="3" value="3" aria-valuetext="1"><output for="d-material-clearcoat">1</output></div>
+    </figure>
+</section>
+
+<section class="split" id="material-sheen-demo">
+    <div>
+        <h2>Satin</h2>
+        <p><code>sheen</code> adds a soft shine of its own color over dark cloth. <code>sheenRoughness</code> sets how wide it spreads.</p>
+        <p>For velvet, light the edges yourself with <code>hit.facing</code>. The <a href="studies.html#velvet">velvet study</a> shows how.</p>
+        <div class="code" data-for="material-sheen"><pre>mat.albedo = vec3(0.02, 0.03, 0.09);
+mat.roughness = 1.0;
+mat.sheen = <b>1.0</b>;
+mat.sheenColor = vec3(0.45, 0.6, 1.0);
+mat.sheenRoughness = 0.8;</pre></div>
+    </div>
+    <figure class="dial" id="material-sheen" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/material-sheen-0.webp&quot;,&quot;alt&quot;:&quot;A navy satin shader ball with sheen 0.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/material-sheen-1.webp&quot;,&quot;alt&quot;:&quot;A navy satin shader ball with sheen 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/material-sheen-2.webp&quot;,&quot;alt&quot;:&quot;A navy satin shader ball with sheen 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/material-sheen-3.webp&quot;,&quot;alt&quot;:&quot;A navy satin shader ball with sheen 1.&quot;}]">
+        <img src="assets/img/material-sheen-3.webp" alt="A navy satin shader ball with sheen 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-sheen">sheen</label><input id="d-material-sheen" type="range" min="0" max="3" value="3" aria-valuetext="1"><output for="d-material-sheen">1</output></div>
+    </figure>
+</section>
+
+<section class="split" id="material-anisotropy-demo">
+    <div>
+        <h2>Brushed metal</h2>
+        <p><code>anisotropy</code> stretches highlights, as fine scratches do. Above 0 it stretches them along <code>tangent</code>, and below 0 across it.</p>
+        <p>Real highlights stretch across the scratches, so point <code>tangent</code> across the brushing. Straight up looks brushed around, like a turned part.</p>
+        <div class="code" data-for="material-anisotropy"><pre>mat.metallic = 1.0;
+mat.albedo = vec3(0.6, 0.59, 0.57);
+mat.roughness = 0.4;
+mat.tangent = vec3(0.0, 1.0, 0.0);
+mat.anisotropy = <b>0.9</b>;</pre></div>
+    </div>
+    <figure class="dial" id="material-anisotropy" data-frames="[{&quot;value&quot;:&quot;-0.9&quot;,&quot;code&quot;:&quot;-0.9&quot;,&quot;src&quot;:&quot;assets/img/material-anisotropy-0.webp&quot;,&quot;alt&quot;:&quot;A steel shader ball with anisotropy -0.9.&quot;},{&quot;value&quot;:&quot;-0.5&quot;,&quot;code&quot;:&quot;-0.5&quot;,&quot;src&quot;:&quot;assets/img/material-anisotropy-1.webp&quot;,&quot;alt&quot;:&quot;A steel shader ball with anisotropy -0.5.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/material-anisotropy-2.webp&quot;,&quot;alt&quot;:&quot;A steel shader ball with anisotropy 0.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/material-anisotropy-3.webp&quot;,&quot;alt&quot;:&quot;A steel shader ball with anisotropy 0.5.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/material-anisotropy-4.webp&quot;,&quot;alt&quot;:&quot;A steel shader ball with anisotropy 0.9.&quot;}]">
+        <img src="assets/img/material-anisotropy-4.webp" alt="A steel shader ball with anisotropy 0.9." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-anisotropy">anisotropy</label><input id="d-material-anisotropy" type="range" min="0" max="4" value="4" aria-valuetext="0.9"><output for="d-material-anisotropy">0.9</output></div>
+    </figure>
+</section>
+
+<section class="split" id="material-subsurface-demo">
+    <div>
+        <h2>Wax and skin</h2>
+        <p><code>subsurface</code> lets light sink in, scatter and come out somewhere else. <code>subsurfaceRadius</code> sets how far red, green and blue travel.</p>
+        <p>The radius is in scene units, so it depends on the size of the object. A longer red gives thin parts and shadow edges a warm glow.</p>
+        <div class="code" data-for="material-subsurface"><pre>float radius = <b>0.08</b>;
+mat.subsurface = 1.0;
+mat.subsurfaceColor = vec3(0.88, 0.5, 0.36);
+mat.subsurfaceRadius = radius * vec3(1.0, 0.4, 0.25);
+mat.ior = 1.45;
+mat.roughness = 0.4;</pre></div>
+    </div>
+    <figure class="dial" id="material-subsurface" data-frames="[{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/material-subsurface-0.webp&quot;,&quot;alt&quot;:&quot;A wax shader ball with radius 0.01.&quot;},{&quot;value&quot;:&quot;0.03&quot;,&quot;code&quot;:&quot;0.03&quot;,&quot;src&quot;:&quot;assets/img/material-subsurface-1.webp&quot;,&quot;alt&quot;:&quot;A wax shader ball with radius 0.03.&quot;},{&quot;value&quot;:&quot;0.08&quot;,&quot;code&quot;:&quot;0.08&quot;,&quot;src&quot;:&quot;assets/img/material-subsurface-2.webp&quot;,&quot;alt&quot;:&quot;A wax shader ball with radius 0.08.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/material-subsurface-3.webp&quot;,&quot;alt&quot;:&quot;A wax shader ball with radius 0.2.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/material-subsurface-4.webp&quot;,&quot;alt&quot;:&quot;A wax shader ball with radius 0.5.&quot;}]">
+        <img src="assets/img/material-subsurface-2.webp" alt="A wax shader ball with radius 0.08." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-subsurface">radius</label><input id="d-material-subsurface" type="range" min="0" max="4" value="2" aria-valuetext="0.08"><output for="d-material-subsurface">0.08</output></div>
+    </figure>
+</section>
+
+<section class="split" id="material-emission-demo">
+    <div>
+        <h2>Glow</h2>
+        <p><code>emission</code> makes a surface give off light. It can go above 1, and past a point it turns white, like an overexposed photo.</p>
+        <p>Glowing shapes light the scene, but small ones leave a lot of grain. For a lamp, <a href="light.html#light-glow">use a light instead</a>.</p>
+        <div class="code" data-for="material-emission"><pre>float glow = <b>0.4</b>;
+mat.albedo = vec3(0.2);
+mat.emission = glow * vec3(1.0, 0.28, 0.08);</pre></div>
+    </div>
+    <figure class="dial" id="material-emission" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/material-emission-0.webp&quot;,&quot;alt&quot;:&quot;A glowing shader ball in a dim room, with glow 0.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/material-emission-1.webp&quot;,&quot;alt&quot;:&quot;A glowing shader ball in a dim room, with glow 0.1.&quot;},{&quot;value&quot;:&quot;0.4&quot;,&quot;code&quot;:&quot;0.4&quot;,&quot;src&quot;:&quot;assets/img/material-emission-2.webp&quot;,&quot;alt&quot;:&quot;A glowing shader ball in a dim room, with glow 0.4.&quot;},{&quot;value&quot;:&quot;1.5&quot;,&quot;code&quot;:&quot;1.5&quot;,&quot;src&quot;:&quot;assets/img/material-emission-3.webp&quot;,&quot;alt&quot;:&quot;A glowing shader ball in a dim room, with glow 1.5.&quot;},{&quot;value&quot;:&quot;6&quot;,&quot;code&quot;:&quot;6.0&quot;,&quot;src&quot;:&quot;assets/img/material-emission-4.webp&quot;,&quot;alt&quot;:&quot;A glowing shader ball in a dim room, with glow 6.&quot;}]">
+        <img src="assets/img/material-emission-2.webp" alt="A glowing shader ball in a dim room, with glow 0.4." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-material-emission">glow</label><input id="d-material-emission" type="range" min="0" max="4" value="2" aria-valuetext="0.4"><output for="d-material-emission">0.4</output></div>
+    </figure>
+</section>
+
+<section>
+    <h2>What it costs</h2>
+    <p>This is how much longer each material takes to look as clean as plain grey in the same studio.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Material</th><th scope="col">Time</th><th scope="col">What helps</th></tr></thead>
+        <tbody>
+{material-costs}
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Plastic looks like chalk</strong></td><td>Set <code>ior</code> to about 1.5. The default is 1, which doesn’t reflect.</td></tr>
+            <tr><td><strong>Metal looks black</strong></td><td>Metal only shows what’s around it. Add a light, or make the sky brighter.</td></tr>
+            <tr><td><strong>Wax looks like plastic</strong></td><td>The radius is too small for the object. Try a tenth of its size.</td></tr>
+            <tr><td><strong>A color won’t get brighter</strong></td><td>Colors stop at 1, except <code>emission</code>. Add light instead.</td></tr>
+            <tr><td><strong>Brushed metal has a seam</strong></td><td>Set <code>tangent</code>. Without one, the direction can jump.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Every setting and its default is in <a href="settings.html#materials">Settings</a>.</p>
+</section>
+
+<p class="next"><a href="glass.html"><span class="label">Next</span>Glass</a></p>
+
+<footer class="small"><span>Path Marcher 1.3.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

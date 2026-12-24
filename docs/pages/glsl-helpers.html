@@ -1,0 +1,103 @@
+<!--
+title: GLSL helpers
+description: Ready-made shapes, joins, turns, noise and debug views for scene code.
+-->
+<header>
+    <h1>GLSL helpers</h1>
+    <p class="lead" style="margin-top:1.25rem">Ready to use in <code>map</code>, <code>getMaterial</code> and <code>environment</code>. There’s nothing to import.</p>
+    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Joining and cutting</a> <a href="#repeating">Repeating</a> <a href="#turning">Turning</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
+</header>
+
+<section id="shapes">
+    <h2>Shapes</h2>
+    <p>Each gives a distance. <code>p</code> is the position to measure from. Wrap it in <code>SDF(distance, materialID)</code> for <code>map</code>.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>sdSphere(p, radius)</code></td><td>A ball.</td></tr>
+            <tr><td><code>sdBox(p, halfSize)</code></td><td>A box. <code>halfSize</code> goes from the middle to each side.</td></tr>
+            <tr><td><code>sdCappedCylinder(p, halfHeight, radius)</code></td><td>An upright cylinder.</td></tr>
+            <tr><td><code>sdPlane(p, normal, height)</code></td><td>An endless flat surface. For a floor, <code>p.y</code> is enough.</td></tr>
+            <tr><td><code>udQuad(a, b, c, d, p, thickness)</code></td><td>A flat sheet between four corners. Always give it a thickness, or rays go straight through.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="joining">
+    <h2>Joining and cutting</h2>
+    <p>These work on whole <code>SDF</code> values and keep the material ID of the shape that wins. The smooth ones blend it.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>opUnion(a, b)</code></td><td>Both shapes.</td></tr>
+            <tr><td><code>opUnionSmooth(a, b, blend)</code></td><td>Both, melted together.</td></tr>
+            <tr><td><code>opUnionStairs(a, b, size, steps, blend)</code></td><td>Both, with steps where they meet.</td></tr>
+            <tr><td><code>opIntersection(a, b)</code></td><td>Only where both are.</td></tr>
+            <tr><td><code>opIntersectionSmooth(a, b, blend)</code></td><td>The same, with a soft edge.</td></tr>
+            <tr><td><code>max(a, -b)</code></td><td>Cuts <code>b</code> out of <code>a</code>. For plain distances.</td></tr>
+            <tr><td><code>fOpUnionStairs(a, b, size, steps)</code></td><td>Stairs for plain distances.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="repeating">
+    <h2>Repeating</h2>
+    <p>Both change the position you give them and return the number of the cell.</p>
+    <glsl>vec2 cell = pMod2(p.xz, vec2(1.5));   // a grid, 1.5 units apart</glsl>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>pMod2(p.xz, size)</code></td><td>The same shape in every cell.</td></tr>
+            <tr><td><code>pModMirror2(p.xz, size)</code></td><td>Every other cell mirrored, so the edges match.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="turning">
+    <h2>Turning</h2>
+    <p>Angles are in radians. A full turn is <code>TAU</code>.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>rotate(p.xz, angle)</code></td><td>Turns two of the three directions. <code>p.xz = rotate(p.xz, 0.5)</code> spins a shape on the floor.</td></tr>
+            <tr><td><code>opRotate(p, axis, angle)</code></td><td>Turns around any axis.</td></tr>
+            <tr><td><code>rotateX(angle)</code>, <code>rotateY</code>, <code>rotateZ</code>, <code>rotmat(axis, angle)</code></td><td>The same as a matrix, to use again or combine.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="noise">
+    <h2>Noise and math</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>snoise(p)</code></td><td>Smooth noise from -1 to 1. Multiply <code>p</code> for finer detail.</td></tr>
+            <tr><td><code>vmax(v)</code>, <code>vmin(v)</code></td><td>The largest or smallest part of a vector.</td></tr>
+            <tr><td><code>pow2(x)</code>, <code>dot2(v)</code>, <code>lenSQ(v)</code></td><td>Squares, and squared lengths.</td></tr>
+            <tr><td><code>luma(color)</code></td><td>How bright a color looks.</td></tr>
+            <tr><td><code>PI</code>, <code>TAU</code>, <code>RECIPROCAL_PI</code></td><td>Constants. <code>EPSILON</code>, <code>MAX_DIST</code> and <code>MAX_STEPS</code> hold the renderer’s limits.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="debug">
+    <h2>Debug views</h2>
+    <p>Draw something other than the picture, to see what a scene is doing. One sample is enough for most of them.</p>
+    <js>createRenderer(gl, {scene, samples: 1, defines: {DEBUG_DRAW_NORMALS: true}});</js>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>DEBUG_DRAW_NORMALS</code></td><td>Which way each surface faces. Good for finding torn or bumpy shapes.</td></tr>
+            <tr><td><code>DEBUG_DRAW_MATIDS</code></td><td>Material IDs as colors.</td></tr>
+            <tr><td><code>DEBUG_DRAW_STEPS</code></td><td>Steps taken. Give it a number to set how many show as white. <a href="speed.html">See an example</a>.</td></tr>
+            <tr><td><code>DEBUG_DRAW_FACING</code></td><td>The facing total.</td></tr>
+            <tr><td><code>DEBUG_DRAW_EXHAUSTED</code></td><td>Rays that ran out of steps.</td></tr>
+            <tr><td><code>DEBUG_DRAW_STITCH</code></td><td>Where rays stopped at a cell wall, for scenes with <code>nextCutFace</code>.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>When the code doesn’t compile</h2>
+    <p>Open the browser’s console. Each error names the part of the scene and the line in it, such as <code>map:3</code>. Two mistakes cause most of them: a whole number where GLSL wants a decimal (<code>1</code> instead of <code>1.0</code>), and a missing semicolon on the line above.</p>
+</section>
+
+<section>
+    <h2>Animation</h2>
+    <p>A render is one still moment, so there’s no clock. For each frame, make a new renderer and pass the time in:</p>
+    <js>createRenderer(gl, {scene, samples: 256, defines: {TIME: 1.25}});</js>
+</section>
