@@ -22,6 +22,10 @@
         "./attach-to-engine": {
             "types": "./dist/attach-to-engine.d.ts",
             "import": "./dist/attach-to-engine.js"
+        },
+        "./load-textures": {
+            "types": "./dist/load-textures.d.ts",
+            "import": "./dist/load-textures.js"
         }
     },
     "scripts": {
