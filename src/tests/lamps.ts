@@ -28,6 +28,16 @@ const narrow: [string, Light][] = [
     ['narrow round tube', {type: 'tube', from: [-0.4, 1, 0.3], to: [0.5, 1.5, -0.2], radius: 0.4, rounded: 0.8, spread: 100, radiance: [6, 3, 2]}],
 ];
 
+// A copy of the lights for each of `count` places along x, 100 units apart. They all share one sun.
+export function copyLights(lights: Light[], count: number) {
+    return lights.flatMap(light => Array.from({length: count}, (_, i) => {
+        const move = (p: [number, number, number]): [number, number, number] => [p[0] + i * 100, p[1], p[2]];
+        if (light.type === 'sun') return i ? undefined : light;
+        if (light.type === 'tube') return {...light, from: move(light.from), to: move(light.to)};
+        return light.type === 'rect' ? {...light, center: move(light.center)} : {...light, position: move(light.position)};
+    }).filter(copy => copy !== undefined)) as Light[];
+}
+
 // Light leaving a floor of four materials, in a black room lit only by the given lights.
 export function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body = `
         uint kind = pixel.x % 4u;
@@ -35,12 +45,7 @@ export function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean
         vec3 from = normalize(vec3(-0.5, 0.75, 0.2));
         out_rgba = vec4(pathTrace(target + from, -from).rgb, 1.0);`, scene: Partial<Scene> = {}, samples = 32) {
     // Each material has its own floor, 100 units from the next, with its own copy of the lights.
-    const copies = scene.map ? lights : lights.flatMap(light => materials.map((_, kind) => {
-        const move = (p: [number, number, number]): [number, number, number] => [p[0] + kind * 100, p[1], p[2]];
-        if (light.type === 'sun') return kind ? undefined : light;
-        if (light.type === 'tube') return {...light, from: move(light.from), to: move(light.to)};
-        return light.type === 'rect' ? {...light, center: move(light.center)} : {...light, position: move(light.position)};
-    }).filter(copy => copy !== undefined)) as Light[];
+    const copies = scene.map ? lights : copyLights(lights, materials.length);
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y, vec3(floor(p.x / 100.0 + 0.5))); }',
         surfaceMaterial: `Material getMaterial(Hit hit) {

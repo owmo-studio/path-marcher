@@ -153,11 +153,18 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     }
 
 #ifdef GLASS
+    // Light can leave rough glass toward a lamp in many ways, so check the lamps on the other side.
+    bool leaves = trace.isRefracted && s.roughGlass && ANY_DRAWN;
+    if (leaves) {
+        point = ray.point - ray.normal * (2.0 * surfaceEpsilon(ray.point));
+        aim = aimThroughGlass(s, point);
+    }
     if (s.roughGlass && (aim.checks || aim.share > 0.0)) s.glassLoss = extraBumps(s);
 #endif
 
     // The caller finds out whether this light gets here. A bounce can reach the same light, so both
     // are divided by the combined density of the check and the bounce, and nothing counts twice.
+    trace.checkFrom = point;
     trace.checkLight = vec3(0.0);
 #ifdef CHECKS_SUBSURFACE
     trace.walkLight = vec3(0.0);
@@ -166,6 +173,12 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         trace.checkToward = sampleLights(aim, DRAWN, point, shuffledPair(LIGHT_POINT));
         float density = lightsPdf(aim, DRAWN, point, trace.checkToward);
         // Leave out a direction that the density rules out, such as the back of a panel.
+#ifdef GLASS
+        if (leaves) {
+            vec4 lobe = refractionLobe(s, trace.checkToward);
+            if (density > 0.0) trace.checkLight = lobe.rgb / (lobe.a + density);
+        } else
+#endif
         if (density > 0.0) trace.checkLight = evaluateLobes(s, trace.checkToward, 1.0 - aim.share,
             density + (ANY_UNDRAWN ? aim.share * lightsPdf(aim, UNDRAWN, point, trace.checkToward) : 0.0)).rgb;
     }
@@ -188,7 +201,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
         if (!(bsdf.a > 0.0)) return bsdf;
     }
     float aimedDensity = ANY_UNDRAWN && reflects && aim.share > 0.0 ? aim.share * lightsPdf(aim, UNDRAWN, point, rayOutgoing) : 0.0;
-    float checkDensity = ANY_DRAWN && reflects && aim.checks ? lightsPdf(aim, DRAWN, point, rayOutgoing) : 0.0;
+    float checkDensity = ANY_DRAWN && reflects && aim.checks && !trace.hasBeenRefracted ? lightsPdf(aim, DRAWN, point, rayOutgoing) : 0.0;
     if (aimed) {
         if (aimedDensity <= 0.0) return vec4(0.0);
         vec4 all = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity);
@@ -200,6 +213,12 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     }
     float density = (1.0 - aim.share) * bsdf.a + aimedDensity;
     trace.lampShare = vec3(density / (density + checkDensity));
+#ifdef GLASS
+    if (leaves && aim.checks) {
+        float own = trace.isRefracted ? 1.0 : refractionLobe(s, rayOutgoing).a;
+        trace.lampShare = vec3(trace.isRefracted ? 1.0 : own / max(own + lightsPdf(aim, DRAWN, point, rayOutgoing), 1e-20));
+    }
+#endif
 #ifdef CHECKS_SUBSURFACE
     trace.lampShare *= trace.skyShare;
 #endif
