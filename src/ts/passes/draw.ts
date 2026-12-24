@@ -4,7 +4,7 @@ import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
 import type {Shaders} from '../shaders.js';
 import {FIRST_FREE_UNIT, type LoadedTextures} from '../textures.js';
-import type {ImageName, OutputRegion} from '../outputs.js';
+import type {ImageName, PassRegion} from '../render-passes.js';
 import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../webgl.js';
 
 interface Params {
@@ -13,7 +13,7 @@ interface Params {
     resolution: RenderSize;
     tileSize: number;
     keepSweepHistory: boolean;
-    /** The images to average, light first. */
+    /** The images to average, beauty first. */
     images?: ImageName[];
     /** Those to keep whole, so that they can be read back. */
     keep?: ImageName[];
@@ -29,7 +29,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, images = ['light'], keep = [], camera, printView, textures}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, images = ['beauty'], keep = [], camera, printView, textures}: Params) => {
     const GL = resources.gl;
     const frameBuffer = makeFrameBuffer(resources, []);
     const program = makeProgram(
@@ -37,7 +37,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         SHADERS.vert.quad,
         SHADERS.pass.draw,
         ['uSobolDirections', 'uSample', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
-            'uSurfaceHistory', 'uAngleHistory', 'uCustomHistory', 'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
+            'uSurfaceHistory', 'uAngleHistory', 'uAovsHistory', 'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
         images.map((_, i) => GL.COLOR_ATTACHMENT0 + i),
         frameBuffer,
     );
@@ -45,7 +45,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
     program.prep();
     bindSobolDirections(resources, program.uSobolDirections);
     textures?.bind();
-    const historyUniforms = {light: program.uTexture, surface: program.uSurfaceHistory, angle: program.uAngleHistory, custom: program.uCustomHistory};
+    const historyUniforms = {beauty: program.uTexture, surface: program.uSurfaceHistory, angle: program.uAngleHistory, aovs: program.uAovsHistory};
     const units = images.map((_, i) => i ? FIRST_FREE_UNIT + i - 1 : 0);
     images.forEach((name, i) => GL.uniform1i(historyUniforms[name], units[i]));
     program.post();
@@ -54,7 +54,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
     const histories = images.map(() => makeTileHistory(resources, tileResolution));
 
     // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
-    // The same textures hold the outputs for reading back.
+    // The same textures hold the passes for reading back.
     const whole = images.map(name => keepSweepHistory || keep.includes(name) ? makeFloatTexture(resources, resolution) : null);
     // Copies go through a framebuffer of their own, with one texture at a time.
     const copyBuffer = makeFrameBuffer(resources, []);
@@ -66,11 +66,11 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         if (!texture) continue;
         copyFrom(texture);
         if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
-            throw Error(`Could not allocate ${keepSweepHistory ? 'progressive preview history' : 'the outputs'}`);
+            throw Error(`Could not allocate ${keepSweepHistory ? 'progressive preview history' : 'the passes'}`);
         }
         GL.bindFramebuffer(GL.FRAMEBUFFER, null);
     }
-    const readTexture = (texture: WebGLTexture, {x, y, width, height}: OutputRegion) => {
+    const readTexture = (texture: WebGLTexture, {x, y, width, height}: PassRegion) => {
         const pixels = new Float32Array(width * height * 4);
         copyFrom(texture);
         GL.readPixels(x, y, width, height, GL.RGBA, GL.FLOAT, pixels);
@@ -116,7 +116,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
     return {
         beginView,
         /** Read a kept image, bottom row first. Tiles without a finished sweep are zero. */
-        readKept: (image: ImageName, region: OutputRegion) => readTexture(whole[images.indexOf(image)]!, region),
+        readKept: (image: ImageName, region: PassRegion) => readTexture(whole[images.indexOf(image)]!, region),
         /** Read the tile that was drawn last, from its lower left corner. */
         readTile: (image: ImageName, width: number, height: number) =>
             readTexture(histories[images.indexOf(image)].input, {x: 0, y: 0, width, height}),

@@ -14,11 +14,14 @@ pixels change but its average brightness doesn't.
   picks the right file from a numbered sequence, so each frame of an animation can use its own.
 - **Added** `surfaceNormal` to the scene, and the `measureNormal` helper, for clean highlights on shapes made
   from stored data. Scenes without `surfaceNormal` render as before.
-- **Added** `outputs` and `readOutputs()`, which hand over the raw `light` and what the camera sees first:
-  `albedo`, `normal`, `depth`, and `custom` values from the scene's `customOutput`. All are off by default.
-- **Added** `present()`, which shows light that was changed outside the renderer, with the artwork's own
-  finish. Together with `outputs`, this allows denoising and grading.
-- **Added** `onTile`, which hands over each tile's outputs as it finishes. With `progressive: false`, large
+- **Added** render passes. List them in `passes` and read them with `readPasses()`: `beauty` is the full render
+  before the artwork's finish, in linear light. `albedo`, `normal` and `averageDepth` describe the surface that
+  the camera sees first. All are off by default.
+- **Added** `aovs` to the scene, for passes of its own under any label, such as a mask. A render can hold up to
+  four numbers a pixel of them, such as one color and one value.
+- **Added** `present()`, which shows a `beauty` pass that was changed outside the renderer, with the artwork's
+  own finish. Together with `passes`, this allows denoising and grading.
+- **Added** `onTile`, which hands over each tile's passes as it finishes. With `progressive: false`, large
   prints then need no full-size images on the GPU for them.
 - **Changed** `attachToEngine` to return an object that gives access to its `renderer`.
 - **Less grain:** wax, skin and other materials with `subsurface` now check `lights` from inside the body.

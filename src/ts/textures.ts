@@ -1,6 +1,6 @@
 import type {GLResources} from './gl-resources.js';
 
-/** The draw pass keeps its light on unit 0 and the Sobol table on unit 1. Other outputs come next, then the scene. */
+/** The draw pass keeps its beauty image on unit 0 and the Sobol table on unit 1. Its other images come next, then the scene. */
 export const FIRST_FREE_UNIT = 2;
 
 export type TextureFormat = 'r8' | 'rg8' | 'rgba8' | 'r16f' | 'rg16f' | 'rgba16f';
@@ -107,7 +107,7 @@ export function loadTextures(resources: GLResources, textures: SceneTextures = {
     if (!names.length) return {bind() {}};
     declareTextures(textures); // rejects invalid names
     const room = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - firstUnit;
-    if (names.length > room) throw Error(`textures: this GPU has room for ${room} in ${firstUnit > FIRST_FREE_UNIT ? 'a scene with these outputs' : 'a scene'}, received ${names.length}`);
+    if (names.length > room) throw Error(`textures: this GPU has room for ${room} in ${firstUnit > FIRST_FREE_UNIT ? 'a scene with these passes' : 'a scene'}, received ${names.length}`);
     const resolved = names.map(name => resolve(gl, name, textures[name]));
 
     // Don't blame a texture for an error that was already there.

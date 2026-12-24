@@ -199,18 +199,18 @@ export async function testLifecycle(createRenderer, attributes) {
         }
         await render('reuse after failed setup', true, draws, true);
 
-        // Outputs are released too, after reading and handing back light partway through.
-        options.outputs = ['light'];
-        await render('outputs completion', true, draws, true);
-        await render('serial outputs completion', false, draws, true);
+        // Passes are released too, after reading and handing back beauty partway through.
+        options.passes = ['beauty'];
+        await render('passes completion', true, draws, true);
+        await render('serial passes completion', false, draws, true);
         const reader = createRenderer(context, options);
         reader.step();
-        reader.present(reader.readOutputs().light);
+        reader.present(reader.readPasses().beauty);
         reader.dispose();
-        assertReleased('outputs read partway');
-        expectSetupFailure('light framebuffer', {progressive: false}, /the outputs/,
+        assertReleased('passes read partway');
+        expectSetupFailure('passes framebuffer', {progressive: false}, /the passes/,
             {method: 'checkFramebufferStatus', occurrence: 1, value: gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT});
-        delete options.outputs;
+        delete options.passes;
 
         // Scene textures are released too, after a finished render and after each way that setup can fail.
         const plain = options.scene;

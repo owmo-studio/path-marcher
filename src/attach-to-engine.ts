@@ -20,7 +20,7 @@ interface EngineHost {
 export type AdapterOptions = Omit<RenderOptions, 'scene'>;
 
 export interface AttachedRenderer {
-    /** The renderer, from the engine's start until it shuts down. Use it in engine.export to read or replace the light. */
+    /** The renderer, from the engine's start until it shuts down. Use it in engine.export to read the passes or replace the picture. */
     readonly renderer: Renderer;
 }
 
