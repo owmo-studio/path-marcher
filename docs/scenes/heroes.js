@@ -13,7 +13,7 @@ const once = codes => {
 };
 
 // Home: a courtyard with the sun behind its arches.
-const courtyard = {
+export const courtyard = {
     map: `
 float arches(vec3 p) {
     float wall = sdBox(p - vec3(0.0, 2.3, -3.7), vec3(12.0, 2.3, 0.35));

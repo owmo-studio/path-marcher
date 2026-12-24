@@ -43,6 +43,7 @@
         <p class="label">Advanced</p>
         <ul>
             <li><a href="tricks.html">Material tricks</a></li>
+            <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
         <ul>
@@ -233,7 +234,8 @@
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
             <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the eye sideways for stereo and lenticular prints.</td></tr>
             <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are drawn.</td></tr>
-            <tr><td><code>outputs</code></td><td>None</td><td><code>['light']</code> keeps the <a href="#light-output">raw light</a>, for example to remove grain with another tool.</td></tr>
+            <tr><td><code>passes</code></td><td>None</td><td>What else to keep from the render, such as <code>['beauty', 'albedo']</code>. See <a href="passes.html">Render passes</a>.</td></tr>
+            <tr><td><code>onTile</code></td><td>None</td><td>A function that gets each tile’s passes as it finishes, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -244,22 +246,15 @@
         <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
         <tbody>
             <tr><td><code>surfaceNormal</code></td><td>GLSL. <code>vec3 surfaceNormal(vec3 point)</code> gives the direction a surface faces. It smooths <a href="textures.html#clean-highlights">highlights on shapes made from stored data</a>, and isn’t meant for adding bumps.</td></tr>
+            <tr><td><code>aovs</code></td><td>GLSL functions by name, such as <code>{wall}</code>. Each one is a <a href="passes.html">render pass</a> of your own.</td></tr>
             <tr><td><code>nextCutFace</code></td><td>GLSL, for grids whose cells don’t line up. <code>vec4 nextCutFace(vec3 point, vec3 direction)</code> gives the next cell wall’s direction and distance, so rays never skip a cell.</td></tr>
         </tbody>
     </table></div>
 </section>
 
-<section id="light-output">
-    <h2>Raw light</h2>
-    <p>With <code>outputs: ['light']</code>, you can take the light out of a finished render, change it, and show it with the same finish.</p>
-    <div class="code"><pre>const {light} = renderer.readOutputs();
-renderer.present(await denoise(light)); <i>// Your own function</i></pre></div>
-    <p><code>light</code> has four numbers for each pixel, starting with the bottom row: red, green, blue, and how much of the pixel faces the camera. Colors have no upper limit. Keep the fourth number, because some finishes use it. Do this before <code>dispose()</code>.</p>
-</section>
-
 <p class="next"><a href="glsl-helpers.html"><span class="label">Next</span>GLSL helpers</a></p>
 
-<footer class="small"><span>Path Marcher 1.3.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+<footer class="small"><span>Path Marcher 1.4.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
 </main>
 </div>
 </body>

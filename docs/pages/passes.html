@@ -1,0 +1,116 @@
+<!--
+title: Render passes
+description: Take light, color, direction, depth and masks out of a render, and change the picture without rendering again.
+-->
+<header>
+    <h1>Render passes</h1>
+    <p class="lead" style="margin-top:1.25rem">A render can hand over more than the finished picture. Use passes to adjust colors, clean up grain or add blur without rendering again.</p>
+</header>
+
+<section>
+    <h2>Ask for passes</h2>
+    <p>List them when you create the renderer. Read them once <code>step()</code> returns <code>true</code>, and before <code>dispose()</code>.</p>
+    <js>
+const renderer = createRenderer(gl, {
+    scene, samples: 1024,
+    passes: ['beauty', 'albedo', 'normal', 'averageDepth'],
+});
+
+// When the render is done:
+const {beauty, albedo, normal, averageDepth} = renderer.readPasses();
+</js>
+    <p>They all come from the same render, so they line up exactly. The picture itself stays the same.</p>
+</section>
+
+<section>
+    <h2>What each one holds</h2>
+    <div class="pair">
+        <figure><shot-only name="passes-beauty"><figcaption><code>beauty</code>, the full render</figcaption></figure>
+        <figure><shot-only name="passes-albedo"><figcaption><code>albedo</code>, color without light</figcaption></figure>
+    </div>
+    <div class="pair">
+        <figure><shot-only name="passes-normal"><figcaption><code>normal</code>, where surfaces face</figcaption></figure>
+        <figure><shot-only name="passes-depth"><figcaption><code>averageDepth</code>, near is light here</figcaption></figure>
+    </div>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Pass</th><th scope="col">Numbers for each pixel</th></tr></thead>
+        <tbody>
+            <tr><td><code>beauty</code></td><td>Red, green and blue, with no upper limit. The fourth is the facing total, not transparency. Leave it as it is, because some display curves use it.</td></tr>
+            <tr><td><code>albedo</code></td><td>Red, green and blue. The fourth is how much of the pixel is covered by a surface.</td></tr>
+            <tr><td><code>normal</code></td><td>x, y and z, from -1 to 1. The fourth is always 0.</td></tr>
+            <tr><td><code>averageDepth</code></td><td>One number: how far ahead of the camera, in scene units. <code>Infinity</code> where there’s only sky.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Each pass is one long list of numbers that starts with the bottom row. All but <code>beauty</code> describe the first surface the camera sees. Glass counts as white, and fog is left out.</p>
+</section>
+
+<section>
+    <h2>Make your own</h2>
+    <p>Add a function to <code>aovs</code> in the scene, and its name becomes a pass. It gets the same <code>Hit</code> as <code>getMaterial</code>. This one is a mask of the wall:</p>
+    <div class="pair">
+        <figure><shot-only name="passes-wall"><figcaption><code>wall</code></figcaption></figure>
+        <div><scene-code name="passes-wall"></div>
+    </div>
+    <js>
+// wall is the GLSL above, as a string.
+const scene = {map, surfaceMaterial, lights, camera, aovs: {wall}};
+const renderer = createRenderer(gl, {scene, samples: 1024, passes: ['beauty', 'wall']});
+
+// When the render is done:
+const {beauty, aovs} = renderer.readPasses();   // the mask is aovs.wall
+</js>
+    <p>A pass can return a <code>float</code>, <code>vec2</code>, <code>vec3</code> or <code>vec4</code>. One render holds up to four of these numbers in total, such as four masks, or a color and a mask.</p>
+    <p>Numbers are averaged across each pixel, which gives masks smooth edges. It also means that object numbers blend where two objects meet, so make a mask for each one.</p>
+</section>
+
+<section id="present">
+    <h2>Change it and show it again</h2>
+    <p>Change <code>beauty</code>, then give it to <code>present()</code>. It goes through the same display curve as the original.</p>
+    <div class="pair">
+        <figure><shot-only name="passes-beauty"><figcaption>As rendered</figcaption></figure>
+        <figure><shot-only name="passes-changed"><figcaption>With a new wall color</figcaption></figure>
+    </div>
+    <scene-code name="passes-changed">
+    <p>The glass ball and the light on the floor keep the old color, because the mask only covers what the camera sees directly. For small changes that’s hard to notice. For big ones, render again.</p>
+    <p>Grain works the same way. Clean <code>beauty</code> with a tool of your choice, which can use <code>albedo</code> and <code>normal</code> to keep edges sharp, and then present the result.</p>
+</section>
+
+<section id="other-programs">
+    <h2>Use them in other programs</h2>
+    <p><strong>Color:</strong> <code>beauty</code> and <code>albedo</code> are linear, with Rec. 709 colors, the same as sRGB. They have no display curve and no gamma, so tell the other program to read them as linear Rec. 709.</p>
+    <p><strong>Depth:</strong> <code>averageDepth</code> is averaged across each pixel. Along an edge it lands between the near and the far surface, which can leave halos in depth blur, such as Nuke’s ZDefocus. The <a href="camera.html">camera’s own blur</a> doesn’t have this problem.</p>
+</section>
+
+<section id="large-prints">
+    <h2>Large prints</h2>
+    <p>At print size, whole passes may not fit on the graphics card. <code>onTile</code> hands over each tile as soon as it’s finished, so none have to stay there.</p>
+    <js>
+const renderer = createRenderer(gl, {
+    scene, samples: 1024, progressive: false,
+    passes: ['beauty', 'albedo'],
+    onTile({x, y, width, height, beauty, albedo}) {
+        // Store this tile. x and y count from the bottom left.
+    },
+});
+</js>
+    <p>There’s nothing left for <code>readPasses()</code> to read afterwards.</p>
+</section>
+
+<section>
+    <h2>What it costs</h2>
+    <p>Almost no time, but they do take memory. <code>beauty</code> and <code>albedo</code> each need 16 bytes a pixel, and so do <code>normal</code> and <code>averageDepth</code> together, and all of your own passes together. That’s about 130 MB for each of these four at 4K, and 560 MB at A2 and 300 dpi. <code>averageDepth</code> also needs the space that <code>albedo</code> uses.</p>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The picture is upside down</strong></td><td>Passes start with the bottom row. Most image files start with the top one.</td></tr>
+            <tr><td><strong>It looks dark in another program</strong></td><td>It’s being shown without a display curve. Read it as linear Rec. 709.</td></tr>
+            <tr><td><strong>Colors have dark edges against the sky</strong></td><td>Sky counts as black in <code>albedo</code>. Divide its color by its fourth number.</td></tr>
+            <tr><td><strong>“Nothing to read”</strong></td><td>List the pass in <code>passes</code>, and don’t use <code>onTile</code> with <code>readPasses()</code>.</td></tr>
+            <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>alpha</code>, are kept for later. Choose another one for your own pass.</td></tr>
+        </tbody>
+    </table></div>
+    <p>With <a href="first-scene.html">OWMO Engine</a>, <code>attachToEngine</code> returns an object with the <code>renderer</code>. Read the passes from it in <code>engine.export</code>.</p>
+</section>

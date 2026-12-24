@@ -7,7 +7,7 @@ import {images} from '/docs/scenes/index.js';
 import {film} from '/docs/scenes/film.js';
 
 const render = async (name, samples, scale, finish) => {
-    const {scene, width, height, options = {}} = images[name];
+    const {scene, width, height, options = {}, show} = images[name];
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -18,6 +18,7 @@ const render = async (name, samples, scale, finish) => {
     const setup = (start - before) / 1000;
     try {
         while (!renderer.step()) await new Promise(resolve => setTimeout(resolve, 0));
+        if (show) renderer.present(show(renderer.readPasses()));
         const result = finish(canvas, gl);
         // A lost context leaves an empty canvas behind instead of an error.
         if (gl.isContextLost()) throw Error('WebGL context lost');
