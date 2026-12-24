@@ -1,0 +1,198 @@
+import {GLResources} from '../ts/gl-resources';
+import {createRenderer} from '../ts/renderer';
+import {defineScene, type Scene} from '../ts/scene';
+import {makeShaders} from '../ts/shaders';
+import {findSkySuns} from '../ts/sky-suns';
+import {loadTextures, type SceneTexture, type SceneTextures, type TextureFormat} from '../ts/textures';
+import {readMaterialSamples} from './read-material-samples';
+
+const SPHERE = 'SDF map(vec3 p) { return SDF(length(p) - 1.0, vec3(0)); }';
+const CHANNELS: Record<TextureFormat, number> = {r8: 1, rg8: 2, rgba8: 4, r16f: 1, rg16f: 2, rgba16f: 4};
+
+function draw(gl: WebGL2RenderingContext, scene: Partial<Scene>, main: string) {
+    const {vert, pass} = makeShaders(scene);
+    return readMaterialSamples(gl, vert.quad, pass.draw.replace('void main()', 'void originalMain()') + main, 1, scene.textures);
+}
+
+/** The value that scene code reads at one place in a texture called `data`. */
+function read(gl: WebGL2RenderingContext, data: SceneTexture, place: string) {
+    return Array.from(draw(gl, {map: SPHERE, textures: {data}}, `void main() { out_rgba = texture(data, ${place}); }`).subarray(0, 4));
+}
+
+function expectNear(label: string, actual: ArrayLike<number>, expected: ArrayLike<number>, tolerance: number) {
+    for (let i = 0; i < expected.length; i++) {
+        if (!(Math.abs(actual[i] - expected[i]) <= tolerance)) {
+            throw Error(`${label}: value ${i} is ${actual[i]}, expected ${expected[i]}`);
+        }
+    }
+}
+
+// Every texel comes back through every function of the scene. Three texels a row also checks that rows
+// whose length isn't a multiple of four bytes are read correctly.
+function testFormats(gl: WebGL2RenderingContext) {
+    const width = 3, height = 5;
+    for (const format of Object.keys(CHANNELS) as TextureFormat[]) {
+        for (const depth of [undefined, 2]) {
+            const channels = CHANNELS[format], half = format.endsWith('16f');
+            const count = width * height * (depth ?? 1);
+            // Multiples of 1/8 are exact as half floats.
+            const values = Array.from({length: count * channels}, (_, i) => half ? i / 8 - 3 : (i * 37 + 11) % 256);
+            const at = `texture(data, ${depth ? 'q / vec3(3.0, 5.0, 2.0)' : 'q.xy / vec2(3.0, 5.0)'})`;
+            const pixels = draw(gl, {
+                textures: {data: {data: half ? new Float32Array(values) : new Uint8Array(values), width, height, depth, format, filter: 'nearest'}},
+                map: `SDF map(vec3 q) { vec4 v = ${at}; return SDF(v.w, v.xyz); }`,
+                surfaceMaterial: `Material getMaterial(Hit hit) {
+                    vec3 q = hit.point;
+                    Material mat = newMaterial(hit.matID);
+                    mat.emission = ${at}.xyz;
+                    mat.ior = ${at}.w;
+                    return mat;
+                }`,
+                environment: `vec3 environment(vec3 q) { return ${at}.xyz; }`,
+                nextCutFace: `vec4 nextCutFace(vec3 q, vec3 direction) { return ${at}; }`,
+                surfaceNormal: `vec3 surfaceNormal(vec3 q) { return ${at}.xyz; }`,
+            }, `
+                void main() {
+                    ivec2 pixel = ivec2(gl_FragCoord.xy);
+                    int texel = pixel.x % ${count};
+                    vec3 q = vec3(texel % 3, texel / 3 % 5, texel / 15) + 0.5;
+                    SDF sdf = map(q);
+                    Material mat = getMaterial(Hit(vec3(0), q, vec3(0, 0, 1), vec3(0, 0, -1), 1.0, 0.0, 0, 0, false));
+                    out_rgba = pixel.y % 5 == 0 ? vec4(sdf.matID, sdf.dist)
+                        : pixel.y % 5 == 1 ? vec4(mat.emission, mat.ior)
+                        : pixel.y % 5 == 2 ? vec4(environment(q), sdf.dist)
+                        : pixel.y % 5 == 3 ? nextCutFace(q, vec3(1))
+                        : vec4(surfaceNormal(q), sdf.dist);
+                }`);
+            for (let i = 0; i < pixels.length / 4; i++) {
+                const texel = i % gl.drawingBufferWidth % count;
+                const expected = [0, 0, 0, 1];
+                for (let c = 0; c < channels; c++) expected[c] = values[texel * channels + c] / (half ? 1 : 255);
+                expectNear(`${format}, ${depth ? '3D' : '2D'}, texel ${texel}`, pixels.subarray(i * 4, i * 4 + 4), expected, 1e-6);
+            }
+        }
+    }
+}
+
+async function testSettings(gl: WebGL2RenderingContext) {
+    const two: SceneTexture = {data: new Float32Array([0, 1]), width: 2, height: 1, format: 'r16f'};
+    expectNear('linear filter', read(gl, two, 'vec2(0.5)'), [0.5], 0.01);
+    expectNear('nearest filter', read(gl, {...two, filter: 'nearest'}, 'vec2(0.6, 0.5)'), [1], 0);
+    expectNear('clamped edge', read(gl, two, 'vec2(1.25, 0.5)'), [1], 0);
+    expectNear('repeated edge', read(gl, {...two, wrap: 'repeat'}, 'vec2(1.25, 0.5)'), [0], 0);
+    const deep: SceneTexture = {...two, width: 1, depth: 2};
+    expectNear('clamped depth', read(gl, deep, 'vec3(0.5, 0.5, 1.25)'), [1], 0);
+    expectNear('repeated depth', read(gl, {...deep, wrap: 'repeat'}, 'vec3(0.5, 0.5, 1.25)'), [0], 0);
+    // 1.0 and -2.0 as half floats.
+    expectNear('half floats', read(gl, {data: new Uint16Array([0x3c00, 0xc000]), width: 1, height: 1, format: 'rg16f'}, 'vec2(0.5)'), [1, -2], 0);
+
+    const grey: SceneTexture = {data: new Uint8Array([188, 188, 188, 128]), width: 1, height: 1, format: 'rgba8'};
+    expectNear('plain color', read(gl, grey, 'vec2(0.5)'), [188 / 255, 188 / 255, 188 / 255, 128 / 255], 1e-6);
+    expectNear('sRGB color', read(gl, {...grey, srgb: true}, 'vec2(0.5)'), [0.5029, 0.5029, 0.5029, 128 / 255], 0.002);
+
+    // A bitmap keeps its colors where alpha is low. Its first row becomes the bottom one.
+    const colors = [201, 101, 51, 3, 10, 20, 30, 0];
+    const bitmap = await createImageBitmap(new ImageData(new Uint8ClampedArray(colors), 1, 2), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+    for (const row of [0, 1]) {
+        expectNear(`bitmap row ${row}`, read(gl, {data: bitmap}, `vec2(0.5, ${row}.5 / 2.0)`), colors.slice(row * 4, row * 4 + 4).map(v => v / 255), 1e-6);
+    }
+}
+
+function testSky(gl: WebGL2RenderingContext) {
+    // A sky seen from below: a small bright patch in an even one.
+    const size = 64, sky = new Float32Array(size * size).fill(0.5);
+    for (const y of [47, 48]) for (const x of [15, 16]) sky[y * size + x] = 400;
+    const scene = defineScene({
+        environment: 'vec3 environment(vec3 d) { return vec3(d.z > 0.0 ? texture(sky, d.xy * 0.5 + 0.5).r : 0.5); }',
+        textures: {sky: {data: sky, width: size, height: size, format: 'r16f'}},
+    });
+    const resources = new GLResources(gl);
+    try {
+        const suns = findSkySuns(gl, scene, undefined, undefined, loadTextures(resources, scene.textures));
+        if (suns.length !== 1) throw Error(`Expected one sun in the textured sky, found ${JSON.stringify(suns)}`);
+        expectNear('sun from a texture', suns[0].direction, [-0.5, 0.5, Math.SQRT1_2], 0.03);
+    } finally {
+        resources.dispose();
+    }
+}
+
+// The angles of a sphere, folded into two numbers a cell as #89 suggests, match the measured ones.
+function testStoredNormals(gl: WebGL2RenderingContext) {
+    const size = 32, angles = new Float32Array(size ** 3 * 2);
+    for (let i = 0; i < size ** 3; i++) {
+        const p = [i % size, Math.floor(i / size) % size, Math.floor(i / size / size)].map(v => (v + 0.5) / size * 2.4 - 1.2);
+        const sum = Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]);
+        const [x, y] = [p[0] / sum, p[1] / sum], folded = p[2] < 0;
+        angles[i * 2] = folded ? (1 - Math.abs(y)) * (x < 0 ? -1 : 1) : x;
+        angles[i * 2 + 1] = folded ? (1 - Math.abs(x)) * (y < 0 ? -1 : 1) : y;
+    }
+    const main = `void main() {
+        Ray ray = rayMarch(vec3(vTexcoord * 1.6 - 0.8, 2.0), vec3(0, 0, -1));
+        out_rgba = vec4(ray.normal, float(ray.hit));
+    }`;
+    const stored = draw(gl, {
+        map: SPHERE,
+        textures: {angles: {data: angles, width: size, height: size, depth: size, format: 'rg16f'}},
+        surfaceNormal: `vec3 surfaceNormal(vec3 point) {
+            vec2 stored = texture(angles, (point + 1.2) / 2.4).rg;
+            vec3 n = vec3(stored, 1.0 - abs(stored.x) - abs(stored.y));
+            float fold = max(-n.z, 0.0);
+            return n + vec3(n.x < 0.0 ? fold : -fold, n.y < 0.0 ? fold : -fold, 0.0);
+        }`,
+    }, main);
+    const measured = draw(gl, {map: SPHERE}, main);
+    for (let i = 3; i < measured.length; i += 4) if (stored[i] !== measured[i]) throw Error('Stored angles moved the surface');
+    expectNear('stored angles', stored, measured, 0.01);
+}
+
+function testErrors(gl: WebGL2RenderingContext) {
+    const good: SceneTexture = {data: new Uint8Array(4), width: 2, height: 2, format: 'r8'};
+    const most = gl.getParameter(gl.MAX_TEXTURE_SIZE), units = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS);
+    const wrong = (paint: object) => ({paint: {...good, ...paint}}) as SceneTextures;
+    const cases: [SceneTextures, RegExp][] = [
+        [{'my paint': good}, /textures: "my paint" is not a valid GLSL name/],
+        [{gl_paint: good}, /"gl_paint" is not a valid/],
+        [{a__b: good}, /"a__b" is not a valid/],
+        [wrong({format: 'rgb8'}), /textures\.paint: format must be one of r8, .*received rgb8/],
+        [wrong({format: undefined}), /textures\.paint: format must be one of/],
+        [wrong({width: 0}), /textures\.paint: width must be a whole number/],
+        [wrong({height: 1.5}), /textures\.paint: height must be a whole number/],
+        [wrong({width: most + 1}), new RegExp(`textures\\.paint: width .*from 1 to ${most} on this GPU`)],
+        [wrong({depth: 0}), /textures\.paint: depth must be a whole number/],
+        [wrong({depth: 2}), /textures\.paint: 2 × 2 × 2 texels of r8 need 8 values, received 4/],
+        [wrong({format: 'rg8'}), /textures\.paint: 2 × 2 texels of rg8 need 8 values, received 4/],
+        [wrong({data: new Float32Array(4)}), /textures\.paint: r8 data must be a Uint8Array/],
+        [wrong({format: 'r16f'}), /textures\.paint: r16f data must be a Float32Array/],
+        [wrong({filter: 'cubic'}), /textures\.paint: filter must be/],
+        [wrong({wrap: 'mirror'}), /textures\.paint: wrap must be/],
+        [wrong({srgb: true}), /textures\.paint: srgb needs the rgba8 format/],
+        [Object.fromEntries(Array.from({length: units - 1}, (_, i) => [`paint${i}`, good])), new RegExp(`room for ${units - 2} in a scene, received ${units - 1}`)],
+    ];
+    for (const [textures, pattern] of cases) {
+        let message = 'no error';
+        try {
+            createRenderer(gl, {samples: 1, scene: {textures}}).dispose();
+        } catch (error) {
+            message = error instanceof Error ? error.message : String(error);
+        }
+        if (!pattern.test(message)) throw Error(`Expected ${pattern}, received "${message}"`);
+    }
+    // Every slot that is left can be used at once.
+    const full = Array.from({length: units - 2}, (_, i) => `paint${i}`);
+    const pixels = draw(gl, {
+        map: SPHERE,
+        textures: Object.fromEntries(full.map((name, i) => [name, {data: new Float32Array([i + 1]), width: 1, height: 1, format: 'r16f'} as SceneTexture])),
+    }, `void main() { out_rgba = vec4(${full.map(name => `texture(${name}, vec2(0.5)).r`).join(' + ')}); }`);
+    expectNear('every slot', pixels.subarray(0, 1), [full.length * (full.length + 1) / 2], 1e-3);
+    if (gl.getError() !== gl.NO_ERROR || gl.getParameter(gl.ACTIVE_TEXTURE) !== gl.TEXTURE0) throw Error('Textures left the context in a different state');
+    return cases.length;
+}
+
+export async function testTextures(gl: WebGL2RenderingContext) {
+    testFormats(gl);
+    await testSettings(gl);
+    testSky(gl);
+    testStoredNormals(gl);
+    const rejected = testErrors(gl);
+    return `Six formats came back in 2D and 3D through every scene function; filter, wrap, sRGB and bitmaps work; a sun in a texture was found; stored angles match; ${rejected} mistakes were named.`;
+}

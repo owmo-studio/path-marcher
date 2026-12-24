@@ -30,6 +30,7 @@ declare const modules: {
     map: string;
     surfaceMaterial: string;
     cutFace: string;
+    surfaceNormal: string;
     materialForm: string;
     displayTransform: string;
 };
@@ -37,6 +38,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
     /** Host GLSL placed once after the header, uniforms and utilities. */
     library?: string;
+    /** Declarations of the scene's textures, for passes that run scene code. */
+    textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
     /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */

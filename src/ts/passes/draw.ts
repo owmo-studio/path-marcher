@@ -3,6 +3,8 @@ import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
 import type {Shaders} from '../shaders.js';
+import type {LoadedTextures} from '../textures.js';
+import type {OutputRegion} from '../outputs.js';
 import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../webgl.js';
 
 interface Params {
@@ -11,8 +13,11 @@ interface Params {
     resolution: RenderSize;
     tileSize: number;
     keepSweepHistory: boolean;
+    /** Keep each tile's finished light as well, so that it can be read back. */
+    keepLight?: boolean;
     camera: CameraSettings;
     printView?: PrintView;
+    textures?: LoadedTextures;
 }
 
 interface DrawSample {
@@ -22,7 +27,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, keepLight = false, camera, printView, textures}: Params) => {
     const GL = resources.gl;
     const frameBuffer = makeFrameBuffer(resources, []);
     const program = makeProgram(
@@ -37,18 +42,21 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
 
     program.prep();
     bindSobolDirections(resources, program.uSobolDirections);
+    textures?.bind();
     program.post();
 
     const tileResolution = {width: tileSize, height: tileSize};
     const history = makeTileHistory(resources, tileResolution);
 
     // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
-    const sweepHistory = keepSweepHistory ? makeFloatTexture(resources, resolution) : null;
-    if (keepSweepHistory) {
+    // The same image holds the light for reading back.
+    const keepsImage = keepSweepHistory || keepLight;
+    const sweepHistory = keepsImage ? makeFloatTexture(resources, resolution) : null;
+    if (keepsImage) {
         GL.bindFramebuffer(GL.FRAMEBUFFER, frameBuffer);
         GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, sweepHistory, 0);
         if (!sweepHistory || GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
-            throw Error('Could not allocate progressive preview history');
+            throw Error(`Could not allocate ${keepSweepHistory ? 'progressive preview history' : 'the light output'}`);
         }
         GL.bindFramebuffer(GL.FRAMEBUFFER, null);
     }
@@ -90,6 +98,15 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
 
     return {
         beginView,
+        /** Read finished light, bottom row first. Tiles without any are zero. */
+        readLight({x, y, width, height}: OutputRegion) {
+            const light = new Float32Array(width * height * 4);
+            GL.bindFramebuffer(GL.FRAMEBUFFER, frameBuffer);
+            GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, sweepHistory, 0);
+            GL.readPixels(x, y, width, height, GL.RGBA, GL.FLOAT, light);
+            GL.bindFramebuffer(GL.FRAMEBUFFER, null);
+            return light;
+        },
         execute: ({bucket, sample, restoreHistory, saveHistory}: DrawSample) => {
             const {x: xmin, y: ymin} = bucket;
             const width = Math.min(tileSize, resolution.width - xmin);

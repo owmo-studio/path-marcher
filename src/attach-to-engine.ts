@@ -19,8 +19,13 @@ interface EngineHost {
 
 export type AdapterOptions = Omit<RenderOptions, 'scene'>;
 
+export interface AttachedRenderer {
+    /** The renderer, from the engine's start until it shuts down. Use it in engine.export to read or replace the light. */
+    readonly renderer: Renderer;
+}
+
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
-export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions) {
+export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions): AttachedRenderer {
     let renderer: Renderer | undefined;
 
     engine.entityManager.register({
@@ -50,4 +55,10 @@ export function attachToEngine(engine: EngineHost, createScene: () => Scene, opt
         keyAction: 'down',
         command: {execute: () => engine.shutdown()},
     });
+    return {
+        get renderer() {
+            if (!renderer) throw Error('The renderer is created when the engine starts');
+            return renderer;
+        },
+    };
 }
