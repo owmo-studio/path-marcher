@@ -1,13 +1,30 @@
+#ifdef CHECKS_SUBSURFACE
+// Lights are checked from one of the points where a walk scatters. Which one is up to chance, in
+// proportion to `weight`: the most light that could still get out from there. `total` adds up all of them.
+struct KeptPoint {
+    vec3 point, throughput, sigma;
+    float clearance, weight, total;
+    vec3 last; // where the walk scattered last, if it did
+};
+#endif
+
 // Random walk through a scattering medium below the surface, one mean free path per channel.
 // Color-to-albedo inversion and radius scaling: Chiang, Kutz and Burley 2016,
 // "Practical and Controllable Subsurface Scattering for Production Path Tracing".
 // Returns false when the path is absorbed. Otherwise point and direction leave the body.
-bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direction, float clearance, out vec3 throughput) {
+bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direction, float clearance, out vec3 throughput
+#ifdef CHECKS_SUBSURFACE
+    , out KeptPoint kept
+#endif
+) {
     vec3 albedo = 1.0 - exp(color * (-5.09406 + color * (2.61188 - 4.31805 * color)));
     vec3 fit = 1.9 - color + 3.5 * (color - 0.8) * (color - 0.8);
     // A flight much shorter than the surface offset cannot be resolved.
     vec3 sigma = 1.0 / (max(radius, vec3(10.0 * EPSILON)) * fit);
 
+#ifdef CHECKS_SUBSURFACE
+    kept = KeptPoint(point, vec3(0.0), sigma, 0.0, 0.0, 0.0, point);
+#endif
     throughput = vec3(1.0);
     int queries = SSS_MAX_QUERIES;
     for (uint walkStep = 0u; walkStep < SSS_MAX_STEPS; walkStep++) {
@@ -47,6 +64,20 @@ bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direct
         float survival = min(1.0, peak);
         if (unused >= survival) return false;
         throughput /= survival;
+        unused /= survival;
+#endif
+
+#ifdef CHECKS_SUBSURFACE
+        // What is left of the channel draw is uniform once more, so it can choose the point too.
+        float weight = dot(throughput, exp(-sigma * clearance));
+        kept.total += weight;
+        if (unused * kept.total < weight) {
+            kept.point = point;
+            kept.throughput = throughput;
+            kept.clearance = clearance;
+            kept.weight = weight;
+        }
+        kept.last = point;
 #endif
 
         direction = uniformSphere(vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));

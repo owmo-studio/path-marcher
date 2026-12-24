@@ -26,4 +26,12 @@ float fogDistance(vec3 origin, vec3 direction, float random) {
     if (climb >= 1.0) return 1e30;
     return skipped + (abs(climb) < 1e-3 ? level * (1.0 + 0.5 * climb) : -log(1.0 - climb) * level / climb);
 }
+
+// Share of light that mist scatters into one direction, per unit of solid angle. `turn` is the cosine of the
+// angle it turns by, so 1 goes straight on. With FOG_FORWARD at 0 it is the same everywhere. From Henyey and
+// Greenstein 1941, "Diffuse radiation in the Galaxy", where FOG_FORWARD is the average of `turn`.
+float mistShare(float turn) {
+    float side = 1.0 + FOG_FORWARD * FOG_FORWARD - 2.0 * FOG_FORWARD * turn;
+    return 0.25 / PI * (1.0 - FOG_FORWARD * FOG_FORWARD) / (side * sqrt(side));
+}
 #endif

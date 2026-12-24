@@ -151,8 +151,8 @@ light to show it to the camera too.
 
 At each surface, the renderer checks one light directly. Small, bright lights then stay clean, but a
 sample takes up to about twice as long. Glass blocks this check, so light focused through glass, or off
-shiny metal, still relies on bounces and needs more samples, especially from small lights. Subsurface
-scattering relies on bounces too.
+shiny metal, still relies on bounces and needs more samples, especially from small lights. Wax and
+skin check lights from inside the body, so they stay clean.
 
 ### Lights that the scene draws
 

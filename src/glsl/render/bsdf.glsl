@@ -53,7 +53,25 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
         // The entire interior walk is local to this BSDF call.
         vec3 throughput;
         rayOutgoing = -entry;
+#ifdef CHECKS_SUBSURFACE
+        KeptPoint kept;
+        vec3 start = point;
+        bool leaves = subsurfaceWalk(color, s.mat.subsurfaceRadius, point, rayOutgoing, clearance, throughput, kept);
+        // Check lights straight through the body, and from a point where the walk scattered.
+        vec3 found = vec3(0.0);
+        for (int i = 0; i < 2; i++) {
+            bool through = i == 0;
+            if (!through && !(kept.weight > 0.0)) break;
+            vec3 weight = through ? vec3(1.0) : kept.throughput * (kept.total / kept.weight);
+            found += weight * lightFromInside(through ? start : kept.point, through ? -n : vec3(0.0), kept.sigma,
+                through ? clearance : kept.clearance, through ? THROUGH_LIGHT : WALK_LIGHT);
+        }
+        trace.walkLight = strength / s.subsurfaceW * found;
+        if (!leaves) return vec4(0.0);
+        trace.skyShare = walkShare(kept.last, kept.total > 0.0 ? vec3(0.0) : -n, rayOutgoing);
+#else
         if (!subsurfaceWalk(color, s.mat.subsurfaceRadius, point, rayOutgoing, clearance, throughput)) return vec4(0.0);
+#endif
 
         // The path resumes from the exit point. Seams can report a normal that faces the walk.
         vec3 exitNormal = calcNormal(point, rayOutgoing, -1.0);
@@ -141,6 +159,9 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     // The caller finds out whether this light gets here. A bounce can reach the same light, so both
     // are divided by the combined density of the check and the bounce, and nothing counts twice.
     trace.checkLight = vec3(0.0);
+#ifdef CHECKS_SUBSURFACE
+    trace.walkLight = vec3(0.0);
+#endif
     if (ANY_DRAWN && aim.checks) {
         trace.checkToward = sampleLights(aim, DRAWN, point, shuffledPair(LIGHT_POINT));
         float density = lightsPdf(aim, DRAWN, point, trace.checkToward);
@@ -161,6 +182,9 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     } else {
         diffuseUV.x = (diffuseUV.x - aim.share) / (1.0 - aim.share);
         bsdf = sampleLobe(s, rnd, diffuseUV, rayOutgoing, ray, trace, reflects);
+#ifdef CHECKS_SUBSURFACE
+        trace.walkLight /= 1.0 - aim.share;
+#endif
         if (!(bsdf.a > 0.0)) return bsdf;
     }
     float aimedDensity = ANY_UNDRAWN && reflects && aim.share > 0.0 ? aim.share * lightsPdf(aim, UNDRAWN, point, rayOutgoing) : 0.0;
@@ -176,6 +200,9 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     }
     float density = (1.0 - aim.share) * bsdf.a + aimedDensity;
     trace.lampShare = vec3(density / (density + checkDensity));
+#ifdef CHECKS_SUBSURFACE
+    trace.lampShare *= trace.skyShare;
+#endif
     trace.facingWeight *= bsdf.a / density;
     bsdf.a = density;
     return bsdf;
