@@ -3950,6 +3950,8 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
     float rise = dot(normal, view.toward);
     view.above = view.solidAngle > 0.0 ? clamp((rise + wide) / max(2.0 * wide, 1e-6), 0.0, 1.0) : 0.0;
     view.arriving = glow * view.solidAngle * clamp(rise + wide, 0.0, 1.0);
+    
+    if (abs(rise) < wide) view.toward = normalize(view.toward + normal * (0.5 * (wide - rise)));
     return view;
 }
 #endif`, h3 = `#ifdef LIGHT_COUNT
