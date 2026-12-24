@@ -63,7 +63,14 @@ Material getMaterial(Hit hit) {
     <div class="scroll"><table>
         <thead><tr><th scope="col">Material</th><th scope="col">Time</th><th scope="col">What helps</th></tr></thead>
         <tbody>
-{material-costs}
+            <tr><td>Matte, cloth, clay, rubber</td><td>About the same</td><td>Nothing. These are the quickest.</td></tr>
+            <tr><td>Sheen</td><td>Up to 2 times</td><td>Less <code>sheen</code>.</td></tr>
+            <tr><td>Shiny plastic</td><td>1 to 3 times</td><td>A lower <code>ior</code>. Stronger reflections take longer.</td></tr>
+            <tr><td>Clearcoat</td><td>1 to 3 times</td><td>Less <code>clearcoat</code>.</td></tr>
+            <tr><td>Metal</td><td>1 to 9 times</td><td>Fully polished or quite rough. A roughness of about 0.3 is slowest.</td></tr>
+            <tr><td>Wax and skin</td><td>7 to 40 times</td><td>A larger radius. The light takes fewer steps inside.</td></tr>
+            <tr><td>Glow</td><td>Depends on what it lights</td><td>Use a <a href="light.html#light-glow">light</a> for lamps.</td></tr>
+            <tr><td>Glass</td><td>About 30 times or more</td><td>See <a href="glass.html">Glass</a>.</td></tr>
         </tbody>
     </table></div>
 </section>
