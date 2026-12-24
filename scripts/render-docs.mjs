@@ -4,6 +4,7 @@
 //   npm run docs:render -- fog-hero glass-   only names that start with these
 //   npm run docs:render -- --again fog-hero  replace pictures that exist
 //   npm run docs:render -- --plan            only say how many samples each picture needs
+//   npm run docs:render -- --originals DIR   also keep an uncompressed PNG of each, to compress again later
 //   npm run docs:render -- --samples 32 --scale 0.5 --out drafts --png    quick drafts elsewhere
 //
 // Without --samples, a small test first measures how grainy each picture is, and the picture then gets the
@@ -18,7 +19,7 @@ import glsl from 'vite-plugin-glsl';
 import {images} from '../docs/scenes/index.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const flags = {scale: 1, out: path.join(root, 'docs/assets/img'), quality: 0.86, grain: 2, specks: 15, most: 4096};
+const flags = {scale: 1, out: path.join(root, 'docs/assets/img'), quality: 0.95, grain: 2, specks: 15, most: 4096};
 const wanted = [];
 for (let args = process.argv.slice(2); args.length;) {
     const word = args.shift();
@@ -29,6 +30,7 @@ for (let args = process.argv.slice(2); args.length;) {
 const extension = flags.png ? 'png' : 'webp';
 const names = Object.keys(images).filter(name => !wanted.length || wanted.some(start => name.startsWith(start)));
 fs.mkdirSync(flags.out, {recursive: true});
+if (flags.originals) fs.mkdirSync(flags.originals, {recursive: true});
 
 const server = await createServer({
     configFile: false, root, logLevel: 'error', plugins: [glsl()], optimizeDeps: {noDiscovery: true},
@@ -56,7 +58,7 @@ try {
     for (const name of names) {
         const file = path.join(flags.out, `${name}.${extension}`);
         if (fs.existsSync(file) && !flags.again) continue;
-        const options = {scale: Number(flags.scale), quality: Number(flags.quality), type: `image/${extension}`};
+        const options = {scale: Number(flags.scale), quality: Number(flags.quality), type: `image/${extension}`, original: Boolean(flags.originals)};
         const {exact, samples: own} = images[name];
         // A busy GPU can drop the page's WebGL context. Start that picture again, twice at most.
         for (let attempt = 1; attempt <= 3; attempt++) {
@@ -68,9 +70,10 @@ try {
                     if (flags.plan) { console.log(`${name}  needs ${Math.round(needed)}, gets ${samples}`); break; }
                 }
                 for (;;) {
-                    const {url, specks, seconds, setup} = await inPage(page => page.evaluate(([name, options]) => window.renderImage(name, options), [name, {...options, samples}]));
+                    const {url, original, specks, seconds, setup} = await inPage(page => page.evaluate(([name, options]) => window.renderImage(name, options), [name, {...options, samples}]));
                     const data = Buffer.from(url.split(',')[1], 'base64');
                     fs.writeFileSync(file, data);
+                    if (original) fs.writeFileSync(path.join(flags.originals, `${name}.png`), Buffer.from(original.split(',')[1], 'base64'));
                     console.log(`${new Date().toTimeString().slice(0, 5)}  ${name}  ${samples} samples${needed ? ` (needs ${Math.round(needed)})` : ''}  ${seconds.toFixed(1)} s (+${setup.toFixed(1)} s to start)  ${specks} specks  ${Math.round(data.length / 1024)} KB`);
                     // Bright dots get dimmer with every sample, so start over with more.
                     if (!needed || specks <= Number(flags.specks) || samples >= Number(flags.most)) break;

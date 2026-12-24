@@ -46,8 +46,9 @@ const countSpecks = ({pixels, width, height}) => {
     }
     return Math.round(specks / (width * height) * 1e6);
 };
-window.renderImage = async (name, {samples, scale, quality, type}) => {
-    const {result, ...times} = await render(name, samples, scale, (canvas, gl) => ({specks: countSpecks(read(canvas, gl)), url: canvas.toDataURL(type, quality)}));
+window.renderImage = async (name, {samples, scale, quality, type, original}) => {
+    const {result, ...times} = await render(name, samples, scale, (canvas, gl) => ({specks: countSpecks(read(canvas, gl)), url: canvas.toDataURL(type, quality),
+        original: original && canvas.toDataURL('image/png')}));
     return {...result, ...times};
 };
 
