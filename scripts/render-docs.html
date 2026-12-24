@@ -36,24 +36,32 @@ const read = (canvas, gl) => {
 // Bright dots: pixels brighter than nearly everything around them, by more than those pixels differ from each
 // other, so that a crisp highlight along an edge doesn't count. Light focused by glass or metal leaves them, and
 // the grain test below misses them because they are rare. Per million pixels.
-const countSpecks = ({pixels, width, height}) => {
-    const bright = new Float32Array(width * height).map((_, i) => 0.3 * pixels[4 * i] + 0.6 * pixels[4 * i + 1] + 0.1 * pixels[4 * i + 2]);
+// A real sparkle, as in the corner of a glass block, is already there in `earlier`, the same picture after a quarter
+// of its samples. With that picture, only the dots it doesn't have count, and a third more for the ones it left itself.
+const countSpecks = ({pixels, width, height}, earlier) => {
+    const brightness = pixels => new Float32Array(width * height).map((_, i) => 0.3 * pixels[4 * i] + 0.6 * pixels[4 * i + 1] + 0.1 * pixels[4 * i + 2]);
+    const bright = brightness(pixels), before = earlier && brightness(earlier.pixels);
     const steps = [-width - 1, -width, -width + 1, -1, 1, width - 1, width, width + 1], around = new Float32Array(8);
+    const above = (values, i) => {
+        steps.forEach((step, k) => { around[k] = values[i + step]; });
+        around.sort();
+        return values[i] - around[6];
+    };
     let specks = 0;
     for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
-        const i = y * width + x;
-        steps.forEach((step, k) => { around[k] = bright[i + step]; });
-        around.sort();
-        const over = bright[i] - around[6];
-        if (over > 10 && over > around[6] - around[0]) specks++;
+        const i = y * width + x, over = above(bright, i);
+        if (over > 10 && over > around[6] - around[0] && !(before && above(before, i) > over / 2)) specks++;
     }
-    return Math.round(specks / (width * height) * 1e6);
+    return Math.round(specks * (before ? 4 / 3 : 1) / (width * height) * 1e6);
 };
-window.renderImage = async (name, {samples, scale, quality, type, original}) => {
-    const {result, ...times} = await render(name, samples, scale, (canvas, gl) => ({specks: countSpecks(read(canvas, gl)), url: canvas.toDataURL(type, quality),
-        original: original && canvas.toDataURL('image/png')}));
-    return {...result, ...times};
+window.renderImage = async (name, {samples, scale, quality, type, original, allowed}) => {
+    const {result: {frame, ...result}, ...times} = await render(name, samples, scale, (canvas, gl) => ({frame: read(canvas, gl),
+        url: canvas.toDataURL(type, quality), original: original && canvas.toDataURL('image/png')}));
+    let specks = countSpecks(frame);
+    if (specks > allowed) specks = countSpecks(frame, (await render(name, samples / 4, scale, read)).result);
+    return {...result, ...times, specks};
 };
+window.countSpecks = countSpecks;
 
 /** How many samples `name` needs before its noisiest parts differ by less than `target` (of 255). */
 window.samplesNeeded = async (name, target) => {

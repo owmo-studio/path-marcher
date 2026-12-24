@@ -58,7 +58,7 @@ try {
     for (const name of names) {
         const file = path.join(flags.out, `${name}.${extension}`);
         if (fs.existsSync(file) && !flags.again) continue;
-        const options = {scale: Number(flags.scale), quality: Number(flags.quality), type: `image/${extension}`, original: Boolean(flags.originals)};
+        const options = {scale: Number(flags.scale), quality: Number(flags.quality), type: `image/${extension}`, original: Boolean(flags.originals), allowed: Number(flags.specks)};
         const {exact, samples: own} = images[name];
         // A busy GPU can drop the page's WebGL context. Start that picture again, twice at most.
         for (let attempt = 1; attempt <= 3; attempt++) {
