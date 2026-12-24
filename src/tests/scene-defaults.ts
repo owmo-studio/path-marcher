@@ -9,7 +9,7 @@ export function testSceneDefaults(gl: WebGL2RenderingContext) {
             vec3 origin = vec3(0, 0, 4);
             if (vTexcoord.x < 0.5) {
                 Ray hit = rayMarch(origin, vec3(0, 0, -1));
-                Material m = getMaterial(hit.matID, hit.steps, 1.0, hit.point, hit.normal);
+                Material m = getMaterial(Hit(hit.matID, hit.point, hit.normal, vec3(0, 0, -1), 1.0, 1.0, 0, hit.steps, false));
                 out_rgba = vec4(m.albedo, hit.hit ? hit.dist : -1.0);
             } else {
                 startSobol(uvec2(gl_FragCoord.xy), 0u);

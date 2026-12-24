@@ -2055,8 +2055,8 @@ function R1({ width: e, height: t }, n) {
 }
 var D1 = `SDF map(vec3 point) {
     return SDF(sdSphere(point, 1.0), vec3(0.0));
-}`, F1 = `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal) {
-    return newMaterial(id);
+}`, F1 = `Material getMaterial(Hit hit) {
+    return newMaterial(hit.matID);
 }`, N1 = `vec3 environment(vec3 direction) {
     vec3 sky = mix(vec3(0.12), vec3(0.35, 0.50, 0.75), 0.5 + 0.5 * direction.y);
     vec3 toSun = normalize(vec3(-0.6, 0.8, 0.75));
