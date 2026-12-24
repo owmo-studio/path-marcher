@@ -2,6 +2,13 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Less grain** in fog. Mist and light beams need about half the time to look equally clean, and thick fog
+  about three quarters. The glow around lamps takes as long as before, and so does haze that you can barely
+  see. The pixels of a scene with `fog` change, but its average brightness doesn't. Scenes without it render
+  as before.
+
 ## 1.4.0
 
 Scenes can use data made elsewhere, renders can hand over more than a picture, and many materials have less

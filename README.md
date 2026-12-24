@@ -203,8 +203,8 @@ because the mist doubles about every `0.7 / falloff` units below it.
 
 Mist stays out of glass. It catches light from `lights` and from a sun that `environment` draws.
 
-**Fog needs more render time.** Each sample takes 1.5 to 3 times as long and is noisier too. To look equally
-clean, light haze takes about 4 times as long in all, and thick fog 8 times or more. A small light over
+**Fog needs more render time.** Each sample takes 2 to 3.5 times as long and is noisier too. To look equally
+clean, light haze takes about twice as long in all, and thick fog 8 times or more. A small light over
 wide, open ground is the slowest case: each sample can take about 8 times as long. With a `falloff` of 0,
 paths scatter furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
 A higher `forward` adds grain: to look equally clean, 0.5 takes about 1.5 times as long as 0, and 0.8 takes 4
