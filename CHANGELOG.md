@@ -6,6 +6,10 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 - **Changed** the default material to the `getMaterial(Hit hit)` form. It looks the same, and scenes that
   use the older form still work.
+- **Less grain** in fog. Mist and light beams need about half the time to look equally clean, and thick fog
+  about three quarters. The glow around lamps takes as long as before, and so does haze that you can barely
+  see. The pixels of a scene with `fog` change, but its average brightness doesn't. Scenes without it render
+  as before.
 
 ## 1.4.0
 

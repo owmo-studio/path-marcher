@@ -6,11 +6,13 @@ import {readMaterialSamples} from './read-material-samples';
 const views = 4;
 
 // Average color for each of four views, one per pixel column.
-function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, body: string, {batches = 16, maxDistance = 128, check = true, shorten = true} = {}) {
+function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, body: string, {batches = 16, maxDistance = 128, check = true, shorten = true, meet = false} = {}) {
     const {vert: {quad}, pass} = makeShaders(scene, {maxDistance});
     const walkLine = 'bool endless = FOG_FALLOFF == 0.0,';
     if (!shorten && !pass.draw.includes(walkLine)) throw Error('Could not find where long walks stop');
-    const draw = shorten ? pass.draw : pass.draw.replace(walkLine, 'bool endless = false,');
+    const chanceLine = 'chance = min(1.0, 2.0 * sqrt(mist))';
+    if (meet && !pass.draw.includes(chanceLine)) throw Error('Could not find how often the camera ray follows mist');
+    const draw = (shorten ? pass.draw : pass.draw.replace(walkLine, 'bool endless = false,')).replace(chanceLine, meet ? 'chance = mist' : chanceLine);
     const switchLine = 'aim.checks = seen > 0.0;';
     if (!check && !draw.includes(switchLine)) throw Error('Could not find the light check in mist');
     const pixels = readMaterialSamples(gl, quad, (check ? draw : draw.replace(switchLine, 'aim.checks = false;').replace('aim.checks = drawnSeen > 0.0;', 'aim.checks = false;'))
@@ -138,6 +140,21 @@ export function testFog(gl: WebGL2RenderingContext) {
         if (Math.abs(a.mean - b.mean) > allowed) failures.push(`Long walks, view ${view}: ${a.mean} became ${b.mean}, allowed ${allowed}`);
     }
     lines.push(`long walks ${every.map(({mean}) => mean.toFixed(3)).join(', ')} and ${some.map(({mean}) => mean.toFixed(3)).join(', ')}`);
+
+    // The camera ray follows mist more often than it meets it. That leaves the average and cuts grain.
+    const sunlit: Partial<Scene> = {
+        fog: {density: 0.05, falloff: 0}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
+        surfaceMaterial: black.replace('vec3(1.0)', 'vec3(0.0)'), environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
+        lights: [{type: 'sun', direction: [0.3, 1, 0.2], angle: 1, radiance: [10000, 10000, 10000]}],
+    };
+    const [met, followed] = [true, false].map(meet => read(gl, sunlit,
+        'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 8, batches: 64, meet}));
+    for (const [view, a] of met.entries()) {
+        const b = followed[view], allowed = 5 * Math.hypot(a.error, b.error);
+        if (Math.abs(a.mean - b.mean) > allowed) failures.push(`Followed mist, view ${view}: ${a.mean} became ${b.mean}, allowed ${allowed}`);
+        if (b.variance > 0.5 * a.variance) failures.push(`Followed mist, view ${view}: grain only fell from ${a.variance} to ${b.variance}`);
+    }
+    lines.push(`following mist leaves ${followed.map((b, view) => (100 * b.variance / met[view].variance).toFixed(0)).join(', ')}% of the grain`);
 
     // Mist stays out of glass: only 1 of the 4 units behind the front face is air.
     const glass = read(gl, {
