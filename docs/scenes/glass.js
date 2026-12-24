@@ -1,5 +1,5 @@
 // Glass: a block and a ball in front of colored rods, one setting at a time.
-import {dial, float, material, panel} from './tools.js';
+import {dial, float, FRESH, material, panel, SOFTEN, SPREAD} from './tools.js';
 
 const table = (code, striped) => ({
     map: `
@@ -20,9 +20,16 @@ SDF map(vec3 p) {
     return opUnion(scene, SDF(sdSphere(p - vec3(1.0, 0.79, 0.2), 0.78), vec3(1.0)));
 }`,
     surfaceMaterial: `${material('glass', 'mat.transmission = 1.0;\nmat.ior = 1.5;\nmat.roughness = 0.0;\nmat.albedo = vec3(1.0);\nmat.absorptionCoefficient = 0.0;\n' + code)}
+${SPREAD}
 Material getMaterial(Hit hit) {
+    ${FRESH}
     float id = hit.matID.x;
-    if (abs(id - 1.0) < 0.3) return glass(hit);
+    if (abs(id - 1.0) < 0.3) {
+        Material mat = glass(hit);
+        ${SOFTEN}
+        return mat;
+    }
+    spread = true;
     Material mat = newMaterial(hit.matID);
     mat.roughness = 0.9;
     mat.albedo = vec3(0.55, 0.54, 0.52);

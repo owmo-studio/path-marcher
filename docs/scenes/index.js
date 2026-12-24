@@ -1,5 +1,6 @@
 // Every picture in the documentation, by file name, and the code that goes with it.
 import {camera} from './camera.js';
+import {clean} from './clean.js';
 import {fog} from './fog.js';
 import {glass} from './glass.js';
 import {images as heroes, stones} from './heroes.js';
@@ -22,7 +23,7 @@ const speed = {
 };
 
 /** Sliders and single pictures with code, by name. */
-export const demos = {...start, ...shapes, ...materials, ...glass, ...light, ...fog, ...camera, ...tricks, ...speed};
+export const demos = {...start, ...shapes, ...materials, ...glass, ...light, ...fog, ...camera, ...tricks, ...clean, ...speed};
 
 /** Every picture: {scene, width, height, alt, samples?, exact?, options?}. `exact` pictures always use their own `samples`,
  * because their grain is the point. A slider's pictures end in -0, -1, -2 … */

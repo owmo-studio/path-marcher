@@ -1,6 +1,6 @@
 // The shader ball. One shape with a bit of everything: broad and tight curves, flat faces, sharp and
 // soft edges, a corner that catches bounced light, and thick and thin parts.
-import {panel} from './tools.js';
+import {FRESH, panel, SOFTEN, SPREAD} from './tools.js';
 
 export const ballShape = `
 float hexPrism(vec3 p, float radius, float halfHeight) {
@@ -62,8 +62,16 @@ export function ball(code, scene = {}) {
         map,
         surfaceMaterial: `${code}
 
+${SPREAD}
 Material getMaterial(Hit hit) {
-    if (hit.matID.x > 0.5) return ${name === 'getMaterial' ? 'ballMaterial' : name}(hit);
+    ${FRESH}
+    if (hit.matID.x > 0.5) {
+        Material mat = ${name === 'getMaterial' ? 'ballMaterial' : name}(hit);
+        ${SOFTEN}
+        if (mat.metallic < 0.5 && mat.transmission < 0.5) spread = true;
+        return mat;
+    }
+    spread = true;
     Material mat = newMaterial(hit.matID);
     mat.albedo = vec3(0.5, 0.49, 0.475);
     mat.roughness = 0.9;

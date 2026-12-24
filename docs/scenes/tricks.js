@@ -32,7 +32,7 @@ SDF map(vec3 p) {
         Material glass = newMaterial(hit.matID);
         glass.metallic = 1.0;
         glass.albedo = vec3(0.92);
-        glass.roughness = 0.0;
+        glass.roughness = spread ? 0.6 : 0.0;
         return glass;
     }
     if (hit.matID.x > 0.5)`),

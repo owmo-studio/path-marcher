@@ -86,7 +86,7 @@
         <thead><tr><th scope="col">What you see</th><th scope="col">Why</th><th scope="col">What helps</th></tr></thead>
         <tbody>
             <tr><td><strong>Grain everywhere</strong></td><td>A small glowing shape lights the scene</td><td><a href="light.html#light-glow">Turn it into a light</a></td></tr>
-            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>They focus light into tiny spots</td><td>Bigger, softer lights, or a little more roughness</td></tr>
+            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>They focus light into tiny spots</td><td>Bigger, softer lights, or <a href="#clean-dots-demo">a small trick</a></td></tr>
             <tr><td><strong>Grainy glass</strong></td><td>Frost, cloud and split colors scatter light</td><td>Lower values, larger lights, more samples</td></tr>
             <tr><td><strong>Colored grain in glass</strong></td><td>With <code>dispersion</code>, each path has one color</td><td>More samples</td></tr>
             <tr><td><strong>Grainy air</strong></td><td>Fog scatters light</td><td>Lower <code>density</code> or <code>forward</code></td></tr>
@@ -94,6 +94,39 @@
             <tr><td><strong>Grainy corners of a room</strong></td><td>Light only gets there after several bounces</td><td>Paler walls, or a soft light inside</td></tr>
         </tbody>
     </table></div>
+</section>
+
+<section class="split" id="clean-dots-demo">
+    <div>
+        <h2>Get rid of bright dots</h2>
+        <p>Clear glass and polished metal focus light into tiny spots. When the light is small, few paths find them, and each one that does leaves a bright dot. Both of these pictures took 1,024 samples.</p>
+        <p>The camera needs to see sharp glass, but light on its way to the floor doesn’t. Here <code>spread</code> remembers that a path has landed on something matte, and from then on the glass counts as rough.</p>
+        <p>The bright patch comes out softer than in real life. Blender does the same with Filter Glossy, and most pictures with glass or metal in these docs do too.</p>
+    </div>
+    <div>
+    <figure class="dial" id="clean-dots" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/clean-dots-0.webp&quot;,&quot;alt&quot;:&quot;Two clear glass balls in the sun at 1,024 samples, with roughness after a matte landing 0.&quot;},{&quot;value&quot;:&quot;0.7&quot;,&quot;code&quot;:&quot;0.7&quot;,&quot;src&quot;:&quot;assets/img/clean-dots-1.webp&quot;,&quot;alt&quot;:&quot;Two clear glass balls in the sun at 1,024 samples, with roughness after a matte landing 0.7.&quot;}]">
+        <img src="assets/img/clean-dots-1.webp" alt="Two clear glass balls in the sun at 1,024 samples, with roughness after a matte landing 0.7." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-clean-dots">roughness after a matte landing</label><input id="d-clean-dots" type="range" min="0" max="1" value="1" aria-valuetext="0.7"><output for="d-clean-dots">0.7</output></div>
+    </figure>
+    <div class="code" data-for="clean-dots"><pre>bool spread = false;
+
+Material getMaterial(Hit hit) {
+    if (hit.bounce == 0) spread = false;
+    Material mat = newMaterial(hit.matID);
+    if (hit.matID.x &gt; 1.5) {
+        mat.transmission = 1.0;
+        mat.ior = 1.5;
+        mat.albedo = vec3(1.0);
+        mat.roughness = spread ? <b>0.7</b> : 0.0;
+    } else {
+        mat.roughness = 0.9;
+        mat.albedo = mix(vec3(0.42, 0.36, 0.32),
+            vec3(0.2, 0.36, 0.38), hit.matID.x);
+        spread = true;
+    }
+    return mat;
+}</pre></div>
+    </div>
 </section>
 
 <section>

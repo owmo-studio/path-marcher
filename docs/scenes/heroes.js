@@ -1,7 +1,7 @@
 // The wide picture at the top of each page.
 import {backdrop, ballShape, softboxes} from './ball.js';
 import {studies} from './studies.js';
-import {panel, row, WIDE} from './tools.js';
+import {FRESH, panel, row, SOFTEN, SPREAD, WIDE} from './tools.js';
 
 const study = title => studies.flatMap(({list}) => list).find(item => item.title === title).code;
 const nameOf = code => code.match(/Material (\w+)\(Hit hit\)/)[1];
@@ -43,7 +43,9 @@ SDF map(vec3 p) {
     return opUnion(scene, SDF(sdBox(q, vec3(0.34)) - 0.05, vec3(7.0)));
 }`,
     surfaceMaterial: `
+${SPREAD}
 Material getMaterial(Hit hit) {
+    ${FRESH}
     Material mat = newMaterial(hit.matID);
     float id = hit.matID.x;
     mat.roughness = 0.95;
@@ -55,6 +57,8 @@ Material getMaterial(Hit hit) {
     else if (id < 5.5) { mat.transmission = 1.0; mat.ior = 1.5; mat.albedo = vec3(1.0); mat.roughness = 0.0; }
     else if (id < 6.5) { mat.albedo = vec3(0.85, 0.55, 0.12); mat.ior = 1.5; mat.roughness = 0.25; }
     else { mat.albedo = vec3(0.1, 0.24, 0.4); mat.ior = 1.5; mat.roughness = 0.35; }
+    ${SOFTEN}
+    if (mat.metallic < 0.5 && mat.transmission < 0.5) spread = true;
     return mat;
 }`,
     environment: `
@@ -133,12 +137,18 @@ SDF map(vec3 p) {${row({count: 5, spacing: 2.5, gap: 0.14})}
     return opUnion(SDF(backdrop(p), vec3(0.0)), SDF(min(shaderBall(q), max(edge, length(p.xz) - 7.0)), vec3(1.0, cell, 0.0)));
 }`,
     surfaceMaterial: `${once(lineup)}
+${SPREAD}
 Material getMaterial(Hit hit) {
+    ${FRESH}
     int ball = int(hit.matID.y + 0.5);
-    if (hit.matID.x > 0.5) {
-${lineup.map((code, i) => `        if (ball == ${i}) return ${nameOf(code)}(hit);`).join('\n')}
-    }
     Material mat = newMaterial(hit.matID);
+    if (hit.matID.x > 0.5) {
+${lineup.map((code, i) => `        if (ball == ${i}) mat = ${nameOf(code)}(hit);`).join('\n')}
+        ${SOFTEN}
+        if (mat.metallic < 0.5 && mat.transmission < 0.5) spread = true;
+        return mat;
+    }
+    spread = true;
     mat.albedo = vec3(0.5, 0.49, 0.475);
     mat.roughness = 0.9;
     return mat;
@@ -189,10 +199,12 @@ SDF map(vec3 p) {
     return opUnion(scene, SDF(sdSphere(p - vec3(3.05, 0.47, 0.5), 0.46), vec3(6.0)));
 }`,
     surfaceMaterial: `
+${SPREAD}
 Material getMaterial(Hit hit) {
+    ${FRESH}
     Material mat = newMaterial(hit.matID);
     float id = hit.matID.x;
-    if (id < 0.5) { mat.albedo = vec3(0.07, 0.06, 0.055); mat.ior = 1.5; mat.roughness = 0.3; return mat; }
+    if (id < 0.5) { spread = true; mat.albedo = vec3(0.07, 0.06, 0.055); mat.ior = 1.5; mat.roughness = 0.3; return mat; }
     mat.transmission = 1.0;
     mat.ior = 1.5;
     mat.roughness = 0.0;
@@ -201,12 +213,15 @@ Material getMaterial(Hit hit) {
     if (abs(id - 3.0) < 0.5) { mat.albedo = vec3(0.1, 0.62, 0.42); mat.absorptionCoefficient = 7.0; }
     if (abs(id - 4.0) < 0.5) { mat.ior = 2.417; mat.dispersion = 1.0; }
     if (abs(id - 5.0) < 0.5) { mat.roughness = 0.42; mat.albedo = vec3(0.45, 0.68, 0.95); mat.absorptionCoefficient = 0.9; }
-    if (abs(id - 6.0) < 0.5) { mat.cloudiness = 6.0; mat.albedo = vec3(1.0, 0.82, 0.72); mat.absorptionCoefficient = 0.5; }
+    // Light finds the lamps more easily on its way out of a milky ball that is frosted inside.
+    if (abs(id - 6.0) < 0.5) { mat.cloudiness = 6.0; mat.albedo = vec3(1.0, 0.82, 0.72); mat.absorptionCoefficient = 0.5; mat.roughness = hit.inside ? 0.6 : 0.0; }
+    ${SOFTEN}
     return mat;
 }`,
     environment: `
 vec3 environment(vec3 direction) {
-    return vec3(0.03, 0.028, 0.026);
+    // Black at the horizon, where the table ends behind the soft light.
+    return vec3(0.03, 0.028, 0.026) * smoothstep(0.0, 0.3, direction.y);
 }`,
     lights: [
         // A soft pool of light behind the table.

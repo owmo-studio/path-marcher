@@ -27,18 +27,32 @@ const render = async (name, samples, scale, finish) => {
         gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
 };
+const read = (canvas, gl) => {
+    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return {pixels, width: canvas.width, height: canvas.height};
+};
+
+// Bright dots: pixels much brighter than nearly everything around them. Light focused by glass or metal
+// leaves them, and the grain test below misses them because they are rare. Per million pixels.
+const countSpecks = ({pixels, width, height}) => {
+    const bright = (x, y) => { const i = (y * width + x) * 4; return 0.3 * pixels[i] + 0.6 * pixels[i + 1] + 0.1 * pixels[i + 2]; };
+    let specks = 0;
+    for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+        const around = [];
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) around.push(bright(x + i, y + j));
+        around.sort((a, b) => a - b);
+        if (bright(x, y) > around[6] + 20) specks++;
+    }
+    return Math.round(specks / (width * height) * 1e6);
+};
 window.renderImage = async (name, {samples, scale, quality, type}) => {
-    const {result, ...times} = await render(name, samples, scale, canvas => canvas.toDataURL(type, quality));
-    return {url: result, ...times};
+    const {result, ...times} = await render(name, samples, scale, (canvas, gl) => ({specks: countSpecks(read(canvas, gl)), url: canvas.toDataURL(type, quality)}));
+    return {...result, ...times};
 };
 
 /** How many samples `name` needs before its noisiest parts differ by less than `target` (of 255). */
 window.samplesNeeded = async (name, target) => {
-    const read = (canvas, gl) => {
-        const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-        gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-        return {pixels, width: canvas.width, height: canvas.height};
-    };
     // Compare half a small picture's samples with all of them, one 16-pixel tile at a time.
     const few = (await render(name, 64, 0.4, read)).result, more = (await render(name, 128, 0.4, read)).result;
     const tiles = [];

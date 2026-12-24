@@ -31,7 +31,7 @@ description: How many samples to use, where grain comes from, and how to get rid
         <thead><tr><th scope="col">What you see</th><th scope="col">Why</th><th scope="col">What helps</th></tr></thead>
         <tbody>
             <tr><td><strong>Grain everywhere</strong></td><td>A small glowing shape lights the scene</td><td><a href="light.html#light-glow">Turn it into a light</a></td></tr>
-            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>They focus light into tiny spots</td><td>Bigger, softer lights, or a little more roughness</td></tr>
+            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>They focus light into tiny spots</td><td>Bigger, softer lights, or <a href="#clean-dots-demo">a small trick</a></td></tr>
             <tr><td><strong>Grainy glass</strong></td><td>Frost, cloud and split colors scatter light</td><td>Lower values, larger lights, more samples</td></tr>
             <tr><td><strong>Colored grain in glass</strong></td><td>With <code>dispersion</code>, each path has one color</td><td>More samples</td></tr>
             <tr><td><strong>Grainy air</strong></td><td>Fog scatters light</td><td>Lower <code>density</code> or <code>forward</code></td></tr>
@@ -40,6 +40,12 @@ description: How many samples to use, where grain comes from, and how to get rid
         </tbody>
     </table></div>
 </section>
+
+<demo name="clean-dots" title="Get rid of bright dots">
+        <p>Clear glass and polished metal focus light into tiny spots. When the light is small, few paths find them, and each one that does leaves a bright dot. Both of these pictures took 1,024 samples.</p>
+        <p>The camera needs to see sharp glass, but light on its way to the floor doesn’t. Here <code>spread</code> remembers that a path has landed on something matte, and from then on the glass counts as rough.</p>
+        <p>The bright patch comes out softer than in real life. Blender does the same with Filter Glossy, and most pictures with glass or metal in these docs do too.</p>
+</demo>
 
 <section>
     <h2>Render larger, show smaller</h2>

@@ -7,7 +7,8 @@
 //   npm run docs:render -- --samples 32 --scale 0.5 --out drafts --png    quick drafts elsewhere
 //
 // Without --samples, a small test first measures how grainy each picture is, and the picture then gets the
-// samples it needs to come out clean: a power of two between 256 and --most.
+// samples it needs to come out clean: a power of two between 256 and --most. If it still has bright dots,
+// it gets four times as many.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -17,7 +18,7 @@ import glsl from 'vite-plugin-glsl';
 import {images} from '../docs/scenes/index.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const flags = {scale: 1, out: path.join(root, 'docs/assets/img'), quality: 0.86, grain: 2, most: 4096};
+const flags = {scale: 1, out: path.join(root, 'docs/assets/img'), quality: 0.86, grain: 2, specks: 15, most: 4096};
 const wanted = [];
 for (let args = process.argv.slice(2); args.length;) {
     const word = args.shift();
@@ -66,10 +67,15 @@ try {
                     samples = Math.min(Math.max(2 ** Math.ceil(Math.log2(needed / 1.2)), 256), Number(flags.most));
                     if (flags.plan) { console.log(`${name}  needs ${Math.round(needed)}, gets ${samples}`); break; }
                 }
-                const {url, seconds, setup} = await inPage(page => page.evaluate(([name, options]) => window.renderImage(name, options), [name, {...options, samples}]));
-                const data = Buffer.from(url.split(',')[1], 'base64');
-                fs.writeFileSync(file, data);
-                console.log(`${new Date().toTimeString().slice(0, 5)}  ${name}  ${samples} samples${needed ? ` (needs ${Math.round(needed)})` : ''}  ${seconds.toFixed(1)} s (+${setup.toFixed(1)} s to start)  ${Math.round(data.length / 1024)} KB`);
+                for (;;) {
+                    const {url, specks, seconds, setup} = await inPage(page => page.evaluate(([name, options]) => window.renderImage(name, options), [name, {...options, samples}]));
+                    const data = Buffer.from(url.split(',')[1], 'base64');
+                    fs.writeFileSync(file, data);
+                    console.log(`${new Date().toTimeString().slice(0, 5)}  ${name}  ${samples} samples${needed ? ` (needs ${Math.round(needed)})` : ''}  ${seconds.toFixed(1)} s (+${setup.toFixed(1)} s to start)  ${specks} specks  ${Math.round(data.length / 1024)} KB`);
+                    // Bright dots get dimmer with every sample, so start over with more.
+                    if (!needed || specks <= Number(flags.specks) || samples >= Number(flags.most)) break;
+                    samples = Math.min(samples * 4, Number(flags.most));
+                }
                 break;
             } catch (error) {
                 const last = attempt === 3 || !String(error).includes('context lost');

@@ -51,3 +51,15 @@ export const material = (name, lines) => `Material ${name}(Hit hit) {
 ${lines.trim().split('\n').map(line => line.trim() ? '    ' + line : '').join('\n')}
     return mat;
 }`;
+
+/**
+ * Keep bright dots out: once light has landed on something matte, treat polished things as a little rough. The camera
+ * still sees them sharp. Clean images explains it. A scene declares SPREAD, starts getMaterial with FRESH, sets `spread`
+ * to true on matte things, and ends with SOFTEN.
+ */
+export const SPREAD = 'bool spread = false;';
+export const FRESH = 'if (hit.bounce == 0) spread = false;';
+export const SOFTEN = `if (spread) {
+        mat.roughness = max(mat.roughness, 0.6);
+        mat.clearcoatRoughness = max(mat.clearcoatRoughness, 0.6);
+    }`;
