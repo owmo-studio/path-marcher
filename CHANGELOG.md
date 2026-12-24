@@ -16,6 +16,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Less grain:** `sheen` no longer leaves scattered bright dots. A satin ball in a studio now needs about half
   to a third as many samples for the same quality. Average brightness stays the same. Materials without `sheen`
   render exactly as before.
+- **Less grain:** very rough metal (`metallic` 1, `roughness` above about 0.8) leaves far fewer bright dots in
+  corners. At `roughness` 1 it needs about half as many samples for the same quality. Average brightness stays
+  the same. Materials with `metallic` below 1 render exactly as before.
 
 ## 1.3.0
 
