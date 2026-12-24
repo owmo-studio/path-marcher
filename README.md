@@ -207,8 +207,8 @@ Mist stays out of glass. It catches light from `lights` and from a sun that `env
 clean, light haze takes about twice as long in all, and thick fog 8 times or more. A small light over
 wide, open ground is the slowest case: each sample can take about 8 times as long. With a `falloff` of 0,
 paths scatter furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
-A higher `forward` adds grain: to look equally clean, 0.5 takes about 1.5 times as long as 0, and 0.8 takes 4
-to 7 times.
+A higher `forward` adds grain: to look equally clean, 0.5 takes up to twice as long as 0, and 0.8 takes 3 to 9
+times.
 
 Shapes that glow in `map` light the mist too, but small, bright ones leave a lot of grain. Use a light with
 `visible: true` for those. Each scatter counts as a hit toward `maxSurfaceHits`, so raise that limit if
