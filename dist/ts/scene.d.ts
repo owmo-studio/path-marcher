@@ -1,6 +1,7 @@
 import type { CameraSettings } from './camera.js';
 import type { Fog } from './fog.js';
 import type { Light } from './lights.js';
+import type { SceneTextures } from './textures.js';
 /** GLSL scene inputs for the WebGL 2 path marcher, plus the initial view. */
 export interface Scene {
     /** SDF map(vec3 point) returns signed distance and material ID. */
@@ -23,6 +24,11 @@ export interface Scene {
      * to add bumps. Faces from nextCutFace keep their own normal.
      */
     surfaceNormal?: string;
+    /**
+     * Data that every function above can read by name, such as texture(paint, place) for a texture called
+     * `paint`. A `depth` makes one 3D. They load once, when the renderer is created.
+     */
+    textures?: SceneTextures;
     camera: CameraSettings;
     /**
      * Lamps and suns. With `radiance`, the renderer draws the light. Without it, environment() or a
@@ -32,4 +38,4 @@ export interface Scene {
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
-export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, surfaceNormal, lights, fog, camera, }?: Partial<Scene>): Scene;
+export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, surfaceNormal, textures, lights, fog, camera, }?: Partial<Scene>): Scene;

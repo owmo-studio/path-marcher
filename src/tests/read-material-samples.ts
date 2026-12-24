@@ -1,8 +1,9 @@
 import {bindSobolDirections} from '../ts/sobol';
 import {GLResources} from '../ts/gl-resources';
+import {loadTextures, type SceneTextures} from '../ts/textures';
 import {makeFrameBuffer, makeProgram, makeFloatTexture} from '../ts/webgl';
 
-export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, fragment: string, batches = 1) {
+export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, fragment: string, batches = 1, textures?: SceneTextures) {
     const resolution = {width: gl.drawingBufferWidth, height: gl.drawingBufferHeight};
     const stride = resolution.width * resolution.height * 4;
     const pixels = new Float32Array(batches * stride);
@@ -12,6 +13,7 @@ export function readMaterialSamples(gl: WebGL2RenderingContext, vertex: string, 
         const framebuffer = makeFrameBuffer(resources, [texture]);
         const program = makeProgram(resources, vertex, fragment, [], [gl.COLOR_ATTACHMENT0], framebuffer);
         program.prep();
+        loadTextures(resources, textures).bind();
         bindSobolDirections(resources, gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uSobolDirections'));
         if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('Incomplete test framebuffer');
         const batchIndex = gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uSample');

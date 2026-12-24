@@ -5,6 +5,7 @@ import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
 import {rememberOrigins, type LineOrigin} from './shader-sources.js';
 import {SOBOL_ROWS} from './sobol.js';
+import {declareTextures} from './textures.js';
 
 // Common
 import header from '../glsl/common/header.glsl';
@@ -62,6 +63,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     modules?: Partial<typeof modules>;
     /** Host GLSL placed once after the header, uniforms and utilities. */
     library?: string;
+    /** Declarations of the scene's textures, for passes that run scene code. */
+    textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
     /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */
@@ -148,6 +151,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
     bodies.materialForm += settingDefines([source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n'));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);
+    if (options.textures) parts.push(['textures', options.textures]);
     parts.push([options.name ?? 'shader', source]);
     // #version must stay first. Defines follow it so the header can test them.
     const versionEnd = shaderHeader.indexOf('\n');
@@ -187,7 +191,7 @@ export function makeSkyScan(scene: Scene, cells: number, library = '', defines: 
     return {
         vert: assembleShader(quad, {name: 'quad', defines}),
         frag: assembleShader(pass_sky_scan, {
-            library, defines: {...defines, SKY_CELLS: cells}, name: 'sky-scan',
+            library, defines: {...defines, SKY_CELLS: cells}, name: 'sky-scan', textures: declareTextures(scene.textures),
             modules: {surfaceMaterial: scene.surfaceMaterial, environment: scene.environment},
         }),
     };
@@ -200,14 +204,14 @@ export function makeShaders(
     library = '',
     defines: ShaderDefines = {},
 ): Shaders {
-    const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = ''} = defineScene(scene);
+    const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = '', textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     return {
         vert: {
             quad: assembleShader(quad, {name: 'quad', defines}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', modules: {map, surfaceMaterial, environment, cutFace, surfaceNormal, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
+            draw: assembleShader(pass_draw, {...limits, library, defines, name: 'draw', textures: declareTextures(textures), modules: {map, surfaceMaterial, environment, cutFace, surfaceNormal, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
         },

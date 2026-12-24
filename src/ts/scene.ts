@@ -1,6 +1,7 @@
 import type {CameraSettings} from './camera.js';
 import type {Fog} from './fog.js';
 import type {Light} from './lights.js';
+import type {SceneTextures} from './textures.js';
 import sphere from '../glsl/scenes/default/map.glsl';
 import greyMaterial from '../glsl/scenes/default/materials.glsl';
 import sky from '../glsl/scenes/default/environment.glsl';
@@ -27,6 +28,11 @@ export interface Scene {
      * to add bumps. Faces from nextCutFace keep their own normal.
      */
     surfaceNormal?: string;
+    /**
+     * Data that every function above can read by name, such as texture(paint, place) for a texture called
+     * `paint`. A `depth` makes one 3D. They load once, when the renderer is created.
+     */
+    textures?: SceneTextures;
     camera: CameraSettings;
     /**
      * Lamps and suns. With `radiance`, the renderer draws the light. Without it, environment() or a
@@ -43,9 +49,10 @@ export function defineScene({
     environment = sky,
     nextCutFace,
     surfaceNormal,
+    textures,
     lights = [],
     fog,
     camera = {position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0},
 }: Partial<Scene> = {}): Scene {
-    return {map, surfaceMaterial, environment, nextCutFace, surfaceNormal, camera, lights, fog};
+    return {map, surfaceMaterial, environment, nextCutFace, surfaceNormal, textures, camera, lights, fog};
 }
