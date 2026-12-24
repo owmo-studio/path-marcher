@@ -2708,7 +2708,14 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
 
     } else if (rnd < cdf[3]) 
     {
-        rayOutgoing = normalize(reflect(-s.view, s.facet));
+        vec3 facet = s.facet, F = s.F;
+        rayOutgoing = normalize(reflect(-s.view, facet));
+        if (rnd < cdf[2] + s.reflectW * s.metalSpread) {
+            rayOutgoing = cosineSampleHemisphere(n, diffuseUV);
+            facet = normalize(s.view + rayOutgoing);
+            vec3 F_dielectric;
+            baseReflectance(s, clamp(dot(s.view, facet), 0.0, 1.0), F_dielectric, F);
+        }
         float NoL, NoV;
         bool lit = litFromAbove(s, rayOutgoing, NoL, NoV);
 #ifdef GLASS
@@ -2722,7 +2729,7 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
         }
 #endif
         if (!lit) return vec4(0.0);
-        return reflectionLobe(s, rayOutgoing, NoL, NoV, s.facet, s.F, s.reflectW);
+        return reflectionLobe(s, rayOutgoing, NoL, NoV, facet, F, s.reflectW);
 
     } else if (rnd < cdf[4]) 
     {
@@ -2908,6 +2915,7 @@ struct Lobes {
     float opaqueShare;           
     float iorIncident, iorTransmitted;
     float metalLoss;             
+    float metalSpread;           
 #ifdef GLASS
     bool roughGlass;             
     float glassLoss;             
@@ -3050,6 +3058,10 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 
     s.metalLoss = s.metallic > 0.0
         ? lostBetweenBumps(normalize(viewLocal), vec2(mat.roughnessX, mat.roughnessY)) : 0.0;
+    
+    
+    float loss2 = s.metalLoss * s.metalLoss;
+    s.metalSpread = s.metallic == 1.0 ? loss2 / (1.0 + loss2) : 0.0;
 
     
     s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
@@ -3134,6 +3146,7 @@ vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, ve
         visibility = visibilityGGXCorrelated(localView, toLocal(s.t, s.b, s.n, light), slopeWidth);
         density = pdfGGXVisibleReflection(localView, slopeWidth, D);
     }
+    density = mix(density, NoL / PI, s.metalSpread);
     return vec4(s.baseShare * F * s.mat.specularTint * (D * visibility * NoL), chance * density);
 }
 

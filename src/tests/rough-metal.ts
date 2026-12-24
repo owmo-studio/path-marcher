@@ -44,7 +44,7 @@ function reflected(gl: WebGL2RenderingContext) {
     }
     return cells.map(byAngle => byAngle.map(byRoughness => byRoughness.map(({n, sum, squares}) => {
         const mean = sum.map(value => value / n);
-        return {mean, error: Math.sqrt(Math.max(0, squares / n - mean[0] ** 2) / n)};
+        return {mean, error: Math.sqrt(Math.max(0, squares / n - mean[0] ** 2) / n), squares: squares / n};
     })));
 }
 
@@ -71,6 +71,9 @@ export function testRoughMetal(gl: WebGL2RenderingContext) {
     const smooth = tint(0), rough = tint(roughness.length - 1);
     if (!(Math.abs(smooth - 0.77) < 0.01 && rough < smooth - 0.05))
         failures.push(`Gold's green share should drop as it gets rougher: ${smooth.toFixed(3)} to ${rough.toFixed(3)}`);
+    // Paths that vary this little stay calm over many bounces. Off facets alone, a head-on view gives 2.4.
+    const uneven = Math.max(...results[0].map(byRoughness => byRoughness[roughness.length - 1].squares));
+    if (!(uneven < 1.5)) failures.push(`The roughest white metal's bounces are too uneven: ${uneven.toFixed(2)}`);
     if (failures.length) throw Error([...lines, ...failures].join('\n'));
-    return `Rough metal keeps its light. ${lines.join('; ')}. Gold's green share: ${smooth.toFixed(3)} smooth, ${rough.toFixed(3)} rough.`;
+    return `Rough metal keeps its light. ${lines.join('; ')}. Gold's green share: ${smooth.toFixed(3)} smooth, ${rough.toFixed(3)} rough. Unevenness at full roughness: ${uneven.toFixed(2)}.`;
 }

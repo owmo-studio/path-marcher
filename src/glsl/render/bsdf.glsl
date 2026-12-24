@@ -81,7 +81,14 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
 
     } else if (rnd < cdf[3]) // REFLECTION
     {
-        rayOutgoing = normalize(reflect(-s.view, s.facet));
+        vec3 facet = s.facet, F = s.F;
+        rayOutgoing = normalize(reflect(-s.view, facet));
+        if (rnd < cdf[2] + s.reflectW * s.metalSpread) {
+            rayOutgoing = cosineSampleHemisphere(n, diffuseUV);
+            facet = normalize(s.view + rayOutgoing);
+            vec3 F_dielectric;
+            baseReflectance(s, clamp(dot(s.view, facet), 0.0, 1.0), F_dielectric, F);
+        }
         float NoL, NoV;
         bool lit = litFromAbove(s, rayOutgoing, NoL, NoV);
 #ifdef GLASS
@@ -95,7 +102,7 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
         }
 #endif
         if (!lit) return vec4(0.0);
-        return reflectionLobe(s, rayOutgoing, NoL, NoV, s.facet, s.F, s.reflectW);
+        return reflectionLobe(s, rayOutgoing, NoL, NoV, facet, F, s.reflectW);
 
     } else if (rnd < cdf[4]) // CLEARCOAT
     {
