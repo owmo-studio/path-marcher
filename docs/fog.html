@@ -94,15 +94,16 @@
         <h2>Beams through a window</h2>
         <p>Mist, one strong light and something in the way. The gaps become beams.</p>
         <p>Keep the room dark, use a small light, and make it stronger than you think. Beams only show where the rest is dim.</p>
-        <p>This hall also has a faint panel light inside, so the shadows aren’t black.</p>
+        <p>Most of the grain comes from light that scatters again and again in the bright mist. Here <code>bounceLimits</code>, a setting for <code>createRenderer</code>, stops it after three hits. A soft panel light inside makes up for what’s lost.</p>
     </div>
     <div>
-    <figure><img src="assets/img/fog-beams.webp" alt="Sunbeams from three tall windows slant through a dim hall, across a copper ball on a block." width="1080" height="720" loading="lazy"></figure>
-    <div class="code"><pre>const fog = {density: 0.06, falloff: 0.2, forward: 0.3};
+    <figure><img src="assets/img/fog-beams.webp" alt="Sunbeams from three tall windows slant through a dim, blue hall, across a copper ball on a block." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const fog = {density: 0.1, falloff: 0.2};
 const lights = [{
     type: 'sun', direction: [0.4, 0.62, -0.7],
-    angle: 1, radiance: [700000, 540000, 370000],
-}];</pre></div>
+    angle: 1, radiance: [420000, 325000, 220000],
+}];
+const bounceLimits = {maxSurfaceHits: 3};</pre></div>
     </div>
 </section>
 
@@ -138,10 +139,10 @@ const lights = [{
     <div class="scroll"><table>
         <thead><tr><th scope="col">What</th><th scope="col">Time to look as clean as clear air</th></tr></thead>
         <tbody>
-            <tr><td>Light haze</td><td>About 4 times as long</td></tr>
+            <tr><td>Light haze</td><td>About twice as long</td></tr>
             <tr><td>Thick fog</td><td>8 times or more</td></tr>
-            <tr><td><code>forward</code> at 0.5</td><td>1.5 times as long again</td></tr>
-            <tr><td><code>forward</code> at 0.8</td><td>4 to 7 times as long again</td></tr>
+            <tr><td><code>forward</code> at 0.5</td><td>Up to twice as long again</td></tr>
+            <tr><td><code>forward</code> at 0.8</td><td>3 to 9 times as long again</td></tr>
         </tbody>
     </table></div>
 </section>

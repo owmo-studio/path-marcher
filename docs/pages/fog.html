@@ -21,7 +21,7 @@ description: Haze for depth, low mist, beams through a window and glowing lamps.
 <demo name="fog-beams" title="Beams through a window">
         <p>Mist, one strong light and something in the way. The gaps become beams.</p>
         <p>Keep the room dark, use a small light, and make it stronger than you think. Beams only show where the rest is dim.</p>
-        <p>This hall also has a faint panel light inside, so the shadows aren’t black.</p>
+        <p>Most of the grain comes from light that scatters again and again in the bright mist. Here <code>bounceLimits</code>, a setting for <code>createRenderer</code>, stops it after three hits. A soft panel light inside makes up for what’s lost.</p>
 </demo>
 
 <demo name="fog-forward" title="Glow around lamps">
@@ -39,10 +39,10 @@ description: Haze for depth, low mist, beams through a window and glowing lamps.
     <div class="scroll"><table>
         <thead><tr><th scope="col">What</th><th scope="col">Time to look as clean as clear air</th></tr></thead>
         <tbody>
-            <tr><td>Light haze</td><td>About 4 times as long</td></tr>
+            <tr><td>Light haze</td><td>About twice as long</td></tr>
             <tr><td>Thick fog</td><td>8 times or more</td></tr>
-            <tr><td><code>forward</code> at 0.5</td><td>1.5 times as long again</td></tr>
-            <tr><td><code>forward</code> at 0.8</td><td>4 to 7 times as long again</td></tr>
+            <tr><td><code>forward</code> at 0.5</td><td>Up to twice as long again</td></tr>
+            <tr><td><code>forward</code> at 0.8</td><td>3 to 9 times as long again</td></tr>
         </tbody>
     </table></div>
 </section>

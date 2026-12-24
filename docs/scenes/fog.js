@@ -78,8 +78,8 @@ Material getMaterial(Hit hit) {
     camera: {position: [0.9, 1.3, 3.7], lookAt: [-0.4, 1.7, -4], focalLength: 27, sensorHeight: 24, fStop: 0},
 };
 
-// A dim, soft light inside, so the hall isn't black.
-const fill = panel({center: [1.5, 3.4, 3.2], toward: [0, 1, -2], width: 3, height: 2, radiance: [0.9, 1.05, 1.3]});
+// A soft, blue light inside, so the hall isn't black.
+const fill = panel({center: [1.5, 3.4, 3.2], toward: [0, 1, -2], width: 3, height: 2, radiance: [2.7, 3.15, 3.9]});
 
 export const fog = {
     'fog-density': dial({
@@ -99,14 +99,15 @@ export const fog = {
         code: v => `const fog = {density: 0.06, falloff: 0.1, forward: ${v}};`, scene: code => ({...street, fog: run(code, 'fog')}),
     }),
     'fog-beams': still({
-        alt: 'Sunbeams from three tall windows slant through a dim hall, across a copper ball on a block.',
-        code: `const fog = {density: 0.06, falloff: 0.2, forward: 0.3};
+        alt: 'Sunbeams from three tall windows slant through a dim, blue hall, across a copper ball on a block.',
+        code: `const fog = {density: 0.1, falloff: 0.2};
 const lights = [{
     type: 'sun', direction: [0.4, 0.62, -0.7],
-    angle: 1, radiance: [700000, 540000, 370000],
-}];`,
+    angle: 1, radiance: [420000, 325000, 220000],
+}];
+const bounceLimits = {maxSurfaceHits: 3};`,
         scene: code => ({...hall, fog: run(code, 'fog'), lights: [...run(code, 'lights'), fill]}),
         // The mist outside is bright and only found by luck, so end it soon after the windows.
-        options: () => ({marchLimits: {maxDistance: 12}}),
+        options: code => ({bounceLimits: run(code, 'bounceLimits'), marchLimits: {maxDistance: 12}}),
     }),
 };
