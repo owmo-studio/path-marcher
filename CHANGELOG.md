@@ -4,6 +4,14 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** `textures` to the scene: 2D and 3D data that all scene code can read by name, such as
+  `texture(paint, place)`. Scenes without it render as before.
+- **Added** `@owmo/path-marcher/load-textures`, which loads PNG and raw files as scene textures, including
+  numbered sequences.
+- **Added** `surfaceNormal` to the scene, and the `measureNormal` helper, for clean highlights on shapes made
+  from stored data. Scenes without it render as before.
+- **Added** `outputs: ['light']`, with `readOutputs()` to take the raw light out of a render and `present()` to
+  show light that you changed. `attachToEngine` now returns an object with the `renderer`.
 - **Less grain:** wax, skin and other materials with `subsurface` now check `lights` from inside the body.
   In a studio with panel lights they need a quarter to a third of the render time for the same quality. Average
   brightness stays the same. Scenes without `subsurface` or without `lights` render exactly as before.
