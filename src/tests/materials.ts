@@ -7,6 +7,7 @@ import {testGlslLibrary} from './glsl-library';
 import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
+import {testSurfaceNormal} from './surface-normal';
 import {testSubsurfaceBody} from './subsurface-body';
 import {testMaterialColors} from './material-colors';
 import {testSheenFurnace} from './sheen-furnace';
@@ -112,6 +113,7 @@ async function testMaterials() {
             ['march-settings', () => testMarchSettings(gl)],
             ['distant-surfaces', () => testDistantSurfaces(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
+            ['surface-normal', () => testSurfaceNormal(gl)],
             ['eon-grazing', () => testEonGrazing(gl, quad, draw)],
             ['roulette', () => [testRoulette(gl, quad), testDiffuseWeights(gl, quad)].join('\n')],
             ['material-colors', () => testMaterialColors(gl, quad, draw)],

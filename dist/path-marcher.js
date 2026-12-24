@@ -1872,13 +1872,13 @@ function y1(e, t) {
   const c = S1(), s = c.length / O;
   n.texStorage2D(n.TEXTURE_2D, 1, n.R32UI, O, s), n.texSubImage2D(n.TEXTURE_2D, 0, 0, 0, O, s, n.RED_INTEGER, n.UNSIGNED_INT, c), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MIN_FILTER, n.NEAREST), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MAG_FILTER, n.NEAREST), n.uniform1i(t, 1), n.activeTexture(n.TEXTURE0);
 }
-const w1 = 16, F = /* @__PURE__ */ new Map();
+const w1 = 16, N = /* @__PURE__ */ new Map();
 function T1(e, t) {
-  for (F.delete(e), F.set(e, t); F.size > w1; ) F.delete(F.keys().next().value);
+  for (N.delete(e), N.set(e, t); N.size > w1; ) N.delete(N.keys().next().value);
 }
 function _1(e, t) {
   var s;
-  const n = F.get(e), a = e.split(`
+  const n = N.get(e), a = e.split(`
 `), c = /* @__PURE__ */ new Set();
   for (const [, i] of t.matchAll(/\b\d+:(\d+):/g)) {
     const r = Number(i) - 1, u = (s = a[r]) == null ? void 0 : s.trim();
@@ -2055,9 +2055,9 @@ function R1({ width: e, height: t }, n) {
 }
 var D1 = `SDF map(vec3 point) {
     return SDF(sdSphere(point, 1.0), vec3(0.0));
-}`, F1 = `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal) {
+}`, N1 = `Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal) {
     return newMaterial(id);
-}`, N1 = `vec3 environment(vec3 direction) {
+}`, F1 = `vec3 environment(vec3 direction) {
     vec3 sky = mix(vec3(0.12), vec3(0.35, 0.50, 0.75), 0.5 + 0.5 * direction.y);
     vec3 toSun = normalize(vec3(-0.6, 0.8, 0.75));
     float sun = smoothstep(0.95, 0.98, dot(direction, toSun));
@@ -2065,14 +2065,15 @@ var D1 = `SDF map(vec3 point) {
 }`;
 function X({
   map: e = D1,
-  surfaceMaterial: t = F1,
-  environment: n = N1,
+  surfaceMaterial: t = N1,
+  environment: n = F1,
   nextCutFace: a,
-  lights: c = [],
-  fog: s,
-  camera: i = { position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0 }
+  surfaceNormal: c,
+  lights: s = [],
+  fog: i,
+  camera: r = { position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0 }
 } = {}) {
-  return { map: e, surfaceMaterial: t, environment: n, nextCutFace: a, camera: i, lights: c, fog: s };
+  return { map: e, surfaceMaterial: t, environment: n, nextCutFace: a, surfaceNormal: c, camera: r, lights: s, fog: i };
 }
 function O1(e) {
   if (!e) return "";
@@ -3996,7 +3997,35 @@ const bool LONG_RANGE = float(MAX_DIST) > 200.0;
 
 float surfaceEpsilon(vec3 p) { return LONG_RANGE ? max(EPSILON, 5e-7 * vmax(abs(p))) : EPSILON; }
 
+#ifdef SCENE_HAS_SURFACE_NORMAL
+
+vec3 measureNormal(vec3 p, float width) {
+    vec2 e = vec2(width, 0.0);
+    vec3 plus = vec3(map(p + e.xyy).dist, map(p + e.yxy).dist, map(p + e.yyx).dist);
+    vec3 minus = vec3(map(p - e.xyy).dist, map(p - e.yxy).dist, map(p - e.yyx).dist);
+    vec3 gradient = plus - minus;
+    return dot(gradient, gradient) > 0.0 ? normalize(gradient) : vec3(0.0);
+}
+
+#include <surfaceNormal>
+
+bool suppliedNormal(vec3 p, vec3 rayDirection, float startSide, out vec3 normal) {
+    normal = surfaceNormal(p);
+    
+    bool finite = all(lessThan(floatBitsToUint(normal) & 0x7f800000u, uvec3(0x7f800000u)));
+    float size = vmax(abs(normal));
+    if (!finite || size == 0.0) return false;
+    normal = normalize(normal / size);
+    
+    return (startSide < 0.0 ? 1.0 : -1.0) * dot(normal, rayDirection) > 0.0;
+}
+#endif
+
 vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
+#ifdef SCENE_HAS_SURFACE_NORMAL
+    vec3 supplied;
+    if (suppliedNormal(p, rayDirection, startSide, supplied)) return supplied;
+#endif
     vec2 e = vec2(surfaceEpsilon(p), 0.0);
     vec3 plus = vec3(map(p + e.xyy).dist, map(p + e.yxy).dist, map(p + e.yyx).dist);
     vec3 minus = vec3(map(p - e.xyy).dist, map(p - e.yxy).dist, map(p - e.yyx).dist);
@@ -4764,6 +4793,7 @@ const { map: p3, surfaceMaterial: b3, environment: x3 } = X(), S3 = {
   map: p3,
   surfaceMaterial: b3,
   cutFace: "",
+  surfaceNormal: "",
   materialForm: "",
   displayTransform: o1
 };
@@ -4812,9 +4842,10 @@ function _3(e) {
   return Object.entries(T3).filter(([n]) => new RegExp(`\\b${n}\\b`).test(t)).map(([, n]) => `#define ${n}
 `).join("");
 }
-function N(e, t = {}) {
+function F(e, t = {}) {
   const { rouletteDepth: n, maxSurfaceHits: a } = b1(t), { maxSteps: c, maxDistance: s, stepScale: i, cutFaceReach: r } = B1(t), u = k1.replaceAll("_ROULETTE_DEPTH_", String(n)).replaceAll("_MAX_SURFACE_HITS_", String(a)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", i.toExponential()).replaceAll("_CUT_FACE_REACH_", r.toExponential()), o = { ...S3, ...t.modules };
   w3(o.surfaceMaterial) && (o.materialForm = `#define MATERIAL_TAKES_HIT
+`), o.surfaceNormal && (o.materialForm += `#define SCENE_HAS_SURFACE_NORMAL
 `), o.materialForm += _3([e, t.library ?? "", ...Object.values(t.modules ?? {})].join(`
 `));
   const l = [["uniforms", W1], ["utils", c3]];
@@ -4834,8 +4865,8 @@ function N(e, t = {}) {
 }
 function E3(e, t, n = "", a = {}) {
   return {
-    vert: N(r1, { name: "quad", defines: a }),
-    frag: N(g3, {
+    vert: F(r1, { name: "quad", defines: a }),
+    frag: F(g3, {
       library: n,
       defines: { ...a, SKY_CELLS: t },
       name: "sky-scan",
@@ -4844,16 +4875,16 @@ function E3(e, t, n = "", a = {}) {
   };
 }
 function L3(e = {}, t = {}, { displayTransform: n = o1, postShader: a = v3 } = {}, c = "", s = {}) {
-  const { map: i, surfaceMaterial: r, environment: u, nextCutFace: o } = X(e), l = o ? `#define SCENE_HAS_CUT_FACES
+  const { map: i, surfaceMaterial: r, environment: u, nextCutFace: o, surfaceNormal: l = "" } = X(e), f = o ? `#define SCENE_HAS_CUT_FACES
 ${o}` : "";
   return {
     vert: {
-      quad: N(r1, { name: "quad", defines: s })
+      quad: F(r1, { name: "quad", defines: s })
     },
     pass: {
-      draw: N(h3, { ...t, library: c, defines: s, name: "draw", modules: { map: i, surfaceMaterial: r, environment: u, cutFace: l, lightConstants: G1(e.lights), fogConstants: O1(e.fog) } }),
-      view: N(m3, { library: c, defines: s, name: "view", modules: { displayTransform: n } }),
-      post: N(a, { library: c, defines: s, name: "post" })
+      draw: F(h3, { ...t, library: c, defines: s, name: "draw", modules: { map: i, surfaceMaterial: r, environment: u, cutFace: f, surfaceNormal: l, lightConstants: G1(e.lights), fogConstants: O1(e.fog) } }),
+      view: F(m3, { library: c, defines: s, name: "view", modules: { displayTransform: n } }),
+      post: F(a, { library: c, defines: s, name: "post" })
     }
   };
 }
@@ -4895,7 +4926,7 @@ function t1(e, t, n) {
     return a + (i > 0 ? s / i ** 2 - 1 : 0);
   }, 0);
 }
-function F3(e) {
+function N3(e) {
   const t = e.reduce((a, { light: c }) => a + c, 0);
   let n = [];
   if (!(t > 0 && Number.isFinite(t))) return n;
@@ -4913,7 +4944,7 @@ function F3(e) {
   }
   return n;
 }
-function N3(e, t, n, a) {
+function F3(e, t, n, a) {
   var u;
   if ((u = t.lights) != null && u.some(({ type: o }) => o === "sun")) return [];
   const c = 6 * E, s = new Float32Array(c * E * 4), i = new i1(e);
@@ -4931,7 +4962,7 @@ function N3(e, t, n, a) {
     if (!Number.isFinite(h + m)) return [];
     h > 0 && r.push({ light: m, toward: [l / h, f / h, d / h], along: [l, f, d], area: S });
   }
-  return F3(r).map(({ toward: o, tight: l }) => ({
+  return N3(r).map(({ toward: o, tight: l }) => ({
     type: "sun",
     direction: o.map((f) => Number(f.toFixed(3))),
     angle: Number((2 * Math.acos(1 - Math.LN2 / l) * 180 / Math.PI).toPrecision(2))
@@ -4975,7 +5006,7 @@ function P3(e, t) {
   if (!e.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
   if (!Number.isSafeInteger(n) || n < 1 || n > C)
     throw Error(`samples must be an integer from 1 to ${C}, received ${n}`);
-  const o = n, l = X(t.scene), f = [...l.lights ?? [], ...N3(e, l, t.glslLibrary, t.defines)], d = L3({ ...l, lights: f }, { ...i, ...r }, t.presentation, t.glslLibrary, t.defines), m = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, h = R1(m, a);
+  const o = n, l = X(t.scene), f = [...l.lights ?? [], ...F3(e, l, t.glslLibrary, t.defines)], d = L3({ ...l, lights: f }, { ...i, ...r }, t.presentation, t.glslLibrary, t.defines), m = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, h = R1(m, a);
   if (!h.length) throw Error("Invalid tile count");
   const v = new i1(e);
   let g, b;
