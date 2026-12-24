@@ -1,10 +1,10 @@
-// The extra outputs describe the surface that the camera ray of a sample lands on. They stay zero if it
+// The passes besides beauty describe the surface that the camera ray of a sample lands on. They stay zero if it
 // lands on nothing.
 vec4 landedSurface = vec4(0.0); // color, then 1
 vec4 landedAngle = vec4(0.0);   // direction out of the surface, then distance straight ahead of the camera
-#ifdef CUSTOM_IMAGE
-vec4 landedCustom = vec4(0.0);
-#include <customOutput>
+#ifdef AOVS_IMAGE
+vec4 landedAovs = vec4(0.0);
+#include <aovs>
 #endif
 
 void recordLanding(in Ray ray, in Material mat, in Hit hit) {
@@ -14,8 +14,8 @@ void recordLanding(in Ray ray, in Material mat, in Hit hit) {
     vec3 base = mix(mix(color, below, clamp(mat.subsurface, 0.0, 1.0)), vec3(1.0), clamp(mat.transmission, 0.0, 1.0));
     landedSurface = vec4(mix(base, color, clamp(mat.metallic, 0.0, 1.0)), 1.0);
     landedAngle = vec4(ray.normal, dot(ray.point - uCameraPosition, normalize(uCameraLookAt - uCameraPosition)));
-#ifdef CUSTOM_IMAGE
-    landedCustom = customOutput(hit);
+#ifdef AOVS_IMAGE
+    landedAovs = sceneAovs(hit);
 #endif
 }
 

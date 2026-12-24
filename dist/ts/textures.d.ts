@@ -1,5 +1,5 @@
 import type { GLResources } from './gl-resources.js';
-/** The draw pass keeps its light on unit 0 and the Sobol table on unit 1. Other outputs come next, then the scene. */
+/** The draw pass keeps its beauty image on unit 0 and the Sobol table on unit 1. Its other images come next, then the scene. */
 export declare const FIRST_FREE_UNIT = 2;
 export type TextureFormat = 'r8' | 'rg8' | 'rgba8' | 'r16f' | 'rg16f' | 'rgba16f';
 /** Data that scene code reads with texture(name, place), where place runs from 0 to 1 along each side. */

@@ -2,8 +2,28 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.4.0
 
+Scenes can use data made elsewhere, renders can hand over more than a picture, and many materials have less
+grain. Existing artworks work without changes. Where a scene uses something listed under **Less grain**, its
+pixels change but its average brightness doesn't.
+
+- **Added** `textures` to the scene, for 2D and 3D data that scene code reads by name, such as a photo, a
+  scan or a simulation. Scenes without `textures` render as before.
+- **Added** `@owmo/path-marcher/load-textures`, which loads PNG and raw files as scene textures. `framePath`
+  picks the right file from a numbered sequence, so each frame of an animation can use its own.
+- **Added** `surfaceNormal` to the scene, and the `measureNormal` helper, for clean highlights on shapes made
+  from stored data. Scenes without `surfaceNormal` render as before.
+- **Added** render passes. List them in `passes` and read them with `readPasses()`: `beauty` is the full render
+  before the artwork's finish, in linear light. `albedo`, `normal` and `averageDepth` describe the surface that
+  the camera sees first. All are off by default.
+- **Added** `aovs` to the scene, for passes of its own under any label, such as a mask. A render can hold up to
+  four numbers a pixel of them, such as one color and one value.
+- **Added** `present()`, which shows a `beauty` pass that was changed outside the renderer, with the artwork's
+  own finish. Together with `passes`, this allows denoising and grading.
+- **Added** `onTile`, which hands over each tile's passes as it finishes. With `progressive: false`, large
+  prints then need no full-size images on the GPU for them.
+- **Changed** `attachToEngine` to return an object that gives access to its `renderer`.
 - **Less grain:** wax, skin and other materials with `subsurface` now check `lights` from inside the body.
   In a studio with panel lights they need a quarter to a third of the render time for the same quality. Average
   brightness stays the same. Scenes without `subsurface` or without `lights` render exactly as before.

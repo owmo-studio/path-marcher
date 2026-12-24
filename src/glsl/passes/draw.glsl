@@ -13,9 +13,9 @@ uniform sampler2D uSurfaceHistory;
 layout(location = ANGLE_IMAGE) out vec4 out_angle;
 uniform sampler2D uAngleHistory;
 #endif
-#ifdef CUSTOM_IMAGE
-layout(location = CUSTOM_IMAGE) out vec4 out_custom;
-uniform sampler2D uCustomHistory;
+#ifdef AOVS_IMAGE
+layout(location = AOVS_IMAGE) out vec4 out_aovs;
+uniform sampler2D uAovsHistory;
 #endif
 
 #include <noise>
@@ -31,7 +31,7 @@ void main() {
 #ifdef ANGLE_IMAGE
     out_angle = averageLanding(texture(uAngleHistory, vTexcoord), landedAngle);
 #endif
-#ifdef CUSTOM_IMAGE
-    out_custom = averageLanding(texture(uCustomHistory, vTexcoord), landedCustom);
+#ifdef AOVS_IMAGE
+    out_aovs = averageLanding(texture(uAovsHistory, vTexcoord), landedAovs);
 #endif
 }

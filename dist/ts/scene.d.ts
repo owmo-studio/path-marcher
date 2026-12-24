@@ -25,10 +25,12 @@ export interface Scene {
      */
     surfaceNormal?: string;
     /**
-     * Optional vec4 customOutput(Hit hit) returns four numbers of the scene's choice, such as a mask, for the
-     * `custom` output. It runs where the camera ray lands. The numbers are averaged, so they can't carry an ID.
+     * The scene's own passes (AOVs), such as a mask, by label. Each is a GLSL function named after its label,
+     * such as {dust: 'float dust(Hit hit) { return hit.normal.y; }'}, and returns a float, vec2, vec3 or vec4.
+     * It runs where the camera ray lands, in renders that list the label in `passes`. The numbers are averaged,
+     * so they can't carry an ID.
      */
-    customOutput?: string;
+    aovs?: Record<string, string>;
     /**
      * Data that every function above can read by name, such as texture(paint, place) for a texture called
      * `paint`. A `depth` makes one 3D. They load once, when the renderer is created.
@@ -43,4 +45,4 @@ export interface Scene {
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
-export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, surfaceNormal, customOutput, textures, lights, fog, camera, }?: Partial<Scene>): Scene;
+export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, surfaceNormal, aovs, textures, lights, fog, camera, }?: Partial<Scene>): Scene;

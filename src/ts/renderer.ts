@@ -2,7 +2,7 @@ import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import type {MarchLimits} from './march-limits.js';
-import {checkOutputs, collectOutputs, drawnImages, resolveRegion, type OutputName, type OutputRegion, type RenderOutputs} from './outputs.js';
+import {collectPasses, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
 import {renderBuckets} from './render-buckets';
@@ -36,58 +36,58 @@ export interface RenderOptions {
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
-    /** GLSL macros and functions shared by the draw, view and post passes, such as a host's shorthand. */
+    /** GLSL macros and functions shared by the draw, view and post shaders, such as a host's shorthand. */
     glslLibrary?: string;
-    /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
+    /** Preprocessor macros for every shader, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * What to keep for readOutputs(): 'light', 'albedo', 'normal', 'depth' and 'custom'. Left out, nothing
-     * extra is kept. Each image takes 16 bytes a pixel. A progressive render with several tiles already
-     * keeps the light, `normal` and `depth` share one, and `depth` also needs the one that holds `albedo`.
+     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'normal', 'averageDepth', and labels from
+     * the scene's `aovs`. Left out, nothing extra is kept. They come from one render, in images of 16 bytes a
+     * pixel. A progressive render with several tiles already keeps `beauty`. `normal` and `averageDepth` share
+     * an image, `averageDepth` also needs the one that holds `albedo`, and the scene's own passes share one.
      */
-    outputs?: OutputName[];
+    passes?: PassName[];
     /**
-     * Take each tile's outputs as soon as it has all its samples, instead of keeping them for readOutputs().
-     * With `progressive: false`, no output takes a full-size image, which suits large prints. The arrays
+     * Take each tile's passes as soon as it has all its samples, instead of keeping them for readPasses().
+     * With `progressive: false`, no pass takes a full-size image, which suits large prints. The arrays
      * are yours to keep.
      */
-    onTile?: (tile: RenderOutputs) => void;
+    onTile?: (tile: RenderPasses) => void;
 }
 
 export interface Renderer {
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     /**
-     * Copy the outputs, for the whole image or one region. Works at any time before dispose(), and gives
+     * Copy the passes, for the whole image or one region. Works at any time before dispose(), and gives
      * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
      */
-    readOutputs(region?: Partial<OutputRegion>): RenderOutputs;
+    readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
-     * Show light that has been changed outside the renderer, with the artwork's own displayTransform and
-     * postShader. It takes the layout that readOutputs() returns, including the fourth channel. Call it once
+     * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
+     * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
      * for the whole image or once for each region. Later steps draw over it.
      */
-    present(light: Float32Array, region?: Partial<OutputRegion>): void;
+    present(beauty: Float32Array, region?: Partial<PassRegion>): void;
     dispose(): void;
 }
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, outputs = [], onTile} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
     }
     const samplesPerTile = samples;
-    checkOutputs(outputs);
-    if (onTile && !outputs.length) throw Error("onTile needs outputs to hand over, such as outputs: ['light']");
-    const images = drawnImages(outputs);
-    const keep = onTile ? [] : images.filter(name => name !== 'light' || outputs.includes('light'));
+    if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
 
     const scene = defineScene(options.scene);
-    if (images.includes('custom') && !scene.customOutput) throw Error("The 'custom' output needs a customOutput function in the scene");
+    const plan = planPasses(passes, scene.aovs);
+    const {images} = plan;
+    const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
@@ -99,7 +99,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         // The sky may read textures, so they come first.
         const textures = loadTextures(resources, scene.textures, FIRST_FREE_UNIT + images.length - 1);
         const lights = [...scene.lights ?? [], ...findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines, images);
+        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines, plan);
         draw = makeDrawPass({
             textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
             keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, images, keep,
@@ -170,7 +170,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         if (onTile && !disposed && sample === samplesPerTile) {
             const {x, y, size} = bucket;
             const area = {x, y, width: Math.min(size, resolution.width - x), height: Math.min(size, resolution.height - y)};
-            const collected = collectOutputs(outputs, image => draw.readTile(image, area.width, area.height));
+            const collected = collectPasses(plan, image => draw.readTile(image, area.width, area.height));
             assertNoError('read a tile');
             onTile({...area, samples: sample, tiles: [{...area, samples: sample}], ...collected});
         }
@@ -194,30 +194,30 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     }
 
     return {
-        readOutputs(region) {
+        readPasses(region) {
             assertUsable();
-            if (onTile) throw Error('Nothing to read. onTile takes the outputs as each tile finishes, so none are kept');
-            if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as outputs: ['light']");
-            const area = resolveRegion('readOutputs', resolution, region);
+            if (onTile) throw Error('Nothing to read. onTile takes the passes as each tile finishes, so none are kept');
+            if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
+            const area = resolveRegion('readPasses', resolution, region);
             const tiles = buckets.flatMap((bucket, i) => {
                 const x = Math.max(area.x, bucket.x), y = Math.max(area.y, bucket.y);
                 const width = Math.min(area.x + area.width, bucket.x + bucket.size) - x;
                 const height = Math.min(area.y + area.height, bucket.y + bucket.size) - y;
                 return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
             });
-            const collected = collectOutputs(outputs, image => draw.readKept(image, area));
-            assertNoError('read the outputs');
+            const collected = collectPasses(plan, image => draw.readKept(image, area));
+            assertNoError('read the passes');
             return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, ...collected};
         },
-        present(light, region) {
+        present(beauty, region) {
             assertUsable();
             const area = resolveRegion('present', resolution, region);
             const expected = area.width * area.height * 4;
-            if (!(light instanceof Float32Array) || light.length !== expected) {
-                throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${light?.length}`);
+            if (!(beauty instanceof Float32Array) || beauty.length !== expected) {
+                throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${beauty?.length}`);
             }
-            view.showLight(light, area, buckets);
-            assertNoError('present the light');
+            view.showBeauty(beauty, area, buckets);
+            assertNoError('present the picture');
         },
         step(): boolean {
             assertUsable();

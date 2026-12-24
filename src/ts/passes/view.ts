@@ -1,6 +1,6 @@
 import type {GLResources} from '../gl-resources';
 import type {RenderTile} from '../render-buckets.js';
-import type {OutputRegion} from '../outputs.js';
+import type {PassRegion} from '../render-passes.js';
 import type {Shaders} from '../shaders.js';
 import {makeFloatTexture, makeFrameBuffer, makeProgram} from '../webgl.js';
 
@@ -62,8 +62,8 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
     let needsFullRefresh = false;
     let supplied: WebGLTexture | undefined;
     return {
-        /** Show light that the host hands back, one tile at a time as in a render, then post-process it all. */
-        showLight(light: Float32Array, region: OutputRegion, buckets: RenderTile[]) {
+        /** Show a beauty pass that the host hands back, one tile at a time as in a render, then post-process it all. */
+        showBeauty(beauty: Float32Array, region: PassRegion, buckets: RenderTile[]) {
             supplied ??= makeFloatTexture(resources, {width: buckets[0].size, height: buckets[0].size});
             GL.enable(GL.SCISSOR_TEST);
             GL.pixelStorei(GL.UNPACK_ROW_LENGTH, region.width);
@@ -75,7 +75,7 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
                     GL.activeTexture(GL.TEXTURE0);
                     GL.bindTexture(GL.TEXTURE_2D, supplied);
                     GL.texSubImage2D(GL.TEXTURE_2D, 0, left - bucket.x, bottom - bucket.y, right - left, top - bottom, GL.RGBA, GL.FLOAT,
-                        light, ((bottom - region.y) * region.width + left - region.x) * 4);
+                        beauty, ((bottom - region.y) * region.width + left - region.x) * 4);
                     GL.scissor(left, bottom, right - left, top - bottom);
                     develop(bucket, supplied);
                 }

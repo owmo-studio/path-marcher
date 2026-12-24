@@ -10,8 +10,8 @@ import {testSeamNormals} from './seam-normals';
 import {testSurfaceNormal} from './surface-normal';
 import {testTextures} from './textures';
 import {testLoadTextures} from './load-textures';
-import {testOutputs} from './outputs';
-import {testSurfaceOutputs} from './surface-outputs';
+import {testPasses} from './passes';
+import {testSurfacePasses} from './surface-passes';
 import {testSubsurfaceBody} from './subsurface-body';
 import {testMaterialColors} from './material-colors';
 import {testSheenFurnace} from './sheen-furnace';
@@ -105,8 +105,8 @@ async function testMaterials() {
             ['steps-in-flight', () => testStepsInFlight(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
-            ['outputs', () => testOutputs(gl)],
-            ['surface-outputs', () => testSurfaceOutputs(gl)],
+            ['passes', () => testPasses(gl)],
+            ['surface-passes', () => testSurfacePasses(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
             ['shader-defines', () => testShaderDefines(gl)],
             ['debug-steps', () => testDebugSteps(gl)],
