@@ -424,9 +424,9 @@ float lightPdf(Light light, vec3 point, vec3 direction) {
     return fall <= drop * 1.001 ? 1.0 / (TAU * drop) : 0.0;
 }
 
-// How a light looks from a point: the direction to its middle, the solid angle it fills, the part
-// of it above the surface from 0 to 1, and roughly how much light arrives. Mist has no surface, so
-// it passes a zero normal.
+// How a light looks from a point: the direction to the middle of the part above the surface, the solid
+// angle of the whole light, how much of it is above the surface from 0 to 1, and roughly how much light
+// arrives. Mist has no surface, so it passes a zero normal.
 struct LightView {
     vec3 toward;
     float solidAngle, above, arriving;
@@ -510,6 +510,8 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
     float rise = dot(normal, view.toward);
     view.above = view.solidAngle > 0.0 ? clamp((rise + wide) / max(2.0 * wide, 1e-6), 0.0, 1.0) : 0.0;
     view.arriving = glow * view.solidAngle * clamp(rise + wide, 0.0, 1.0);
+    // An edge can shine while the middle is below the surface. Judge the light by the middle of what shows.
+    if (abs(rise) < wide) view.toward = normalize(view.toward + normal * (0.5 * (wide - rise)));
     return view;
 }
 #endif

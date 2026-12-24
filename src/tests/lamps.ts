@@ -27,6 +27,11 @@ const narrow: [string, Light][] = [
     ['narrow tube', {...tubes[0][1], spread: 50} as Light],
     ['narrow round tube', {type: 'tube', from: [-0.4, 1, 0.3], to: [0.5, 1.5, -0.2], radius: 0.4, rounded: 0.8, spread: 100, radiance: [6, 3, 2]}],
 ];
+// Lights whose middle is below the floor, with one edge above it.
+const low: [string, Light][] = [
+    ['low sphere', {type: 'sphere', position: [1.2, -0.2, -0.3], radius: 0.7, radiance: [4, 2, 1]}],
+    ['low rect', {type: 'rect', center: [1.2, -0.1, -0.3], u: [0, 0.7, 0], v: [0, 0, -0.8], radiance: [4, 2, 1]}],
+];
 
 // A copy of the lights for each of `count` places along x, 100 units apart. They all share one sun.
 export function copyLights(lights: Light[], count: number) {
@@ -122,7 +127,7 @@ export function testLamps(gl: WebGL2RenderingContext) {
 
     const width = gl.drawingBufferWidth;
     const lines: string[] = [], failures: string[] = [];
-    const cases = [...[...lamps, ...feathered, ...tubes, ...narrow].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
+    const cases = [...[...lamps, ...feathered, ...tubes, ...narrow, ...low].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
     for (const [name, lights] of cases) {
         const bounced = summarize(read(gl, [...lights], false), width);
         const checked = summarize(read(gl, [...lights], true), width);

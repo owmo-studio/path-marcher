@@ -19,6 +19,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Less grain:** very rough metal (`metallic` 1, `roughness` above about 0.8) leaves far fewer bright dots in
   corners. At `roughness` 1 it needs about half as many samples for the same quality. Average brightness stays
   the same. Materials with `metallic` below 1 render exactly as before.
+- **Less grain:** metal, glass and wax now check a light even when only an edge of it is above their surface.
+  This removes bands of grain where a light sets behind a curve. Brushed steel in a studio needs about a fifth
+  fewer samples. Average brightness stays the same.
 - **Changed** the default material to the `getMaterial(Hit hit)` form. It looks the same, and scenes that
   use the older form still work.
 

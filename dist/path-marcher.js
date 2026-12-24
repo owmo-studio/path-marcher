@@ -1844,9 +1844,9 @@ const a1 = `1
 31307 1 1 5 13 21 29 13 21 503 515 1217 3905 5513 15849
 31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, I = 32, S1 = a1.split(`
 `).length;
-let B;
+let z;
 function w1() {
-  if (B) return B;
+  if (z) return z;
   const e = a1.split(`
 `), t = new Uint32Array(e.length * I);
   for (let n = 0; n < e.length; n++) {
@@ -1863,7 +1863,7 @@ function w1() {
       t[s + i] = r;
     }
   }
-  return B = t, t;
+  return z = t, t;
 }
 function x1(e, t) {
   if (t === null) return;
@@ -2091,7 +2091,7 @@ const float FOG_DENSITY = ${i(t)}, FOG_FALLOFF = ${i(a)}, FOG_GROUND = ${i(c)};
 const float FOG_FORWARD = ${i(Math.abs(s) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, s)))};
 const vec3 FOG_COLOR = vec3(${n.map(i).join(", ")});`;
 }
-const G = (e) => e.toExponential(9), U = (e) => `vec${e.length}(${e.map(G).join(", ")})`, z = [0, 0, 0], $ = { focus: 0, gain: 1 };
+const G = (e) => e.toExponential(9), U = (e) => `vec${e.length}(${e.map(G).join(", ")})`, B = [0, 0, 0], $ = { focus: 0, gain: 1 };
 function O1(e) {
   if (e === 180) return $;
   const t = e * Math.PI / 360, n = 1 / Math.tan(t);
@@ -2129,7 +2129,7 @@ function U1(e, t) {
     return l === void 0 ? 180 : (e.radiance === void 0 && n(".spread only works with radiance, for lights that the renderer draws"), s("spread", l, 0, 180, " degrees"));
   };
   (e == null ? void 0 : e.spread) !== void 0 && e.type !== "rect" && e.type !== "tube" && n(".spread only works on a rect or a tube");
-  const o = (l, f, u, { u: m = z, v: h = z, size: v = 0, beam: g = [10, 11], feather: b = r("feather"), spread: { focus: w, gain: x } = $ }) => `Light(${l}, ${U(f)}, ${U(m)}, ${U(h)}, ${G(v)}, ${U(g)}, ${G(b)}, ${G(w)}, ${U((u ?? z).map((p) => p * x))}, ${e.visible === !0}, ${u !== void 0})`;
+  const o = (l, f, u, { u: m = B, v: h = B, size: v = 0, beam: g = [10, 11], feather: b = r("feather"), spread: { focus: w, gain: x } = $ }) => `Light(${l}, ${U(f)}, ${U(m)}, ${U(h)}, ${G(v)}, ${U(g)}, ${G(b)}, ${G(w)}, ${U((u ?? B).map((p) => p * x))}, ${e.visible === !0}, ${u !== void 0})`;
   switch (e == null ? void 0 : e.type) {
     case "sun": {
       const l = c("direction", e.direction), f = i(), u = 2 * Math.sin(s("angle", e.angle, 0, 180, " degrees") * Math.PI / 720) ** 2;
@@ -2182,13 +2182,13 @@ const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${t.join(`,
     `)});`;
 }
-const H1 = 2048, P1 = 128, k1 = 1, B1 = 15;
-function z1(e = {}) {
+const H1 = 2048, P1 = 128, k1 = 1, z1 = 15;
+function B1(e = {}) {
   const {
     maxSteps: t = H1,
     maxDistance: n = P1,
     stepScale: a = k1,
-    cutFaceReach: c = B1
+    cutFaceReach: c = z1
   } = e;
   if (!Number.isSafeInteger(t) || t < 1 || t > C)
     throw Error(`marchLimits.maxSteps must be an integer from 1 to ${C}, received ${t}`);
@@ -3826,6 +3826,8 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
     float rise = dot(normal, view.toward);
     view.above = view.solidAngle > 0.0 ? clamp((rise + wide) / max(2.0 * wide, 1e-6), 0.0, 1.0) : 0.0;
     view.arriving = glow * view.solidAngle * clamp(rise + wide, 0.0, 1.0);
+    
+    if (abs(rise) < wide) view.toward = normalize(view.toward + normal * (0.5 * (wide - rise)));
     return view;
 }
 #endif`, n3 = `#ifdef LIGHT_COUNT
@@ -5007,7 +5009,7 @@ function E3(e) {
 `).join("");
 }
 function N(e, t = {}) {
-  const { rouletteDepth: n, maxSurfaceHits: a } = b1(t), { maxSteps: c, maxDistance: s, stepScale: i, cutFaceReach: r } = z1(t), d = M1.replaceAll("_ROULETTE_DEPTH_", String(n)).replaceAll("_MAX_SURFACE_HITS_", String(a)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", i.toExponential()).replaceAll("_CUT_FACE_REACH_", r.toExponential()), o = { ...w3, ...t.modules };
+  const { rouletteDepth: n, maxSurfaceHits: a } = b1(t), { maxSteps: c, maxDistance: s, stepScale: i, cutFaceReach: r } = B1(t), d = M1.replaceAll("_ROULETTE_DEPTH_", String(n)).replaceAll("_MAX_SURFACE_HITS_", String(a)).replaceAll("_MAX_STEPS_", String(c)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", i.toExponential()).replaceAll("_CUT_FACE_REACH_", r.toExponential()), o = { ...w3, ...t.modules };
   y3(o.surfaceMaterial) && (o.materialForm = `#define MATERIAL_TAKES_HIT
 `), o.materialForm += E3([e, t.library ?? "", ...Object.values(t.modules ?? {})].join(`
 `));
@@ -5254,7 +5256,7 @@ const P3 = Object.freeze({
 });
 export {
   P3 as CONTEXT_ATTRIBUTES,
-  B1 as DEFAULT_CUT_FACE_REACH,
+  z1 as DEFAULT_CUT_FACE_REACH,
   P1 as DEFAULT_MAX_DISTANCE,
   H1 as DEFAULT_MAX_STEPS,
   p1 as DEFAULT_MAX_SURFACE_HITS,
