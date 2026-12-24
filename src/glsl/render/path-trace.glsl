@@ -55,6 +55,9 @@ Trace newTrace() {
 }
 
 #include <rayMarch>
+#ifdef RECORDS_LANDING
+#include <landing>
+#endif
 
 #ifdef LIGHT_COUNT
 // Light that the renderer's own lamps and suns send to a point, if nothing is in the way. Optionally
@@ -306,6 +309,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
 #else
         Material mat = getMaterial(ray.matID, steps, facingRatio, ray.point, ray.normal);
+#endif
+#ifdef RECORDS_LANDING
+        if (bounce == 0) recordLanding(ray, mat, Hit(ray.matID, ray.point, ray.normal, rayDirection,
+            clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
 #endif
 
 #ifdef DEBUG_DRAW_MATIDS

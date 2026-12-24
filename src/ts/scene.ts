@@ -29,6 +29,11 @@ export interface Scene {
      */
     surfaceNormal?: string;
     /**
+     * Optional vec4 customOutput(Hit hit) returns four numbers of the scene's choice, such as a mask, for the
+     * `custom` output. It runs where the camera ray lands. The numbers are averaged, so they can't carry an ID.
+     */
+    customOutput?: string;
+    /**
      * Data that every function above can read by name, such as texture(paint, place) for a texture called
      * `paint`. A `depth` makes one 3D. They load once, when the renderer is created.
      */
@@ -49,10 +54,11 @@ export function defineScene({
     environment = sky,
     nextCutFace,
     surfaceNormal,
+    customOutput,
     textures,
     lights = [],
     fog,
     camera = {position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0},
 }: Partial<Scene> = {}): Scene {
-    return {map, surfaceMaterial, environment, nextCutFace, surfaceNormal, textures, camera, lights, fog};
+    return {map, surfaceMaterial, environment, nextCutFace, surfaceNormal, customOutput, textures, camera, lights, fog};
 }

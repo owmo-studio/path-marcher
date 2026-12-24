@@ -29,10 +29,17 @@ export interface RenderOptions {
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Images to keep for readOutputs(). Left out, nothing extra is kept. 'light' takes 16 bytes a pixel,
-     * which a progressive render with several tiles already uses.
+     * What to keep for readOutputs(): 'light', 'albedo', 'normal', 'depth' and 'custom'. Left out, nothing
+     * extra is kept. Each image takes 16 bytes a pixel. A progressive render with several tiles already
+     * keeps the light, `normal` and `depth` share one, and `depth` also needs the one that holds `albedo`.
      */
     outputs?: OutputName[];
+    /**
+     * Take each tile's outputs as soon as it has all its samples, instead of keeping them for readOutputs().
+     * With `progressive: false`, no output takes a full-size image, which suits large prints. The arrays
+     * are yours to keep.
+     */
+    onTile?: (tile: RenderOutputs) => void;
 }
 export interface Renderer {
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
