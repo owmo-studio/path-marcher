@@ -348,8 +348,8 @@ Material getMaterial(Hit hit) {
     lights: [
         panel({center: [-4, 5, 3], toward: [0, 0.3, -1], width: 2.6, height: 2.6, feather: 0.2, radiance: [13, 11.5, 9.5]}),
         ...Array.from({length: 13}, (_, i) => ({
-            type: 'sphere', position: [-13 + 2.2 * i, 1.2 + 1.6 * ((i * 7) % 5) / 4 * 1.6, -17 - 3 * ((i * 3) % 4)], radius: 0.26, visible: true,
-            radiance: [[14, 7, 2.4], [13, 9.5, 5.5], [3.6, 8, 11]][i % 3],
+            type: 'sphere', position: [-13 + 2.2 * i, 1.2 + 1.6 * ((i * 7) % 5) / 4 * 1.6, -17 - 3 * ((i * 3) % 4)], radius: 0.4, visible: true,
+            radiance: [[5.9, 3, 1], [5.5, 4, 2.3], [1.5, 3.4, 4.6]][i % 3],
         })),
     ],
     camera: {position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0], focalLength: 50, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.05},
