@@ -1,13 +1,5 @@
 #ifdef FOG
-// Share of light that mist scatters into one direction, per unit of solid angle. `turn` is the cosine of the
-// angle it turns by, so 1 goes straight on. With FOG_FORWARD at 0 it is the same everywhere. From Henyey and
-// Greenstein 1941, "Diffuse radiation in the Galaxy", where FOG_FORWARD is the average of `turn`.
-float mistShare(float turn) {
-    float side = 1.0 + FOG_FORWARD * FOG_FORWARD - 2.0 * FOG_FORWARD * turn;
-    return 0.25 / PI * (1.0 - FOG_FORWARD * FOG_FORWARD) / (side * sqrt(side));
-}
-
-// Pick a new direction with that density.
+// Pick a new direction, as often as mistShare() says.
 vec3 scatterFrom(vec3 direction, vec2 random) {
     if (FOG_FORWARD == 0.0) return uniformSphere(random);
     float side = (1.0 - FOG_FORWARD * FOG_FORWARD) / (1.0 - FOG_FORWARD + 2.0 * FOG_FORWARD * random.x);
@@ -17,35 +9,6 @@ vec3 scatterFrom(vec3 direction, vec2 random) {
     float angle = TAU * random.y;
     return normalize(turn * direction + sqrt(1.0 - turn * turn) * (cos(angle) * t + sin(angle) * b));
 }
-
-#ifdef LIGHT_COUNT
-// Mist checks every light except shapes that glow in the scene itself. White mist scatters many
-// times without losing light, so its bounces don't aim: the extra weight would add up to bright specks.
-Aim aimFromMist(vec3 point, vec3 rayIncoming) {
-    Aim aim;
-    float brightness = 0.0, drawnSeen = 0.0, sunsSeen = 0.0;
-    aim.share = 0.0;
-    for (int i = 0; i < LIGHT_COUNT; i++) {
-        Light light = LIGHTS[i];
-        if (light.drawn) {
-            LightView view = viewLight(light, point, vec3(0.0));
-            aim.chance[i] = view.arriving;
-            if (FOG_FORWARD != 0.0) aim.chance[i] *= mistShare(dot(rayIncoming, view.toward));
-            brightness += aim.chance[i];
-            drawnSeen += float(aim.chance[i] > 0.0);
-        } else {
-            aim.chance[i] = float(light.kind == SUN_LOBE);
-            sunsSeen += aim.chance[i];
-        }
-    }
-    shareChances(aim, brightness, drawnSeen, sunsSeen);
-    // Join the two groups, so that all chances add up to 1.
-    float seen = drawnSeen + sunsSeen;
-    for (int i = 0; i < LIGHT_COUNT; i++) aim.chance[i] *= (LIGHTS[i].drawn ? drawnSeen : sunsSeen) / max(seen, 1.0);
-    aim.checks = seen > 0.0;
-    return aim;
-}
-#endif
 
 // White mist without end can scatter a path dozens of times. Late scatters take most of the time and
 // usually bring back little light, so 1 in 4 samples goes past the 8th, and 1 in 4 of those past the
@@ -65,7 +28,7 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, inout vec3 rayDire
     vec3 rayIncoming = rayDirection;
     rayDirection = scatterFrom(rayIncoming, surfacePair(DIFFUSE_DIRECTION, 4u));
 #ifdef LIGHT_COUNT
-    Aim aim = aimFromMist(point, rayIncoming);
+    Aim aim = aimFromWithin(point, rayIncoming, true);
     trace.skyShare = 1.0;
     trace.lampShare = vec3(1.0);
     // A bounce off the last hit can't reach a light, so the check leaves it out as well.

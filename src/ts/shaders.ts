@@ -122,7 +122,7 @@ export function takesHit(surfaceMaterial: string) {
 
 // Material settings whose code is left out of the shader unless the scene mentions them by name.
 // Without this, scenes that don't use them would still render a few percent slower.
-const optionalSettings = {transmission: 'GLASS', cloudiness: 'CLOUDY_GLASS', dispersion: 'DISPERSIVE_GLASS'};
+const optionalSettings = {subsurface: 'SUBSURFACE', transmission: 'GLASS', cloudiness: 'CLOUDY_GLASS', dispersion: 'DISPERSIVE_GLASS'};
 
 function settingDefines(sceneCode: string) {
     const code = withoutComments(sceneCode);

@@ -91,4 +91,77 @@ float lightsPdf(in Aim aim, int group, vec3 point, vec3 direction) {
             density += aim.chance[i] * lightPdf(LIGHTS[i], point, direction);
     return density;
 }
+
+// Where light scatters in mist or inside a body, it can come from any side. Check every light there,
+// except shapes that glow in the scene itself. White mist scatters many times without losing light, so its
+// bounces don't aim: the extra weight would add up to bright specks.
+Aim aimFromWithin(vec3 point, vec3 rayIncoming, bool mist) {
+    Aim aim;
+    float brightness = 0.0, drawnSeen = 0.0, sunsSeen = 0.0;
+    aim.share = 0.0;
+    for (int i = 0; i < LIGHT_COUNT; i++) {
+        Light light = LIGHTS[i];
+        if (light.drawn) {
+            LightView view = viewLight(light, point, vec3(0.0));
+            aim.chance[i] = view.arriving;
+#ifdef FOG
+            if (mist && FOG_FORWARD != 0.0) aim.chance[i] *= mistShare(dot(rayIncoming, view.toward));
+#endif
+            brightness += aim.chance[i];
+            drawnSeen += float(aim.chance[i] > 0.0);
+        } else {
+            aim.chance[i] = float(light.kind == SUN_LOBE);
+            sunsSeen += aim.chance[i];
+        }
+    }
+    shareChances(aim, brightness, drawnSeen, sunsSeen);
+    // Join the two groups, so that all chances add up to 1.
+    float seen = drawnSeen + sunsSeen;
+    for (int i = 0; i < LIGHT_COUNT; i++) aim.chance[i] *= (LIGHTS[i].drawn ? drawnSeen : sunsSeen) / max(seen, 1.0);
+    aim.checks = seen > 0.0;
+    return aim;
+}
+
+#ifdef CHECKS_SUBSURFACE
+// The share of light that goes into one direction inside a body, per unit of solid angle. It spreads out
+// from the surface like matte light, toward `inward`. After it scatters, `inward` is 0 and it goes every way.
+float insideShare(vec3 inward, vec3 direction) {
+    return inward == vec3(0.0) ? 0.25 / PI : max(0.0, dot(inward, direction)) / PI;
+}
+
+// Light that one check finds from a point inside a body. It leaves in a straight line, as a walk does. The
+// walk can reach the same light by itself, so both are divided by their combined density.
+vec3 lightFromInside(vec3 point, vec3 inward, vec3 sigma, float clearance, uint purpose) {
+    Aim aim = aimFromWithin(point, vec3(0.0), false);
+    if (!aim.checks) return vec3(0.0);
+    vec3 toward = sampleLights(aim, EITHER, point, shuffledPair(purpose));
+    float share = insideShare(inward, toward);
+    float density = lightsPdf(aim, EITHER, point, toward);
+    if (share <= 0.0 || density <= 0.0) return vec3(0.0);
+
+    // From further inside, less than a hundred-thousandth of the light gets out.
+    float longest = 12.0 / min(sigma.r, min(sigma.g, sigma.b));
+    int queries = 1024;
+    bool exits;
+    float dist = interiorMarch(point, toward, longest, clearance, queries, exits);
+    if (!exits) return vec3(0.0);
+    vec3 exit = point + toward * dist;
+    // The same direction as calcNormal(). Some graphics drivers take minutes to compile another copy of it.
+    float e = surfaceEpsilon(exit);
+    vec3 normal = 1e-9 * toward;
+    for (int i = 0; i < 3; i++) {
+        vec3 axis = vec3(i == 0, i == 1, i == 2);
+        normal += axis * (map(exit + axis * e).dist - map(exit - axis * e).dist);
+    }
+    normal = dot(normal, toward) > 0.0 ? normalize(normal) : toward;
+    exit += normal * (NUDGE + 2.0 * e);
+    return exp(-sigma * dist) * checkedLight(exit, toward, true) * (share / (share + density));
+}
+
+// How much of a light the walk itself counts when it leaves the body toward it.
+float walkShare(vec3 point, vec3 inward, vec3 direction) {
+    float share = insideShare(inward, direction);
+    return share / (share + lightsPdf(aimFromWithin(point, vec3(0.0), false), EITHER, point, direction));
+}
+#endif
 #endif

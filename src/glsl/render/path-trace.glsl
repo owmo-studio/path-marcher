@@ -3,6 +3,15 @@
 #include <fog>
 #include <lights>
 
+#if defined(SUBSURFACE) && defined(LIGHT_COUNT)
+#define CHECKS_SUBSURFACE
+#endif
+
+// Whether light that scattered on the way can find the sky in two ways.
+#if defined(LIGHT_COUNT) && (defined(FOG) || defined(CHECKS_SUBSURFACE))
+#define SHARES_SKY
+#endif
+
 struct Trace {
     bool isRefracted;
     bool hasBeenRefracted;
@@ -15,8 +24,11 @@ struct Trace {
     vec3 checkToward; // direction of the light check at this hit
     vec3 checkLight;  // share of the light from there that leaves along the path
     vec3 lampShare;   // scales a lamp that this bounce reaches, since the check already counts part of it
-#ifdef FOG
-    float skyShare;   // the same for the sky, after a scatter in mist
+#ifdef SHARES_SKY
+    float skyShare;   // the same for the sky, after a scatter in mist or inside a body
+#endif
+#ifdef CHECKS_SUBSURFACE
+    vec3 walkLight;   // light that a check found from inside a body
 #endif
 #endif
 };
@@ -31,17 +43,17 @@ Trace newTrace() {
 #ifdef LIGHT_COUNT
     trace.checkToward = trace.checkLight = vec3(0.0);
     trace.lampShare = vec3(1.0);
-#ifdef FOG
+#ifdef SHARES_SKY
     trace.skyShare = 1.0;
+#endif
+#ifdef CHECKS_SUBSURFACE
+    trace.walkLight = vec3(0.0);
 #endif
 #endif
     return trace;
 }
 
 #include <rayMarch>
-
-#include <dispersion>
-#include <bsdf>
 
 #ifdef LIGHT_COUNT
 // Light that the renderer's own lamps and suns send to a point, if nothing is in the way. Optionally
@@ -74,6 +86,9 @@ vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
     return radiance;
 }
 #endif
+
+#include <dispersion>
+#include <bsdf>
 
 #include <fogLight>
 
@@ -255,7 +270,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             if (exhausted) accumulate = vec3(1.0, 0.0, 1.0);
 #endif
 #ifdef LIGHT_COUNT
-#ifdef FOG
+#ifdef SHARES_SKY
             float skyShare = trace.skyShare;
 #else
             const float skyShare = 1.0;
@@ -300,7 +315,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // BSDF
         vec3 outDirection;
         vec3 outside = ray.point + ray.normal * (2.0 * surfaceEpsilon(ray.point));
-#if defined(FOG) && defined(LIGHT_COUNT)
+#ifdef SHARES_SKY
         trace.skyShare = 1.0;
 #endif
         vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
@@ -312,6 +327,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
         if (ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0))
             accumulate += throughput * trace.checkLight * checkedLight(outside, trace.checkToward, false);
+#ifdef CHECKS_SUBSURFACE
+        if (bounce + 1 < MAX_SURFACE_HITS) accumulate += throughput * trace.walkLight;
+#endif
 #endif
 
         // A rejected BSDF sample ends the path after any emission at this hit.

@@ -2,6 +2,14 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Less grain:** wax, skin and other materials with `subsurface` now check `lights` from inside the body.
+  In a studio with panel lights they need a quarter to a third of the render time for the same quality. Average
+  brightness stays the same. Scenes without `subsurface` or without `lights` render exactly as before.
+- **Changed** the default material to the `getMaterial(Hit hit)` form. It looks the same, and scenes that
+  use the older form still work.
+
 ## 1.3.0
 
 Lights, fog, milky glass and rainbow colors, plus brighter rough metals and rough glass.
