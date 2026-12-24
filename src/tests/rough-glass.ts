@@ -1,5 +1,6 @@
+import type {Light} from '../path-marcher.js';
 import {makeShaders} from '../ts/shaders';
-import {lamps, read, summarize} from './lamps';
+import {copyLights, lamps, read, summarize} from './lamps';
 import {readMaterialSamples} from './read-material-samples';
 
 // How much of the light reflects, found apart from the renderer: integrate the facet model over the
@@ -104,6 +105,28 @@ export function testRoughGlass(gl: WebGL2RenderingContext) {
         }
         noise.push(`${name} ${kinds.map((_, i) => `${bounced[i].mean.toFixed(4)} and ${checked[i].mean.toFixed(4)} (noise ${(100 * checked[i].variance / bounced[i].variance).toFixed(0)}%)`).join(', ')}`);
     }
-    if (failures.length) throw Error(failures.join('\n'));
-    return `Rough glass keeps its light: at least ${darkest.toFixed(5)} goes on, and the right share reflects. Bounces and light checks agree: ${noise.join('; ')}.`;
+    // Lamps seen through a sheet of rough glass. The check happens where light leaves the far side.
+    const sheets = ['frosted', 'rough', 'brushed', 'mixed'], through: string[] = [];
+    const small: Light = {type: 'sphere', position: [0.4, 1.6, -0.3], radius: 0.1, radiance: [60, 60, 60]};
+    for (const [name, light] of [...lamps, ['small sphere', small]] as [string, Light][]) {
+        const [bounced, checked] = [false, true].map(check => summarize(read(gl, copyLights([light], sheets.length), check, `
+            vec3 from = normalize(vec3(-0.5, -0.75, 0.2));
+            out_rgba = vec4(pathTrace(vec3(float(pixel.x % 4u) * 100.0, 0.0, 0.0) + from, -from).rgb, 1.0);`, {
+            map: 'SDF map(vec3 p) { return SDF(abs(p.y) - 0.1, vec3(floor(p.x / 100.0 + 0.5))); }',
+            surfaceMaterial: glass(`
+                m.ior = 1.5;
+                m.roughness = 0.5;
+                if (hit.matID.x > 0.5) m.roughness = 1.0;
+                if (hit.matID.x > 1.5) { m.roughness = 0.4; m.anisotropy = 0.5; }
+                if (hit.matID.x > 2.5) { m.anisotropy = 0.0; m.metallic = 0.2; m.transmission = 0.8; m.clearcoat = 0.5; m.dispersion = 1.0; }`),
+        }, 64), width));
+        for (const [i, kind] of sheets.entries()) {
+            const a = bounced[i], b = checked[i], allowed = 5 * Math.hypot(a.error, b.error) + 1e-4;
+            if (!(a.mean > 0.005) || Math.abs(a.mean - b.mean) > allowed) failures.push(`${name} through ${kind} glass: ${a.mean} became ${b.mean}, allowed ${allowed}`);
+            if (name === 'small sphere' && b.variance > 0.3 * a.variance) failures.push(`${name} through ${kind} glass kept ${(100 * b.variance / a.variance).toFixed(0)}% of its noise`);
+        }
+        through.push(`${name} ${sheets.map((_, i) => `${bounced[i].mean.toFixed(3)} and ${checked[i].mean.toFixed(3)} (${(100 * checked[i].variance / bounced[i].variance).toFixed(0)}%)`).join(', ')}`);
+    }
+    if (failures.length) throw Error([...failures, ...through].join('\n'));
+    return `Rough glass keeps its light: at least ${darkest.toFixed(5)} goes on, and the right share reflects. Bounces and light checks agree: ${noise.join('; ')}. Through a sheet: ${through.join('; ')}.`;
 }

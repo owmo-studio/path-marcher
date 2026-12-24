@@ -17,6 +17,7 @@ import {testSheenFurnace} from './sheen-furnace';
 import {testMixedCoat} from './mixed-coat';
 import {testMetalBlend} from './metal-blend';
 import {testRoulette} from './roulette';
+import {testSubsurfaceLight} from './subsurface-light';
 import {testSubsurfaceSlab} from './subsurface-slab';
 import {testSheen} from './sheen';
 import {testClearcoat} from './clearcoat';
@@ -145,6 +146,7 @@ async function testMaterials() {
             ['sheen', () => testSheen(gl, quad, draw)],
             ['sheen-furnace', () => testSheenFurnace(gl, quad, draw)],
             ['diffuse-furnace', () => testSheenFurnace(gl, quad, draw, 'rough white')],
+            ['subsurface-light', () => testSubsurfaceLight(gl)],
             ['subsurface-slab', () => testSubsurfaceSlab(gl, quad)],
             ['subsurface-body', () => testSubsurfaceBody(gl, quad)],
         ]);

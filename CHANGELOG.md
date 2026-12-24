@@ -2,6 +2,27 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Less grain:** wax, skin and other materials with `subsurface` now check `lights` from inside the body.
+  In a studio with panel lights they need a quarter to a third of the render time for the same quality. Average
+  brightness stays the same. Scenes without `subsurface` or without `lights` render exactly as before.
+- **Less grain:** light leaving glass with some `roughness` now checks `lights` too. In tests, a small lamp
+  behind it needed 14 to 50 times fewer samples for the same quality, a spot or sun about half as many, and a
+  large panel about the same as before. Average brightness stays the same. Smooth glass renders exactly as before.
+- **Less grain:** depth of field (`fStop`) now spreads its samples evenly over the lens. Small lamps far out of
+  focus used to break up into a pattern of dots that more samples hardly removed. In a test with 13 such
+  lamps, 256 samples now look cleaner than 1,024 did. Pictures without depth of field render exactly as before.
+- **Less grain:** `sheen` no longer leaves scattered bright dots. A satin ball in a studio now needs about half
+  to a third as many samples for the same quality. Average brightness stays the same. Materials without `sheen`
+  render exactly as before.
+- **Less grain:** very rough metal (`metallic` 1, `roughness` above about 0.8) leaves far fewer bright dots in
+  corners. At `roughness` 1 it needs about half as many samples for the same quality. Average brightness stays
+  the same. Materials with `metallic` below 1 render exactly as before.
+- **Less grain:** metal, glass and wax now check a light even when only an edge of it is above their surface.
+  This removes bands of grain where a light sets behind a curve. Brushed steel in a studio needs about a fifth
+  fewer samples. Average brightness stays the same.
+
 ## 1.3.0
 
 Lights, fog, milky glass and rainbow colors, plus brighter rough metals and rough glass.

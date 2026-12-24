@@ -27,6 +27,7 @@ struct Lobes {
     float opaqueShare;           // opaqueDielectric, or 0 when that share has no color to return
     float iorIncident, iorTransmitted;
     float metalLoss;             // light a white metal loses between its bumps, per unit it reflects
+    float metalSpread;           // share of a metal's bounces sent evenly, instead of off a facet
 #ifdef GLASS
     bool roughGlass;             // whether light can bounce between the bumps of this glass
     float glassLoss;             // the light that adds, per unit of one bounce. For light checks only
@@ -138,7 +139,10 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
             h_sheen = -h_sheen;
         h_sheen = normalize(toWorld(t, b, n, h_sheen));
 
-        sheenSelectionFactor = 1.0 - clamp(abs(dot(s.view, h_sheen)), 1e-5, 1.0);
+        // Pick sheen about as often as it returns light. The chance can't come from a random facet:
+        // now and then one gives almost no chance, and a path that still picks sheen becomes a bright dot.
+        float cosView = clamp(dot(n, s.view), 0.0, 1.0);
+        sheenSelectionFactor = 4.0 * cosView * cosView * (1.0 - cosView) + 0.4 * s.sheenRoughness;
         vec3 tint = mat.sheenColor == vec3(0.0) ? vec3(1.0) : mat.sheenColor;
         s.sheenReflectance = boundedReflectance(sheen * tint);
         float peak = max(s.sheenReflectance.r, max(s.sheenReflectance.g, s.sheenReflectance.b));
@@ -175,6 +179,10 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 
     s.metalLoss = s.metallic > 0.0
         ? lostBetweenBumps(normalize(viewLocal), vec2(mat.roughnessX, mat.roughnessY)) : 0.0;
+    // Off the facets of a very rough metal, many bounces head back into it and the rest have to make up
+    // for them. In a corner that adds up to bright dots, so send most of them evenly instead.
+    float loss2 = s.metalLoss * s.metalLoss;
+    s.metalSpread = s.metallic == 1.0 ? loss2 / (1.0 + loss2) : 0.0;
 
     // Fresnel. The tracer tracks a single interior medium surrounded by air.
     s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
@@ -263,6 +271,7 @@ vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, ve
         visibility = visibilityGGXCorrelated(localView, toLocal(s.t, s.b, s.n, light), slopeWidth);
         density = pdfGGXVisibleReflection(localView, slopeWidth, D);
     }
+    density = mix(density, NoL / PI, s.metalSpread);
     return vec4(s.baseShare * F * s.mat.specularTint * (D * visibility * NoL), chance * density);
 }
 

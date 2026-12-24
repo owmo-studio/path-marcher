@@ -27,6 +27,21 @@ const narrow: [string, Light][] = [
     ['narrow tube', {...tubes[0][1], spread: 50} as Light],
     ['narrow round tube', {type: 'tube', from: [-0.4, 1, 0.3], to: [0.5, 1.5, -0.2], radius: 0.4, rounded: 0.8, spread: 100, radiance: [6, 3, 2]}],
 ];
+// Lights whose middle is below the floor, with one edge above it.
+const low: [string, Light][] = [
+    ['low sphere', {type: 'sphere', position: [1.2, -0.2, -0.3], radius: 0.7, radiance: [4, 2, 1]}],
+    ['low rect', {type: 'rect', center: [1.2, -0.1, -0.3], u: [0, 0.7, 0], v: [0, 0, -0.8], radiance: [4, 2, 1]}],
+];
+
+// A copy of the lights for each of `count` places along x, 100 units apart. They all share one sun.
+export function copyLights(lights: Light[], count: number) {
+    return lights.flatMap(light => Array.from({length: count}, (_, i) => {
+        const move = (p: [number, number, number]): [number, number, number] => [p[0] + i * 100, p[1], p[2]];
+        if (light.type === 'sun') return i ? undefined : light;
+        if (light.type === 'tube') return {...light, from: move(light.from), to: move(light.to)};
+        return light.type === 'rect' ? {...light, center: move(light.center)} : {...light, position: move(light.position)};
+    }).filter(copy => copy !== undefined)) as Light[];
+}
 
 // Light leaving a floor of four materials, in a black room lit only by the given lights.
 export function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean, body = `
@@ -35,12 +50,7 @@ export function read(gl: WebGL2RenderingContext, lights: Light[], check: boolean
         vec3 from = normalize(vec3(-0.5, 0.75, 0.2));
         out_rgba = vec4(pathTrace(target + from, -from).rgb, 1.0);`, scene: Partial<Scene> = {}, samples = 32) {
     // Each material has its own floor, 100 units from the next, with its own copy of the lights.
-    const copies = scene.map ? lights : lights.flatMap(light => materials.map((_, kind) => {
-        const move = (p: [number, number, number]): [number, number, number] => [p[0] + kind * 100, p[1], p[2]];
-        if (light.type === 'sun') return kind ? undefined : light;
-        if (light.type === 'tube') return {...light, from: move(light.from), to: move(light.to)};
-        return light.type === 'rect' ? {...light, center: move(light.center)} : {...light, position: move(light.position)};
-    }).filter(copy => copy !== undefined)) as Light[];
+    const copies = scene.map ? lights : copyLights(lights, materials.length);
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y, vec3(floor(p.x / 100.0 + 0.5))); }',
         surfaceMaterial: `Material getMaterial(Hit hit) {
@@ -117,7 +127,7 @@ export function testLamps(gl: WebGL2RenderingContext) {
 
     const width = gl.drawingBufferWidth;
     const lines: string[] = [], failures: string[] = [];
-    const cases = [...[...lamps, ...feathered, ...tubes, ...narrow].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
+    const cases = [...[...lamps, ...feathered, ...tubes, ...narrow, ...low].map(([name, light]) => [name, [light]] as const), ['all four', lamps.map(([, light]) => light)] as const];
     for (const [name, lights] of cases) {
         const bounced = summarize(read(gl, [...lights], false), width);
         const checked = summarize(read(gl, [...lights], true), width);
