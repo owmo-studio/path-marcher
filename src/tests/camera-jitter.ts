@@ -42,13 +42,13 @@ export function testCameraJitter(gl: WebGL2RenderingContext, shaders: Shaders) {
     }
 
     // Independent reference values for the original full-Sobol dimension layout.
-    // Exercise high sample bits and the last reserved surface, roulette and lens rows.
+    // Exercise high sample bits and the last reserved surface and roulette rows.
     const referenceShader = shaders.pass.draw.replace('void main()', 'void originalMain()') + `
         void main() {
             startSobol(uvec2(123, 456), 0x40002001u);
             sobolBounce = 63u;
             out_rgba = 16777216.0 * vec4(sobolSample(CAMERA_X, 0u), surfacePair(DIFFUSE_DIRECTION, 4u).y,
-                surfaceSample(PATH_ROULETTE, 2u), sobolSample(LENS_SECTOR, 0u));
+                surfaceSample(PATH_ROULETTE, 2u), sobolSample(388u, 0u));
         }`;
     const reference = readMaterialSamples(gl, shaders.vert.quad, referenceShader);
     if (![7299204, 7521840, 12712927, 7970849].every((n, i) => n === reference[i])) {

@@ -25,13 +25,12 @@ void startSobol(uvec2 pixel, uint index) {
     sobolBounce = 0u;
 }
 
-// Rows 0–388 reproduce the camera, surface and decision coordinates of the
-// full-Sobol OrthoMaps benchmark. Extra GGX draws get separate pairs per hit.
+// Rows 0–385 reproduce the camera, surface and decision coordinates of the
+// full-Sobol OrthoMaps benchmark. Rows 386–388 are free. Extra GGX draws get separate pairs per hit.
 // Interior walks reserve four coordinates per step, regardless of which event fires.
 const uint CAMERA_X = 0u, CAMERA_Y = 1u;
 const uint BASE_FACET = 2u, DIFFUSE_DIRECTION = 4u;
 const uint LOBE_SELECTION = 258u, PATH_ROULETTE = 259u;
-const uint LENS_ANGLE = 386u, LENS_RADIUS = 387u, LENS_SECTOR = 388u;
 const uint SHEEN_WEIGHT = 389u, COAT_FACET = 391u, SHEEN_DIRECTION = 393u;
 const uint FLIGHT_DISTANCE = 773u, FLIGHT_CHANNEL = 774u, PHASE_DIRECTION = 775u;
 
@@ -71,7 +70,7 @@ float sobolSample(uint row, uint block) {
 
 // More pairs without more table rows: the first two Sobol dimensions, with the order of the samples
 // shuffled differently for each hit and purpose (Burley 2020, "Practical Hash-based Owen Scrambling").
-const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u, BUMPS = 4u, WALK_LIGHT = 5u, THROUGH_LIGHT = 6u;
+const uint LIGHT_POINT = 1u, SCATTER_DISTANCE = 2u, WAVELENGTH = 3u, BUMPS = 4u, WALK_LIGHT = 5u, THROUGH_LIGHT = 6u, LENS_POINT = 7u;
 // The path that starts in mist uses the numbers of later hits, so it differs from the surface path.
 const uint MIST_PATH = 24u;
 
@@ -110,13 +109,13 @@ float interiorSample(uint first, uint stepIndex) {
 }
 
 // Uniform point in a regular hexagon with unit circumradius, like six straight aperture blades.
-// Pick one of six equal triangles around the centre, then a uniform point inside it.
+// One number picks one of six equal triangles around the centre and a place along its outer edge, the other
+// how far out. The pair fills the lens evenly, so blurred lamps come out smooth.
 vec2 sampleHexagonalLens() {
-    float sector = min(floor(sobolSample(LENS_SECTOR, 0u) * 6.0), 5.0);
+    vec2 u = shuffledPair(LENS_POINT);
+    float around = u.x * 6.0, sector = min(floor(around), 5.0);
     float a0 = sector * (TAU / 6.0);
     vec2 v0 = vec2(cos(a0), sin(a0));
     vec2 v1 = vec2(cos(a0 + TAU / 6.0), sin(a0 + TAU / 6.0));
-    float s = sqrt(sobolSample(LENS_RADIUS, 0u));
-    float t = sobolSample(LENS_ANGLE, 0u);
-    return s * mix(v0, v1, t);
+    return sqrt(u.y) * mix(v0, v1, around - sector);
 }

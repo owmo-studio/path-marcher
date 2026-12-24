@@ -10,6 +10,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Less grain:** light leaving glass with some `roughness` now checks `lights` too. In tests, a small lamp
   behind it needed 14 to 50 times fewer samples for the same quality, a spot or sun about half as many, and a
   large panel about the same as before. Average brightness stays the same. Smooth glass renders exactly as before.
+- **Less grain:** depth of field (`fStop`) now spreads its samples evenly over the lens. Small lamps far out of
+  focus used to break up into a pattern of dots that more samples hardly removed. In a test with 13 such
+  lamps, 256 samples now look cleaner than 1,024 did. Pictures without depth of field render exactly as before.
 - **Changed** the default material to the `getMaterial(Hit hit)` form. It looks the same, and scenes that
   use the older form still work.
 
