@@ -3010,7 +3010,10 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
             h_sheen = -h_sheen;
         h_sheen = normalize(toWorld(t, b, n, h_sheen));
 
-        sheenSelectionFactor = 1.0 - clamp(abs(dot(s.view, h_sheen)), 1e-5, 1.0);
+        
+        
+        float cosView = clamp(dot(n, s.view), 0.0, 1.0);
+        sheenSelectionFactor = 4.0 * cosView * cosView * (1.0 - cosView) + 0.4 * s.sheenRoughness;
         vec3 tint = mat.sheenColor == vec3(0.0) ? vec3(1.0) : mat.sheenColor;
         s.sheenReflectance = boundedReflectance(sheen * tint);
         float peak = max(s.sheenReflectance.r, max(s.sheenReflectance.g, s.sheenReflectance.b));

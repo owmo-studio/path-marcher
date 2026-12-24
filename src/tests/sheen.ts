@@ -17,7 +17,7 @@ function sheenReference(viewZ: number, lightZ: number, viewHalf: number, halfZ: 
 export function integrateSheen(viewZ: number, viewX: number, width = sheenWidth) {
     const steps = 1024;
     const azimuths = Array.from({length: steps}, (_, i) => Math.cos(2 * Math.PI * (i + 0.5) / steps));
-    let energy = 0, disney = 0, mixedSelection = 0, belowSurface = 0;
+    let energy = 0, disney = 0, belowSurface = 0;
     const g1 = 2 * viewZ / (viewZ + Math.hypot(viewZ, width * viewX));
     for (let row = 0; row < steps; row++) {
         const z = (row + 0.5) / steps;
@@ -30,7 +30,7 @@ export function integrateSheen(viewZ: number, viewX: number, width = sheenWidth)
             energy += ref.brdf * z;
             disney += ref.disney * z;
 
-            // For selection, integrate over visible GGX facets. Parameterizing the
+            // Integrate over visible GGX facets. Parameterizing the
             // projected-NDF slope radius as width * sqrt(1-z²)/z cancels its singularity.
             const projected = viewZ * z + viewX * slope * cosPhi;
             if (projected <= 0) continue;
@@ -38,12 +38,10 @@ export function integrateSheen(viewZ: number, viewX: number, width = sheenWidth)
             const facetMass = 2 * projected * g1 / viewZ;
             // reflect(-view, facet).z = 2 * dot(view, facet) * facet.z - view.z
             if (2 * viewHalf * (z / facetLength) <= viewZ) belowSurface += facetMass;
-            const f = 1 - Math.max(0.00001, viewHalf);
-            mixedSelection += facetMass * f / (diffuseControl + f);
         }
     }
     const solidAngle = 2 * Math.PI / steps ** 2;
-    return {energy: energy * solidAngle, disney: disney * solidAngle, mixedSelection: mixedSelection / steps ** 2, belowSurface: belowSurface / steps ** 2};
+    return {energy: energy * solidAngle, disney: disney * solidAngle, belowSurface: belowSurface / steps ** 2};
 }
 
 export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader: string) {
@@ -85,7 +83,7 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
             const draws = isolated ? records.subarray(0, records.length / 2) : records;
             const directions = isolated ? records.subarray(draws.length) : null;
             const count = draws.length / 4;
-            let selected = 0, rejected = 0, sum = 0, sumSquared = 0, maxWeightError = 0, maxPdfError = 0;
+            let selected = 0, rejected = 0, sum = 0, sumSquared = 0, largest = 0, maxWeightError = 0, maxPdfError = 0;
             for (let i = 0; i < draws.length; i += 4) {
                 const x = draws[i], z = draws[i + 1], numerator = draws[i + 2], pdf = draws[i + 3];
                 if (pdf === -1) continue;
@@ -102,6 +100,7 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
                 const weight = numerator / pdf;
                 sum += weight;
                 sumSquared += weight ** 2;
+                largest = Math.max(largest, weight);
                 if (directions) {
                     if (directions[i] !== x || directions[i + 2] !== z || directions[i + 3] !== pdf) {
                         throw Error(`Sheen replay mismatch at ${degrees}°, draw ${i / 4}`);
@@ -120,13 +119,16 @@ export function testSheen(gl: WebGL2RenderingContext, vertex: string, drawShader
             }
             const rejectionSE = Math.sqrt(selected * ref.belowSurface * (1 - ref.belowSurface));
             if (Math.abs(rejected - selected * ref.belowSurface) > 5 * rejectionSE + 1) failures.push(`${degrees}° below-surface frequency`);
-            const probability = albedo === 0 ? 1 : ref.mixedSelection;
+            const share = 4 * viewZ ** 2 * (1 - viewZ) + 0.4 * sheenWidth;
+            const probability = albedo === 0 ? 1 : share / (diffuseControl + share);
             const frequency = selected / count;
             const se = Math.sqrt(probability * (1 - probability) / count);
             // At normal incidence a near-axial facet can round to exactly unit cosine.
             if (Math.abs(frequency - probability) > 5 * se + 0.0001) failures.push(`${degrees}°, albedo ${albedo}: selection`);
             if (albedo > 0) {
-                lines.push(`Diffuse control: ${selected}/${count} selected, frequency ${frequency.toFixed(6)}, expected ${probability.toFixed(6)}.`);
+                // A sheen path that was unlikely to be picked must not carry far more light than the rest: that's a bright dot.
+                if (!(largest <= 15)) failures.push(`${degrees}° brightest path`);
+                lines.push(`Diffuse control: ${selected}/${count} selected, frequency ${frequency.toFixed(6)}, expected ${probability.toFixed(6)}, brightest path ${largest.toFixed(2)}.`);
                 continue;
             }
             const energy = sum / count, mean = sum / selected;
