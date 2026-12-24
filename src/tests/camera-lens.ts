@@ -61,6 +61,21 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     if (outside || maxRadius > radius * (1 + 1e-5)) throw Error(`Lens samples leave the hexagon (${outside}, max radius ${maxRadius})`);
     if (Math.abs(meanSquare - 5 / 12) > 0.03) throw Error(`Lens samples are not uniform: mean squared radius ${meanSquare}`);
     if (maxRadius < 0.9 * radius) throw Error(`Lens samples do not reach the corners: ${maxRadius}`);
+    // The samples of one pixel must cover the lens evenly, or blurred lamps break up into dots. Undo the mapping
+    // from the square to the hexagon: 256 samples should land in all 256 cells of a 16 by 16 grid.
+    const lensPoints = readRays(gl, lens, `
+        startSobol(uvec2(123, 456), uint(int(gl_FragCoord.y) * 16 + int(gl_FragCoord.x)));
+        vec4 result = vec4(sampleHexagonalLens(), 0.0, 0.0);`, 16);
+    const cells = new Set<number>();
+    for (let i = 0; i < lensPoints.length; i += 4) {
+        const turn = (Math.atan2(lensPoints[i + 1], lensPoints[i]) / (Math.PI / 3) + 6) % 6, sector = Math.floor(turn);
+        const middle = (sector + 0.5) * Math.PI / 3;
+        const outward = lensPoints[i] * Math.cos(middle) + lensPoints[i + 1] * Math.sin(middle);
+        const along = lensPoints[i + 1] * Math.cos(middle) - lensPoints[i] * Math.sin(middle);
+        const s = outward / (Math.sqrt(3) / 2), t = along / s + 0.5;
+        cells.add(Math.floor((sector + t) / 6 * 16) * 16 + Math.floor(Math.min(s * s, 0.999999) * 16));
+    }
+    if (cells.size < 250) throw Error(`Lens samples cover only ${cells.size} of 256 cells`);
     // Every lens sample for a pixel must cross the look-at plane at that pixel's pinhole point,
     // including at the corners. Both the plane and the camera axis are along Z here.
     const wide: CameraSettings = {...lens, focalLength: 24};
@@ -71,5 +86,5 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     for (let i = 0; i < crossings.length; i += 4) focusError = Math.max(focusError, Math.hypot(crossings[i], crossings[i + 1]));
     if (focusError > 1e-4) throw Error(`The focal surface is not flat: rays miss their look-at plane point by ${focusError}`);
 
-    return `The focal plane is flat to ${focusError.toExponential(1)} units. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}).`;
+    return `The focal plane is flat to ${focusError.toExponential(1)} units. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}), and 256 samples of one pixel cover ${cells.size} of 256 cells.`;
 }
