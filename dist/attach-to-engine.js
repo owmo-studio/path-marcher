@@ -1,27 +1,32 @@
-import { CONTEXT_ATTRIBUTES as r, createRenderer as s } from "./path-marcher.js";
-function c(t, n, o) {
-  let e;
-  t.entityManager.register({
+import { CONTEXT_ATTRIBUTES as a, createRenderer as s } from "./path-marcher.js";
+function c(e, i, o) {
+  let t;
+  return e.entityManager.register({
     start() {
-      if (t.config.renderMethod !== "offline")
+      if (e.config.renderMethod !== "offline")
         throw Error("attachToEngine renders offline. Initialize the engine with renderMethod: 'offline'");
-      if (t.config.samples !== 1 / 0)
+      if (e.config.samples !== 1 / 0)
         throw Error("Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine");
-      const a = n(), i = t.canvas.getContext("webgl2", r);
-      if (!i) throw Error("GL context could not be initialized");
-      e = s(i, { ...o, scene: a });
+      const r = i(), n = e.canvas.getContext("webgl2", a);
+      if (!n) throw Error("GL context could not be initialized");
+      t = s(n, { ...o, scene: r });
     },
     execute() {
-      e != null && e.step() && t.finishAndExport();
+      t != null && t.step() && e.finishAndExport();
     },
     destroy() {
-      e == null || e.dispose();
+      t == null || t.dispose();
     }
-  }), t.inputsHandler.bind({
+  }), e.inputsHandler.bind({
     input: "Escape",
     keyAction: "down",
-    command: { execute: () => t.shutdown() }
-  });
+    command: { execute: () => e.shutdown() }
+  }), {
+    get renderer() {
+      if (!t) throw Error("The renderer is created when the engine starts");
+      return t;
+    }
+  };
 }
 export {
   c as attachToEngine

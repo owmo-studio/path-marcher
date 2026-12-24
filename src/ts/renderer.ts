@@ -2,6 +2,7 @@ import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import type {MarchLimits} from './march-limits.js';
+import {checkOutputs, resolveRegion, type OutputName, type OutputRegion, type RenderOutputs} from './outputs.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
 import {renderBuckets} from './render-buckets';
@@ -40,23 +41,41 @@ export interface RenderOptions {
     /** Preprocessor macros for every pass, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
+    /**
+     * Images to keep for readOutputs(). Left out, nothing extra is kept. 'light' takes 16 bytes a pixel,
+     * which a progressive render with several tiles already uses.
+     */
+    outputs?: OutputName[];
 }
 
 export interface Renderer {
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
+    /**
+     * Copy the outputs, for the whole image or one region. Works at any time before dispose(), and gives
+     * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
+     */
+    readOutputs(region?: Partial<OutputRegion>): RenderOutputs;
+    /**
+     * Show light that has been changed outside the renderer, with the artwork's own displayTransform and
+     * postShader. It takes the layout that readOutputs() returns, including the fourth channel. Call it once
+     * for the whole image or once for each region. Later steps draw over it.
+     */
+    present(light: Float32Array, region?: Partial<OutputRegion>): void;
     dispose(): void;
 }
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, outputs = []} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
     }
     const samplesPerTile = samples;
+    checkOutputs(outputs);
+    const keepLight = outputs.includes('light');
 
     const scene = defineScene(options.scene);
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
@@ -73,7 +92,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines);
         draw = makeDrawPass({
             textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1,
+            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, keepLight,
         });
         view = makeViewPass({resources, SHADERS});
         const error = GL.getError();
@@ -98,6 +117,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     // Each tile sample fences its GPU work. Once STEPS_IN_FLIGHT fences are pending, the next sample
     // waits for the oldest without blocking the page. The final fence marks the canvas ready.
     const pending: {fence: WebGLSync; final: boolean}[] = [];
+    // Samples per pixel in each tile's last finished sweep.
+    const finished = buckets.map(() => 0);
     let submittedFinal = false;
     let captureReady = false;
     let disposed = false;
@@ -121,8 +142,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         const step = schedule.next();
         if (step.done) throw Error('Render schedule ended without a completed GPU fence');
         const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
-        const tileTexture = draw.execute(step.value);
+        const tileTexture = draw.execute({...step.value, saveHistory: step.value.saveHistory || (keepLight && present)});
         if (present) {
+            finished[tileIndex] = sample;
             if (sweep === 1 && tileIndex === 0) {
                 GL.clearColor(0, 0, 0, 1);
                 GL.clear(GL.COLOR_BUFFER_BIT);
@@ -137,17 +159,50 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
     }
 
+    function assertUsable() {
+        if (disposed) throw Error('Renderer has been disposed');
+        if (GL.isContextLost()) {
+            throw Error('WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.');
+        }
+        if (!hasInitialSize()) {
+            const message = `Drawing buffer resized from ${resolution.width}×${resolution.height} to ${GL.drawingBufferWidth}×${GL.drawingBufferHeight} during render`;
+            dispose();
+            throw Error(message);
+        }
+    }
+
+    function assertNoError(task: string) {
+        const error = GL.getError();
+        if (error !== GL.NO_ERROR) throw Error(`Could not ${task} (WebGL 0x${error.toString(16)})`);
+    }
+
     return {
+        readOutputs(region) {
+            assertUsable();
+            if (!keepLight) throw Error("Nothing to read. List what to keep when creating the renderer, such as outputs: ['light']");
+            const area = resolveRegion('readOutputs', resolution, region);
+            const tiles = buckets.flatMap((bucket, i) => {
+                const x = Math.max(area.x, bucket.x), y = Math.max(area.y, bucket.y);
+                const width = Math.min(area.x + area.width, bucket.x + bucket.size) - x;
+                const height = Math.min(area.y + area.height, bucket.y + bucket.size) - y;
+                return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
+            });
+            const light = draw.readLight(area);
+            assertNoError('read the light');
+            return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, light};
+        },
+        present(light, region) {
+            assertUsable();
+            const area = resolveRegion('present', resolution, region);
+            const expected = area.width * area.height * 4;
+            if (!(light instanceof Float32Array) || light.length !== expected) {
+                throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${light?.length}`);
+            }
+            view.showLight(light, area, buckets);
+            assertNoError('present the light');
+        },
         step(): boolean {
-            if (disposed) throw Error('Renderer has been disposed');
-            if (GL.isContextLost()) {
-                throw Error('WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.');
-            }
-            if (!hasInitialSize()) {
-                const message = `Drawing buffer resized from ${resolution.width}×${resolution.height} to ${GL.drawingBufferWidth}×${GL.drawingBufferHeight} during render`;
-                dispose();
-                throw Error(message);
-            }
+            assertUsable();
             if (captureReady) return true;
             while (pending.length) {
                 const {fence, final} = pending[0];
