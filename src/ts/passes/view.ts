@@ -1,7 +1,8 @@
 import type {GLResources} from '../gl-resources';
 import type {RenderTile} from '../render-buckets.js';
+import type {OutputRegion} from '../outputs.js';
 import type {Shaders} from '../shaders.js';
-import {makeFrameBuffer, makeProgram} from '../webgl.js';
+import {makeFloatTexture, makeFrameBuffer, makeProgram} from '../webgl.js';
 
 interface Params {
     resources: GLResources;
@@ -41,22 +42,52 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
         post.draw(region);
         post.post();
     };
+    // Display-encode one tile of light into the image.
+    const develop = (bucket: RenderTile, texture: WebGLTexture) => {
+        const tile = {
+            x: bucket.x,
+            y: bucket.y,
+            resolution: {width: bucket.size, height: bucket.size},
+        };
+        program.prep();
+        GL.activeTexture(GL.TEXTURE0);
+        GL.bindTexture(GL.TEXTURE_2D, texture);
+        GL.uniform1i(program.uTexture, 0);
+        if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, GL.drawingBufferWidth, GL.drawingBufferHeight);
+        // Preserve texel placement on clipped edge tiles.
+        program.draw(tile);
+        program.post();
+        return tile;
+    };
     let needsFullRefresh = false;
+    let supplied: WebGLTexture | undefined;
     return {
+        /** Show light that the host hands back, one tile at a time as in a render, then post-process it all. */
+        showLight(light: Float32Array, region: OutputRegion, buckets: RenderTile[]) {
+            supplied ??= makeFloatTexture(resources, {width: buckets[0].size, height: buckets[0].size});
+            GL.enable(GL.SCISSOR_TEST);
+            GL.pixelStorei(GL.UNPACK_ROW_LENGTH, region.width);
+            try {
+                for (const bucket of buckets) {
+                    const left = Math.max(region.x, bucket.x), right = Math.min(region.x + region.width, bucket.x + bucket.size);
+                    const bottom = Math.max(region.y, bucket.y), top = Math.min(region.y + region.height, bucket.y + bucket.size);
+                    if (left >= right || bottom >= top) continue;
+                    GL.activeTexture(GL.TEXTURE0);
+                    GL.bindTexture(GL.TEXTURE_2D, supplied);
+                    GL.texSubImage2D(GL.TEXTURE_2D, 0, left - bucket.x, bottom - bucket.y, right - left, top - bottom, GL.RGBA, GL.FLOAT,
+                        light, ((bottom - region.y) * region.width + left - region.x) * 4);
+                    GL.scissor(left, bottom, right - left, top - bottom);
+                    develop(bucket, supplied);
+                }
+            } finally {
+                GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0);
+                GL.disable(GL.SCISSOR_TEST);
+            }
+            present(fullFrame);
+            needsFullRefresh = false;
+        },
         execute: (bucket: RenderTile, texture: WebGLTexture, sweepComplete: boolean) => {
-            const tile = {
-                x: bucket.x,
-                y: bucket.y,
-                resolution: {width: bucket.size, height: bucket.size},
-            };
-            program.prep();
-            GL.activeTexture(GL.TEXTURE0);
-            GL.bindTexture(GL.TEXTURE_2D, texture);
-            GL.uniform1i(program.uTexture, 0);
-            if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, GL.drawingBufferWidth, GL.drawingBufferHeight);
-            // Preserve texel placement on clipped edge tiles.
-            program.draw(tile);
-            program.post();
+            const tile = develop(bucket, texture);
 
             // A neighboring tile may depend on this update even when its own source is unchanged.
             needsFullRefresh = !sweepComplete;

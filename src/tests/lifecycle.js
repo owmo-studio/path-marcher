@@ -62,9 +62,12 @@ export function testAdapterContext(attachToEngine, attributes) {
     try { entity.start(); } catch (cause) { error = cause; }
     if (!/renderMethod: 'offline'/.test(error?.message ?? '')) throw Error('Adapter accepted a realtime engine: ' + error);
 
-    attach('offline');
+    const attached = attach('offline');
+    try { error = undefined; attached.renderer; } catch (cause) { error = cause; }
+    if (!/created when the engine starts/.test(error?.message ?? '')) throw Error('Adapter gave out a renderer too early: ' + error);
     entity.start();
     try {
+        if (typeof attached.renderer.step !== 'function') throw Error('Adapter did not give out its renderer');
         const actual = canvas.getContext('webgl2').getContextAttributes();
         for (const key of ['preserveDrawingBuffer', 'antialias', 'depth', 'stencil']) {
             if (actual[key] !== attributes[key]) throw Error(`Adapter context ${key} is ${actual[key]}, expected ${attributes[key]}`);
@@ -195,6 +198,19 @@ export async function testLifecycle(createRenderer, attributes) {
             delete methods.bufferData;
         }
         await render('reuse after failed setup', true, draws, true);
+
+        // Outputs are released too, after reading and handing back light partway through.
+        options.outputs = ['light'];
+        await render('outputs completion', true, draws, true);
+        await render('serial outputs completion', false, draws, true);
+        const reader = createRenderer(context, options);
+        reader.step();
+        reader.present(reader.readOutputs().light);
+        reader.dispose();
+        assertReleased('outputs read partway');
+        expectSetupFailure('light framebuffer', {progressive: false}, /the light output/,
+            {method: 'checkFramebufferStatus', occurrence: 1, value: gl.FRAMEBUFFER_INCOMPLETE_ATTACHMENT});
+        delete options.outputs;
 
         // Scene textures are released too, after a finished render and after each way that setup can fail.
         const plain = options.scene;
