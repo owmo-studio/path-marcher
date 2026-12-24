@@ -11,8 +11,8 @@ function sphereFragment(lambert: boolean, roulette: boolean) {
         #include <random>
         #include <vectors>
         #include <materials>
-        Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
-            Material m = newMaterial(id);
+        Material getMaterial(Hit hit) {
+            Material m = newMaterial(hit.matID);
             m.albedo = vec3(0.5);
             m.roughness = ${lambert ? '0.0' : '1.0'};
             return m;

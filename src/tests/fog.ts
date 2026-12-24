@@ -101,8 +101,8 @@ export function testFog(gl: WebGL2RenderingContext) {
             Trace trace = newTrace();
             scatterInMist(vec3(0), 0, trace, after);
             float turn = 2.0 * shuffledPair(LIGHT_POINT).x - 1.0, share = 4.0 * PI * mistShare(turn);
-            // Values have to stay positive, so add 1 to each cosine.
-            out_rgba = vec4(view == 0u ? 1.0 + dot(before, after) : view == 1u ? (1.0 + turn) * share : share);`, {batches: 256});
+            // Values can't be negative, so add 1 to each cosine. Rounding can take one just past -1.
+            out_rgba = vec4(view == 0u ? max(0.0, 1.0 + dot(before, after)) : view == 1u ? (1.0 + turn) * share : share);`, {batches: 256});
         for (const [name, {mean, error}, expected] of [['turns by', turned, 1 + forward], ['weighs turns as', weighed, 1 + forward], ['sends on', total, 1]] as const)
             if (Math.abs(mean - expected) > 5 * error + 1e-3) failures.push(`Forward ${forward} ${name} ${mean} ± ${error}, expected ${expected}`);
     }

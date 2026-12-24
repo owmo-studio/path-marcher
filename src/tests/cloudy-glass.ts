@@ -21,7 +21,7 @@ const fragment = assembleShader(`
     #include <random>
     #include <vectors>
     #include <materials>
-    Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+    Material getMaterial(Hit hit) {
         Material m = newMaterial();
         m.ior = glassIOR;
         m.transmission = 1.0;

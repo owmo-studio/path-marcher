@@ -25,7 +25,7 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
         #include <random>
         #include <vectors>
         #include <materials>
-        Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+        Material getMaterial(Hit hit) {
             Material m = newMaterial();
             m.ior = ${emissiveExit ? '1.0' : '1.5'};
             m.transmission = 1.0;
@@ -33,7 +33,7 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
             m.albedo = ${albedo};
             m.absorptionCoefficient = uSample == 0 ? 0.0 : 1.0;
             ${emissiveExit ? `
-                if (point.z < -0.1) {
+                if (hit.point.z < -0.1) {
                     m.emission = vec3(1.0);
                     m.transmission = 0.0;
                     m.albedo = vec3(0.0);

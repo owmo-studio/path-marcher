@@ -18,10 +18,10 @@ function testPrism(gl: WebGL2RenderingContext, vertex: string) {
         #include <materials>
         int hits = 0;
         vec3 secondPoint, thirdPoint;
-        Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+        Material getMaterial(Hit hit) {
             ++hits;
-            if (hits == 2) secondPoint = point;
-            if (hits == 3) thirdPoint = point;
+            if (hits == 2) secondPoint = hit.point;
+            if (hits == 3) thirdPoint = hit.point;
             Material m = newMaterial();
             m.ior = 1.5;
             m.transmission = 1.0;

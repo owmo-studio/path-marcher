@@ -32,7 +32,7 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
         #include <random>
         #include <vectors>
         #include <materials>
-        Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+        Material getMaterial(Hit hit) {
             Material m = newMaterial();
             m.albedo = vec3(0);
             m.ior = 1.5;
