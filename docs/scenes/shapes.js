@@ -32,9 +32,9 @@ export const shapes = {
     'shape-first': still({
         alt: 'An orange ball and a teal block on a floor.',
         code: `SDF shape(vec3 p) {
-    SDF ball = SDF(sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6)), vec3(0.0));
-    return opUnion(ball, block);
+    float ball = sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8);
+    float block = sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6));
+    return opUnion(SDF(ball, vec3(1.0)), SDF(block, vec3(0.0)));
 }`,
         scene: code => studio(code, TWO),
     }),
@@ -42,7 +42,8 @@ export const shapes = {
         setting: 'blend', values: [0.01, 0.1, 0.25, 0.5, 0.9], start: 3, alt: 'An orange ball melting into a teal block, with',
         code: v => `SDF shape(vec3 p) {
     SDF ball = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(0.4, 0.6, 0.0), vec3(0.8, 0.6, 0.6)), vec3(0.0));
+    vec3 q = p - vec3(0.4, 0.6, 0.0);
+    SDF block = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
     return opUnionSmooth(ball, block, ${float(v)});
 }`,
         scene: code => studio(code, TWO),
@@ -77,8 +78,10 @@ export const shapes = {
     float spacing = ${float(v)};
     vec2 cell = pMod2(p.xz, vec2(spacing));
     float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
-    float d = sdCappedCylinder(p - vec3(0.0, height, 0.0), height, 0.13) - 0.05;
-    return SDF(d * 0.6, vec3(0.0));   // shorter steps: a ray only sees the peg in its own cell
+    p.y -= height;
+    float d = sdCappedCylinder(p, height, 0.13) - 0.05;
+    // Shorter steps, because a ray only sees the peg in its own cell.
+    return SDF(d * 0.6, vec3(0.0));
 }`,
         scene: code => ({...studio(code, `
     float mixed = 0.5 + 0.5 * sin(hit.point.x * 0.9 + hit.point.z * 0.7);
@@ -91,8 +94,10 @@ SDF map(vec3 p) { return opUnion(SDF(p.y, vec3(-1.0)), shape(p)); }`}),
         setting: 'twist', values: [0, 0.4, 0.8, 1.4, 2.2], start: 2, alt: 'A tall bar twisted around itself, with',
         code: v => `SDF shape(vec3 p) {
     p.xz = rotate(p.xz, p.y * ${float(v)});
-    float d = sdBox(p - vec3(0.0, 1.1, 0.0), vec3(0.5, 1.1, 0.5)) - 0.04;
-    return SDF(d * 0.6, vec3(0.0));   // shorter steps, because the shape is bent
+    p.y -= 1.1;
+    float d = sdBox(p, vec3(0.5, 1.1, 0.5)) - 0.04;
+    // Shorter steps, because the shape is bent.
+    return SDF(d * 0.6, vec3(0.0));
 }`,
         scene: code => studio(code, ONE('0.14, 0.24, 0.42')),
     }),

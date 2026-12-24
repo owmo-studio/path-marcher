@@ -3,11 +3,12 @@
 /** A flat light at `center`, turned to face `toward`. The Light page shows this function. */
 export function panel({center, toward, width, height, ...light}) {
     const unit = a => a.map(c => c / Math.hypot(...a));
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x];
     const facing = unit(toward.map((c, i) => c - center[i]));
     const across = unit(cross([0, 1, 0.0001], facing));
     const up = cross(facing, across);
-    return {type: 'rect', center, u: across.map(c => c * width / 2), v: up.map(c => c * height / 2), ...light};
+    const u = across.map(c => c * width / 2), v = up.map(c => c * height / 2);
+    return {type: 'rect', center, u, v, ...light};
 }
 
 /** One picture for each value: series('fog-density', [0, 1], v => ({scene, width, height})). */

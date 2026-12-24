@@ -91,52 +91,64 @@
         <h2>A glow only the camera sees</h2>
         <p>At bounce 0 the ball glows. For every other path it’s a dark ball, so it lights nothing, and the mirror shows it switched off.</p>
         <p>Swap the test to <code>hit.bounce &gt; 0</code> for the opposite: a shape that lights the scene while the camera sees it dark.</p>
-        <div class="code"><pre>Material quietLamp(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-lamp.webp" alt="A glowing ball beside a mirror. In the mirror, the ball is dark, and it lights nothing around it." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material quietLamp(Hit hit) {
     Material mat = newMaterial(hit.matID);
     mat.albedo = vec3(0.3, 0.12, 0.05);
     if (hit.bounce == 0) mat.emission = vec3(1.6, 0.6, 0.14);
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-lamp.webp" alt="A glowing ball beside a mirror. In the mirror, the ball is dark, and it lights nothing around it." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-edge-demo">
     <div>
         <h2>Tint the edges</h2>
         <p>Mix two colors by <code>hit.facing</code>. The first shows along the edges, and the second where the surface faces you.</p>
-        <div class="code"><pre>Material edgeTint(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-edge.webp" alt="A shader ball that is dark blue where it faces you and orange along its edges." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material edgeTint(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    mat.albedo = mix(vec3(0.9, 0.25, 0.1), vec3(0.04, 0.1, 0.3), hit.facing);
+    vec3 edge = vec3(0.9, 0.25, 0.1), middle = vec3(0.04, 0.1, 0.3);
+    mat.albedo = mix(edge, middle, hit.facing);
     mat.ior = 1.5;
     mat.roughness = 0.35;
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-edge.webp" alt="A shader ball that is dark blue where it faces you and orange along its edges." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-shift-demo">
     <div>
         <h2>Shift color with the view</h2>
         <p><code>hit.rayDirection</code> changes across the picture, so the color does too. Move the camera and the bands move with it.</p>
-        <div class="code"><pre>Material colorShift(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-shift.webp" alt="A metal shader ball in shifting bands of color." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material colorShift(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    float shift = 0.5 + 0.5 * dot(hit.rayDirection, normalize(vec3(1.0, 1.0, 0.0)));
+    vec3 toward = normalize(vec3(1.0, 1.0, 0.0));
+    float shift = 0.5 + 0.5 * dot(hit.rayDirection, toward);
+    vec3 bands = 3.0 * shift + vec3(0.0, 0.33, 0.67);
     mat.metallic = 1.0;
-    mat.albedo = 0.5 + 0.45 * cos(TAU * (3.0 * shift + vec3(0.0, 0.33, 0.67)));
+    mat.albedo = 0.5 + 0.45 * cos(TAU * bands);
     mat.roughness = 0.3;
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-shift.webp" alt="A metal shader ball in shifting bands of color." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-film-demo">
     <div>
         <h2>Oil on water</h2>
         <p>A thin film changes color with its thickness and with the angle you see it at. Here <code>facing</code> gives the angle, and noise makes the thickness uneven.</p>
-        <div class="code"><pre>Material oilFilm(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-film.webp" alt="A dark metal shader ball with rainbow bands like oil on water." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material oilFilm(Hit hit) {
     Material mat = newMaterial(hit.matID);
     float film = 2.2 * (1.0 - hit.facing) + 0.35 * snoise(hit.point * 1.2);
     vec3 rainbow = 0.5 + 0.5 * cos(TAU * (film + vec3(0.0, 0.33, 0.67)));
@@ -146,14 +158,16 @@
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-film.webp" alt="A dark metal shader ball with rainbow bands like oil on water." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-inside-demo">
     <div>
         <h2>Frosted outside, clear inside</h2>
         <p>Light passes the surface twice, once going in and once coming out. Frost only the way in and the glass stays brighter and easier to see into.</p>
-        <div class="code"><pre>Material frostedOutside(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-inside.webp" alt="A pale blue glass shader ball, frosted on the outside only." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material frostedOutside(Hit hit) {
     Material mat = newMaterial(hit.matID);
     mat.transmission = 1.0;
     mat.ior = 1.5;
@@ -163,14 +177,16 @@
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-inside.webp" alt="A pale blue glass shader ball, frosted on the outside only." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-etched-demo">
     <div>
         <h2>Etch a pattern into glass</h2>
         <p>Any setting can follow a pattern. Here <code>roughness</code> switches on and off with height, so frosted bands wrap around clear glass.</p>
-        <div class="code"><pre>Material etchedGlass(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-etched.webp" alt="A glass shader ball with frosted stripes around it." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material etchedGlass(Hit hit) {
     Material mat = newMaterial(hit.matID);
     float line = step(0.5, fract(hit.point.y * 7.0));
     mat.transmission = 1.0;
@@ -180,38 +196,45 @@
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-etched.webp" alt="A glass shader ball with frosted stripes around it." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-brush-demo">
     <div>
         <h2>Brush in any direction</h2>
         <p>Point <code>tangent</code> across the scratches. A cross product with the axis gives brushing around it, and a little noise in <code>roughness</code> adds the fine lines.</p>
-        <div class="code"><pre>Material spunMetal(Hit hit) {
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-brush.webp" alt="A brass shader ball with highlights stretched across fine brush marks." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material spunMetal(Hit hit) {
     Material mat = newMaterial(hit.matID);
     vec3 center = vec3(0.0, 1.45, 0.0);
     mat.metallic = 1.0;
     mat.albedo = vec3(0.83, 0.66, 0.33);
-    mat.roughness = 0.42 + 0.06 * snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
+    float marks = snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
+    mat.roughness = 0.42 + 0.06 * marks;
     mat.anisotropy = 0.9;
     mat.tangent = cross(vec3(1.0, 0.0, 0.0), hit.point - center);
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-brush.webp" alt="A brass shader ball with highlights stretched across fine brush marks." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section class="split" id="trick-wet-demo">
     <div>
         <h2>Layer two materials</h2>
         <p>Work out one number from 0 to 1, then let it drive everything: a darker color, and a clear coat for the water. The same recipe makes rust, moss, dust and worn paint.</p>
-        <div class="code"><pre>float layers(vec3 p) {
-    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1) + 0.15 * snoise(p * 4.3);
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-wet.webp" alt="A clay shader ball that is dry at the top and wet at the bottom." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
 }
 
 Material wetEdge(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    float wet = smoothstep(0.05, -0.05, hit.point.y - 1.25 + 0.25 * layers(hit.point * 1.5));
+    float height = hit.point.y + 0.25 * layers(hit.point * 1.5);
+    float wet = smoothstep(1.3, 1.2, height);
     mat.albedo = vec3(0.45, 0.24, 0.13) * mix(1.0, 0.45, wet);
     mat.roughness = 1.0;
     mat.clearcoat = wet;
@@ -219,7 +242,6 @@ Material wetEdge(Hit hit) {
     return mat;
 }</pre></div>
     </div>
-    <figure><img src="assets/img/trick-wet.webp" alt="A clay shader ball that is dry at the top and wet at the bottom." width="1000" height="1000" loading="lazy"></figure>
 </section>
 
 <section>

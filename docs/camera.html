@@ -59,15 +59,17 @@
         <h2>Choose a lens</h2>
         <p><code>focalLength</code> is in millimeters, just like on a real lens. Low numbers see wide and stretch space. High ones zoom in and flatten it.</p>
         <p><code>sensorHeight</code> of 24 matches a full-frame camera, so numbers you know from photography work here.</p>
-        <div class="code" data-for="camera-focal"><pre>const camera = {
-    position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
-    focalLength: <b>50</b>, sensorHeight: 24, fStop: 0,
-};</pre></div>
     </div>
+    <div>
     <figure class="dial" id="camera-focal" data-frames="[{&quot;value&quot;:&quot;18&quot;,&quot;code&quot;:&quot;18&quot;,&quot;src&quot;:&quot;assets/img/camera-focal-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with focalLength 18.&quot;},{&quot;value&quot;:&quot;24&quot;,&quot;code&quot;:&quot;24&quot;,&quot;src&quot;:&quot;assets/img/camera-focal-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with focalLength 24.&quot;},{&quot;value&quot;:&quot;35&quot;,&quot;code&quot;:&quot;35&quot;,&quot;src&quot;:&quot;assets/img/camera-focal-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with focalLength 35.&quot;},{&quot;value&quot;:&quot;50&quot;,&quot;code&quot;:&quot;50&quot;,&quot;src&quot;:&quot;assets/img/camera-focal-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with focalLength 50.&quot;},{&quot;value&quot;:&quot;85&quot;,&quot;code&quot;:&quot;85&quot;,&quot;src&quot;:&quot;assets/img/camera-focal-4.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with focalLength 85.&quot;},{&quot;value&quot;:&quot;135&quot;,&quot;code&quot;:&quot;135&quot;,&quot;src&quot;:&quot;assets/img/camera-focal-5.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with focalLength 135.&quot;}]">
         <img src="assets/img/camera-focal-3.webp" alt="Game pieces on a board, with focalLength 50." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-camera-focal">focalLength</label><input id="d-camera-focal" type="range" min="0" max="5" value="3" aria-valuetext="50"><output for="d-camera-focal">50</output></div>
     </figure>
+    <div class="code" data-for="camera-focal"><pre>const camera = {
+    position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
+    focalLength: <b>50</b>, sensorHeight: 24, fStop: 0,
+};</pre></div>
+    </div>
 </section>
 
 <section class="split" id="camera-fstop-demo">
@@ -75,33 +77,36 @@
         <h2>Blur the background</h2>
         <p><code>fStop</code> opens the lens. Lower numbers blur more. 0 is special: it turns blur off, and everything is sharp.</p>
         <p>Bright spots out of focus become six-sided, as they do with six blades in a lens.</p>
-        <div class="code" data-for="camera-fstop"><pre>const camera = {
+    </div>
+    <div>
+    <figure class="dial" id="camera-fstop" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 0.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;16&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 16.&quot;},{&quot;value&quot;:&quot;8&quot;,&quot;code&quot;:&quot;8&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 8.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 4.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-4.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 2.&quot;},{&quot;value&quot;:&quot;1.4&quot;,&quot;code&quot;:&quot;1.4&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-5.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 1.4.&quot;}]">
+        <img src="assets/img/camera-fstop-4.webp" alt="Game pieces on a board, with fStop 2." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-camera-fstop">fStop</label><input id="d-camera-fstop" type="range" min="0" max="5" value="4" aria-valuetext="2"><output for="d-camera-fstop">2</output></div>
+    </figure>
+    <div class="code" data-for="camera-fstop"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
     focalLength: 50, sensorHeight: 24,
     fStop: <b>2</b>, sceneUnit: 0.05,
 };</pre></div>
     </div>
-    <figure class="dial" id="camera-fstop" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 0.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;16&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 16.&quot;},{&quot;value&quot;:&quot;8&quot;,&quot;code&quot;:&quot;8&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 8.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 4.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-4.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 2.&quot;},{&quot;value&quot;:&quot;1.4&quot;,&quot;code&quot;:&quot;1.4&quot;,&quot;src&quot;:&quot;assets/img/camera-fstop-5.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with fStop 1.4.&quot;}]">
-        <img src="assets/img/camera-fstop-4.webp" alt="Game pieces on a board, with fStop 2." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-camera-fstop">fStop</label><input id="d-camera-fstop" type="range" min="0" max="5" value="4" aria-valuetext="2"><output for="d-camera-fstop">2</output></div>
-    </figure>
 </section>
 
 <section class="split" id="camera-focus-demo">
     <div>
         <h2>Choose what’s sharp</h2>
         <p>The camera focuses on <code>lookAt</code>. To focus on something else without turning the camera, slide that point along the same line of sight.</p>
-        <div class="code" data-for="camera-focus"><pre>const focus = <b>0</b>;   <i>// how far back to focus</i>
-const camera = {
-    position: [1.15, 1.15, 4.7],
-    lookAt: [1.15 + (4.7 - focus) * -0.245, 1.15 + (4.7 - focus) * -0.117, focus],
-    focalLength: 50, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.05,
-};</pre></div>
     </div>
-    <figure class="dial" id="camera-focus" data-frames="[{&quot;value&quot;:&quot;-4&quot;,&quot;code&quot;:&quot;-4&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -4.&quot;},{&quot;value&quot;:&quot;-2&quot;,&quot;code&quot;:&quot;-2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -2.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 0.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 1.&quot;}]">
+    <div>
+    <figure class="dial" id="camera-focus" data-frames="[{&quot;value&quot;:&quot;-4&quot;,&quot;code&quot;:&quot;-0.98, 0.13, -4&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -4.&quot;},{&quot;value&quot;:&quot;-2&quot;,&quot;code&quot;:&quot;-0.49, 0.37, -2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -2.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;-0.00, 0.60, 0&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 0.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;0.49, 0.83, 2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 2.&quot;}]">
         <img src="assets/img/camera-focus-2.webp" alt="Game pieces on a board, with the focus 0." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-camera-focus">focus</label><input id="d-camera-focus" type="range" min="0" max="3" value="2" aria-valuetext="0"><output for="d-camera-focus">0</output></div>
     </figure>
+    <div class="code" data-for="camera-focus"><pre>const camera = {
+    position: [1.15, 1.15, 4.7],
+    lookAt: [<b>-0.00, 0.60, 0</b>],
+    focalLength: 50, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.05,
+};</pre></div>
+    </div>
 </section>
 
 <section class="split" id="camera-unit-demo">
@@ -109,16 +114,18 @@ const camera = {
         <h2>Say how big the scene is</h2>
         <p>A real lens blurs a toy much more than a building. <code>sceneUnit</code> says how many meters one unit is, so the blur fits the scale.</p>
         <p>If <code>fStop</code> seems to do nothing, this is usually why. Try 0.1 or 0.01.</p>
-        <div class="code" data-for="camera-unit"><pre>const camera = {
+    </div>
+    <div>
+    <figure class="dial" id="camera-unit" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 1.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.3.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.1.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.05.&quot;},{&quot;value&quot;:&quot;0.02&quot;,&quot;code&quot;:&quot;0.02&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-4.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.02.&quot;}]">
+        <img src="assets/img/camera-unit-3.webp" alt="Game pieces on a board, with sceneUnit 0.05." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-camera-unit">sceneUnit</label><input id="d-camera-unit" type="range" min="0" max="4" value="3" aria-valuetext="0.05"><output for="d-camera-unit">0.05</output></div>
+    </figure>
+    <div class="code" data-for="camera-unit"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
     focalLength: 50, sensorHeight: 24, fStop: 2,
     sceneUnit: <b>0.05</b>,
 };</pre></div>
     </div>
-    <figure class="dial" id="camera-unit" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 1.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.3.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.1.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.05.&quot;},{&quot;value&quot;:&quot;0.02&quot;,&quot;code&quot;:&quot;0.02&quot;,&quot;src&quot;:&quot;assets/img/camera-unit-4.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with sceneUnit 0.02.&quot;}]">
-        <img src="assets/img/camera-unit-3.webp" alt="Game pieces on a board, with sceneUnit 0.05." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-camera-unit">sceneUnit</label><input id="d-camera-unit" type="range" min="0" max="4" value="3" aria-valuetext="0.05"><output for="d-camera-unit">0.05</output></div>
-    </figure>
 </section>
 
 <section>
@@ -149,18 +156,22 @@ const camera = {
         <h2>Exposure</h2>
         <p>To brighten or darken the whole picture, multiply the light before the curve. This code has both, so you can use it as it is:</p>
         <p>Pass it to the renderer as <code>presentation: {displayTransform}</code>.</p>
-        <div class="code" data-for="camera-exposure"><pre>const exposure = <b>1</b>;
-const displayTransform = `
-vec3 displayTransform(vec4 hdr) {
-    vec3 x = max(hdr.rgb, vec3(0.0)) * ${exposure.toFixed(2)} * 0.6;
-    x = clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-    return mix(12.92 * x, 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), x));
-}`;</pre></div>
     </div>
+    <div>
     <figure class="dial" id="camera-exposure" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-0.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-1.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-2.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-3.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-4.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 4.&quot;}]">
         <img src="assets/img/camera-exposure-2.webp" alt="A spiral of colored blocks around a tower, with exposure 1." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-camera-exposure">exposure</label><input id="d-camera-exposure" type="range" min="0" max="4" value="2" aria-valuetext="1"><output for="d-camera-exposure">1</output></div>
     </figure>
+    <div class="code" data-for="camera-exposure"><pre>const exposure = <b>1</b>;
+const displayTransform = `
+vec3 displayTransform(vec4 hdr) {
+    vec3 x = max(hdr.rgb, vec3(0.0)) * ${exposure.toFixed(2)} * 0.6;
+    x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+    x = clamp(x, 0.0, 1.0);
+    vec3 bright = 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055;
+    return mix(12.92 * x, bright, step(vec3(0.0031308), x));
+}`;</pre></div>
+    </div>
 </section>
 
 <section>

@@ -63,14 +63,16 @@
     <div>
         <h2>Bulb</h2>
         <p>A ball that shines in every direction. Use it for lamps, candles and anything small and round.</p>
-        <div class="code"><pre>const lights = [{
+    </div>
+    <div>
+    <figure><img src="assets/img/light-sphere.webp" alt="Plaster shapes lit by a small glowing ball." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const lights = [{
     type: 'sphere',
     position: [-1.5, 2.5, 1.2], radius: 0.15,
     radiance: [115, 98, 76],
     visible: true,
 }];</pre></div>
     </div>
-    <figure><img src="assets/img/light-sphere.webp" alt="Plaster shapes lit by a small glowing ball." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section class="split" id="light-rect-demo">
@@ -78,7 +80,10 @@
         <h2>Panel</h2>
         <p>A flat light, like a window or a softbox. It shines from one side only. Set <code>rounded</code> to 1 for a circle.</p>
         <p>If the wrong side shines, swap <code>u</code> and <code>v</code>.</p>
-        <div class="code"><pre>const lights = [{
+    </div>
+    <div>
+    <figure><img src="assets/img/light-rect.webp" alt="Plaster shapes lit by a soft panel on the right." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const lights = [{
     type: 'rect',
     center: [2.8, 1.5, 1.7],        <i>// the middle of the panel</i>
     u: [-0.35, 0, 0.65],            <i>// from there to its side edge</i>
@@ -87,14 +92,16 @@
     visible: true,
 }];</pre></div>
     </div>
-    <figure><img src="assets/img/light-rect.webp" alt="Plaster shapes lit by a soft panel on the right." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section class="split" id="light-tube-demo">
     <div>
         <h2>Tube</h2>
         <p>A long, thin light for neon and strip lamps. <code>rounded</code> at 1 gives it round ends.</p>
-        <div class="code"><pre>const lights = [{
+    </div>
+    <div>
+    <figure><img src="assets/img/light-tube.webp" alt="Plaster shapes lit by a long tube above them." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const lights = [{
     type: 'tube',
     from: [-2.2, 2.95, 1], to: [2.2, 2.95, 1],
     radius: 0.04, rounded: 1,
@@ -102,14 +109,16 @@
     visible: true,
 }];</pre></div>
     </div>
-    <figure><img src="assets/img/light-tube.webp" alt="Plaster shapes lit by a long tube above them." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section class="split" id="light-spot-demo">
     <div>
         <h2>Spot</h2>
         <p>A bulb that only shines inside a cone. <code>angle</code> is the width of the whole beam, as in Blender.</p>
-        <div class="code"><pre>const lights = [{
+    </div>
+    <div>
+    <figure><img src="assets/img/light-spot.webp" alt="Plaster shapes lit by a spotlight." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const lights = [{
     type: 'spot',
     position: [-1.6, 4.2, 3.6], radius: 0.12,
     direction: [0.36, -0.86, -0.84],
@@ -117,7 +126,6 @@
     radiance: [900, 780, 600],
 }];</pre></div>
     </div>
-    <figure><img src="assets/img/light-spot.webp" alt="Plaster shapes lit by a spotlight." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section class="split" id="light-sun-demo">
@@ -125,14 +133,16 @@
         <h2>Sun</h2>
         <p>The same light everywhere, from very far away. <code>direction</code> points from the scene toward the sun. The real sun has an <code>angle</code> of about 0.5.</p>
         <p>A small sun needs very high numbers, because all of its light comes from a tiny spot in the sky.</p>
-        <div class="code"><pre>const lights = [{
+    </div>
+    <div>
+    <figure><img src="assets/img/light-sun.webp" alt="Plaster shapes lit by the sun from the left." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const lights = [{
     type: 'sun',
     direction: [-0.75, 0.7, 0.75],  <i>// toward the sun</i>
     angle: 1,
     radiance: [15000, 13400, 11200],
 }];</pre></div>
     </div>
-    <figure><img src="assets/img/light-sun.webp" alt="Plaster shapes lit by the sun from the left." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section>
@@ -145,7 +155,13 @@
         <h2>Size sets the shadows</h2>
         <p>A small light draws sharp shadows. A big one wraps around things and softens them. This is the setting that matters most.</p>
         <p>Twice the size gives about 4 times the light, so divide <code>radiance</code> to keep the picture as bright as before.</p>
-        <div class="code" data-for="light-size"><pre>const size = <b>0.1</b>;
+    </div>
+    <div>
+    <figure class="dial" id="light-size" data-frames="[{&quot;value&quot;:&quot;0.03&quot;,&quot;code&quot;:&quot;0.03&quot;,&quot;src&quot;:&quot;assets/img/light-size-0.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.03.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/light-size-1.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.1.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/light-size-2.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/light-size-3.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/light-size-4.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 1.&quot;}]">
+        <img src="assets/img/light-size-1.webp" alt="Plaster shapes and their shadows, lit by a ball of light with size 0.1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-light-size">size</label><input id="d-light-size" type="range" min="0" max="4" value="1" aria-valuetext="0.1"><output for="d-light-size">0.1</output></div>
+    </figure>
+    <div class="code" data-for="light-size"><pre>const size = <b>0.1</b>;
 const lights = [{
     type: 'sphere',
     position: [-2.2, 3.4, 2.4], radius: size,
@@ -153,27 +169,25 @@ const lights = [{
     radiance: [11, 9.8, 8.2].map(c =&gt; c / size ** 2),
 }];</pre></div>
     </div>
-    <figure class="dial" id="light-size" data-frames="[{&quot;value&quot;:&quot;0.03&quot;,&quot;code&quot;:&quot;0.03&quot;,&quot;src&quot;:&quot;assets/img/light-size-0.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.03.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/light-size-1.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.1.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/light-size-2.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/light-size-3.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/light-size-4.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes and their shadows, lit by a ball of light with size 1.&quot;}]">
-        <img src="assets/img/light-size-1.webp" alt="Plaster shapes and their shadows, lit by a ball of light with size 0.1." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-light-size">size</label><input id="d-light-size" type="range" min="0" max="4" value="1" aria-valuetext="0.1"><output for="d-light-size">0.1</output></div>
-    </figure>
 </section>
 
 <section class="split" id="light-angle-demo">
     <div>
         <h2>The size of the sun</h2>
         <p>For a sun, <code>angle</code> does the same job. Around 0.5 is a clear day, 10 is haze, and 70 is close to an overcast sky.</p>
-        <div class="code" data-for="light-angle"><pre>const angle = <b>3</b>;
+    </div>
+    <div>
+    <figure class="dial" id="light-angle" data-frames="[{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/light-angle-0.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 0.5.&quot;},{&quot;value&quot;:&quot;3&quot;,&quot;code&quot;:&quot;3&quot;,&quot;src&quot;:&quot;assets/img/light-angle-1.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 3.&quot;},{&quot;value&quot;:&quot;10&quot;,&quot;code&quot;:&quot;10&quot;,&quot;src&quot;:&quot;assets/img/light-angle-2.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 10.&quot;},{&quot;value&quot;:&quot;30&quot;,&quot;code&quot;:&quot;30&quot;,&quot;src&quot;:&quot;assets/img/light-angle-3.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 30.&quot;},{&quot;value&quot;:&quot;70&quot;,&quot;code&quot;:&quot;70&quot;,&quot;src&quot;:&quot;assets/img/light-angle-4.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 70.&quot;}]">
+        <img src="assets/img/light-angle-1.webp" alt="Plaster shapes in sunlight, with angle 3." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-light-angle">angle</label><input id="d-light-angle" type="range" min="0" max="4" value="1" aria-valuetext="3"><output for="d-light-angle">3</output></div>
+    </figure>
+    <div class="code" data-for="light-angle"><pre>const angle = <b>3</b>;
 const lights = [{
     type: 'sun',
     direction: [-0.75, 0.7, 0.75], angle,
     radiance: [15000, 13400, 11200].map(c =&gt; c / angle ** 2),
 }];</pre></div>
     </div>
-    <figure class="dial" id="light-angle" data-frames="[{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/light-angle-0.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 0.5.&quot;},{&quot;value&quot;:&quot;3&quot;,&quot;code&quot;:&quot;3&quot;,&quot;src&quot;:&quot;assets/img/light-angle-1.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 3.&quot;},{&quot;value&quot;:&quot;10&quot;,&quot;code&quot;:&quot;10&quot;,&quot;src&quot;:&quot;assets/img/light-angle-2.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 10.&quot;},{&quot;value&quot;:&quot;30&quot;,&quot;code&quot;:&quot;30&quot;,&quot;src&quot;:&quot;assets/img/light-angle-3.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 30.&quot;},{&quot;value&quot;:&quot;70&quot;,&quot;code&quot;:&quot;70&quot;,&quot;src&quot;:&quot;assets/img/light-angle-4.webp&quot;,&quot;alt&quot;:&quot;Plaster shapes in sunlight, with angle 70.&quot;}]">
-        <img src="assets/img/light-angle-1.webp" alt="Plaster shapes in sunlight, with angle 3." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-light-angle">angle</label><input id="d-light-angle" type="range" min="0" max="4" value="1" aria-valuetext="3"><output for="d-light-angle">3</output></div>
-    </figure>
 </section>
 
 <section class="split" id="light-feather-demo">
@@ -181,7 +195,13 @@ const lights = [{
         <h2>Soften the beam</h2>
         <p><code>feather</code> fades a light toward its edge. On a spot, it softens the edge of the beam. On a panel, it softens its reflection.</p>
         <p>It never makes a light bigger, so it doesn’t soften shadows. Use size for that.</p>
-        <div class="code" data-for="light-feather"><pre>const lights = [{
+    </div>
+    <div>
+    <figure class="dial" id="light-feather" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/light-feather-0.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/light-feather-1.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.2.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/light-feather-2.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.5.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/light-feather-3.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.8.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/light-feather-4.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 1.&quot;}]">
+        <img src="assets/img/light-feather-2.webp" alt="A spotlight on plaster shapes, with feather 0.5." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-light-feather">feather</label><input id="d-light-feather" type="range" min="0" max="4" value="2" aria-valuetext="0.5"><output for="d-light-feather">0.5</output></div>
+    </figure>
+    <div class="code" data-for="light-feather"><pre>const lights = [{
     type: 'spot',
     position: [0, 3.2, 6.5], radius: 0.05,
     direction: [0, -0.32, -1],
@@ -189,10 +209,6 @@ const lights = [{
     radiance: [9500, 8600, 7200],
 }];</pre></div>
     </div>
-    <figure class="dial" id="light-feather" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/light-feather-0.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/light-feather-1.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.2.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/light-feather-2.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.5.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/light-feather-3.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 0.8.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/light-feather-4.webp&quot;,&quot;alt&quot;:&quot;A spotlight on plaster shapes, with feather 1.&quot;}]">
-        <img src="assets/img/light-feather-2.webp" alt="A spotlight on plaster shapes, with feather 0.5." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-light-feather">feather</label><input id="d-light-feather" type="range" min="0" max="4" value="2" aria-valuetext="0.5"><output for="d-light-feather">0.5</output></div>
-    </figure>
 </section>
 
 <section class="split" id="light-spread-demo">
@@ -200,17 +216,19 @@ const lights = [{
         <h2>Focus a panel or a tube</h2>
         <p><code>spread</code> narrows the directions a panel or a tube shines in, like a grid on a softbox. Low values give a straight beam in the light’s own shape.</p>
         <p>The total stays the same, so a narrow light is brighter where it lands.</p>
-        <div class="code" data-for="light-spread"><pre>const lights = [{
+    </div>
+    <div>
+    <figure class="dial" id="light-spread" data-frames="[{&quot;value&quot;:&quot;180&quot;,&quot;code&quot;:&quot;180&quot;,&quot;src&quot;:&quot;assets/img/light-spread-0.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 180.&quot;},{&quot;value&quot;:&quot;120&quot;,&quot;code&quot;:&quot;120&quot;,&quot;src&quot;:&quot;assets/img/light-spread-1.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 120.&quot;},{&quot;value&quot;:&quot;70&quot;,&quot;code&quot;:&quot;70&quot;,&quot;src&quot;:&quot;assets/img/light-spread-2.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 70.&quot;},{&quot;value&quot;:&quot;35&quot;,&quot;code&quot;:&quot;35&quot;,&quot;src&quot;:&quot;assets/img/light-spread-3.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 35.&quot;},{&quot;value&quot;:&quot;10&quot;,&quot;code&quot;:&quot;10&quot;,&quot;src&quot;:&quot;assets/img/light-spread-4.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 10.&quot;}]">
+        <img src="assets/img/light-spread-3.webp" alt="A panel shining down on plaster shapes, with spread 35." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-light-spread">spread</label><input id="d-light-spread" type="range" min="0" max="4" value="3" aria-valuetext="35"><output for="d-light-spread">35</output></div>
+    </figure>
+    <div class="code" data-for="light-spread"><pre>const lights = [{
     type: 'rect',
     center: [0, 4.6, 0.2], u: [1.5, 0, 0], v: [0, 0, 1],
     spread: <b>35</b>,
     radiance: [4.4, 4.1, 3.7],
 }];</pre></div>
     </div>
-    <figure class="dial" id="light-spread" data-frames="[{&quot;value&quot;:&quot;180&quot;,&quot;code&quot;:&quot;180&quot;,&quot;src&quot;:&quot;assets/img/light-spread-0.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 180.&quot;},{&quot;value&quot;:&quot;120&quot;,&quot;code&quot;:&quot;120&quot;,&quot;src&quot;:&quot;assets/img/light-spread-1.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 120.&quot;},{&quot;value&quot;:&quot;70&quot;,&quot;code&quot;:&quot;70&quot;,&quot;src&quot;:&quot;assets/img/light-spread-2.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 70.&quot;},{&quot;value&quot;:&quot;35&quot;,&quot;code&quot;:&quot;35&quot;,&quot;src&quot;:&quot;assets/img/light-spread-3.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 35.&quot;},{&quot;value&quot;:&quot;10&quot;,&quot;code&quot;:&quot;10&quot;,&quot;src&quot;:&quot;assets/img/light-spread-4.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 10.&quot;}]">
-        <img src="assets/img/light-spread-3.webp" alt="A panel shining down on plaster shapes, with spread 35." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-light-spread">spread</label><input id="d-light-spread" type="range" min="0" max="4" value="3" aria-valuetext="35"><output for="d-light-spread">35</output></div>
-    </figure>
 </section>
 
 <section>
@@ -218,11 +236,12 @@ const lights = [{
     <p>Working out <code>u</code> and <code>v</code> by hand is fiddly. This small function turns a panel to face any point for you.</p>
     <div class="code"><pre>function panel({center, toward, width, height, ...light}) {
     const unit = a =&gt; a.map(c =&gt; c / Math.hypot(...a));
-    const cross = (a, b) =&gt; [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const cross = ([a, b, c], [x, y, z]) =&gt; [b * z - c * y, c * x - a * z, a * y - b * x];
     const facing = unit(toward.map((c, i) =&gt; c - center[i]));
     const across = unit(cross([0, 1, 0.0001], facing));
     const up = cross(facing, across);
-    return {type: 'rect', center, u: across.map(c =&gt; c * width / 2), v: up.map(c =&gt; c * height / 2), ...light};
+    const u = across.map(c =&gt; c * width / 2), v = up.map(c =&gt; c * height / 2);
+    return {type: 'rect', center, u, v, ...light};
 }</pre></div>
 </section>
 
@@ -230,16 +249,27 @@ const lights = [{
     <div>
         <h2>A studio to start from</h2>
         <p>Three panels light every material study in these docs. Copy them, put your object in the middle, and move them until you like it.</p>
-        <div class="code"><pre>const lights = [
+    </div>
+    <div>
+    <figure><img src="assets/img/light-studio.webp" alt="A white shader ball in a studio, softly lit from the left with a bright edge on the right." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const lights = [
     <i>// The main light: large, soft, high on the left.</i>
-    panel({center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0], width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10]}),
+    panel({
+        center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
+        width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10],
+    }),
     <i>// An edge light: tall and narrow, a little behind on the right.</i>
-    panel({center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0], width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5]}),
+    panel({
+        center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
+        width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5],
+    }),
     <i>// A dim one overhead, to keep the shadows open.</i>
-    panel({center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6], width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4]}),
+    panel({
+        center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
+        width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4],
+    }),
 ];</pre></div>
     </div>
-    <figure><img src="assets/img/light-studio.webp" alt="A white shader ball in a studio, softly lit from the left with a bright edge on the right." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section>

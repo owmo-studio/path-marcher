@@ -1,5 +1,5 @@
 // Fog: posts along a path for depth and height, and a street lamp for the glow.
-import {dial, run, still} from './tools.js';
+import {dial, panel, run, still} from './tools.js';
 
 const path = {
     map: `
@@ -52,33 +52,34 @@ Material getMaterial(Hit hit) {
     camera: {position: [0.4, 1.35, 9], lookAt: [0.35, 1.95, 0], focalLength: 46, sensorHeight: 24, fStop: 0},
 };
 
-const attic = {
+const hall = {
     map: `
 SDF map(vec3 p) {
-    float inside = sdBox(p - vec3(0.0, 1.6, 0.0), vec3(3.0, 1.6, 3.6));
-    float shell = max(sdBox(p - vec3(0.0, 1.6, 0.0), vec3(3.3, 1.9, 3.9)), -inside);
-    // Three tall slots in the right wall.
-    vec2 q = vec2(p.y - 1.75, p.z + 0.4 - 1.3 * clamp(round((p.z + 0.4) / 1.3), -1.0, 1.0));
-    float slot = max(max(abs(q.x) - 1.0, abs(q.y) - 0.2), 2.5 - p.x);
-    shell = max(shell, -slot);
-    SDF scene = SDF(shell, vec3(0.0));
-    vec3 s = p - vec3(0.75, 0.25, -0.7);
-    s.xz = rotate(s.xz, 0.4);
-    scene = opUnion(scene, SDF(sdBox(s, vec3(0.38, 0.23, 0.38)) - 0.02, vec3(1.0)));
-    return opUnion(scene, SDF(sdSphere(p - vec3(0.75, 0.93, -0.7), 0.42), vec3(2.0)));
+    vec3 c = p - vec3(0.0, 2.0, 0.0);
+    float shell = max(sdBox(c, vec3(4.3, 2.3, 4.3)), -sdBox(c, vec3(4.0, 2.0, 4.0)));
+    // Three tall windows with round tops in the far wall.
+    vec2 q = vec2(p.x - 2.1 * clamp(round(p.x / 2.1), -1.0, 1.0), p.y - 2.7);
+    float window = length(vec2(q.x, max(q.y, 0.0))) - 0.42;
+    window = max(max(window, -1.7 - q.y), p.z + 3.0);
+    SDF scene = SDF(max(shell, -window), vec3(0.0));
+    vec3 s = p - vec3(-0.55, 0.4, -1.3);
+    scene = opUnion(scene, SDF(sdBox(s, vec3(0.38, 0.38, 0.38)) - 0.02, vec3(1.0)));
+    return opUnion(scene, SDF(sdSphere(s - vec3(0.0, 0.85, 0.0), 0.45), vec3(2.0)));
 }`,
     surfaceMaterial: `
 Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
     mat.roughness = 0.95;
-    mat.albedo = hit.matID.x < 0.5 ? vec3(0.62, 0.56, 0.5) : vec3(0.7, 0.62, 0.5);
-    if (hit.matID.x > 1.5) { mat.metallic = 1.0; mat.albedo = vec3(0.95, 0.54, 0.4); mat.roughness = 0.25; }
+    mat.albedo = hit.matID.x < 0.5 ? (hit.normal.y > 0.5 ? vec3(0.16, 0.13, 0.11) : vec3(0.07, 0.065, 0.065)) : vec3(0.3, 0.25, 0.2);
+    if (hit.matID.x > 1.5) { mat.metallic = 1.0; mat.albedo = vec3(0.95, 0.54, 0.4); mat.roughness = 0.35; }
     return mat;
 }`,
-    environment: `vec3 environment(vec3 direction) { return vec3(0.5, 0.62, 0.8) * 2.0; }`,
-    lights: [{type: 'sun', direction: [0.9, 0.62, 0.12], angle: 1, radiance: [90000, 72000, 50000]}],
-    camera: {position: [-1.6, 1.5, 3.4], lookAt: [0.75, 1.35, -1], focalLength: 25, sensorHeight: 24, fStop: 0},
+    environment: `vec3 environment(vec3 direction) { return vec3(0.75, 0.85, 1.0) * 0.4; }`,
+    camera: {position: [0.9, 1.3, 3.7], lookAt: [-0.4, 1.7, -4], focalLength: 27, sensorHeight: 24, fStop: 0},
 };
+
+// A dim, soft light inside, so the hall isn't black.
+const fill = panel({center: [1.5, 3.4, 3.2], toward: [0, 1, -2], width: 3, height: 2, radiance: [0.9, 1.05, 1.3]});
 
 export const fog = {
     'fog-density': dial({
@@ -98,9 +99,14 @@ export const fog = {
         code: v => `const fog = {density: 0.06, falloff: 0.1, forward: ${v}};`, scene: code => ({...street, fog: run(code, 'fog')}),
     }),
     'fog-beams': still({
-        alt: 'Sunbeams from three tall windows cross a dim room and land on a copper ball.',
-        code: `const fog = {density: 0.16, falloff: 0.3};
-const lights = [{type: 'sun', direction: [0.9, 0.62, 0.12], angle: 1, radiance: [90000, 72000, 50000]}];`,
-        scene: code => ({...attic, fog: run(code, 'fog'), lights: run(code, 'lights')}),
+        alt: 'Sunbeams from three tall windows slant through a dim hall, across a copper ball on a block.',
+        code: `const fog = {density: 0.06, falloff: 0.2, forward: 0.3};
+const lights = [{
+    type: 'sun', direction: [0.4, 0.62, -0.7],
+    angle: 1, radiance: [700000, 540000, 370000],
+}];`,
+        scene: code => ({...hall, fog: run(code, 'fog'), lights: [...run(code, 'lights'), fill]}),
+        // The mist outside is bright and only found by luck, so end it soon after the windows.
+        options: () => ({marchLimits: {maxDistance: 12}}),
     }),
 };

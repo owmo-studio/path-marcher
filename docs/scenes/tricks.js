@@ -3,7 +3,8 @@ import {ball, ballShape, backdrop, softboxes} from './ball.js';
 import {still} from './tools.js';
 
 const LAYERS = `float layers(vec3 p) {
-    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1) + 0.15 * snoise(p * 4.3);
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
 }
 
 `;
@@ -50,13 +51,16 @@ if (hit.bounce == 0) mat.emission = vec3(1.6, 0.6, 0.14);`),
         scene: mirror,
     }),
     'trick-edge': trick('edgeTint', `
-mat.albedo = mix(vec3(0.9, 0.25, 0.1), vec3(0.04, 0.1, 0.3), hit.facing);
+vec3 edge = vec3(0.9, 0.25, 0.1), middle = vec3(0.04, 0.1, 0.3);
+mat.albedo = mix(edge, middle, hit.facing);
 mat.ior = 1.5;
 mat.roughness = 0.35;`, 'A shader ball that is dark blue where it faces you and orange along its edges.'),
     'trick-shift': trick('colorShift', `
-float shift = 0.5 + 0.5 * dot(hit.rayDirection, normalize(vec3(1.0, 1.0, 0.0)));
+vec3 toward = normalize(vec3(1.0, 1.0, 0.0));
+float shift = 0.5 + 0.5 * dot(hit.rayDirection, toward);
+vec3 bands = 3.0 * shift + vec3(0.0, 0.33, 0.67);
 mat.metallic = 1.0;
-mat.albedo = 0.5 + 0.45 * cos(TAU * (3.0 * shift + vec3(0.0, 0.33, 0.67)));
+mat.albedo = 0.5 + 0.45 * cos(TAU * bands);
 mat.roughness = 0.3;`, 'A metal shader ball in shifting bands of color.'),
     'trick-film': trick('oilFilm', `
 float film = 2.2 * (1.0 - hit.facing) + 0.35 * snoise(hit.point * 1.2);
@@ -80,11 +84,13 @@ mat.roughness = 0.6 * line;`, 'A glass shader ball with frosted stripes around i
 vec3 center = vec3(0.0, 1.45, 0.0);
 mat.metallic = 1.0;
 mat.albedo = vec3(0.83, 0.66, 0.33);
-mat.roughness = 0.42 + 0.06 * snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
+float marks = snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
+mat.roughness = 0.42 + 0.06 * marks;
 mat.anisotropy = 0.9;
 mat.tangent = cross(vec3(1.0, 0.0, 0.0), hit.point - center);`, 'A brass shader ball with highlights stretched across fine brush marks.'),
     'trick-wet': trick('wetEdge', `
-float wet = smoothstep(0.05, -0.05, hit.point.y - 1.25 + 0.25 * layers(hit.point * 1.5));
+float height = hit.point.y + 0.25 * layers(hit.point * 1.5);
+float wet = smoothstep(1.3, 1.2, height);
 mat.albedo = vec3(0.45, 0.24, 0.13) * mix(1.0, 0.45, wet);
 mat.roughness = 1.0;
 mat.clearcoat = wet;

@@ -60,16 +60,16 @@ try {
         // A busy GPU can drop the page's WebGL context. Start that picture again, twice at most.
         for (let attempt = 1; attempt <= 3; attempt++) {
             try {
-                let samples = Number((exact && own) || flags.samples || own);
+                let samples = Number((exact && own) || flags.samples || own), needed;
                 if (!samples) {
-                    const needed = await inPage(page => page.evaluate(([name, grain]) => window.samplesNeeded(name, grain), [name, Number(flags.grain)]));
+                    needed = await inPage(page => page.evaluate(([name, grain]) => window.samplesNeeded(name, grain), [name, Number(flags.grain)]));
                     samples = Math.min(Math.max(2 ** Math.ceil(Math.log2(needed / 1.2)), 256), Number(flags.most));
                     if (flags.plan) { console.log(`${name}  needs ${Math.round(needed)}, gets ${samples}`); break; }
                 }
                 const {url, seconds, setup} = await inPage(page => page.evaluate(([name, options]) => window.renderImage(name, options), [name, {...options, samples}]));
                 const data = Buffer.from(url.split(',')[1], 'base64');
                 fs.writeFileSync(file, data);
-                console.log(`${new Date().toTimeString().slice(0, 5)}  ${name}  ${samples} samples  ${seconds.toFixed(1)} s (+${setup.toFixed(1)} s to start)  ${Math.round(data.length / 1024)} KB`);
+                console.log(`${new Date().toTimeString().slice(0, 5)}  ${name}  ${samples} samples${needed ? ` (needs ${Math.round(needed)})` : ''}  ${seconds.toFixed(1)} s (+${setup.toFixed(1)} s to start)  ${Math.round(data.length / 1024)} KB`);
                 break;
             } catch (error) {
                 const last = attempt === 3 || !String(error).includes('context lost');

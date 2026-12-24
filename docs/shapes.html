@@ -59,13 +59,15 @@
         <h2>Place a shape</h2>
         <p>A shape sits at the middle of the scene until you move it. To move it, subtract the position from <code>p</code>.</p>
         <p>Boxes take half their size, so <code>vec3(0.6, 0.7, 0.6)</code> is 1.4 tall. The second part of <code>SDF</code> is the material ID.</p>
-        <div class="code"><pre>SDF shape(vec3 p) {
-    SDF ball = SDF(sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6)), vec3(0.0));
-    return opUnion(ball, block);
+    </div>
+    <div>
+    <figure><img src="assets/img/shape-first.webp" alt="An orange ball and a teal block on a floor." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>SDF shape(vec3 p) {
+    float ball = sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8);
+    float block = sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6));
+    return opUnion(SDF(ball, vec3(1.0)), SDF(block, vec3(0.0)));
 }</pre></div>
     </div>
-    <figure><img src="assets/img/shape-first.webp" alt="An orange ball and a teal block on a floor." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section>
@@ -82,23 +84,32 @@
         <h2>Melt shapes together</h2>
         <p><code>opUnionSmooth</code> joins two shapes with a soft seam, and blends their material IDs too. Use it for anything that should look grown or molded.</p>
         <p>Keep the blend above 0. For a hard seam, use <code>opUnion</code>.</p>
-        <div class="code" data-for="shape-blend"><pre>SDF shape(vec3 p) {
-    SDF ball = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(0.4, 0.6, 0.0), vec3(0.8, 0.6, 0.6)), vec3(0.0));
-    return opUnionSmooth(ball, block, <b>0.5</b>);
-}</pre></div>
     </div>
+    <div>
     <figure class="dial" id="shape-blend" data-frames="[{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-0.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.01.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-1.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.1.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-2.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-3.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.5.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-4.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.9.&quot;}]">
         <img src="assets/img/shape-blend-3.webp" alt="An orange ball melting into a teal block, with blend 0.5." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-shape-blend">blend</label><input id="d-shape-blend" type="range" min="0" max="4" value="3" aria-valuetext="0.5"><output for="d-shape-blend">0.5</output></div>
     </figure>
+    <div class="code" data-for="shape-blend"><pre>SDF shape(vec3 p) {
+    SDF ball = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
+    vec3 q = p - vec3(0.4, 0.6, 0.0);
+    SDF block = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
+    return opUnionSmooth(ball, block, <b>0.5</b>);
+}</pre></div>
+    </div>
 </section>
 
 <section class="split" id="shape-cut-demo">
     <div>
         <h2>Cut shapes</h2>
         <p>Work with the plain distances. <code>max(a, b)</code> keeps where both shapes are, and <code>max(a, -b)</code> cuts <code>b</code> out of <code>a</code>.</p>
-        <div class="code" data-for="shape-cut"><pre>SDF shape(vec3 p) {
+    </div>
+    <div>
+    <figure class="dial" id="shape-cut" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-0.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-1.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.2.&quot;},{&quot;value&quot;:&quot;0.35&quot;,&quot;code&quot;:&quot;0.35&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-2.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.35.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-3.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.5.&quot;},{&quot;value&quot;:&quot;0.62&quot;,&quot;code&quot;:&quot;0.62&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-4.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.62.&quot;}]">
+        <img src="assets/img/shape-cut-2.webp" alt="A cube cut to a round shape with holes through it, with hole 0.35." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-shape-cut">hole</label><input id="d-shape-cut" type="range" min="0" max="4" value="2" aria-valuetext="0.35"><output for="d-shape-cut">0.35</output></div>
+    </figure>
+    <div class="code" data-for="shape-cut"><pre>SDF shape(vec3 p) {
     p -= vec3(0.0, 0.95, 0.0);
     p.xz = rotate(p.xz, 0.6);
     float cube = sdBox(p, vec3(0.9));
@@ -108,10 +119,6 @@
     return SDF(d, vec3(0.0));
 }</pre></div>
     </div>
-    <figure class="dial" id="shape-cut" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-0.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-1.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.2.&quot;},{&quot;value&quot;:&quot;0.35&quot;,&quot;code&quot;:&quot;0.35&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-2.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.35.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-3.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.5.&quot;},{&quot;value&quot;:&quot;0.62&quot;,&quot;code&quot;:&quot;0.62&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-4.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.62.&quot;}]">
-        <img src="assets/img/shape-cut-2.webp" alt="A cube cut to a round shape with holes through it, with hole 0.35." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-shape-cut">hole</label><input id="d-shape-cut" type="range" min="0" max="4" value="2" aria-valuetext="0.35"><output for="d-shape-cut">0.35</output></div>
-    </figure>
 </section>
 
 <section class="split" id="shape-round-demo">
@@ -119,7 +126,13 @@
         <h2>Soften edges</h2>
         <p>Subtract a little from any distance and the shape grows, with round corners. Make the box smaller by the same amount and its size stays the same.</p>
         <p>Real things rarely have perfectly sharp edges. Even 0.02 catches a thin line of light and looks more real.</p>
-        <div class="code" data-for="shape-round"><pre>SDF shape(vec3 p) {
+    </div>
+    <div>
+    <figure class="dial" id="shape-round" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-round-0.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-round-1.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.05.&quot;},{&quot;value&quot;:&quot;0.12&quot;,&quot;code&quot;:&quot;0.12&quot;,&quot;src&quot;:&quot;assets/img/shape-round-2.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.12.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/shape-round-3.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/shape-round-4.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.6.&quot;}]">
+        <img src="assets/img/shape-round-2.webp" alt="A block with softer and softer edges, with soft 0.12." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-shape-round">soft</label><input id="d-shape-round" type="range" min="0" max="4" value="2" aria-valuetext="0.12"><output for="d-shape-round">0.12</output></div>
+    </figure>
+    <div class="code" data-for="shape-round"><pre>SDF shape(vec3 p) {
     float soft = <b>0.12</b>;
     p -= vec3(0.0, 0.8, 0.0);
     p.xz = rotate(p.xz, 0.55);
@@ -127,10 +140,6 @@
     return SDF(d, vec3(0.0));
 }</pre></div>
     </div>
-    <figure class="dial" id="shape-round" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-round-0.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-round-1.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.05.&quot;},{&quot;value&quot;:&quot;0.12&quot;,&quot;code&quot;:&quot;0.12&quot;,&quot;src&quot;:&quot;assets/img/shape-round-2.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.12.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/shape-round-3.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/shape-round-4.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.6.&quot;}]">
-        <img src="assets/img/shape-round-2.webp" alt="A block with softer and softer edges, with soft 0.12." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-shape-round">soft</label><input id="d-shape-round" type="range" min="0" max="4" value="2" aria-valuetext="0.12"><output for="d-shape-round">0.12</output></div>
-    </figure>
 </section>
 
 <section class="split" id="shape-repeat-demo">
@@ -138,18 +147,22 @@
         <h2>Repeat a shape</h2>
         <p><code>pMod2</code> folds space into a grid, so one peg becomes a field of them at almost no cost. It returns the cell number, which you can use to make each one different.</p>
         <p>Keep the shape well inside its cell, and shorten the steps. A ray only sees the shape in its own cell, so long steps can jump over a taller neighbor.</p>
-        <div class="code" data-for="shape-repeat"><pre>SDF shape(vec3 p) {
-    float spacing = <b>0.9</b>;
-    vec2 cell = pMod2(p.xz, vec2(spacing));
-    float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
-    float d = sdCappedCylinder(p - vec3(0.0, height, 0.0), height, 0.13) - 0.05;
-    return SDF(d * 0.6, vec3(0.0));   <i>// shorter steps: a ray only sees the peg in its own cell</i>
-}</pre></div>
     </div>
+    <div>
     <figure class="dial" id="shape-repeat" data-frames="[{&quot;value&quot;:&quot;0.55&quot;,&quot;code&quot;:&quot;0.55&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-0.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 0.55.&quot;},{&quot;value&quot;:&quot;0.7&quot;,&quot;code&quot;:&quot;0.7&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-1.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 0.7.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-2.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 0.9.&quot;},{&quot;value&quot;:&quot;1.2&quot;,&quot;code&quot;:&quot;1.2&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-3.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 1.2.&quot;},{&quot;value&quot;:&quot;1.7&quot;,&quot;code&quot;:&quot;1.7&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-4.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 1.7.&quot;}]">
         <img src="assets/img/shape-repeat-2.webp" alt="A field of soft pegs, with spacing 0.9." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-shape-repeat">spacing</label><input id="d-shape-repeat" type="range" min="0" max="4" value="2" aria-valuetext="0.9"><output for="d-shape-repeat">0.9</output></div>
     </figure>
+    <div class="code" data-for="shape-repeat"><pre>SDF shape(vec3 p) {
+    float spacing = <b>0.9</b>;
+    vec2 cell = pMod2(p.xz, vec2(spacing));
+    float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
+    p.y -= height;
+    float d = sdCappedCylinder(p, height, 0.13) - 0.05;
+    <i>// Shorter steps, because a ray only sees the peg in its own cell.</i>
+    return SDF(d * 0.6, vec3(0.0));
+}</pre></div>
+    </div>
 </section>
 
 <section class="split" id="shape-twist-demo">
@@ -157,32 +170,38 @@
         <h2>Bend and twist</h2>
         <p>Change <code>p</code> before you measure, and the shape bends with it. Here the angle grows with height.</p>
         <p>Bending makes the distance less exact. Multiply it by 0.5 to 0.8 so rays take shorter, safer steps.</p>
-        <div class="code" data-for="shape-twist"><pre>SDF shape(vec3 p) {
-    p.xz = rotate(p.xz, p.y * <b>0.8</b>);
-    float d = sdBox(p - vec3(0.0, 1.1, 0.0), vec3(0.5, 1.1, 0.5)) - 0.04;
-    return SDF(d * 0.6, vec3(0.0));   <i>// shorter steps, because the shape is bent</i>
-}</pre></div>
     </div>
+    <div>
     <figure class="dial" id="shape-twist" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-0.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 0.&quot;},{&quot;value&quot;:&quot;0.4&quot;,&quot;code&quot;:&quot;0.4&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-1.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 0.4.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-2.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 0.8.&quot;},{&quot;value&quot;:&quot;1.4&quot;,&quot;code&quot;:&quot;1.4&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-3.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 1.4.&quot;},{&quot;value&quot;:&quot;2.2&quot;,&quot;code&quot;:&quot;2.2&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-4.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 2.2.&quot;}]">
         <img src="assets/img/shape-twist-2.webp" alt="A tall bar twisted around itself, with twist 0.8." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-shape-twist">twist</label><input id="d-shape-twist" type="range" min="0" max="4" value="2" aria-valuetext="0.8"><output for="d-shape-twist">0.8</output></div>
     </figure>
+    <div class="code" data-for="shape-twist"><pre>SDF shape(vec3 p) {
+    p.xz = rotate(p.xz, p.y * <b>0.8</b>);
+    p.y -= 1.1;
+    float d = sdBox(p, vec3(0.5, 1.1, 0.5)) - 0.04;
+    <i>// Shorter steps, because the shape is bent.</i>
+    return SDF(d * 0.6, vec3(0.0));
+}</pre></div>
+    </div>
 </section>
 
 <section class="split" id="shape-ripple-demo">
     <div>
         <h2>Shape with noise</h2>
         <p>Add <code>snoise</code> to a distance for stone, skin or bark. Its values run from -1 to 1, so multiply it by how deep the bumps should be.</p>
-        <div class="code" data-for="shape-ripple"><pre>SDF shape(vec3 p) {
+    </div>
+    <div>
+    <figure class="dial" id="shape-ripple" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-0.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-1.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-2.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.1.&quot;},{&quot;value&quot;:&quot;0.18&quot;,&quot;code&quot;:&quot;0.18&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-3.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.18.&quot;},{&quot;value&quot;:&quot;0.28&quot;,&quot;code&quot;:&quot;0.28&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-4.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.28.&quot;}]">
+        <img src="assets/img/shape-ripple-2.webp" alt="A ball with a surface shaped by noise, with ripple 0.1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-shape-ripple">ripple</label><input id="d-shape-ripple" type="range" min="0" max="4" value="2" aria-valuetext="0.1"><output for="d-shape-ripple">0.1</output></div>
+    </figure>
+    <div class="code" data-for="shape-ripple"><pre>SDF shape(vec3 p) {
     p -= vec3(0.0, 0.98, 0.0);
     float d = sdSphere(p, 0.95) + <b>0.1</b> * snoise(p * 1.8);
     return SDF(d * 0.6, vec3(0.0));
 }</pre></div>
     </div>
-    <figure class="dial" id="shape-ripple" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-0.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-1.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-2.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.1.&quot;},{&quot;value&quot;:&quot;0.18&quot;,&quot;code&quot;:&quot;0.18&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-3.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.18.&quot;},{&quot;value&quot;:&quot;0.28&quot;,&quot;code&quot;:&quot;0.28&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-4.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.28.&quot;}]">
-        <img src="assets/img/shape-ripple-2.webp" alt="A ball with a surface shaped by noise, with ripple 0.1." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-shape-ripple">ripple</label><input id="d-shape-ripple" type="range" min="0" max="4" value="2" aria-valuetext="0.1"><output for="d-shape-ripple">0.1</output></div>
-    </figure>
 </section>
 
 <section>

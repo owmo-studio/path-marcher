@@ -23,16 +23,22 @@ const firstMaterial = `Material getMaterial(Hit hit) {
     return mat;
 }`;
 const firstSky = `vec3 environment(vec3 direction) {
-    return mix(vec3(0.5, 0.45, 0.4), vec3(0.15, 0.25, 0.45), max(direction.y, 0.0));
+    vec3 horizon = vec3(0.9, 0.75, 0.6), above = vec3(0.3, 0.36, 0.45);
+    return mix(horizon, above, max(direction.y, 0.0));
 }`;
 const cameraCode = `const camera = {
-    position: [2.2, 2.2, 6.5],   // where it stands
+    position: [2.2, 1.0, 6.5],   // where it stands
     lookAt: [0.2, 0.8, 0],       // what it points at and focuses on
     focalLength: 40, sensorHeight: 24, fStop: 0,
 };`;
 const lightCode = `const lights = [
-    // A soft panel up on the left. u and v point from its middle to two of its edges.
-    {type: 'rect', center: [-3, 4, 3], u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4], radiance: [26, 23, 19]},
+    // A soft panel up on the left.
+    // u and v point from its middle to two of its edges.
+    {
+        type: 'rect', center: [-3, 4, 3],
+        u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
+        radiance: [60, 54, 46],
+    },
 ];`;
 const steps = {
     map: `const map = \`\n${firstMap}\`;`,

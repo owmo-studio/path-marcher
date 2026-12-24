@@ -59,12 +59,14 @@
         <h2>How thick it is</h2>
         <p><code>density</code> sets how much mist there is. Light travels about <code>1 / density</code> units before it scatters, so 0.05 starts to hide things around 20 units away.</p>
         <p>A little goes a long way. Start low.</p>
-        <div class="code" data-for="fog-density"><pre>const fog = {density: <b>0.05</b>, falloff: 0.25};</pre></div>
     </div>
+    <div>
     <figure class="dial" id="fog-density" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/fog-density-0.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.&quot;},{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/fog-density-1.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.01.&quot;},{&quot;value&quot;:&quot;0.02&quot;,&quot;code&quot;:&quot;0.02&quot;,&quot;src&quot;:&quot;assets/img/fog-density-2.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.02.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/fog-density-3.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/fog-density-4.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.1.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/fog-density-5.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts, fading into mist, with density 0.2.&quot;}]">
         <img src="assets/img/fog-density-3.webp" alt="A path between tall posts, fading into mist, with density 0.05." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-fog-density">density</label><input id="d-fog-density" type="range" min="0" max="5" value="3" aria-valuetext="0.05"><output for="d-fog-density">0.05</output></div>
     </figure>
+    <div class="code" data-for="fog-density"><pre>const fog = {density: <b>0.05</b>, falloff: 0.25};</pre></div>
+    </div>
 </section>
 
 <section class="split" id="fog-falloff-demo">
@@ -72,12 +74,14 @@
         <h2>How high it reaches</h2>
         <p><code>falloff</code> thins the mist with height. Low values fill the sky, and high ones keep it near the ground.</p>
         <p>Mist is thickest at <code>ground</code>, which is 0 unless you set it. If your scene has pits or valleys, set it to the lowest point you can see.</p>
-        <div class="code" data-for="fog-falloff"><pre>const fog = {density: 0.3, falloff: <b>1</b>};</pre></div>
     </div>
+    <div>
     <figure class="dial" id="fog-falloff" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-0.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-1.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-2.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-3.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/fog-falloff-4.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in low mist, with falloff 4.&quot;}]">
         <img src="assets/img/fog-falloff-2.webp" alt="A path between tall posts in low mist, with falloff 1." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-fog-falloff">falloff</label><input id="d-fog-falloff" type="range" min="0" max="4" value="2" aria-valuetext="1"><output for="d-fog-falloff">1</output></div>
     </figure>
+    <div class="code" data-for="fog-falloff"><pre>const fog = {density: 0.3, falloff: <b>1</b>};</pre></div>
+    </div>
 </section>
 
 <section class="split" id="fog-beams-demo">
@@ -85,10 +89,16 @@
         <h2>Beams through a window</h2>
         <p>Mist, one strong light and something in the way. The gaps become beams.</p>
         <p>Keep the room dark, use a small light, and make it stronger than you think. Beams only show where the rest is dim.</p>
-        <div class="code"><pre>const fog = {density: 0.16, falloff: 0.3};
-const lights = [{type: 'sun', direction: [0.9, 0.62, 0.12], angle: 1, radiance: [90000, 72000, 50000]}];</pre></div>
+        <p>This hall also has a faint panel light inside, so the shadows aren’t black.</p>
     </div>
-    <figure><img src="assets/img/fog-beams.webp" alt="Sunbeams from three tall windows cross a dim room and land on a copper ball." width="1080" height="720" loading="lazy"></figure>
+    <div>
+    <figure><img src="assets/img/fog-beams.webp" alt="Sunbeams from three tall windows slant through a dim hall, across a copper ball on a block." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const fog = {density: 0.06, falloff: 0.2, forward: 0.3};
+const lights = [{
+    type: 'sun', direction: [0.4, 0.62, -0.7],
+    angle: 1, radiance: [700000, 540000, 370000],
+}];</pre></div>
+    </div>
 </section>
 
 <section class="split" id="fog-forward-demo">
@@ -96,21 +106,25 @@ const lights = [{type: 'sun', direction: [0.9, 0.62, 0.12], angle: 1, radiance: 
         <h2>Glow around lamps</h2>
         <p><code>forward</code> sets where light goes when it hits the mist. Higher values send it onward, so a lamp gets a tight, bright glow. Real fog is about 0.8.</p>
         <p>The lamp here is a light with <code>visible: true</code>. Don’t use a small glowing shape in fog, because it leaves a lot of grain.</p>
-        <div class="code" data-for="fog-forward"><pre>const fog = {density: 0.06, falloff: 0.1, forward: <b>0.3</b>};</pre></div>
     </div>
+    <div>
     <figure class="dial" id="fog-forward" data-frames="[{&quot;value&quot;:&quot;-0.5&quot;,&quot;code&quot;:&quot;-0.5&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-0.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward -0.5.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-1.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-2.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-3.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-4.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.8.&quot;}]">
         <img src="assets/img/fog-forward-2.webp" alt="A street lamp and a bench on a misty night, with forward 0.3." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-fog-forward">forward</label><input id="d-fog-forward" type="range" min="0" max="4" value="2" aria-valuetext="0.3"><output for="d-fog-forward">0.3</output></div>
     </figure>
+    <div class="code" data-for="fog-forward"><pre>const fog = {density: 0.06, falloff: 0.1, forward: <b>0.3</b>};</pre></div>
+    </div>
 </section>
 
 <section class="split" id="fog-smoke-demo">
     <div>
         <h2>Smoke and color</h2>
         <p><code>color</code> is how much light survives each time it scatters. White is mist. Lower values soak up light, for smoke, dust and dirty air.</p>
-        <div class="code"><pre>const fog = {density: 0.08, falloff: 0.25, color: [0.75, 0.6, 0.48]};</pre></div>
     </div>
+    <div>
     <figure><img src="assets/img/fog-smoke.webp" alt="The same path in brown smoke. The posts turn darker and warmer with distance." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>const fog = {density: 0.08, falloff: 0.25, color: [0.75, 0.6, 0.48]};</pre></div>
+    </div>
 </section>
 
 <section>

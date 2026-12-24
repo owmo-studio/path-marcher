@@ -38,6 +38,7 @@ const quote = text => escape(text).replaceAll('"', '&quot;');
 /** Escaped code with its comments dimmed. */
 const highlight = text => escape(text).replace(/(?<!:)\/\/.*$/gm, '<i>$&</i>');
 const code = (html, tag = '') => `<div class="code"${tag}><pre>${html}</pre></div>`;
+const plain = html => (html ?? '').replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const trim = text => text.replace(/^\n+|\s+$/g, '');
 
 function picture(name, {lazy = true} = {}) {
@@ -94,7 +95,17 @@ function expand(body) {
         .replace(/<helper name="([\w-]+)">/g, (_, name) => code(highlight(helpers[name])))
         .replace(/<demo name="([\w-]+)" title="([^"]+)">\n([\s\S]*?)<\/demo>/g, (_, name, title, text) => {
             const {code, picture} = demo(name);
-            return `<section class="split" id="${name}-demo">\n    <div>\n        <h2>${title}</h2>\n${text.trimEnd()}\n        ${code}\n    </div>\n    ${picture}\n</section>`;
+            // Short code sits beside the picture, and longer lines go below it, where there's more room.
+            const beside = Math.max(...plain(code).split('\n').map(line => line.length)) <= 36;
+            return `<section class="split" id="${name}-demo">
+    <div>
+        <h2>${title}</h2>
+${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}
+    </div>
+    <div>
+    ${picture}${beside || !code ? '' : `\n    ${code}`}
+    </div>
+</section>`;
         })
         .replace(/<(glsl|js)>([\s\S]*?)<\/\1>/g, (_, kind, text) => code(highlight(trim(text))))
         .replace(/<sh>([\s\S]*?)<\/sh>/g, (_, text) => code(escape(trim(text))))

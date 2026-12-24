@@ -3,7 +3,8 @@ import {ball} from './ball.js';
 
 // Soft, cloud-like noise from about -1 to 1, for materials with a pattern.
 const layers = `float layers(vec3 p) {
-    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1) + 0.15 * snoise(p * 4.3);
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
 }
 `;
 

@@ -50,11 +50,11 @@ export const camera = {
     fStop: ${v}, sceneUnit: 0.05,
 };`, 'Game pieces on a board, with'),
     'camera-focus': dial({
-        setting: 'focus', values: [-4, -2, 0, 1], start: 2, alt: 'Game pieces on a board, with the',
-        code: v => `const focus = ${v};   // how far back to focus
-const camera = {
+        setting: 'focus', values: [-4, -2, 0, 2], start: 2, alt: 'Game pieces on a board, with the',
+        // The same line of sight each time, so only the focus changes.
+        code: v => `const camera = {
     position: [1.15, 1.15, 4.7],
-    lookAt: [1.15 + (4.7 - focus) * -0.245, 1.15 + (4.7 - focus) * -0.117, focus],
+    lookAt: [${(1.15 - 0.245 * (4.7 - v)).toFixed(2)}, ${(1.15 - 0.117 * (4.7 - v)).toFixed(2)}, ${v}],
     focalLength: 50, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.05,
 };`, scene: lens,
     }),

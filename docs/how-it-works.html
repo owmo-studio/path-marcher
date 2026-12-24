@@ -51,7 +51,7 @@
 <main>
 <header>
     <h1>How it works</h1>
-    <p class="lead">Three ideas are enough to use Path Marcher well: shapes are distances, rays step through them, and light takes many paths.</p>
+    <p class="lead" style="margin-top:1.25rem">Three ideas are enough to use Path Marcher well: shapes are distances, rays step through them, and light takes many paths.</p>
 </header>
 
 <section>
@@ -101,12 +101,13 @@
         <h2>Then it averages them</h2>
         <p>One path per pixel is a guess. Each extra one is a sample, and the picture settles as they add up.</p>
         <p>Halving the grain takes about four times the samples. Start around 256 to judge a picture, then go higher for the final.</p>
-        
     </div>
+    <div>
     <figure class="dial" id="samples" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 16.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 64.&quot;},{&quot;value&quot;:&quot;256&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 256.&quot;},{&quot;value&quot;:&quot;1024&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1024.&quot;},{&quot;value&quot;:&quot;4096&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-6.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4096.&quot;}]">
         <img src="assets/img/samples-0.webp" alt="A shader ball in a warm room, rendered with samples 1." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-samples">samples</label><input id="d-samples" type="range" min="0" max="6" value="0" aria-valuetext="1"><output for="d-samples">1</output></div>
     </figure>
+    </div>
 </section>
 
 <p class="next"><a href="first-scene.html"><span class="label">Next</span>Your first scene</a></p>

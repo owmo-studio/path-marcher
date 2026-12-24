@@ -73,11 +73,20 @@ export const light = {
         alt: 'A white shader ball in a studio, softly lit from the left with a bright edge on the right.',
         code: `const lights = [
     // The main light: large, soft, high on the left.
-    panel({center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0], width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10]}),
+    panel({
+        center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
+        width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10],
+    }),
     // An edge light: tall and narrow, a little behind on the right.
-    panel({center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0], width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5]}),
+    panel({
+        center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
+        width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5],
+    }),
     // A dim one overhead, to keep the shadows open.
-    panel({center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6], width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4]}),
+    panel({
+        center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
+        width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4],
+    }),
 ];`,
         scene: code => ball(`Material plaster(Hit hit) {
     Material mat = newMaterial(hit.matID);

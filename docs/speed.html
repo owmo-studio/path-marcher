@@ -95,15 +95,17 @@
         <h2>Limit the bounces</h2>
         <p>Light can bounce up to 64 times, but most of it is gone after a few. Fewer bounces are faster and darker, most of all in rooms and glass.</p>
         <p>Outdoors, 5 is often enough. Glass needs 10 or more.</p>
-        <div class="code" data-for="bounces"><pre>const renderer = createRenderer(gl, {
-    scene, samples: 256,
-    bounceLimits: {maxSurfaceHits: <b>2</b>},
-});</pre></div>
     </div>
+    <div>
     <figure class="dial" id="bounces" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/bounces-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/bounces-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 2.&quot;},{&quot;value&quot;:&quot;3&quot;,&quot;code&quot;:&quot;3&quot;,&quot;src&quot;:&quot;assets/img/bounces-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 3.&quot;},{&quot;value&quot;:&quot;5&quot;,&quot;code&quot;:&quot;5&quot;,&quot;src&quot;:&quot;assets/img/bounces-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 5.&quot;},{&quot;value&quot;:&quot;9&quot;,&quot;code&quot;:&quot;9&quot;,&quot;src&quot;:&quot;assets/img/bounces-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 9.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;64&quot;,&quot;src&quot;:&quot;assets/img/bounces-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 64.&quot;}]">
         <img src="assets/img/bounces-1.webp" alt="A shader ball in a warm room, with maxSurfaceHits 2." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-bounces">maxSurfaceHits</label><input id="d-bounces" type="range" min="0" max="5" value="1" aria-valuetext="2"><output for="d-bounces">2</output></div>
     </figure>
+    <div class="code" data-for="bounces"><pre>const renderer = createRenderer(gl, {
+    scene, samples: 256,
+    bounceLimits: {maxSurfaceHits: <b>2</b>},
+});</pre></div>
+    </div>
 </section>
 
 <section>
