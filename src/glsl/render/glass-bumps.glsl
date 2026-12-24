@@ -58,6 +58,36 @@ vec4 bounceBetweenBumps(in Lobes s, vec3 carried, float iorTransmitted, out vec3
     return vec4(0.0);
 }
 
+// Rough glass toward one direction on its far side. rgb is the light it lets through, cosine included, and
+// a is the density of reaching that direction by refracting off one bump. From Walter et al. 2007,
+// "Microfacet Models for Refraction through Rough Surfaces".
+vec4 refractionLobe(in Lobes s, vec3 light) {
+    float NoV = min(dot(s.n, s.view), 1.0);
+    if (NoV <= 0.0 || dot(s.n, light) >= 0.0) return vec4(0.0);
+    vec3 facet = normalize(s.iorIncident * s.view + s.iorTransmitted * light);
+    if (dot(facet, s.n) < 0.0) facet = -facet;
+    float VoH = dot(s.view, facet), LoH = dot(light, facet);
+    if (VoH <= 0.0 || LoH >= 0.0) return vec4(0.0);
+
+    float density;
+    if (s.mat.anisotropy == 0.0) {
+        density = pdfGGXVisibleReflection(NoV, s.mat.roughnessX, D_GGX_Isotropic(s.n, facet, s.mat.roughnessX));
+    } else {
+        vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
+        density = pdfGGXVisibleReflection(normalize(s.viewLocal), slopeWidth,
+            D_GGX_Anisotropic(toLocal(s.t, s.b, s.n, facet), slopeWidth));
+    }
+    // From the density of a reflection to that of the bump, and from there to the refracted direction.
+    float stretch = s.iorIncident * VoH + s.iorTransmitted * LoH;
+    density *= 4.0 * VoH * s.iorTransmitted * s.iorTransmitted * -LoH / (stretch * stretch);
+
+    vec3 F_dielectric, F;
+    float reflectance = baseReflectance(s, min(VoH, 1.0), F_dielectric, F);
+    float passes = s.transmittingDielectric * (1.0 - F_dielectric.r), eta = s.iorIncident / s.iorTransmitted;
+    return vec4(vec3(s.baseShare * passes * eta * eta * escapeChance(s, light, false) * (1.0 + s.glassLoss) * density),
+        s.baseShare * passes / max(s.opaqueShare + reflectance + passes, 1e-6) * density);
+}
+
 // A light check knows its direction already, so it needs the share that escapes. The number of extra
 // bumps until light gets away averages to exactly the light that one bounce leaves out.
 float extraBumps(in Lobes s) {

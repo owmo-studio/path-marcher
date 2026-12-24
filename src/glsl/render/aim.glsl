@@ -66,6 +66,28 @@ Aim aimAtLights(in Lobes s, vec3 point) {
     return aim;
 }
 
+#ifdef GLASS
+// The same for light on its way out of rough glass. It checks the lamps on the other side of the surface.
+Aim aimThroughGlass(in Lobes s, vec3 point) {
+    Aim aim;
+    float brightness = 0.0, drawnSeen = 0.0;
+    aim.share = 0.0;
+    for (int i = 0; i < LIGHT_COUNT; i++) {
+        Light light = LIGHTS[i];
+        aim.chance[i] = 0.0;
+        if (!light.drawn) continue;
+        LightView view = viewLight(light, point, -s.n);
+        if (view.solidAngle <= 0.0 || view.above <= 0.0) continue;
+        float own = refractionLobe(s, view.toward).a;
+        aim.chance[i] = view.arriving * own / (own + 0.5 / PI) / (1.0 + own * view.solidAngle);
+        brightness += aim.chance[i];
+        drawnSeen += float(aim.chance[i] > 0.0);
+    }
+    shareChances(aim, brightness, drawnSeen, 0.0);
+    return aim;
+}
+#endif
+
 const int UNDRAWN = 0, DRAWN = 1, EITHER = 2;
 
 bool inGroup(int i, int group) { return group == EITHER || LIGHTS[i].drawn == (group == DRAWN); }

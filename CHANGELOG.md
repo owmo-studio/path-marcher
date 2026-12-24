@@ -7,6 +7,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Less grain:** wax, skin and other materials with `subsurface` now check `lights` from inside the body.
   In a studio with panel lights they need a quarter to a third of the render time for the same quality. Average
   brightness stays the same. Scenes without `subsurface` or without `lights` render exactly as before.
+- **Less grain:** light leaving glass with some `roughness` now checks `lights` too. In tests, a small lamp
+  behind it needed 14 to 50 times fewer samples for the same quality, a spot or sun about half as many, and a
+  large panel about the same as before. Average brightness stays the same. Smooth glass renders exactly as before.
 
 ## 1.3.0
 

@@ -2,7 +2,7 @@ import type {Light} from '../path-marcher.js';
 import type {Scene} from '../ts/scene';
 import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
-import {lamps} from './lamps';
+import {copyLights, lamps} from './lamps';
 
 const bodies = ['ball', 'thin sheet', 'half matte'];
 
@@ -28,12 +28,7 @@ function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, check: boolean)
         environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
         ...scene,
         // Each body has its own copy of the lights, 100 units from the next.
-        lights: scene.lights?.flatMap(light => bodies.map((_, i) => {
-            const move = (p: [number, number, number]): [number, number, number] => [p[0] + i * 100, p[1], p[2]];
-            if (light.type === 'sun') return i ? undefined : light;
-            if (light.type === 'tube') return {...light, from: move(light.from), to: move(light.to)};
-            return light.type === 'rect' ? {...light, center: move(light.center)} : {...light, position: move(light.position)};
-        }).filter(copy => copy !== undefined)) as Light[],
+        lights: copyLights(scene.lights ?? [], bodies.length),
     });
     const macro = '#define SUBSURFACE\n';
     if (!draw.includes(macro)) throw Error('The scene uses subsurface, but its light checks are missing');
