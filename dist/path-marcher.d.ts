@@ -2,6 +2,7 @@ export { createRenderer, type Renderer, type RenderOptions, type RenderProgress 
 export { defineScene, type Scene } from './ts/scene.js';
 export { DEFAULT_MAX_SURFACE_HITS, DEFAULT_ROULETTE_DEPTH, type BounceLimits } from './ts/bounce-limits.js';
 export { DEFAULT_MAX_STEPS, DEFAULT_MAX_DISTANCE, DEFAULT_STEP_SCALE, DEFAULT_CUT_FACE_REACH, type MarchLimits } from './ts/march-limits.js';
+export type { SceneTexture, SceneTextures, TextureFormat } from './ts/textures.js';
 export type { Fog } from './ts/fog.js';
 export type { Light, RectLight, SphereLight, SpotLight, SunLight, TubeLight } from './ts/lights.js';
 export type { CameraSettings, PrintView } from './ts/camera.js';

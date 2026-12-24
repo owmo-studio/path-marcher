@@ -196,6 +196,23 @@ export async function testLifecycle(createRenderer, attributes) {
         }
         await render('reuse after failed setup', true, draws, true);
 
+        // Scene textures are released too, after a finished render and after each way that setup can fail.
+        const plain = options.scene;
+        const paint = {data: new Float32Array(8).fill(1), width: 2, height: 2, depth: 2, format: 'r16f'};
+        options.scene = {...plain, environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0) * texture(paint, d).r; }', textures: {paint, second: paint}};
+        await render('textured completion', true, draws, true);
+        await render('textured cancellation', true, 1, false);
+        expectSetupFailure('second texture allocation', {}, /Could not create a WebGL texture/, {method: 'createTexture', occurrence: 2, value: null});
+        expectSetupFailure('failure after textures', {presentation: {postShader: 'invalid shader'}}, /createShader/);
+        const texStorage3D = gl.texStorage3D.bind(gl);
+        methods.texStorage3D = (target, levels, format, ...size) => texStorage3D(target, levels, gl.RGBA, ...size);
+        try {
+            expectSetupFailure('refused texture', {}, /textures\.paint: the GPU refused it \(0x500\)/);
+        } finally {
+            delete methods.texStorage3D;
+            options.scene = plain;
+        }
+
         // A lost context names the likely cause. This ends the session's use of the context.
         const lost = createRenderer(context, options);
         gl.getExtension('WEBGL_lose_context')?.loseContext();

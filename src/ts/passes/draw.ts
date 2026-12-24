@@ -3,6 +3,7 @@ import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
 import type {CameraSettings, PrintView} from '../camera.js';
 import type {Shaders} from '../shaders.js';
+import type {LoadedTextures} from '../textures.js';
 import {makeFrameBuffer, makeProgram, makeFloatTexture, makeTileHistory} from '../webgl.js';
 
 interface Params {
@@ -13,6 +14,7 @@ interface Params {
     keepSweepHistory: boolean;
     camera: CameraSettings;
     printView?: PrintView;
+    textures?: LoadedTextures;
 }
 
 interface DrawSample {
@@ -22,7 +24,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, camera, printView, textures}: Params) => {
     const GL = resources.gl;
     const frameBuffer = makeFrameBuffer(resources, []);
     const program = makeProgram(
@@ -37,6 +39,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
 
     program.prep();
     bindSobolDirections(resources, program.uSobolDirections);
+    textures?.bind();
     program.post();
 
     const tileResolution = {width: tileSize, height: tileSize};
