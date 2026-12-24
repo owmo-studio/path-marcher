@@ -13,6 +13,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Less grain:** depth of field (`fStop`) now spreads its samples evenly over the lens. Small lamps far out of
   focus used to break up into a pattern of dots that more samples hardly removed. In a test with 13 such
   lamps, 256 samples now look cleaner than 1,024 did. Pictures without depth of field render exactly as before.
+- **Less grain:** `sheen` no longer leaves scattered bright dots. A satin ball in a studio now needs about half
+  to a third as many samples for the same quality. Average brightness stays the same. Materials without `sheen`
+  render exactly as before.
 
 ## 1.3.0
 
