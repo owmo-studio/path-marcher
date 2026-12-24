@@ -33,16 +33,19 @@ const read = (canvas, gl) => {
     return {pixels, width: canvas.width, height: canvas.height};
 };
 
-// Bright dots: pixels much brighter than nearly everything around them. Light focused by glass or metal
-// leaves them, and the grain test below misses them because they are rare. Per million pixels.
+// Bright dots: pixels brighter than nearly everything around them, by more than those pixels differ from each
+// other, so that a crisp highlight along an edge doesn't count. Light focused by glass or metal leaves them, and
+// the grain test below misses them because they are rare. Per million pixels.
 const countSpecks = ({pixels, width, height}) => {
-    const bright = (x, y) => { const i = (y * width + x) * 4; return 0.3 * pixels[i] + 0.6 * pixels[i + 1] + 0.1 * pixels[i + 2]; };
+    const bright = new Float32Array(width * height).map((_, i) => 0.3 * pixels[4 * i] + 0.6 * pixels[4 * i + 1] + 0.1 * pixels[4 * i + 2]);
+    const steps = [-width - 1, -width, -width + 1, -1, 1, width - 1, width, width + 1], around = new Float32Array(8);
     let specks = 0;
     for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
-        const around = [];
-        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) around.push(bright(x + i, y + j));
-        around.sort((a, b) => a - b);
-        if (bright(x, y) > around[6] + 20) specks++;
+        const i = y * width + x;
+        steps.forEach((step, k) => { around[k] = bright[i + step]; });
+        around.sort();
+        const over = bright[i] - around[6];
+        if (over > 10 && over > around[6] - around[0]) specks++;
     }
     return Math.round(specks / (width * height) * 1e6);
 };
