@@ -5,7 +5,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 <header>
     <h1>Settings</h1>
     <p class="lead" style="margin-top:1.25rem">Everything you can set, with its default. Leave out whatever you don’t need.</p>
-    <p class="jump"><a href="#renderer">Renderer</a> <a href="#scene">Scene</a> <a href="#textures">Textures</a> <a href="#camera">Camera</a> <a href="#lights">Lights</a> <a href="#fog">Fog</a> <a href="#materials">Materials</a> <a href="#hit">Hit</a></p>
+    <p class="jump"><a href="#renderer">Renderer</a> <a href="#scene">Scene</a> <a href="#textures">Textures</a> <a href="#camera">Camera</a> <a href="#lights">Lights</a> <a href="#fog">Fog</a> <a href="#materials">Materials</a> <a href="#hit">Hit</a> <a href="#advanced">Advanced</a></p>
 </header>
 
 <section id="renderer">
@@ -18,32 +18,10 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
             <tr><td><code>samples</code></td><td>Required</td><td>Light paths per pixel. More is cleaner.</td></tr>
             <tr><td><code>progressive</code></td><td>true</td><td>Shows a rough picture first and refines it. <code>false</code> finishes one tile at a time.</td></tr>
             <tr><td><code>tileSize</code></td><td>512</td><td>Pixels along each side of a tile. Smaller keeps the computer responsive.</td></tr>
-            <tr><td><code>bounceLimits.maxSurfaceHits</code></td><td>64</td><td>How many times a path can land, counting the first.</td></tr>
-            <tr><td><code>bounceLimits.rouletteDepth</code></td><td>4</td><td>After this many hits, dim paths may stop early. This saves time without changing the brightness.</td></tr>
-            <tr><td><code>marchLimits.maxSteps</code></td><td>2048</td><td>Steps before a ray gives up.</td></tr>
-            <tr><td><code>marchLimits.maxDistance</code></td><td>128</td><td>How far a ray goes before it counts as sky, in scene units.</td></tr>
-            <tr><td><code>marchLimits.stepScale</code></td><td>1</td><td>Shortens every step. Lower it if bent shapes tear.</td></tr>
-            <tr><td><code>marchLimits.cutFaceReach</code></td><td>15</td><td>Only for scenes with <code>nextCutFace</code>. How far from a surface rays stop at every cell wall.</td></tr>
             <tr><td><code>presentation.displayTransform</code></td><td>A plain curve</td><td>GLSL that turns light into screen color. <a href="camera.html#display">See an example</a>.</td></tr>
-            <tr><td><code>presentation.postShader</code></td><td>None</td><td>A full fragment shader that runs over the finished picture.</td></tr>
-            <tr><td><code>glslLibrary</code></td><td>None</td><td>Your own GLSL functions, shared by every part of the scene.</td></tr>
-            <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
-            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the eye sideways for stereo and lenticular prints.</td></tr>
-            <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are drawn.</td></tr>
-            <tr><td><code>outputs</code></td><td>None</td><td><code>['light']</code> keeps the <a href="#light-output">raw light</a>, for example to remove grain with another tool.</td></tr>
         </tbody>
     </table></div>
     <p>Set the canvas size before you create the renderer, and always pass <code>CONTEXT_ATTRIBUTES</code> to the first <code>getContext</code>. Call <code>step()</code> until it returns <code>true</code>, then <code>dispose()</code>. To change the size, make a new renderer.</p>
-</section>
-
-<section id="light-output">
-    <h2>Raw light</h2>
-    <p>With <code>outputs: ['light']</code>, you can take the light out of a finished render, change it, and show it with the same finish.</p>
-    <js>
-const {light} = renderer.readOutputs();
-renderer.present(await denoise(light)); // Your own function
-</js>
-    <p><code>light</code> has four numbers for each pixel, starting with the bottom row: red, green, blue, and how much of the pixel faces the camera. Colors have no upper limit. Keep the fourth number, because some finishes use it. Do this before <code>dispose()</code>.</p>
 </section>
 
 <section id="scene">
@@ -57,8 +35,6 @@ renderer.present(await denoise(light)); // Your own function
             <tr><td><code>camera</code></td><td><a href="#camera">Camera</a> settings.</td></tr>
             <tr><td><code>lights</code></td><td>A list of <a href="#lights">lights</a>.</td></tr>
             <tr><td><code>fog</code></td><td><a href="#fog">Fog</a> settings.</td></tr>
-            <tr><td><code>nextCutFace</code></td><td>GLSL, for grids whose cells don’t line up. <code>vec4 nextCutFace(vec3 point, vec3 direction)</code> gives the next cell wall’s direction and distance, so rays never skip a cell.</td></tr>
-            <tr><td><code>surfaceNormal</code></td><td>GLSL. <code>vec3 surfaceNormal(vec3 point)</code> gives the direction a surface faces. It smooths highlights on shapes made from stored data, and isn’t meant for adding bumps.</td></tr>
             <tr><td><code>textures</code></td><td><a href="#textures">Pictures and data</a> that your GLSL can read.</td></tr>
         </tbody>
     </table></div>
@@ -66,21 +42,7 @@ renderer.present(await denoise(light)); // Your own function
 
 <section id="textures">
     <h2>Textures</h2>
-    <p>Load a picture, name it, and read it by that name in any scene code. Places run from 0 to 1 along each side.</p>
-    <js>
-import {loadTexture} from '@owmo/path-marcher/load-textures';
-
-const wood = await loadTexture('wood.png', {wrap: 'repeat', srgb: true});
-const scene = {
-    textures: {wood},
-    surfaceMaterial: `
-        Material getMaterial(Hit hit) {
-            Material mat = newMaterial(hit.matID);
-            mat.albedo = texture(wood, hit.point.xz).rgb;
-            return mat;
-        }`,
-};
-</js>
+    <p>Pictures and data that your GLSL can read. The <a href="textures.html">Textures</a> page shows how to use them.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -198,4 +160,51 @@ const scene = {
         </tbody>
     </table></div>
     <p>Older scenes can keep the longer form, <code>getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)</code>. Its <code>facingRatio</code> is <code>facingTotal</code>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+    <p>Most scenes never need these.</p>
+</section>
+
+<section id="renderer-advanced">
+    <h2>More for the renderer</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>bounceLimits.maxSurfaceHits</code></td><td>64</td><td>How many times a path can land, counting the first.</td></tr>
+            <tr><td><code>bounceLimits.rouletteDepth</code></td><td>4</td><td>After this many hits, dim paths may stop early. This saves time without changing the brightness.</td></tr>
+            <tr><td><code>marchLimits.maxSteps</code></td><td>2048</td><td>Steps before a ray gives up.</td></tr>
+            <tr><td><code>marchLimits.maxDistance</code></td><td>128</td><td>How far a ray goes before it counts as sky, in scene units.</td></tr>
+            <tr><td><code>marchLimits.stepScale</code></td><td>1</td><td>Shortens every step. Lower it if bent shapes tear.</td></tr>
+            <tr><td><code>marchLimits.cutFaceReach</code></td><td>15</td><td>Only for scenes with <code>nextCutFace</code>. How far from a surface rays stop at every cell wall.</td></tr>
+            <tr><td><code>presentation.postShader</code></td><td>None</td><td>A full fragment shader that runs over the finished picture.</td></tr>
+            <tr><td><code>glslLibrary</code></td><td>None</td><td>Your own GLSL functions, shared by every part of the scene.</td></tr>
+            <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
+            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the eye sideways for stereo and lenticular prints.</td></tr>
+            <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are drawn.</td></tr>
+            <tr><td><code>outputs</code></td><td>None</td><td><code>['light']</code> keeps the <a href="#light-output">raw light</a>, for example to remove grain with another tool.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="scene-advanced">
+    <h2>More for the scene</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>surfaceNormal</code></td><td>GLSL. <code>vec3 surfaceNormal(vec3 point)</code> gives the direction a surface faces. It smooths <a href="textures.html#clean-highlights">highlights on shapes made from stored data</a>, and isn’t meant for adding bumps.</td></tr>
+            <tr><td><code>nextCutFace</code></td><td>GLSL, for grids whose cells don’t line up. <code>vec4 nextCutFace(vec3 point, vec3 direction)</code> gives the next cell wall’s direction and distance, so rays never skip a cell.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="light-output">
+    <h2>Raw light</h2>
+    <p>With <code>outputs: ['light']</code>, you can take the light out of a finished render, change it, and show it with the same finish.</p>
+    <js>
+const {light} = renderer.readOutputs();
+renderer.present(await denoise(light)); // Your own function
+</js>
+    <p><code>light</code> has four numbers for each pixel, starting with the bottom row: red, green, blue, and how much of the pixel faces the camera. Colors have no upper limit. Keep the fourth number, because some finishes use it. Do this before <code>dispose()</code>.</p>
 </section>

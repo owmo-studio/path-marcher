@@ -18,6 +18,7 @@ import {demos, images} from '../docs/scenes/index.js';
 import {film} from '../docs/scenes/film.js';
 import {firstProgram} from '../docs/scenes/start.js';
 import {studies} from '../docs/scenes/studies.js';
+import {knotMap} from '../docs/scenes/textures.js';
 import {panel} from '../docs/scenes/tools.js';
 
 const docs = fileURLToPath(new URL('../docs/', import.meta.url));
@@ -26,9 +27,10 @@ const repository = 'https://github.com/owmo-studio/path-marcher';
 
 const sections = [
     ['Start', ['how-it-works', 'first-scene']],
-    ['Build a scene', ['shapes', 'materials', 'glass', 'light', 'fog', 'camera']],
-    ['Material studies', ['studies', 'tricks']],
+    ['Build a scene', ['shapes', 'materials', 'textures', 'glass', 'light', 'fog', 'camera']],
+    ['Material studies', ['studies']],
     ['Render', ['clean-images', 'speed']],
+    ['Advanced', ['tricks']],
     ['Reference', ['settings', 'glsl-helpers']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
@@ -74,7 +76,7 @@ function demo(name) {
     };
 }
 
-const helpers = {panel: String(panel), film: film.trim(), 'first-program': firstProgram.trim()};
+const helpers = {panel: String(panel), film: film.trim(), 'first-program': firstProgram.trim(), 'knot-map': knotMap};
 
 const gallery = () => studies.map(({group, list}) => `<section>
     <h2>${group}</h2>

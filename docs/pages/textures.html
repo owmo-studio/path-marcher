@@ -1,0 +1,104 @@
+<!--
+title: Textures
+description: Put a picture on a surface, use it as a mask, or press it into the shape.
+-->
+<header>
+    <h1>Textures</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Put a picture on a surface, use it as a mask, or press it into the shape.</p>
+    <hero name="textures-hero">
+</header>
+
+<section>
+    <h2>Load a picture</h2>
+    <p>Load a PNG, then list it in <code>textures</code>. The name you give it there is the name your GLSL uses.</p>
+    <js>
+import {loadTexture} from '@owmo/path-marcher/load-textures';
+
+const fans = await loadTexture('fans.png', {wrap: 'repeat', srgb: true});
+const fansHeight = await loadTexture('fans-height.png', {wrap: 'repeat'});
+
+const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};
+</js>
+    <p><code>wrap: 'repeat'</code> tiles the picture. Set <code>srgb</code> for color, and leave it out for heights and masks.</p>
+    <p>Every example here uses these two pictures. Save them to try it yourself.</p>
+    <div class="pair">
+        <figure><img src="assets/textures/fans.png" alt="Rows of overlapping fans in blue, green, orange and yellow, with cream lines." width="1024" height="1024" loading="lazy"><figcaption><code>fans.png</code>, for color</figcaption></figure>
+        <figure><img src="assets/textures/fans-height.png" alt="The same fans in grey. Lighter parts are higher." width="1024" height="1024" loading="lazy"><figcaption><code>fans-height.png</code>, for relief</figcaption></figure>
+    </div>
+</section>
+
+<demo name="texture-scale" title="Put it on a surface">
+        <p>In <code>getMaterial</code>, <code>texture(fans, place)</code> reads the color at one place. One copy covers one scene unit. Multiply the place to fit more copies in.</p>
+        <p>The minus sign turns the picture upright when you look from the front.</p>
+</demo>
+
+<demo name="texture-mapping" title="Wrap it around">
+        <p>A picture is flat, so you choose how to lay it on a shape. Here <code>p</code> is <code>hit.point</code>.</p>
+        <p><strong>One side</strong> is the simplest, and smears where the shape turns away. <strong>Around</strong> suits jars and columns, and pinches at the top. <strong>All sides</strong> blends three directions and fits any shape.</p>
+        <p>Going around, use a whole number of repeats, or a seam shows at the back.</p>
+</demo>
+
+<demo name="texture-mask" title="Use it as a mask">
+        <p>A picture can drive any setting. Here its cream lines become gold, and everything else becomes black lacquer. <code>place</code> goes around the jar, as above.</p>
+</demo>
+
+<demo name="texture-relief" title="Press it into the shape">
+        <p>Read a grey picture in <code>map</code>, and light parts rise while dark parts sink. <code>depth</code> is in scene units, and <code>jar(p)</code> is the distance to the plain jar.</p>
+        <p>Relief makes the distance less exact. Multiply it by about 0.6 so rays take shorter, safer steps.</p>
+</demo>
+
+<section>
+    <h2>What it costs</h2>
+    <p>Color and masks cost almost nothing. Relief takes about one and a half times as long, mostly because of the shorter steps. Stored shapes are about as fast as simple ones.</p>
+</section>
+
+<section>
+    <h2>If it looks wrong</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Colors look washed out</strong></td><td>Set <code>srgb: true</code>.</td></tr>
+            <tr><td><strong>The edge smears into streaks</strong></td><td>The picture ran out. Set <code>wrap: 'repeat'</code>.</td></tr>
+            <tr><td><strong>A line shows at every repeat</strong></td><td>The picture itself doesn’t tile. Its left and right edges have to match, and so do its top and bottom.</td></tr>
+            <tr><td><strong>It’s upside down or mirrored</strong></td><td>Put a minus sign in front of that direction.</td></tr>
+            <tr><td><strong>Relief tears or has holes</strong></td><td>Multiply the distance by a smaller number, such as 0.4.</td></tr>
+            <tr><td><strong>Highlights ripple</strong></td><td>The stored steps are showing. See <a href="#clean-highlights">Clean highlights</a>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Every setting is in <a href="settings.html#textures">Settings</a>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+    <p>For shapes made by another program, or by your own code.</p>
+</section>
+
+<section>
+    <h2>Shapes from stored data</h2>
+    <p>A 3D texture can hold a whole shape, such as a scan or a simulation. This knot would be slow to work out at every step, so it’s measured once and stored. Each cell holds the distance to the surface.</p>
+    <scene-code name="texture-data">
+    <p>Then <code>map</code> reads the distance back:</p>
+    <helper name="knot-map">
+</section>
+
+<section id="clean-highlights">
+    <h2>Clean highlights</h2>
+    <p>Shiny surfaces show the edges of the cells. <code>surfaceNormal</code> tells the renderer which way the surface faces, and <code>measureNormal</code> works it out over a wider distance. About the size of one cell is a good start.</p>
+    <div class="pair">
+        <figure><shot-only name="texture-data"><figcaption>As stored</figcaption></figure>
+        <figure><shot-only name="texture-smooth"><figcaption>With <code>surfaceNormal</code></figcaption></figure>
+    </div>
+    <scene-code name="texture-smooth">
+    <p>Add it to the scene as <code>surfaceNormal</code>, next to <code>map</code>. It’s for smoothing only. To add bumps, change the shape in <code>map</code>.</p>
+</section>
+
+<section>
+    <h2>Raw files and animations</h2>
+    <p>Data from another program can come as a <code>.raw</code> or <code>.raw.gz</code> file of plain numbers. <code>framePath</code> fills in the frame number, so each frame of an animation can load its own.</p>
+    <js>
+import {framePath, loadTexture} from '@owmo/path-marcher/load-textures';
+
+const shape = await loadTexture(framePath('shape.NNNN.raw.gz', 7), {
+    width: 48, height: 48, depth: 48, format: 'r16f',
+});   // loads shape.0007.raw.gz
+</js>
+</section>

@@ -78,6 +78,9 @@ section > figure, section > .code, section > .scroll, header > figure { margin-t
 section > .code, section > .scroll { max-width: 52rem; }
 section > * + p { margin-top: 1.5rem; }
 section h3 { margin: 2.25rem 0 .5rem; }
+/* Where the advanced half of a page starts. */
+.part { border-top: 1px solid var(--outline); padding-top: 1.5rem; }
+.part + section { margin-top: 2.5rem; }
 .wide img { aspect-ratio: 2.1; object-fit: cover; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 .pair figcaption { margin-top: .625rem; }

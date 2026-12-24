@@ -9,6 +9,7 @@ import {materials} from './materials.js';
 import {shapes} from './shapes.js';
 import {start} from './start.js';
 import {images as studies} from './studies.js';
+import {textures, texturesHero} from './textures.js';
 import {tricks} from './tricks.js';
 import {still} from './tools.js';
 
@@ -23,11 +24,11 @@ const speed = {
 };
 
 /** Sliders and single pictures with code, by name. */
-export const demos = {...start, ...shapes, ...materials, ...glass, ...light, ...fog, ...camera, ...tricks, ...clean, ...speed};
+export const demos = {...start, ...shapes, ...materials, ...textures, ...glass, ...light, ...fog, ...camera, ...tricks, ...clean, ...speed};
 
 /** Every picture: {scene, width, height, alt, samples?, exact?, options?}. `exact` pictures always use their own `samples`,
  * because their grain is the point. A slider's pictures end in -0, -1, -2 … */
-export const images = {...heroes, ...studies};
+export const images = {...heroes, 'textures-hero': texturesHero, ...studies};
 for (const [name, demo] of Object.entries(demos)) {
     if (demo.image) images[name] = demo.image;
     demo.images?.forEach((image, i) => { images[`${name}-${i}`] = image; });

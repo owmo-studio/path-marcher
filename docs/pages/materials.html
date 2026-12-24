@@ -33,6 +33,11 @@ Material getMaterial(Hit hit) {
         <p>Anything that isn’t metal needs <code>ior</code> to reflect. <strong>At the default of 1, it has no reflection at all</strong> and looks like chalk. Use 1.5 for plastic, paint and ceramic.</p>
 </demo>
 
+<demo name="material-emission" title="Glow">
+        <p><code>emission</code> makes a surface give off light. It can go above 1, and past a point it turns white, like an overexposed photo.</p>
+        <p>Glowing shapes light the scene, but small ones leave a lot of grain. For a lamp, <a href="light.html#light-glow">use a light instead</a>.</p>
+</demo>
+
 <demo name="material-clearcoat" title="Lacquer">
         <p><code>clearcoat</code> adds a thin, clear layer over any material. The color below stays rough while the top shines, like car paint or varnished wood.</p>
 </demo>
@@ -42,19 +47,9 @@ Material getMaterial(Hit hit) {
         <p>For velvet, light the edges yourself with <code>hit.facing</code>. The <a href="studies.html#velvet">velvet study</a> shows how.</p>
 </demo>
 
-<demo name="material-anisotropy" title="Brushed metal">
-        <p><code>anisotropy</code> stretches highlights, as fine scratches do. Above 0 it stretches them along <code>tangent</code>, and below 0 across it.</p>
-        <p>Real highlights stretch across the scratches, so point <code>tangent</code> across the brushing. Straight up looks brushed around, like a turned part.</p>
-</demo>
-
 <demo name="material-subsurface" title="Wax and skin">
         <p><code>subsurface</code> lets light sink in, scatter and come out somewhere else. <code>subsurfaceRadius</code> sets how far red, green and blue travel.</p>
         <p>The radius is in scene units, so it depends on the size of the object. A longer red gives thin parts and shadow edges a warm glow.</p>
-</demo>
-
-<demo name="material-emission" title="Glow">
-        <p><code>emission</code> makes a surface give off light. It can go above 1, and past a point it turns white, like an overexposed photo.</p>
-        <p>Glowing shapes light the scene, but small ones leave a lot of grain. For a lamp, <a href="light.html#light-glow">use a light instead</a>.</p>
 </demo>
 
 <section>
@@ -88,3 +83,12 @@ Material getMaterial(Hit hit) {
     </table></div>
     <p>Every setting and its default is in <a href="settings.html#materials">Settings</a>.</p>
 </section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<demo name="material-anisotropy" title="Brushed metal">
+        <p><code>anisotropy</code> stretches highlights, as fine scratches do. Above 0 it stretches them along <code>tangent</code>, and below 0 across it.</p>
+        <p>Real highlights stretch across the scratches, so point <code>tangent</code> across the brushing. Straight up looks brushed around, like a turned part.</p>
+</demo>
