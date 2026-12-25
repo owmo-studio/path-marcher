@@ -139,6 +139,8 @@ td:first-child { white-space: nowrap; }
 .card p { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--graphite); }
 a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
+/* Smaller laptops: room for a full line of code beside the pictures. */
+@media (min-width: 60.01rem) and (max-width: 89.9rem) { pre { padding: 1rem; font-size: .75rem; } .split { grid-template-columns: minmax(0, 6fr) minmax(0, 9fr); gap: 1.5rem; } }
 @media (max-width: 60rem) {
     .shell { display: block; }
     nav.site { position: relative; height: auto; padding: 1.25rem 1.25rem 0; }
