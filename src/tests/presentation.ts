@@ -49,5 +49,14 @@ export async function testPresentation(gl: WebGL2RenderingContext) {
             }
         }
     }
-    return `Neutral HDR display and diagonal post across ${tileSize}-pixel tiles passed (${width} × ${height}).`;
+
+    // Colors between two canvas steps mix the nearest two, so gradients show no lines. Black stays black, and greys stay grey.
+    const between = await capture({displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3(100.25, 100.25, 100.8) / 255.0; }'});
+    const mean = [0, 1, 2].map(channel => between.reduce((sum, value, i) => i % 4 === channel ? sum + value : sum, 0) / (width * height));
+    if (mean.some((value, i) => Math.abs(value - [100.25, 100.25, 100.8][i]) > 0.03)) throw Error(`Steps don't blend: ${mean.map(v => v.toFixed(3))}`);
+    if (!between.every((value, i) => i % 4 === 3 || value === 100 || value === 101)) throw Error('Blending moved a color by more than one step');
+    if (!between.every((value, i) => i % 4 !== 1 || value === between[i - 1])) throw Error('Blending tinted a grey');
+    const black = await capture({displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3(0.0); }'});
+    if (!black.every((value, i) => value === (i % 4 === 3 ? 255 : 0))) throw Error('Black got grain');
+    return `Smooth colors between canvas steps, neutral HDR display and diagonal post across ${tileSize}-pixel tiles passed (${width} × ${height}).`;
 }

@@ -14,6 +14,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Less grain** in fog. Mist and light beams need about half the time to look equally clean, and thick fog
   about three quarters. The glow around lamps takes as long as before, and so does haze that you can barely
   see. This part doesn't change the average brightness. Scenes without `fog` render as before.
+- **Fixed** faint lines in very clean, smooth backgrounds, where the canvas's 256 brightness steps showed. The
+  finish now blends them, which moves a color by one step at most. Colors that the canvas can show exactly, such
+  as pure black, stay exact. PNG files of very clean pictures get larger. `beauty` and the other passes don't change.
 
 ## 1.4.0
 
