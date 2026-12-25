@@ -1,6 +1,6 @@
 // Materials: one setting at a time on the shader ball.
 import {ball, softboxes} from './ball.js';
-import {dial, float, material} from './tools.js';
+import {dial, float, material, still} from './tools.js';
 
 const dim = {
     lights: softboxes.map(light => ({...light, radiance: light.radiance.map(c => c * 0.12)})),
@@ -12,10 +12,19 @@ const setting = (name, values, start, lines, alt, scene = {}) => dial({
         camera: {position: [0, 2.35, 7.6], lookAt: [0, 1.22, 0], focalLength: 62, sensorHeight: 24, fStop: 0}, ...scene}),
 });
 
+// The same color each time. Only the way light bounces changes.
+const shine = (alt, lines) => still({
+    alt, width: 640, height: 640, code: `mat.albedo = vec3(0.94, 0.65, 0.32);\n${lines}`, scene: code => ball(material('study', code)),
+});
+
 export const materials = {
+    'material-matte': shine('A matte shader ball the color of gold.', 'mat.roughness = 1.0;'),
+    'material-plastic': shine('The same color as glossy plastic.', 'mat.ior = 1.5;\nmat.roughness = 0.15;'),
+    'material-satin': shine('The same color as satin metal.', 'mat.metallic = 1.0;\nmat.roughness = 0.5;'),
+    'material-polished': shine('The same color as polished metal.', 'mat.metallic = 1.0;\nmat.roughness = 0.05;'),
     'material-roughness': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 2, v => `
 mat.metallic = 1.0;
-mat.albedo = vec3(1.0, 0.71, 0.29);
+mat.albedo = vec3(0.94, 0.65, 0.32);
 mat.roughness = ${v};`, 'A gold shader ball with'),
     'material-ior': setting('ior', [1, 1.2, 1.5, 1.8, 2.4], 2, v => `
 mat.albedo = vec3(0.02, 0.15, 0.3);

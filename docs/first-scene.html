@@ -132,7 +132,7 @@ Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
     if (hit.matID.x == 1.0) {          <i>// the ball: gold</i>
         mat.metallic = 1.0;
-        mat.albedo = vec3(1.0, 0.71, 0.29);
+        mat.albedo = vec3(0.94, 0.65, 0.32);
         mat.roughness = 0.2;
     }
     if (hit.matID.x == 2.0) {          <i>// the block: glossy blue</i>
@@ -195,7 +195,7 @@ Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
     if (hit.matID.x == 1.0) {          <i>// the ball: gold</i>
         mat.metallic = 1.0;
-        mat.albedo = vec3(1.0, 0.71, 0.29);
+        mat.albedo = vec3(0.94, 0.65, 0.32);
         mat.roughness = 0.2;
     }
     if (hit.matID.x == 2.0) {          <i>// the block: glossy blue</i>

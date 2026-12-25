@@ -59,7 +59,7 @@ Material getMaterial(Hit hit) {
 };
 const AROUND = 'float angle = atan(p.x, p.z);\nvec2 place = vec2(angle / TAU * 3.0, p.y * 0.55);';
 const GOLD = `float gold = smoothstep(0.5, 0.6, texture(fans, place).b);
-mat.albedo = mix(vec3(0.01), vec3(1.0, 0.71, 0.29), gold);
+mat.albedo = mix(vec3(0.01), vec3(0.94, 0.65, 0.32), gold);
 mat.metallic = gold;
 mat.roughness = mix(0.1, 0.3, gold);`;
 const plainJar = `${jar}\nfloat shape(vec3 p) { return jar(p); }`;

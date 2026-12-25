@@ -118,7 +118,7 @@ mat.albedo = texture(fans, place</b>).rgb;</pre></div>
     <div>
     <figure><img src="assets/img/texture-mask.webp" alt="A black lacquer jar with a pattern of fans inlaid in gold." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>float gold = smoothstep(0.5, 0.6, texture(fans, place).b);
-mat.albedo = mix(vec3(0.01), vec3(1.0, 0.71, 0.29), gold);
+mat.albedo = mix(vec3(0.01), vec3(0.94, 0.65, 0.32), gold);
 mat.metallic = gold;
 mat.roughness = mix(0.1, 0.3, gold);</pre></div>
     </div>

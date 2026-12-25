@@ -26,7 +26,7 @@ Material getMaterial(Hit hit) {
     mat.roughness = 0.9;
     float id = hit.matID.x;
     mat.albedo = id < 0.5 ? vec3(0.62, 0.55, 0.46) : id < 1.5 ? mix(vec3(0.72, 0.2, 0.12), vec3(0.88, 0.62, 0.24), hit.matID.y / 11.0) : vec3(0.1, 0.3, 0.32);
-    if (id > 2.5) { mat.metallic = 1.0; mat.albedo = vec3(1.0, 0.71, 0.29); mat.roughness = 0.25; }
+    if (id > 2.5) { mat.metallic = 1.0; mat.albedo = vec3(0.94, 0.65, 0.32); mat.roughness = 0.25; }
     return mat;
 }`,
     environment: `vec3 environment(vec3 direction) { return mix(vec3(0.8, 0.76, 0.7), vec3(0.32, 0.48, 0.72), pow(max(direction.y, 0.0), 0.6)); }`,

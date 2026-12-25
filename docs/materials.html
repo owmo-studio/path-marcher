@@ -71,8 +71,33 @@
     }
     return mat;
 }</pre></div>
-    <p>Keep colors between about 0.03 and 0.9. Even white paint soaks up some light, and black reflects a little. At 1, light never fades as it bounces around, so corners look flat and gaps can glow.</p>
     <p>Every example below goes in the same place. For finished recipes, browse the <a href="studies.html">material studies</a>. For patterns and special effects, see <a href="tricks.html">material tricks</a>.</p>
+</section>
+
+<section>
+    <h2>Color and shine</h2>
+    <p><code>albedo</code> is how much red, green and blue light bounces back. <code>metallic</code>, <code>ior</code> and <code>roughness</code> decide how it bounces. These four have exactly the same color.</p>
+    <div class="strip">
+        <figure><img src="assets/img/material-matte.webp" alt="A matte shader ball the color of gold." width="640" height="640" loading="lazy"><figcaption><strong>Matte.</strong> The default.</figcaption></figure>
+        <figure><img src="assets/img/material-plastic.webp" alt="The same color as glossy plastic." width="640" height="640" loading="lazy"><figcaption><strong>Plastic.</strong> <code>ior</code> 1.5, <code>roughness</code> 0.15.</figcaption></figure>
+        <figure><img src="assets/img/material-satin.webp" alt="The same color as satin metal." width="640" height="640" loading="lazy"><figcaption><strong>Satin metal.</strong> <code>metallic</code> 1, <code>roughness</code> 0.5.</figcaption></figure>
+        <figure><img src="assets/img/material-polished.webp" alt="The same color as polished metal." width="640" height="640" loading="lazy"><figcaption><strong>Polished metal.</strong> <code>metallic</code> 1, <code>roughness</code> 0.05.</figcaption></figure>
+    </div>
+</section>
+
+<section id="real-colors">
+    <h2>Pick real colors</h2>
+    <p>Nothing real reflects everything. At 1, light never fades as it bounces around, so corners look flat and gaps glow. Save 1 for when you want that. Black isn’t 0 either: real black still reflects a little.</p>
+    <div class="scroll"><table>
+        <thead><tr><th>Material</th><th><code>albedo</code></th></tr></thead>
+        <tbody>
+            <tr><td>Gold</td><td><code>vec3(0.94, 0.65, 0.32)</code></td></tr>
+            <tr><td>Copper</td><td><code>vec3(0.91, 0.60, 0.50)</code></td></tr>
+            <tr><td>Silver</td><td><code>vec3(0.99, 0.98, 0.98)</code></td></tr>
+            <tr><td>White paint, paper or plaster</td><td>0.8 to 0.9</td></tr>
+            <tr><td>Black paint or rubber</td><td>0.02 to 0.04</td></tr>
+        </tbody>
+    </table></div>
 </section>
 
 <section class="split" id="material-roughness-demo">
@@ -80,7 +105,7 @@
         <h2>Metal</h2>
         <p>Set <code>metallic</code> to 1, and <code>albedo</code> becomes the color of its reflections. <code>roughness</code> goes from a mirror to a soft, dusty glow.</p>
         <div class="code" data-for="material-roughness"><pre>mat.metallic = 1.0;
-mat.albedo = vec3(1.0, 0.71, 0.29);
+mat.albedo = vec3(0.94, 0.65, 0.32);
 mat.roughness = <b>0.3</b>;</pre></div>
     </div>
     <div>
@@ -204,7 +229,7 @@ mat.roughness = 0.4;</pre></div>
         <tbody>
             <tr><td><strong>Plastic looks like chalk</strong></td><td>Set <code>ior</code> to about 1.5. The default is 1, which doesn’t reflect.</td></tr>
             <tr><td><strong>Metal looks black</strong></td><td>Metal only shows what’s around it. Add a light, or make the sky brighter.</td></tr>
-            <tr><td><strong>Gold glows red in its gaps</strong></td><td>Keep every part of a metal’s <code>albedo</code> below 0.95. At 1, that color never fades as light bounces around in a gap.</td></tr>
+            <tr><td><strong>Gold glows red in its gaps</strong></td><td>A common value for gold has red at 1, which never fades. Use the one in <a href="#real-colors">Pick real colors</a>.</td></tr>
             <tr><td><strong>Wax looks like plastic</strong></td><td>The radius is too small for the object. Try a tenth of its size.</td></tr>
             <tr><td><strong>A color won’t get brighter</strong></td><td>Colors stop at 1, except <code>emission</code>. Add light instead.</td></tr>
             <tr><td><strong>Brushed metal has a seam</strong></td><td>Set <code>tangent</code>. Without one, the direction can jump.</td></tr>
