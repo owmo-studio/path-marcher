@@ -359,7 +359,7 @@ Material getMaterial(Hit hit) {
 
 const hero = (scene, alt, extra) => ({scene, ...WIDE, alt, ...extra});
 export const images = {
-    'home-hero': hero(courtyard, 'A terracotta courtyard. Sun falls through a row of arches, across a glass ball, a gold ball on a column and a blue cube.'),
+    'home-hero': hero(courtyard, 'A terracotta courtyard. Sun falls through a row of arches, across a glass ball, a gold ball on a column and a blue cube.', {samples: 4096}),
     'shapes-hero': hero(shapes, 'Seven shapes on plinths: a ball, a soft cube, a blend of three balls, a carved cube, a twisted bar, a ring and a rippled ball.'),
     'materials-hero': hero(balls, 'Five shader balls in glossy red plastic, gold, marble, aged copper and green glass.'),
     'glass-hero': hero(glassware, 'A green bottle, a drink in a tumbler, a cut gem, a frosted blue block and a milky ball, lit from behind.'),
