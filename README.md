@@ -196,7 +196,7 @@ defineScene({
 | `falloff` | How quickly the mist thins with height, 1 by default. 37% of it is left `1 / falloff` units above `ground`. At 0 it is the same everywhere. |
 | `ground` | Height (y) where `density` applies, 0 by default. The mist gets thicker below it. |
 | `forward` | Which way light scatters, from -1 to 1. At 0, the default, it is even. Real fog is about 0.8: light mostly goes on ahead, so mist glows around lamps and toward the sun. Below 0, it glows on the side away from them. |
-| `maxScatters` | How many times light can scatter in the mist. There is no limit by default. Set it to 1 for lamps or beams in fog. |
+| `maxScatters` | How many times light can scatter in the mist, 1 by default. Raise it for fog in daylight. |
 
 Use a `falloff` of 0 for rooms and scenes lit by lamps. Outdoors, mist without end hides the sky and the sun,
 which leaves the image black. In a scene with pits or valleys, set `ground` to the lowest point you can see,
@@ -204,20 +204,20 @@ because the mist doubles about every `0.7 / falloff` units below it.
 
 Mist stays out of glass. It catches light from `lights` and from a sun that `environment` draws.
 
-**Fog needs more render time.** Each sample takes 2 to 3.5 times as long and is noisier too. To look equally
-clean, light haze takes about twice as long in all, and thick fog 8 times or more. A small light over
-wide, open ground is the slowest case: each sample can take about 8 times as long. With a `falloff` of 0,
-paths scatter furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
-A higher `forward` adds grain: to look equally clean, 0.5 takes up to twice as long as 0, and 0.8 takes 3 to 9
-times.
+**Fog needs more render time.** Each sample takes about twice as long and is noisier too. To look equally clean,
+light haze takes about 1.5 times as long in all, and thick fog about 4 times. With `maxScatters` at 8, thick fog
+takes about 7 times as long, and a lamp in fog about 8 times as long as at 1. With a `falloff` of 0 and more than
+8 scatters, paths scatter furthest in every 16th sample, so the brightness only settles after 16 samples. A
+higher `forward` adds grain: 0.8 can take 4 times as long as 0 to look equally clean.
 
-**Bright dots around a lamp or a beam?** Set `maxScatters` to 1. About 90% of them go, and each sample takes less
-than half as long. It removes real light, so thick fog in daylight turns dark and grey: leave it out there.
+**Fog in daylight looks dark or grey?** Raise `maxScatters` to 4, or to 8 for very thick fog. White fog is bright
+because light scatters in it again and again, and one scatter leaves the rest out: 2% of the light in a haze, but
+more than half in the thickest fog. Keep it at 1 for lamps and beams in the dark, where more scatters fill the
+picture with bright dots. At 64, there is no limit in practice.
 
 Shapes that glow in `map` light the mist too, but small, bright ones leave a lot of grain. Use a light with
-`visible: true` for those. Each scatter counts as a hit toward `maxSurfaceHits`, so raise that limit if
-thick white fog looks too dark. Mist reaches as far as `maxDistance` along each ray, and the sky is behind
-it. The facing total ignores mist.
+`visible: true` for those. Each scatter also counts as a hit toward `maxSurfaceHits`. Mist reaches as far as
+`maxDistance` along each ray, and the sky is behind it. The facing total ignores mist.
 
 The package includes renderer GLSL, default display and full-image post passes,
 and TypeScript declarations. Supply a display transform or post shader through

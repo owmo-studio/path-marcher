@@ -2265,17 +2265,17 @@ function d1({
 }
 function r3(e) {
   if (!e) return "";
-  const { density: i, color: n = [1, 1, 1], falloff: t = 1, ground: o = 0, forward: s = 0, maxScatters: r } = e;
+  const { density: i, color: n = [1, 1, 1], falloff: t = 1, ground: o = 0, forward: s = 0, maxScatters: r = 1 } = e;
   if (!(Number.isFinite(i) && i >= 0)) throw Error(`fog.density must be 0 or more, received ${i}`);
   if (!(Number.isFinite(t) && t >= 0)) throw Error(`fog.falloff must be 0 or more, received ${t}`);
   if (!Number.isFinite(o)) throw Error(`fog.ground must be a number, received ${o}`);
   if (!(s >= -1 && s <= 1)) throw Error(`fog.forward must be from -1 to 1, received ${s}`);
   if (!(Array.isArray(n) && n.length === 3 && n.every((u) => u >= 0 && u <= 1)))
     throw Error("fog.color must be three numbers from 0 to 1");
-  if (r !== void 0 && o1("fog.maxScatters", r), i === 0) return "";
+  if (o1("fog.maxScatters", r), i === 0) return "";
   const f = (u) => u.toExponential(9);
-  return `#define FOG${r === void 0 ? "" : `
-#define FOG_MAX_SCATTERS ${r}`}
+  return `#define FOG
+const int FOG_MAX_SCATTERS = ${r};
 const float FOG_DENSITY = ${f(i)}, FOG_FALLOFF = ${f(t)}, FOG_GROUND = ${f(o)};
 // At exactly 1 or -1, light would never turn aside at all.
 const float FOG_FORWARD = ${f(Math.abs(s) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, s)))};
@@ -4831,10 +4831,8 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             mistDirection = rayDirection;
             throughput *= fogTransmittance(rayOrigin, rayDirection, ray.dist);
         } else if (!ray.hit && mistDist <= limit && ray.dist >= limit) {
-#ifdef FOG_MAX_SCATTERS
             
             if (scatters >= FOG_MAX_SCATTERS) break;
-#endif
             steps += ray.steps;
             rayOrigin += rayDirection * mistDist;
             accumulate += throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
