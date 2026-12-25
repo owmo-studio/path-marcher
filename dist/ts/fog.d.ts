@@ -17,8 +17,8 @@ export interface Fog {
      */
     forward?: number;
     /**
-     * How many times light can scatter in the mist. 1 clears the bright dots around lamps and beams and is
-     * faster, but darkens thick fog. Default: no limit.
+     * How many times light can scatter in the mist. Once keeps lamps and beams free of bright dots, but makes
+     * thick fog in daylight dark and grey. 4 is enough for most mist, and 8 for very thick fog. Default: 1.
      */
     maxScatters?: number;
 }

@@ -19,8 +19,8 @@ export interface Fog {
      */
     forward?: number;
     /**
-     * How many times light can scatter in the mist. 1 clears the bright dots around lamps and beams and is
-     * faster, but darkens thick fog. Default: no limit.
+     * How many times light can scatter in the mist. Once keeps lamps and beams free of bright dots, but makes
+     * thick fog in daylight dark and grey. 4 is enough for most mist, and 8 for very thick fog. Default: 1.
      */
     maxScatters?: number;
 }
@@ -28,7 +28,7 @@ export interface Fog {
 /** Check the scene's fog and turn it into GLSL constants. No fog gives no code. */
 export function fogConstants(fog?: Fog) {
     if (!fog) return '';
-    const {density, color = [1, 1, 1], falloff = 1, ground = 0, forward = 0, maxScatters} = fog;
+    const {density, color = [1, 1, 1], falloff = 1, ground = 0, forward = 0, maxScatters = 1} = fog;
     if (!(Number.isFinite(density) && density >= 0)) throw Error(`fog.density must be 0 or more, received ${density}`);
     if (!(Number.isFinite(falloff) && falloff >= 0)) throw Error(`fog.falloff must be 0 or more, received ${falloff}`);
     if (!Number.isFinite(ground)) throw Error(`fog.ground must be a number, received ${ground}`);
@@ -36,10 +36,11 @@ export function fogConstants(fog?: Fog) {
     if (!(Array.isArray(color) && color.length === 3 && color.every(channel => channel >= 0 && channel <= 1))) {
         throw Error('fog.color must be three numbers from 0 to 1');
     }
-    if (maxScatters !== undefined) glslCount('fog.maxScatters', maxScatters);
+    glslCount('fog.maxScatters', maxScatters);
     if (density === 0) return '';
     const float = (value: number) => value.toExponential(9);
-    return `#define FOG${maxScatters === undefined ? '' : `\n#define FOG_MAX_SCATTERS ${maxScatters}`}
+    return `#define FOG
+const int FOG_MAX_SCATTERS = ${maxScatters};
 const float FOG_DENSITY = ${float(density)}, FOG_FALLOFF = ${float(falloff)}, FOG_GROUND = ${float(ground)};
 // At exactly 1 or -1, light would never turn aside at all.
 const float FOG_FORWARD = ${float(Math.abs(forward) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, forward)))};

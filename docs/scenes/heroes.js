@@ -303,7 +303,7 @@ vec3 environment(vec3 direction) {
     lights: [{type: 'sun', direction: [-0.42, 0.3, -1], angle: 2.5, radiance: [5200, 3300, 1800]}],
     camera: {position: [1.6, 1.5, 11.5], lookAt: [0, 1.65, 0], focalLength: 36, sensorHeight: 24, fStop: 0},
 };
-const sunrise = {...stones, fog: {density: 0.13, color: [0.96, 0.96, 1], falloff: 0.7, forward: 0.4}};
+const sunrise = {...stones, fog: {density: 0.13, color: [0.96, 0.96, 1], falloff: 0.7, forward: 0.4, maxScatters: 64}};
 
 // Camera: game pieces on a board, with lamps far behind them.
 export const pieces = {

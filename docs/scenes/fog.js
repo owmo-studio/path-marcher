@@ -84,11 +84,11 @@ const fill = panel({center: [1.5, 3.4, 3.2], toward: [0, 1, -2], width: 3, heigh
 export const fog = {
     'fog-density': dial({
         setting: 'density', values: [0, 0.01, 0.02, 0.05, 0.1, 0.2], start: 3, alt: 'A path between tall posts, fading into mist, with',
-        code: v => `const fog = {density: ${v}, falloff: 0.25};`, scene: misty,
+        code: v => `const fog = {density: ${v}, falloff: 0.25, maxScatters: 8};`, scene: misty,
     }),
     'fog-falloff': dial({
         setting: 'falloff', values: [0.25, 0.5, 1, 2, 4], start: 2, alt: 'A path between tall posts in low mist, with',
-        code: v => `const fog = {density: 0.3, falloff: ${v}};`, scene: misty,
+        code: v => `const fog = {density: 0.3, falloff: ${v}, maxScatters: 8};`, scene: misty,
     }),
     'fog-smoke': still({
         alt: 'The same path in brown smoke. The posts turn darker and warmer with distance.',
@@ -96,22 +96,21 @@ export const fog = {
     density: 0.08,
     falloff: 0.25,
     color: [0.75, 0.6, 0.48],
+    maxScatters: 4,
 };`, scene: misty,
     }),
     'fog-forward': dial({
         setting: 'forward', values: [-0.5, 0, 0.3, 0.6, 0.8], start: 2, alt: 'A street lamp and a bench on a misty night, with',
-        // Light that scatters twice, the second time next to the lamp, leaves bright dots everywhere.
         code: v => `const fog = {
     density: 0.06,
     falloff: 0.1,
     forward: ${v},
-    maxScatters: 1,
 };`,
         scene: code => ({...street, fog: run(code, 'fog')}),
     }),
     'fog-beams': still({
         alt: 'Sunbeams from three tall windows slant through a dim, blue hall, across a copper ball on a block.',
-        code: `const fog = {density: 0.1, falloff: 0.2, maxScatters: 1};
+        code: `const fog = {density: 0.1, falloff: 0.2};
 const lights = [{
     type: 'sun', direction: [0.4, 0.62, -0.7],
     angle: 1, radiance: [420000, 325000, 220000],
@@ -121,7 +120,7 @@ const lights = [{
         options: () => ({marchLimits: {maxDistance: 12}}),
     }),
     'fog-scatters': dial({
-        setting: 'maxScatters', values: [1, 2, 4, 8, 16], start: 0, alt: 'A path between tall posts in thick mist, with',
+        setting: 'maxScatters', values: [1, 2, 4, 8], start: 0, alt: 'A path between tall posts in thick mist, with',
         code: v => `const fog = {density: 0.1, falloff: 0.25, maxScatters: ${v}};`, scene: misty,
     }),
 };
