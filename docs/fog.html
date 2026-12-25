@@ -113,8 +113,10 @@ const lights = [{
         <p>The lamp here is a light with <code>visible: true</code>. Don’t use a small glowing shape in fog, because it leaves a lot of grain.</p>
         <p>A lamp in fog also needs <a href="#fog-scatters"><code>maxScatters: 1</code></a>. Without it, the night air fills with bright dots.</p>
         <div class="code" data-for="fog-forward"><pre>const fog = {
-    density: 0.06, falloff: 0.1,
-    forward: <b>0.3</b>, maxScatters: 1,
+    density: 0.06,
+    falloff: 0.1,
+    forward: <b>0.3</b>,
+    maxScatters: 1,
 };</pre></div>
     </div>
     <div>
@@ -129,10 +131,14 @@ const lights = [{
     <div>
         <h2>Smoke and color</h2>
         <p><code>color</code> is how much light survives each time it scatters. White is mist. Lower values soak up light, for smoke, dust and dirty air.</p>
+        <div class="code"><pre>const fog = {
+    density: 0.08,
+    falloff: 0.25,
+    color: [0.75, 0.6, 0.48],
+};</pre></div>
     </div>
     <div>
     <figure><img src="assets/img/fog-smoke.webp" alt="The same path in brown smoke. The posts turn darker and warmer with distance." width="1080" height="720" loading="lazy"></figure>
-    <div class="code"><pre>const fog = {density: 0.08, falloff: 0.25, color: [0.75, 0.6, 0.48]};</pre></div>
     </div>
 </section>
 

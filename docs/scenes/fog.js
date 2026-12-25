@@ -92,14 +92,20 @@ export const fog = {
     }),
     'fog-smoke': still({
         alt: 'The same path in brown smoke. The posts turn darker and warmer with distance.',
-        code: 'const fog = {density: 0.08, falloff: 0.25, color: [0.75, 0.6, 0.48]};', scene: misty,
+        code: `const fog = {
+    density: 0.08,
+    falloff: 0.25,
+    color: [0.75, 0.6, 0.48],
+};`, scene: misty,
     }),
     'fog-forward': dial({
         setting: 'forward', values: [-0.5, 0, 0.3, 0.6, 0.8], start: 2, alt: 'A street lamp and a bench on a misty night, with',
         // Light that scatters twice, the second time next to the lamp, leaves bright dots everywhere.
         code: v => `const fog = {
-    density: 0.06, falloff: 0.1,
-    forward: ${v}, maxScatters: 1,
+    density: 0.06,
+    falloff: 0.1,
+    forward: ${v},
+    maxScatters: 1,
 };`,
         scene: code => ({...street, fog: run(code, 'fog')}),
     }),
