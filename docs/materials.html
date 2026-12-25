@@ -203,6 +203,7 @@ mat.roughness = 0.4;</pre></div>
         <tbody>
             <tr><td><strong>Plastic looks like chalk</strong></td><td>Set <code>ior</code> to about 1.5. The default is 1, which doesn’t reflect.</td></tr>
             <tr><td><strong>Metal looks black</strong></td><td>Metal only shows what’s around it. Add a light, or make the sky brighter.</td></tr>
+            <tr><td><strong>Gold glows red in its gaps</strong></td><td>Keep every part of a metal’s <code>albedo</code> below 0.95. At 1, that color never fades as light bounces around in a gap.</td></tr>
             <tr><td><strong>Wax looks like plastic</strong></td><td>The radius is too small for the object. Try a tenth of its size.</td></tr>
             <tr><td><strong>A color won’t get brighter</strong></td><td>Colors stop at 1, except <code>emission</code>. Add light instead.</td></tr>
             <tr><td><strong>Brushed metal has a seam</strong></td><td>Set <code>tangent</code>. Without one, the direction can jump.</td></tr>
