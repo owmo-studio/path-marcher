@@ -204,6 +204,8 @@ Material getMaterial(Hit hit) {
     ${FRESH}
     Material mat = newMaterial(hit.matID);
     float id = hit.matID.x;
+    // Black behind the soft light, so its edges don't show where the table ends.
+    if (id < 0.5 && hit.point.z < -5.0) { mat.albedo = vec3(0.0); return mat; }
     if (id < 0.5) { spread = true; mat.albedo = vec3(0.07, 0.06, 0.055); mat.ior = 1.5; mat.roughness = 0.3; return mat; }
     mat.transmission = 1.0;
     mat.ior = 1.5;
