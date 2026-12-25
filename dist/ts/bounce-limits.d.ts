@@ -6,5 +6,7 @@ export interface BounceLimits {
     rouletteDepth?: number;
     maxSurfaceHits?: number;
 }
+/** Reject counts that would not compile or would silently render nothing. */
+export declare function glslCount(name: string, value: number): number;
 /** Apply defaults and reject values that would not compile or would silently render nothing. */
 export declare function resolveBounceLimits(limits?: BounceLimits): Required<BounceLimits>;

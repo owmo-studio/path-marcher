@@ -1,9 +1,9 @@
 var C1 = Object.defineProperty;
 var U1 = (e, i, n) => i in e ? C1(e, i, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[i] = n;
-var p1 = (e, i, n) => U1(e, typeof i != "symbol" ? i + "" : i, n);
+var b1 = (e, i, n) => U1(e, typeof i != "symbol" ? i + "" : i, n);
 class T1 {
   constructor(i) {
-    p1(this, "releases", []);
+    b1(this, "releases", []);
     this.gl = i;
   }
   own(i, n, t) {
@@ -35,22 +35,22 @@ class T1 {
   }
 }
 const G1 = 4, P1 = 64, X = 2147483647;
-function b1(e, i) {
+function o1(e, i) {
   if (!Number.isSafeInteger(i) || i < 1 || i > X)
     throw Error(`${e} must be an integer from 1 to ${X}, received ${i}`);
   return i;
 }
 function H1(e = {}) {
   return {
-    rouletteDepth: b1("bounceLimits.rouletteDepth", e.rouletteDepth ?? G1),
-    maxSurfaceHits: b1("bounceLimits.maxSurfaceHits", e.maxSurfaceHits ?? P1)
+    rouletteDepth: o1("bounceLimits.rouletteDepth", e.rouletteDepth ?? G1),
+    maxSurfaceHits: o1("bounceLimits.maxSurfaceHits", e.maxSurfaceHits ?? P1)
   };
 }
-const o1 = ["beauty", "albedo", "normal", "averageDepth"], M1 = ["depth", "position", "alpha", "background", "emission", "diffuse", "specular", "transmission", "volume"], B1 = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
+const s1 = ["beauty", "albedo", "normal", "averageDepth"], M1 = ["depth", "position", "alpha", "background", "emission", "diffuse", "specular", "transmission", "volume"], B1 = { float: 1, vec2: 2, vec3: 3, vec4: 4 };
 function z1(e, i) {
   var o;
   if (!/^[A-Za-z_]\w*$/.test(e)) throw Error(`aovs: "${e}" is not a valid GLSL name`);
-  if ([...o1, ...M1].includes(e)) throw Error(`aovs: "${e}" is the name of a standard pass. Choose another label`);
+  if ([...s1, ...M1].includes(e)) throw Error(`aovs: "${e}" is the name of a standard pass. Choose another label`);
   const t = (o = i.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ").match(new RegExp(`\\b(float|vec[234])\\s+${e}\\s*\\(`))) == null ? void 0 : o[1];
   if (!t) throw Error(`aovs.${e}: expected a function such as float ${e}(Hit hit), returning a float, vec2, vec3 or vec4`);
   return B1[t];
@@ -59,9 +59,9 @@ function _1(e = [], i = {}) {
   const n = new Map(Object.entries(i).map(([r, f]) => [r, z1(r, f)])), t = [];
   let o = 0;
   for (const r of new Set(e)) {
-    if (o1.includes(r)) continue;
+    if (s1.includes(r)) continue;
     const f = n.get(r);
-    if (!f) throw Error(`passes: "${r}" is not available. Choose from ${[...o1, ...n.keys()].join(", ")}`);
+    if (!f) throw Error(`passes: "${r}" is not available. Choose from ${[...s1, ...n.keys()].join(", ")}`);
     t.push({ name: r, numbers: f, start: o }), o += f;
   }
   if (o > 4)
@@ -1937,7 +1937,7 @@ const e1 = 2, a1 = {
   rg16f: { channels: 2, internal: "RG16F", layout: "RG", half: !0 },
   rgba16f: { channels: 4, internal: "RGBA16F", layout: "RGBA", half: !0 }
 }, L1 = (e) => typeof ImageBitmap < "u" && e instanceof ImageBitmap;
-function l1(e = {}) {
+function f1(e = {}) {
   return Object.entries(e).map(([i, { depth: n }]) => {
     if (!/^[A-Za-z_]\w*$/.test(i) || /^(gl_|webgl_|_webgl_)|__/.test(i)) throw Error(`textures: "${i}" is not a valid GLSL name`);
     return `uniform highp ${n === void 0 ? "sampler2D" : "sampler3D"} ${i};`;
@@ -1981,7 +1981,7 @@ function Y1(e, i = {}, n = e1) {
   const { gl: t } = e, o = Object.keys(i);
   if (!o.length) return { bind() {
   } };
-  l1(i);
+  f1(i);
   const s = t.getParameter(t.MAX_TEXTURE_IMAGE_UNITS) - n;
   if (o.length > s) throw Error(`textures: this GPU has room for ${s} in ${n > e1 ? "a scene with these passes" : "a scene"}, received ${o.length}`);
   const r = o.map((d) => q1(t, d, i[d])), f = t.getError();
@@ -2249,7 +2249,7 @@ var t3 = `SDF map(vec3 point) {
     float sun = smoothstep(0.95, 0.98, dot(direction, toSun));
     return sky + vec3(5.0) * sun;
 }`;
-function f1({
+function d1({
   map: e = t3,
   surfaceMaterial: i = i3,
   environment: n = a3,
@@ -2265,29 +2265,30 @@ function f1({
 }
 function r3(e) {
   if (!e) return "";
-  const { density: i, color: n = [1, 1, 1], falloff: t = 1, ground: o = 0, forward: s = 0 } = e;
+  const { density: i, color: n = [1, 1, 1], falloff: t = 1, ground: o = 0, forward: s = 0, maxScatters: r } = e;
   if (!(Number.isFinite(i) && i >= 0)) throw Error(`fog.density must be 0 or more, received ${i}`);
   if (!(Number.isFinite(t) && t >= 0)) throw Error(`fog.falloff must be 0 or more, received ${t}`);
   if (!Number.isFinite(o)) throw Error(`fog.ground must be a number, received ${o}`);
   if (!(s >= -1 && s <= 1)) throw Error(`fog.forward must be from -1 to 1, received ${s}`);
-  if (!(Array.isArray(n) && n.length === 3 && n.every((f) => f >= 0 && f <= 1)))
+  if (!(Array.isArray(n) && n.length === 3 && n.every((u) => u >= 0 && u <= 1)))
     throw Error("fog.color must be three numbers from 0 to 1");
-  if (i === 0) return "";
-  const r = (f) => f.toExponential(9);
-  return `#define FOG
-const float FOG_DENSITY = ${r(i)}, FOG_FALLOFF = ${r(t)}, FOG_GROUND = ${r(o)};
+  if (r !== void 0 && o1("fog.maxScatters", r), i === 0) return "";
+  const f = (u) => u.toExponential(9);
+  return `#define FOG${r === void 0 ? "" : `
+#define FOG_MAX_SCATTERS ${r}`}
+const float FOG_DENSITY = ${f(i)}, FOG_FALLOFF = ${f(t)}, FOG_GROUND = ${f(o)};
 // At exactly 1 or -1, light would never turn aside at all.
-const float FOG_FORWARD = ${r(Math.abs(s) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, s)))};
-const vec3 FOG_COLOR = vec3(${n.map(r).join(", ")});`;
+const float FOG_FORWARD = ${f(Math.abs(s) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, s)))};
+const vec3 FOG_COLOR = vec3(${n.map(f).join(", ")});`;
 }
-const J = (e) => e.toExponential(9), q = (e) => `vec${e.length}(${e.map(J).join(", ")})`, r1 = [0, 0, 0], d1 = { focus: 0, gain: 1 };
+const J = (e) => e.toExponential(9), q = (e) => `vec${e.length}(${e.map(J).join(", ")})`, r1 = [0, 0, 0], u1 = { focus: 0, gain: 1 };
 function o3(e) {
-  if (e === 180) return d1;
+  if (e === 180) return u1;
   const i = e * Math.PI / 360, n = 1 / Math.tan(i);
   return { focus: n, gain: 1 / (1 - i * n) };
 }
 function s3(e, i, n, t) {
-  if (e === 180) return d1;
+  if (e === 180) return u1;
   const o = 1e3, s = (u, d) => {
     let a = 0;
     for (let l = 0; l < o; l++) {
@@ -2318,7 +2319,7 @@ function c3(e, i) {
     return a === void 0 ? 180 : (e.radiance === void 0 && n(".spread only works with radiance, for lights that the renderer draws"), s("spread", a, 0, 180, " degrees"));
   };
   (e == null ? void 0 : e.spread) !== void 0 && e.type !== "rect" && e.type !== "tube" && n(".spread only works on a rect or a tube");
-  const d = (a, l, c, { u: h = r1, v: m = r1, size: g = 0, beam: v = [10, 11], feather: S = f("feather"), spread: { focus: x, gain: b } = d1 }) => `Light(${a}, ${q(l)}, ${q(h)}, ${q(m)}, ${J(g)}, ${q(v)}, ${J(S)}, ${J(x)}, ${q((c ?? r1).map((w) => w * b))}, ${e.visible === !0}, ${c !== void 0})`;
+  const d = (a, l, c, { u: h = r1, v: m = r1, size: g = 0, beam: v = [10, 11], feather: S = f("feather"), spread: { focus: x, gain: b } = u1 }) => `Light(${a}, ${q(l)}, ${q(h)}, ${q(m)}, ${J(g)}, ${q(v)}, ${J(S)}, ${J(x)}, ${q((c ?? r1).map((w) => w * b))}, ${e.visible === !0}, ${c !== void 0})`;
   switch (e == null ? void 0 : e.type) {
     case "sun": {
       const a = o("direction", e.direction), l = r(), c = 2 * Math.sin(s("angle", e.angle, 0, 180, " degrees") * Math.PI / 720) ** 2;
@@ -4830,6 +4831,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             mistDirection = rayDirection;
             throughput *= fogTransmittance(rayOrigin, rayDirection, ray.dist);
         } else if (!ray.hit && mistDist <= limit && ray.dist >= limit) {
+#ifdef FOG_MAX_SCATTERS
+            
+            if (scatters >= FOG_MAX_SCATTERS) break;
+#endif
             steps += ray.steps;
             rayOrigin += rayDirection * mistDist;
             accumulate += throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
@@ -5213,7 +5218,7 @@ void main() {
     vec3 radiance = max(hdr.rgb, vec3(0.0));
     return displayLinearToSRGB(radiance / (1.0 + radiance));
 }`;
-const { map: X3, surfaceMaterial: $3, environment: q3 } = f1(), Y3 = {
+const { map: X3, surfaceMaterial: $3, environment: q3 } = d1(), Y3 = {
   render: U3,
   random: b3,
   noise: p3,
@@ -5271,7 +5276,7 @@ function H(e, i) {
 `) + 1).trim() ? e.origins[e.origins.length - 1] : i.origins[0];
   return { text: e.text + i.text, origins: [...e.origins.slice(0, -1), t, ...i.origins.slice(1)] };
 }
-function s1(e, i, n, t = 0, o = 1) {
+function c1(e, i, n, t = 0, o = 1) {
   if (t > 32) throw Error(`Shader includes nest too deeply at ${i}`);
   let s = V("", i, o), r = o, f = 0;
   for (const u of e.matchAll(/#include <(\w+)>/g)) {
@@ -5279,7 +5284,7 @@ function s1(e, i, n, t = 0, o = 1) {
     if (!Object.prototype.hasOwnProperty.call(n, d)) continue;
     const a = e.slice(f, u.index);
     s = H(s, V(a, i, r)), r += a.split(`
-`).length - 1, s = H(s, s1(n[d], d, n, t + 1)), f = u.index + u[0].length;
+`).length - 1, s = H(s, c1(n[d], d, n, t + 1)), f = u.index + u[0].length;
   }
   return H(s, V(e.slice(f), i, r));
 }
@@ -5306,11 +5311,11 @@ function k(e, i = {}) {
   let c = V(u.slice(0, l + 1), "header", 1);
   const h = K3(i.defines);
   h && (c = H(c, V(`${h}
-`, "defines", 1))), c = H(c, s1(u.slice(l + 1), "header", d, 0, 2));
+`, "defines", 1))), c = H(c, c1(u.slice(l + 1), "header", d, 0, 2));
   for (const [g, v] of a)
     c = H(c, V(`
 
-`, g, 0)), c = H(c, s1(v, g, d));
+`, g, 0)), c = H(c, c1(v, g, d));
   const m = c.text.replaceAll("_SOBOL_ROWS_", String(V1));
   return j1(m, c.origins), m;
 }
@@ -5321,32 +5326,32 @@ function J3(e, i, n = "", t = {}) {
       library: n,
       defines: { ...t, SKY_CELLS: i },
       name: "sky-scan",
-      textures: l1(e.textures),
+      textures: f1(e.textures),
       modules: { surfaceMaterial: e.surfaceMaterial, environment: e.environment }
     })
   };
 }
 function ee(e = {}, i = {}, { displayTransform: n = D1, postShader: t = W3 } = {}, o = "", s = {}, r = _1()) {
-  const { map: f, surfaceMaterial: u, environment: d, nextCutFace: a, surfaceNormal: l = "", aovs: c, textures: h } = f1(e), m = a ? `#define SCENE_HAS_CUT_FACES
+  const { map: f, surfaceMaterial: u, environment: d, nextCutFace: a, surfaceNormal: l = "", aovs: c, textures: h } = d1(e), m = a ? `#define SCENE_HAS_CUT_FACES
 ${a}` : "";
   return {
     vert: {
       quad: k(R1, { name: "quad", defines: s })
     },
     pass: {
-      draw: k(z3, { ...i, library: o, defines: { ...s, ...k1(r.images) }, name: "draw", textures: l1(h), modules: { map: f, surfaceMaterial: u, environment: d, cutFace: m, surfaceNormal: l, ...r.labels.length && { aovs: W1(r, c) }, lightConstants: l3(e.lights), fogConstants: r3(e.fog) } }),
+      draw: k(z3, { ...i, library: o, defines: { ...s, ...k1(r.images) }, name: "draw", textures: f1(h), modules: { map: f, surfaceMaterial: u, environment: d, cutFace: m, surfaceNormal: l, ...r.labels.length && { aovs: W1(r, c) }, lightConstants: l3(e.lights), fogConstants: r3(e.fog) } }),
       view: k(k3, { library: o, defines: s, name: "view", modules: { displayTransform: n } }),
       post: k(t, { library: o, defines: s, name: "post" })
     }
   };
 }
-const U = 32, ne = 3, w1 = 0.5, te = 0.8, N1 = (e, i) => e[0] * i[0] + e[1] * i[1] + e[2] * i[2], u1 = ({ toward: e, tight: i }, n) => i / (2 * Math.PI * (1 - Math.exp(-2 * i))) * Math.exp(-i * (1 - N1(e, n)));
+const U = 32, ne = 3, w1 = 0.5, te = 0.8, N1 = (e, i) => e[0] * i[0] + e[1] * i[1] + e[2] * i[2], h1 = ({ toward: e, tight: i }, n) => i / (2 * Math.PI * (1 - Math.exp(-2 * i))) * Math.exp(-i * (1 - N1(e, n)));
 function ie(e, i, n) {
   let t = n;
   for (let o = 0, s = 1 / 0; o < 60 && s > 1e-3; o++) {
     const r = Math.max(0, 1 - t.reduce((u, { share: d }) => u + d, 0)) / (4 * Math.PI), f = t.map(() => ({ light: 0, along: [0, 0, 0] }));
     for (const { light: u, toward: d, along: a } of e) {
-      const l = t.map((h) => h.share * u1(h, d)), c = l.reduce((h, m) => h + m, r);
+      const l = t.map((h) => h.share * h1(h, d)), c = l.reduce((h, m) => h + m, r);
       c > 0 && l.forEach((h, m) => {
         f[m].light += u * h / c;
         for (let g = 0; g < 3; g++) f[m].along[g] += a[g] * h / c;
@@ -5372,7 +5377,7 @@ function x1(e, i, n) {
     for (const { light: f, toward: u, area: d } of e) {
       const a = Math.max(0, N1(o, u)) / Math.PI;
       if (!(a > 0 && f > 0)) continue;
-      const l = i.reduce((h, m) => h + Math.min(u1(m, u), 1 / d), 0), c = i.length ? (1 - w1) * a + w1 * l / i.length : a;
+      const l = i.reduce((h, m) => h + Math.min(h1(m, u), 1 / d), 0), c = i.length ? (1 - w1) * a + w1 * l / i.length : a;
       s += (f * a) ** 2 / (d * c), r += f * a;
     }
     return t + (r > 0 ? s / r ** 2 - 1 : 0);
@@ -5386,7 +5391,7 @@ function ae(e) {
     const t = Math.max(0, 1 - n.reduce((u, { share: d }) => u + d, 0)) / (4 * Math.PI);
     let o = e[0], s = 0;
     for (const u of e) {
-      const d = n.reduce((l, c) => l + c.share * u1(c, u.toward), t), a = u.light / i / u.area - d;
+      const d = n.reduce((l, c) => l + c.share * h1(c, u.toward), t), a = u.light / i / u.area - d;
       a > s && ([o, s] = [u, a]);
     }
     if (!(s > 0)) break;
@@ -5420,14 +5425,14 @@ function re(e, i, n, t, o) {
     angle: Number((2 * Math.acos(1 - Math.LN2 / l) * 180 / Math.PI).toPrecision(2))
   }));
 }
-const c1 = 8;
+const l1 = 8;
 function oe(e, i, n) {
   if (!n) return i;
-  const t = e <= 4 ? 2 ** (e - 1) : c1 * (e - 3);
+  const t = e <= 4 ? 2 ** (e - 1) : l1 * (e - 3);
   return Math.min(t, i);
 }
 function se(e, i) {
-  return !i || e <= 1 ? 1 : e <= c1 ? Math.ceil(Math.log2(e)) + 1 : 3 + Math.ceil(e / c1);
+  return !i || e <= 1 ? 1 : e <= l1 ? Math.ceil(Math.log2(e)) + 1 : 3 + Math.ceil(e / l1);
 }
 function* ce(e, i, n) {
   let t = 0;
@@ -5460,7 +5465,7 @@ function de(e, i) {
     throw Error(`samples must be an integer from 1 to ${X}, received ${n}`);
   const l = n;
   if (a && !d.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
-  const c = f1(i.scene), h = _1(d, c.aovs), { images: m } = h, g = a ? [] : m.filter((E) => E !== "beauty" || d.includes("beauty")), v = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, S = n3(v, t);
+  const c = d1(i.scene), h = _1(d, c.aovs), { images: m } = h, g = a ? [] : m.filter((E) => E !== "beauty" || d.includes("beauty")), v = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, S = n3(v, t);
   if (!S.length) throw Error("Invalid tile count");
   const x = new T1(e);
   let b, w;
@@ -5512,10 +5517,10 @@ function de(e, i) {
     if (E.done) throw Error("Render schedule ended without a completed GPU fence");
     const { bucket: T, present: _, sample: F, tileIndex: L, sweep: B, sweepStart: K, sweepEnd: j, final: $ } = E.value, Q = b.execute({ ...E.value, saveHistory: E.value.saveHistory || g.length > 0 && _ });
     _ && (D[L] = F, B === 1 && L === 0 && (e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT)), w.execute(T, Q, L === S.length - 1));
-    const h1 = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    if (!h1) throw Error("Could not fence tile draw");
-    if (y.push({ fence: h1, final: $ }), G = $, e.flush(), u == null || u({ sample: F, samplesPerTile: l, tileIndex: L, tileCount: S.length, sweep: B, totalSweeps: p, sweepStart: K, sweepEnd: j }), a && !R && F === l) {
-      const { x: m1, y: v1, size: g1 } = T, Z = { x: m1, y: v1, width: Math.min(g1, v.width - m1), height: Math.min(g1, v.height - v1) }, I1 = S1(h, (O1) => b.readTile(O1, Z.width, Z.height));
+    const m1 = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!m1) throw Error("Could not fence tile draw");
+    if (y.push({ fence: m1, final: $ }), G = $, e.flush(), u == null || u({ sample: F, samplesPerTile: l, tileIndex: L, tileCount: S.length, sweep: B, totalSweeps: p, sweepStart: K, sweepEnd: j }), a && !R && F === l) {
+      const { x: v1, y: g1, size: p1 } = T, Z = { x: v1, y: g1, width: Math.min(p1, v.width - v1), height: Math.min(p1, v.height - g1) }, I1 = S1(h, (O1) => b.readTile(O1, Z.width, Z.height));
       C("read a tile"), a({ ...Z, samples: F, tiles: [{ ...Z, samples: F }], ...I1 });
     }
   }
@@ -5581,5 +5586,5 @@ export {
   G1 as DEFAULT_ROULETTE_DEPTH,
   u3 as DEFAULT_STEP_SCALE,
   de as createRenderer,
-  f1 as defineScene
+  d1 as defineScene
 };

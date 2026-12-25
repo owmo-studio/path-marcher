@@ -94,16 +94,15 @@
         <h2>Beams through a window</h2>
         <p>Mist, one strong light and something in the way. The gaps become beams.</p>
         <p>Keep the room dark, use a small light, and make it stronger than you think. Beams only show where the rest is dim.</p>
-        <p>Most of the grain comes from light that scatters again and again in the bright mist. Here <code>bounceLimits</code>, a setting for <code>createRenderer</code>, stops it after three hits. A soft panel light inside makes up for what’s lost.</p>
+        <p>Light that scatters again and again in a beam leaves bright dots. Here <a href="#fog-scatters"><code>maxScatters</code></a> lets it scatter only once, and a soft panel light inside makes up for what’s lost.</p>
     </div>
     <div>
     <figure><img src="assets/img/fog-beams.webp" alt="Sunbeams from three tall windows slant through a dim, blue hall, across a copper ball on a block." width="1080" height="720" loading="lazy"></figure>
-    <div class="code"><pre>const fog = {density: 0.1, falloff: 0.2};
+    <div class="code"><pre>const fog = {density: 0.1, falloff: 0.2, maxScatters: 1};
 const lights = [{
     type: 'sun', direction: [0.4, 0.62, -0.7],
     angle: 1, radiance: [420000, 325000, 220000],
-}];
-const bounceLimits = {maxSurfaceHits: 3};</pre></div>
+}];</pre></div>
     </div>
 </section>
 
@@ -112,15 +111,17 @@ const bounceLimits = {maxSurfaceHits: 3};</pre></div>
         <h2>Glow around lamps</h2>
         <p><code>forward</code> sets where light goes when it hits the mist. Higher values send it onward, so a lamp gets a tight, bright glow. Real fog is about 0.8.</p>
         <p>The lamp here is a light with <code>visible: true</code>. Don’t use a small glowing shape in fog, because it leaves a lot of grain.</p>
-        <p>With <code>maxSurfaceHits</code> at 2, light scatters only once. That keeps the night air free of bright dots.</p>
+        <p>A lamp in fog also needs <a href="#fog-scatters"><code>maxScatters: 1</code></a>. Without it, the night air fills with bright dots.</p>
+        <div class="code" data-for="fog-forward"><pre>const fog = {
+    density: 0.06, falloff: 0.1,
+    forward: <b>0.3</b>, maxScatters: 1,
+};</pre></div>
     </div>
     <div>
     <figure class="dial" id="fog-forward" data-frames="[{&quot;value&quot;:&quot;-0.5&quot;,&quot;code&quot;:&quot;-0.5&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-0.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward -0.5.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-1.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-2.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-3.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-4.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.8.&quot;}]">
         <img src="assets/img/fog-forward-2.webp" alt="A street lamp and a bench on a misty night, with forward 0.3." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-fog-forward">forward</label><input id="d-fog-forward" type="range" min="0" max="4" value="2" aria-valuetext="0.3"><output for="d-fog-forward">0.3</output></div>
     </figure>
-    <div class="code" data-for="fog-forward"><pre>const fog = {density: 0.06, falloff: 0.1, forward: <b>0.3</b>};
-const bounceLimits = {maxSurfaceHits: 2};</pre></div>
     </div>
 </section>
 
@@ -147,7 +148,6 @@ const bounceLimits = {maxSurfaceHits: 2};</pre></div>
             <tr><td><code>forward</code> at 0.8</td><td>3 to 9 times as long again</td></tr>
         </tbody>
     </table></div>
-    <p>The best way to speed it up is to limit the bounces. With <code>maxSurfaceHits</code> at 2 or 3, beams and lamps can take a tenth of the time. The mist gets a little darker, because light scatters less.</p>
 </section>
 
 <section>
@@ -155,12 +155,33 @@ const bounceLimits = {maxSurfaceHits: 2};</pre></div>
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>The sun and sky are gone</strong></td><td>With a <code>falloff</code> of 0, mist goes up forever and no sunlight gets through. Set it to 0.1 or more. Use 0 only for rooms lit by lamps.</td></tr>
-            <tr><td><strong>Thick white fog looks too dark</strong></td><td>Raise <code>maxSurfaceHits</code>. Each time light scatters counts as a hit.</td></tr>
+            <tr><td><strong>Thick white fog looks too dark</strong></td><td>Leave out <code>maxScatters</code>. If it’s still dark, raise <code>maxSurfaceHits</code>, because each time light scatters counts as a hit.</td></tr>
+            <tr><td><strong>Bright dots around a lamp or a beam</strong></td><td>Set <a href="#fog-scatters"><code>maxScatters</code></a> to 1.</td></tr>
             <tr><td><strong>Beams don’t show</strong></td><td>Make the light stronger and the rest of the scene darker, or raise <code>density</code>.</td></tr>
             <tr><td><strong>It’s far too thick down low</strong></td><td>Mist keeps getting thicker below <code>ground</code>. Lower it to the bottom of the scene.</td></tr>
         </tbody>
     </table></div>
     <p>Every setting is in <a href="settings.html#fog">Settings</a>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<section class="split" id="fog-scatters-demo">
+    <div>
+        <h2>How often light scatters</h2>
+        <p>Light can scatter in the mist many times before it reaches the camera. That’s what makes thick fog look white. <code>maxScatters</code> sets a limit.</p>
+        <p>Set it to 1 for lamps and beams in the dark. Most of the bright dots go, and each sample takes less than half as long.</p>
+        <p>Leave it out in daylight. Thick mist has no bright dots to clear there, and with a limit it turns grey, as it does here.</p>
+    </div>
+    <div>
+    <figure class="dial" id="fog-scatters" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/fog-scatters-0.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in thick mist, with maxScatters 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/fog-scatters-1.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in thick mist, with maxScatters 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/fog-scatters-2.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in thick mist, with maxScatters 4.&quot;},{&quot;value&quot;:&quot;8&quot;,&quot;code&quot;:&quot;8&quot;,&quot;src&quot;:&quot;assets/img/fog-scatters-3.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in thick mist, with maxScatters 8.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;16&quot;,&quot;src&quot;:&quot;assets/img/fog-scatters-4.webp&quot;,&quot;alt&quot;:&quot;A path between tall posts in thick mist, with maxScatters 16.&quot;}]">
+        <img src="assets/img/fog-scatters-0.webp" alt="A path between tall posts in thick mist, with maxScatters 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-fog-scatters">maxScatters</label><input id="d-fog-scatters" type="range" min="0" max="4" value="0" aria-valuetext="1"><output for="d-fog-scatters">1</output></div>
+    </figure>
+    <div class="code" data-for="fog-scatters"><pre>const fog = {density: 0.1, falloff: 0.25, maxScatters: <b>1</b>};</pre></div>
+    </div>
 </section>
 
 <p class="next"><a href="camera.html"><span class="label">Next</span>Camera</a></p>

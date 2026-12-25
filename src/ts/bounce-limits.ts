@@ -9,7 +9,8 @@ export interface BounceLimits {
     maxSurfaceHits?: number;
 }
 
-function glslCount(name: string, value: number) {
+/** Reject counts that would not compile or would silently render nothing. */
+export function glslCount(name: string, value: number) {
     if (!Number.isSafeInteger(value) || value < 1 || value > MAX_GLSL_INT) {
         throw Error(`${name} must be an integer from 1 to ${MAX_GLSL_INT}, received ${value}`);
     }

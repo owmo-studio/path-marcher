@@ -96,22 +96,26 @@ export const fog = {
     }),
     'fog-forward': dial({
         setting: 'forward', values: [-0.5, 0, 0.3, 0.6, 0.8], start: 2, alt: 'A street lamp and a bench on a misty night, with',
-        code: v => `const fog = {density: 0.06, falloff: 0.1, forward: ${v}};
-const bounceLimits = {maxSurfaceHits: 2};`,
-        scene: code => ({...street, fog: run(code, 'fog')}),
         // Light that scatters twice, the second time next to the lamp, leaves bright dots everywhere.
-        options: code => ({bounceLimits: run(code, 'bounceLimits')}),
+        code: v => `const fog = {
+    density: 0.06, falloff: 0.1,
+    forward: ${v}, maxScatters: 1,
+};`,
+        scene: code => ({...street, fog: run(code, 'fog')}),
     }),
     'fog-beams': still({
         alt: 'Sunbeams from three tall windows slant through a dim, blue hall, across a copper ball on a block.',
-        code: `const fog = {density: 0.1, falloff: 0.2};
+        code: `const fog = {density: 0.1, falloff: 0.2, maxScatters: 1};
 const lights = [{
     type: 'sun', direction: [0.4, 0.62, -0.7],
     angle: 1, radiance: [420000, 325000, 220000],
-}];
-const bounceLimits = {maxSurfaceHits: 3};`,
+}];`,
         scene: code => ({...hall, fog: run(code, 'fog'), lights: [...run(code, 'lights'), fill]}),
         // The mist outside is bright and only found by luck, so end it soon after the windows.
-        options: code => ({bounceLimits: run(code, 'bounceLimits'), marchLimits: {maxDistance: 12}}),
+        options: () => ({marchLimits: {maxDistance: 12}}),
+    }),
+    'fog-scatters': dial({
+        setting: 'maxScatters', values: [1, 2, 4, 8, 16], start: 0, alt: 'A path between tall posts in thick mist, with',
+        code: v => `const fog = {density: 0.1, falloff: 0.25, maxScatters: ${v}};`, scene: misty,
     }),
 };

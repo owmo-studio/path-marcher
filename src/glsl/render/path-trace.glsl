@@ -266,6 +266,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             mistDirection = rayDirection;
             throughput *= fogTransmittance(rayOrigin, rayDirection, ray.dist);
         } else if (!ray.hit && mistDist <= limit && ray.dist >= limit) {
+#ifdef FOG_MAX_SCATTERS
+            // Light that has scattered as often as the scene allows is lost in the mist.
+            if (scatters >= FOG_MAX_SCATTERS) break;
+#endif
             steps += ray.steps;
             rayOrigin += rayDirection * mistDist;
             accumulate += throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
