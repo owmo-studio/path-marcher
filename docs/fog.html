@@ -112,13 +112,15 @@ const bounceLimits = {maxSurfaceHits: 3};</pre></div>
         <h2>Glow around lamps</h2>
         <p><code>forward</code> sets where light goes when it hits the mist. Higher values send it onward, so a lamp gets a tight, bright glow. Real fog is about 0.8.</p>
         <p>The lamp here is a light with <code>visible: true</code>. Don’t use a small glowing shape in fog, because it leaves a lot of grain.</p>
+        <p>With <code>maxSurfaceHits</code> at 2, light scatters only once. That keeps the night air free of bright dots.</p>
     </div>
     <div>
     <figure class="dial" id="fog-forward" data-frames="[{&quot;value&quot;:&quot;-0.5&quot;,&quot;code&quot;:&quot;-0.5&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-0.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward -0.5.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-1.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-2.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-3.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/fog-forward-4.webp&quot;,&quot;alt&quot;:&quot;A street lamp and a bench on a misty night, with forward 0.8.&quot;}]">
         <img src="assets/img/fog-forward-2.webp" alt="A street lamp and a bench on a misty night, with forward 0.3." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-fog-forward">forward</label><input id="d-fog-forward" type="range" min="0" max="4" value="2" aria-valuetext="0.3"><output for="d-fog-forward">0.3</output></div>
     </figure>
-    <div class="code" data-for="fog-forward"><pre>const fog = {density: 0.06, falloff: 0.1, forward: <b>0.3</b>};</pre></div>
+    <div class="code" data-for="fog-forward"><pre>const fog = {density: 0.06, falloff: 0.1, forward: <b>0.3</b>};
+const bounceLimits = {maxSurfaceHits: 2};</pre></div>
     </div>
 </section>
 
@@ -145,6 +147,7 @@ const bounceLimits = {maxSurfaceHits: 3};</pre></div>
             <tr><td><code>forward</code> at 0.8</td><td>3 to 9 times as long again</td></tr>
         </tbody>
     </table></div>
+    <p>The best way to speed it up is to limit the bounces. With <code>maxSurfaceHits</code> at 2 or 3, beams and lamps can take a tenth of the time. The mist gets a little darker, because light scatters less.</p>
 </section>
 
 <section>

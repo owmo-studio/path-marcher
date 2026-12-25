@@ -27,6 +27,7 @@ description: Haze for depth, low mist, beams through a window and glowing lamps.
 <demo name="fog-forward" title="Glow around lamps">
         <p><code>forward</code> sets where light goes when it hits the mist. Higher values send it onward, so a lamp gets a tight, bright glow. Real fog is about 0.8.</p>
         <p>The lamp here is a light with <code>visible: true</code>. Don’t use a small glowing shape in fog, because it leaves a lot of grain.</p>
+        <p>With <code>maxSurfaceHits</code> at 2, light scatters only once. That keeps the night air free of bright dots.</p>
 </demo>
 
 <demo name="fog-smoke" title="Smoke and color">
@@ -45,6 +46,7 @@ description: Haze for depth, low mist, beams through a window and glowing lamps.
             <tr><td><code>forward</code> at 0.8</td><td>3 to 9 times as long again</td></tr>
         </tbody>
     </table></div>
+    <p>The best way to speed it up is to limit the bounces. With <code>maxSurfaceHits</code> at 2 or 3, beams and lamps can take a tenth of the time. The mist gets a little darker, because light scatters less.</p>
 </section>
 
 <section>

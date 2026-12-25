@@ -47,7 +47,7 @@ Material getMaterial(Hit hit) {
     mat.albedo = hit.matID.x < 0.5 ? vec3(0.22, 0.21, 0.2) : hit.matID.x < 1.5 ? vec3(0.05) : vec3(0.32, 0.15, 0.07);
     return mat;
 }`,
-    environment: `vec3 environment(vec3 direction) { return vec3(0.05, 0.075, 0.14); }`,
+    environment: `vec3 environment(vec3 direction) { return vec3(0.09, 0.12, 0.2); }`,
     lights: [{type: 'sphere', position: [0, 3.26, 0], radius: 0.17, visible: true, radiance: [300, 195, 100]}],
     camera: {position: [0.4, 1.35, 9], lookAt: [0.35, 1.95, 0], focalLength: 46, sensorHeight: 24, fStop: 0},
 };
@@ -96,7 +96,11 @@ export const fog = {
     }),
     'fog-forward': dial({
         setting: 'forward', values: [-0.5, 0, 0.3, 0.6, 0.8], start: 2, alt: 'A street lamp and a bench on a misty night, with',
-        code: v => `const fog = {density: 0.06, falloff: 0.1, forward: ${v}};`, scene: code => ({...street, fog: run(code, 'fog')}),
+        code: v => `const fog = {density: 0.06, falloff: 0.1, forward: ${v}};
+const bounceLimits = {maxSurfaceHits: 2};`,
+        scene: code => ({...street, fog: run(code, 'fog')}),
+        // Light that scatters twice, the second time next to the lamp, leaves bright dots everywhere.
+        options: code => ({bounceLimits: run(code, 'bounceLimits')}),
     }),
     'fog-beams': still({
         alt: 'Sunbeams from three tall windows slant through a dim, blue hall, across a copper ball on a block.',
