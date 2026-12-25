@@ -20,7 +20,7 @@ import glsl from 'vite-plugin-glsl';
 import {images} from '../docs/scenes/index.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const flags = {scale: 1, out: path.join(root, 'docs/assets/img'), quality: 0.95, grain: 2, specks: 50, most: 4096};
+const flags = {scale: 1, out: path.join(root, 'docs/assets/img'), quality: 0.98, grain: 2, specks: 50, most: 4096};
 const wanted = [];
 for (let args = process.argv.slice(2); args.length;) {
     const word = args.shift();
