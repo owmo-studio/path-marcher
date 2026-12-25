@@ -16,6 +16,11 @@ export interface Fog {
      * around lights and the sun. Below 0 it mostly turns back. Default: 0, evenly in every direction.
      */
     forward?: number;
+    /**
+     * How many times light can scatter in the mist. Once keeps lamps and beams free of bright dots, but makes
+     * thick fog in daylight dark and grey. 4 is enough for most mist, and 8 for very thick fog. Default: 1.
+     */
+    maxScatters?: number;
 }
 /** Check the scene's fog and turn it into GLSL constants. No fog gives no code. */
 export declare function fogConstants(fog?: Fog): string;

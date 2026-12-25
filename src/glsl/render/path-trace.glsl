@@ -145,12 +145,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #endif
     int bounce = 0;
 #ifdef FOG
-    // Follow what the camera ray sees through the fog, dimmed. Then, if the ray met mist on the way,
-    // follow the light from there too. Choosing one of the two instead would skip surface samples at
-    // random, and their even spread is what keeps surfaces clean.
+    // Follow what the camera ray sees through the fog, dimmed. Then follow the light from the mist in
+    // front of it too. Choosing one of the two instead would skip surface samples at random, and their
+    // even spread is what keeps surfaces clean.
     bool meetsMist = false;
     vec3 mistPoint, mistDirection;
-    float mistThrough = 1.0; // share of the mist's light that shows past feathered lamps
+    float mistThrough = 1.0; // how much the mist's light counts, and shows past feathered lamps
     int scatters = 0;
     for (int part = 0; part < 2; part++) {
     if (part == 1) {
@@ -197,19 +197,34 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #ifdef FOG
         // Mist is one more thing in the way. Pick where this ray meets it, and march no further.
         // The camera ray marches on, since it follows both the mist and what is behind it.
-        float mistDist = trace.isRefracted ? 1e30 : fogDistance(rayOrigin, rayDirection, shuffledPair(SCATTER_DISTANCE).x);
         bool cameraRay = bounce == 0;
-        if (!cameraRay) limit = min(limit, mistDist);
+        float mistDist = cameraRay || trace.isRefracted ? 1e30
+            : fogDistance(rayOrigin, rayDirection, shuffledPair(SCATTER_DISTANCE).x);
+        limit = min(limit, mistDist);
 #endif
         Ray ray = rayMarch(rayOrigin, rayDirection, limit, true);
 #ifdef LIGHT_COUNT
         // A lamp that touches a surface is in front of it.
         if (ray.dist > lampDist - 2.0 * EPSILON) ray.hit = false;
 #endif
+#ifdef FOG
+        if (cameraRay) {
+            // Follow the mist in front of the surface more often than the ray meets it, and count it for less.
+            // Mist then looks even instead of hit or miss. In the thinnest haze that would take longer than
+            // it saves, so those rays follow it less often.
+            float mist = 1.0 - fogTransmittance(rayOrigin, rayDirection, ray.dist);
+            float chance = min(1.0, 2.0 * sqrt(mist)), random = shuffledPair(SCATTER_DISTANCE).x;
+            meetsMist = random < chance;
+            if (meetsMist) {
+                mistDist = min(ray.dist, fogDistance(rayOrigin, rayDirection, random / chance * mist));
+                mistThrough = mist / chance;
+            }
+        }
+#endif
 #ifdef FEATHERED_LIGHTS
 #ifdef FOG
         // The path from the mist also starts behind these lamps.
-        if (cameraRay) mistThrough = featheredLamps(rayOrigin, rayDirection, mistDist, true, vec3(0.0), false).through;
+        if (cameraRay) mistThrough *= featheredLamps(rayOrigin, rayDirection, mistDist, true, vec3(0.0), false).through;
 #else
         const bool cameraRay = false;
 #endif
@@ -247,11 +262,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #ifdef FOG
         // A march that ran out of steps before the mist counts as absorbed below.
         if (cameraRay) {
-            meetsMist = mistDist < ray.dist;
             mistPoint = rayOrigin + rayDirection * mistDist;
             mistDirection = rayDirection;
             throughput *= fogTransmittance(rayOrigin, rayDirection, ray.dist);
         } else if (!ray.hit && mistDist <= limit && ray.dist >= limit) {
+            // Light that has scattered as often as the scene allows is lost in the mist.
+            if (scatters >= FOG_MAX_SCATTERS) break;
             steps += ray.steps;
             rayOrigin += rayDirection * mistDist;
             accumulate += throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
