@@ -5,6 +5,7 @@
 //   npm run docs:render -- --again fog-hero  replace pictures that exist
 //   npm run docs:render -- --plan            only say how many samples each picture needs
 //   npm run docs:render -- --originals DIR   also keep an uncompressed PNG of each, to compress again later
+//   npm run docs:render -- --from DIR        only compress those again, without rendering
 //   npm run docs:render -- --samples 32 --scale 0.5 --out drafts --png    quick drafts elsewhere
 //
 // Without --samples, a small test first measures how grainy each picture is, and the picture then gets the
@@ -55,7 +56,16 @@ const inPage = async work => {
 };
 let failed = 0;
 try {
-    for (const name of names) {
+    if (flags.from) await inPage(async page => {
+        for (const name of names) {
+            const original = path.join(flags.from, `${name}.png`);
+            if (!fs.existsSync(original)) continue;
+            const url = 'data:image/png;base64,' + fs.readFileSync(original, 'base64');
+            const small = await page.evaluate(([url, options]) => window.compressImage(url, options), [url, {type: `image/${extension}`, quality: Number(flags.quality)}]);
+            fs.writeFileSync(path.join(flags.out, `${name}.${extension}`), Buffer.from(small.split(',')[1], 'base64'));
+        }
+    });
+    else for (const name of names) {
         const file = path.join(flags.out, `${name}.${extension}`);
         if (fs.existsSync(file) && !flags.again) continue;
         const options = {scale: Number(flags.scale), quality: Number(flags.quality), type: `image/${extension}`, original: Boolean(flags.originals), allowed: Number(flags.specks)};
