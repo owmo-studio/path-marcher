@@ -13,6 +13,14 @@ vec3 displayLinearToSRGB(vec3 rgb) {
 
 #include <displayTransform>
 
+// The canvas has 256 steps per channel, so a clean, smooth gradient would show a line at every step. Move each pixel
+// by up to half a step to blend them (interleaved gradient noise, Jimenez 2014). Colors that the canvas can show
+// exactly, such as pure black, stay exact, and greys stay grey.
+float blendSteps() {
+    float noise = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+    return (noise - 0.5) * 0.99 / 255.0;
+}
+
 void main() {
 
 #ifdef DEBUG_DRAW_STITCH
@@ -22,5 +30,5 @@ void main() {
         return;
     }
 #endif
-    out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)), 1.0);
+    out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)) + blendSteps(), 1.0);
 }
