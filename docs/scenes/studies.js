@@ -29,7 +29,7 @@ mat.anisotropy = 0.85;
 mat.tangent = vec3(0.0, 1.0, 0.0);   // brushed around it`],
         ['gold', 'Gold', `
 mat.metallic = 1.0;
-mat.albedo = vec3(0.94, 0.65, 0.32);
+mat.albedo = vec3(0.96, 0.79, 0.34);
 mat.roughness = 0.22;`],
         ['satinBrass', 'Satin brass', `
 mat.metallic = 1.0;

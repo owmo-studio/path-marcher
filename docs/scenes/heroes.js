@@ -53,7 +53,7 @@ Material getMaterial(Hit hit) {
     else if (id < 1.5) mat.albedo = vec3(0.8, 0.38, 0.26);
     else if (id < 2.5) mat.albedo = vec3(0.86, 0.5, 0.36);
     else if (id < 3.5) mat.albedo = vec3(0.12, 0.36, 0.36);
-    else if (id < 4.5) { mat.metallic = 1.0; mat.albedo = vec3(0.94, 0.65, 0.32); mat.roughness = 0.2; }
+    else if (id < 4.5) { mat.metallic = 1.0; mat.albedo = vec3(0.96, 0.79, 0.34); mat.roughness = 0.2; }
     else if (id < 5.5) { mat.transmission = 1.0; mat.ior = 1.5; mat.albedo = vec3(1.0); mat.roughness = 0.0; }
     else if (id < 6.5) { mat.albedo = vec3(0.85, 0.55, 0.12); mat.ior = 1.5; mat.roughness = 0.25; }
     else { mat.albedo = vec3(0.1, 0.24, 0.4); mat.ior = 1.5; mat.roughness = 0.35; }

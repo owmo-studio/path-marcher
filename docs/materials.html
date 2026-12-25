@@ -86,14 +86,15 @@
 </section>
 
 <section id="real-colors">
-    <h2>Pick real colors</h2>
-    <p>Nothing real reflects everything. At 1, light never fades as it bounces around, so corners look flat and gaps glow. Save 1 for when you want that. Black isn’t 0 either: real black still reflects a little.</p>
+    <h2>Stay below 1</h2>
+    <p>A color of 1 never loses any light, however often it bounces, so gaps glow and corners look washed out. Pick slightly less: start at 0.96 and adjust until it looks right. Keep 1 for when you want the glow, or for clear glass, where it means no tint.</p>
+    <p>These are approximate values for clean, real surfaces.</p>
     <div class="scroll"><table>
         <thead><tr><th>Material</th><th><code>albedo</code></th></tr></thead>
         <tbody>
-            <tr><td>Gold</td><td><code>vec3(0.94, 0.65, 0.32)</code></td></tr>
-            <tr><td>Copper</td><td><code>vec3(0.91, 0.60, 0.50)</code></td></tr>
-            <tr><td>Silver</td><td><code>vec3(0.99, 0.98, 0.98)</code></td></tr>
+            <tr><td>Gold</td><td><code>vec3(0.96, 0.79, 0.34)</code></td></tr>
+            <tr><td>Copper</td><td><code>vec3(0.97, 0.70, 0.56)</code></td></tr>
+            <tr><td>Silver</td><td><code>vec3(0.99, 0.99, 0.98)</code></td></tr>
             <tr><td>White paint, paper or plaster</td><td>0.8 to 0.9</td></tr>
             <tr><td>Black paint or rubber</td><td>0.02 to 0.04</td></tr>
         </tbody>
@@ -105,7 +106,7 @@
         <h2>Metal</h2>
         <p>Set <code>metallic</code> to 1, and <code>albedo</code> becomes the color of its reflections. <code>roughness</code> goes from a mirror to a soft, dusty glow.</p>
         <div class="code" data-for="material-roughness"><pre>mat.metallic = 1.0;
-mat.albedo = vec3(0.94, 0.65, 0.32);
+mat.albedo = vec3(0.96, 0.79, 0.34);
 mat.roughness = <b>0.3</b>;</pre></div>
     </div>
     <div>
@@ -229,7 +230,7 @@ mat.roughness = 0.4;</pre></div>
         <tbody>
             <tr><td><strong>Plastic looks like chalk</strong></td><td>Set <code>ior</code> to about 1.5. The default is 1, which doesn’t reflect.</td></tr>
             <tr><td><strong>Metal looks black</strong></td><td>Metal only shows what’s around it. Add a light, or make the sky brighter.</td></tr>
-            <tr><td><strong>Gold glows red in its gaps</strong></td><td>A common value for gold has red at 1, which never fades. Use the one in <a href="#real-colors">Pick real colors</a>.</td></tr>
+            <tr><td><strong>Gold glows red in its gaps</strong></td><td>A common value for gold has red at 1, which never fades. Use the one in <a href="#real-colors">Stay below 1</a>.</td></tr>
             <tr><td><strong>Wax looks like plastic</strong></td><td>The radius is too small for the object. Try a tenth of its size.</td></tr>
             <tr><td><strong>A color won’t get brighter</strong></td><td>Colors stop at 1, except <code>emission</code>. Add light instead.</td></tr>
             <tr><td><strong>Brushed metal has a seam</strong></td><td>Set <code>tangent</code>. Without one, the direction can jump.</td></tr>

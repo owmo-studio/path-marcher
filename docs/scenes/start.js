@@ -12,7 +12,7 @@ const firstMaterial = `Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
     if (hit.matID.x == 1.0) {          // the ball: gold
         mat.metallic = 1.0;
-        mat.albedo = vec3(0.94, 0.65, 0.32);
+        mat.albedo = vec3(0.96, 0.79, 0.34);
         mat.roughness = 0.2;
     }
     if (hit.matID.x == 2.0) {          // the block: glossy blue

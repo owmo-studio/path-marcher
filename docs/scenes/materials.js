@@ -14,7 +14,7 @@ const setting = (name, values, start, lines, alt, scene = {}) => dial({
 
 // The same color each time. Only the way light bounces changes.
 const shine = (alt, lines) => still({
-    alt, width: 640, height: 640, code: `mat.albedo = vec3(0.94, 0.65, 0.32);\n${lines}`, scene: code => ball(material('study', code)),
+    alt, width: 640, height: 640, code: `mat.albedo = vec3(0.96, 0.79, 0.34);\n${lines}`, scene: code => ball(material('study', code)),
 });
 
 export const materials = {
@@ -24,7 +24,7 @@ export const materials = {
     'material-polished': shine('The same color as polished metal.', 'mat.metallic = 1.0;\nmat.roughness = 0.05;'),
     'material-roughness': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 2, v => `
 mat.metallic = 1.0;
-mat.albedo = vec3(0.94, 0.65, 0.32);
+mat.albedo = vec3(0.96, 0.79, 0.34);
 mat.roughness = ${v};`, 'A gold shader ball with'),
     'material-ior': setting('ior', [1, 1.2, 1.5, 1.8, 2.4], 2, v => `
 mat.albedo = vec3(0.02, 0.15, 0.3);
