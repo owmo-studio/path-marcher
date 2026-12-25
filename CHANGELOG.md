@@ -4,6 +4,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** `maxScatters` to `fog`, a limit on how many times light can scatter in the mist. Set it to 1 to clear
+  the bright dots around lamps and beams. It darkens thick fog, so there is no limit unless you set one.
 - **Less grain** in fog. Mist and light beams need about half the time to look equally clean, and thick fog
   about three quarters. The glow around lamps takes as long as before, and so does haze that you can barely
   see. The pixels of a scene with `fog` change, but its average brightness doesn't. Scenes without it render

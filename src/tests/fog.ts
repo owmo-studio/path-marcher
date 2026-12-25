@@ -54,6 +54,8 @@ export function testFog(gl: WebGL2RenderingContext) {
     rejects({density: 1, color: [1, 1, 2]}, /color/);
     rejects({density: 1, ground: Number.NaN}, /ground/);
     rejects({density: 1, forward: 1.5}, /forward/);
+    rejects({density: 1, maxScatters: 0}, /maxScatters/);
+    rejects({density: 1, maxScatters: 1.5}, /maxScatters/);
     if (makeShaders({fog: {density: 0}}).pass.draw !== makeShaders().pass.draw) throw Error('Fog with no density changed the shader');
     if (makeShaders({fog: {density: 1}}).pass.draw !== makeShaders({fog: {density: 1, falloff: 1, ground: 0, forward: 0}}).pass.draw) throw Error('Fog has other defaults than documented');
 
@@ -128,6 +130,18 @@ export function testFog(gl: WebGL2RenderingContext) {
         }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 15});
         for (const {mean, error} of white) if (Math.abs(mean - 1) > 5 * error + 1e-3) failures.push(`White fog with ${lights.length} lights and forward ${forward} averages ${mean}`);
     }
+
+    // In even mist under a white sky, each scatter that is allowed adds the same share of what was still missing.
+    const through = Math.exp(-0.1 * 8), limited = [1, 2, 5, undefined].map(maxScatters => {
+        const exact = 1 - (1 - through) ** ((maxScatters ?? Infinity) + 1);
+        const seen = read(gl, {
+            fog: {density: 0.1, falloff: 0, maxScatters}, map: 'SDF map(vec3 p) { return SDF(1000.0, vec3(0.0)); }',
+            environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
+        }, 'out_rgba = vec4(pathTrace(vec3(0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 8});
+        for (const {mean, error} of seen) if (Math.abs(mean - exact) > 5 * error + 1e-3) failures.push(`Up to ${maxScatters} scatters average ${mean} ± ${error}, exact ${exact}`);
+        return `${maxScatters ?? 'any'}: ${seen[0].mean.toFixed(3)} (exact ${exact.toFixed(3)})`;
+    });
+    lines.push(`scatter limits ${limited.join(', ')}`);
 
     // Only some samples follow long walks through the mist. The average is the same as when all of them do.
     const [every, some] = [false, true].map(shorten => read(gl, {

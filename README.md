@@ -196,6 +196,7 @@ defineScene({
 | `falloff` | How quickly the mist thins with height, 1 by default. 37% of it is left `1 / falloff` units above `ground`. At 0 it is the same everywhere. |
 | `ground` | Height (y) where `density` applies, 0 by default. The mist gets thicker below it. |
 | `forward` | Which way light scatters, from -1 to 1. At 0, the default, it is even. Real fog is about 0.8: light mostly goes on ahead, so mist glows around lamps and toward the sun. Below 0, it glows on the side away from them. |
+| `maxScatters` | How many times light can scatter in the mist. There is no limit by default. Set it to 1 for lamps or beams in fog. |
 
 Use a `falloff` of 0 for rooms and scenes lit by lamps. Outdoors, mist without end hides the sky and the sun,
 which leaves the image black. In a scene with pits or valleys, set `ground` to the lowest point you can see,
@@ -209,6 +210,9 @@ wide, open ground is the slowest case: each sample can take about 8 times as lon
 paths scatter furthest in every 16th sample, so the brightness of thick fog only settles after 16 samples.
 A higher `forward` adds grain: to look equally clean, 0.5 takes up to twice as long as 0, and 0.8 takes 3 to 9
 times.
+
+**Bright dots around a lamp or a beam?** Set `maxScatters` to 1. About 90% of them go, and each sample takes less
+than half as long. It removes real light, so thick fog in daylight turns dark and grey: leave it out there.
 
 Shapes that glow in `map` light the mist too, but small, bright ones leave a lot of grain. Use a light with
 `visible: true` for those. Each scatter counts as a hit toward `maxSurfaceHits`, so raise that limit if
