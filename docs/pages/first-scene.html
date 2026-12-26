@@ -77,12 +77,24 @@ draw();
 
 <section id="engine">
     <h2>With @owmo/engine</h2>
-    <p><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> can run the render and save the picture for you. Give it endless samples, and give Path Marcher the real number.</p>
+    <p><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> can set up the canvas, run the render and save the picture when it’s done. Install it with <code>npm install @owmo/engine</code>.</p>
     <js>
+import {Engine} from '@owmo/engine';
 import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
 
-await engine.init({renderMethod: 'offline', samples: Infinity});
+const engine = new Engine();
+await engine.init({
+    renderMethod: 'offline', samples: Infinity,   // Path Marcher counts them
+    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
+});
 attachToEngine(engine, () => scene, {samples: 256});
+
+engine.export = async () => {
+    const link = document.createElement('a');
+    link.download = 'my-scene.png';
+    link.href = engine.canvas.toDataURL('image/png');
+    link.click();
+};
 await engine.run();
 </js>
 </section>
