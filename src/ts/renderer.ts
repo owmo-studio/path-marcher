@@ -31,6 +31,13 @@ export interface RenderOptions {
     scene?: Partial<Scene>;
     samples: number;
     tileSize?: number;
+    /**
+     * Samples that each pixel takes in one draw of a tile. More is faster where neighboring rays take very different
+     * times, but each draw takes longer, so the computer reacts more slowly. A smaller tileSize makes up for that.
+     * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
+     * them again at bounce 0. Default: 1.
+     */
+    samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
     bounceLimits?: BounceLimits;
@@ -75,12 +82,13 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
+    const {samples, tileSize = 512, samplesPerDraw = 1, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
     }
+    if (!Number.isSafeInteger(samplesPerDraw) || samplesPerDraw < 1) throw Error(`samplesPerDraw must be a positive integer, received ${samplesPerDraw}`);
     const samplesPerTile = samples;
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
 
@@ -122,7 +130,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         throw error;
     }
 
-    const schedule = tileSamples(buckets, samplesPerTile, progressive);
+    const schedule = tileSamples(buckets, samplesPerTile, progressive, samplesPerDraw);
     const totalSweeps = countSweeps(samplesPerTile, progressive);
     // Each tile sample fences its GPU work. Once STEPS_IN_FLIGHT fences are pending, the next sample
     // waits for the oldest without blocking the page. The final fence marks the canvas ready.

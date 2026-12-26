@@ -88,125 +88,160 @@ vec2 crossBounds(vec3 rayOrigin, vec3 rayDirection) {
 // Rays cross a cell plane in one step if it lies within this share of the distance to the nearest shape.
 #define WALL_TRUST 0.5
 
-// March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.
-Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
-    float dist = 0.0, end = limit;
+// A ray on its way. It can stop after some steps and go on later.
+struct March {
+    float dist;      // how far it has come
+    float end;       // where it stops looking
+    bool over;       // whether it has found a surface, reached the end or run out of steps
+    bool hit;
+    int steps;
+    float startSide; // the sign of the distance where it began, or 0 before the first step
+    float lower, upper; // a surface lies between these, once upper isn't negative
+    float lowerClearance, upperClearance;
+#ifdef SCENE_HAS_CUT_FACES
+    // The next cell plane on this ray, and the point just before the plane that the last step crossed.
+    float nextFaceDist, beforeFace;
+    vec4 cut;        // for a surface that a plane cuts off, the way it faces and a point beyond it
+#endif
+};
+
+March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit) {
+    March march;
+    march.dist = march.startSide = march.lower = march.lowerClearance = march.upperClearance = 0.0;
+    march.upper = -1.0;
+    march.end = limit;
+    march.over = march.hit = false;
+    march.steps = 0;
+#ifdef SCENE_HAS_CUT_FACES
+    march.nextFaceDist = march.beforeFace = -1.0;
+    march.cut = vec4(0.0);
+#endif
 #ifdef SCENE_HAS_BOUNDS
     // There is nothing to find outside the box, so start where the ray enters it and stop where it leaves.
     vec2 inside = crossBounds(rayOrigin, rayDirection);
-    if (inside.x >= min(inside.y, limit)) return Ray(limit, vec3(-1.0), rayOrigin + rayDirection * limit, vec3(0.0), 1.0, 0, false);
-    dist = inside.x;
-    end = min(inside.y, limit);
+    march.end = min(inside.y, limit);
+    march.over = inside.x >= march.end;
+    march.dist = march.over ? march.end : inside.x;
 #endif
+    return march;
+}
+
+// Read the distance once, then move on or stop. Returns whether the march goes on. Marching needs only the
+// distance. finishMarch() reads the material ID once, at the hit, so the compiler can drop that work from every step.
+bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade) {
+    if (march.steps >= MAX_STEPS) return false;
+    float dist = march.dist;
     vec3 point = rayOrigin + rayDirection * dist;
-    // Marching needs only the distance. Read the material ID once, at the hit, so the
-    // compiler can drop that work from every step.
     float field = map(point).dist;
-    float startSide = sign(field);
-    float lower = 0.0, upper = -1.0;
-    float lowerClearance = 0.0, upperClearance = 0.0;
-#ifdef SCENE_HAS_CUT_FACES
-    // The next cell plane on this ray, and the point just before the plane that the last step crossed.
-    float nextFaceDist = -1.0, beforeFace = -1.0;
-#endif
-    bool hit = false;
-
-    int s = 0;
-    for (; s < MAX_STEPS; ++s) {
-        if (field == 0.0) {
-            hit = true;
-            break;
-        }
-
-        // A small positive clearance can persist along a ray that misses the surface.
-        // Keep probing forward until the field reaches zero or changes sign.
-        float clearance = startSide * field;
-        if (clearance < 0.0) {
-            upper = dist;
-            upperClearance = clearance;
-        } else {
-            lower = dist;
-            lowerClearance = clearance;
-        }
-
-        float nextDist;
-        if (upper >= 0.0) {
-            if (!shade) {
-                hit = true;
-                break;
-            }
-            // At long range the bracket is as tight as it can get once no value lies between its ends.
-            nextDist = 0.5 * (lower + upper);
-            if (upper - lower <= EPSILON || (LONG_RANGE && (nextDist <= lower || nextDist >= upper))) {
-#ifdef SCENE_HAS_CUT_FACES
-                // Both sides stay far from zero at a discontinuity. Only use a cut
-                // normal when a known cell plane is inside this crossing bracket.
-                if (min(lowerClearance, -upperClearance) > 10.0 * EPSILON) {
-                    vec4 face = nextCutFace(rayOrigin + rayDirection * lower, rayDirection);
-                    float incidence = dot(face.xyz, rayDirection);
-                    if (face.w <= upper - lower + 0.04 * EPSILON && abs(incidence) > 1e-6) {
-                        dist = clamp(lower + face.w, lower, upper);
-                        point = rayOrigin + rayDirection * dist;
-                        SDF beyond = map(rayOrigin + rayDirection * (startSide > 0.0 ? upper : lower));
-                        vec3 outward = -sign(incidence) * startSide * normalize(face.xyz);
-                        return Ray(dist, beyond.matID, point, outward, sign(beyond.dist), s, true);
-                    }
-                }
-#endif
-                // Interpolate between the two sides of this crossing in ray-distance space.
-                dist = mix(lower, upper, lowerClearance / (lowerClearance - upperClearance));
-                point = rayOrigin + rayDirection * dist;
-                hit = true;
-                break;
-            }
-#ifdef SCENE_HAS_CUT_FACES
-            if (beforeFace > lower && beforeFace < upper) nextDist = beforeFace;
-            beforeFace = -1.0;
-#endif
-        } else {
-            // At long range the shortest step is at least one float step, so the ray always advances.
-            float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
-            nextDist = min(dist + max(clearance * STEP_SCALE, shortest), end);
-#ifdef SCENE_HAS_CUT_FACES
-            if (clearance <= CUT_FACE_REACH) {
-                // Along this ray the next cell plane stays fixed until we cross it.
-                if (nextFaceDist < dist) {
-                    nextFaceDist = dist + nextCutFace(point, rayDirection).w;
-                }
-                if (nextFaceDist <= nextDist && nextFaceDist < end) {
-                    float before = nextFaceDist - 0.5 * EPSILON;
-                    if (before - dist > WALL_TRUST * clearance) {
-                        // Scenes often report too much room near a plane, so look just before a far one first.
-                        nextDist = before;
-                    } else {
-                        // Step just past the plane, so that a discontinuity cannot be skipped. If the far side is
-                        // inside a shape, the next probe is just before the plane, which gives a tight bracket.
-                        beforeFace = before;
-                        nextDist = min(nextFaceDist + 0.5 * EPSILON, end);
-                        nextFaceDist = -1.0;
-                    }
-                }
-            } else {
-                nextFaceDist = -1.0;
-            }
-#endif
-        }
-        if (nextDist == dist) break;
-        dist = nextDist;
-        point = rayOrigin + rayDirection * dist;
-        field = map(point).dist;
+    if (march.startSide == 0.0) march.startSide = sign(field);
+    if (field == 0.0) {
+        march.hit = true;
+        return false;
     }
 
+    // A small positive clearance can persist along a ray that misses the surface.
+    // Keep probing forward until the field reaches zero or changes sign.
+    float clearance = march.startSide * field;
+    if (clearance < 0.0) {
+        march.upper = dist;
+        march.upperClearance = clearance;
+    } else {
+        march.lower = dist;
+        march.lowerClearance = clearance;
+    }
+
+    float nextDist;
+    if (march.upper >= 0.0) {
+        float lower = march.lower, upper = march.upper;
+        if (!shade) {
+            march.hit = true;
+            return false;
+        }
+        // At long range the bracket is as tight as it can get once no value lies between its ends.
+        nextDist = 0.5 * (lower + upper);
+        if (upper - lower <= EPSILON || (LONG_RANGE && (nextDist <= lower || nextDist >= upper))) {
+            march.hit = true;
+#ifdef SCENE_HAS_CUT_FACES
+            // Both sides stay far from zero at a discontinuity. Only use a cut
+            // normal when a known cell plane is inside this crossing bracket.
+            if (min(march.lowerClearance, -march.upperClearance) > 10.0 * EPSILON) {
+                vec4 face = nextCutFace(rayOrigin + rayDirection * lower, rayDirection);
+                float incidence = dot(face.xyz, rayDirection);
+                if (face.w <= upper - lower + 0.04 * EPSILON && abs(incidence) > 1e-6) {
+                    march.dist = clamp(lower + face.w, lower, upper);
+                    march.cut = vec4(-sign(incidence) * march.startSide * normalize(face.xyz), march.startSide > 0.0 ? upper : lower);
+                    return false;
+                }
+            }
+#endif
+            // Interpolate between the two sides of this crossing in ray-distance space.
+            march.dist = mix(lower, upper, march.lowerClearance / (march.lowerClearance - march.upperClearance));
+            return false;
+        }
+#ifdef SCENE_HAS_CUT_FACES
+        if (march.beforeFace > lower && march.beforeFace < upper) nextDist = march.beforeFace;
+        march.beforeFace = -1.0;
+#endif
+    } else {
+        // At long range the shortest step is at least one float step, so the ray always advances.
+        float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
+        nextDist = min(dist + max(clearance * STEP_SCALE, shortest), march.end);
+#ifdef SCENE_HAS_CUT_FACES
+        if (clearance <= CUT_FACE_REACH) {
+            // Along this ray the next cell plane stays fixed until we cross it.
+            if (march.nextFaceDist < dist) {
+                march.nextFaceDist = dist + nextCutFace(point, rayDirection).w;
+            }
+            if (march.nextFaceDist <= nextDist && march.nextFaceDist < march.end) {
+                float before = march.nextFaceDist - 0.5 * EPSILON;
+                if (before - dist > WALL_TRUST * clearance) {
+                    // Scenes often report too much room near a plane, so look just before a far one first.
+                    nextDist = before;
+                } else {
+                    // Step just past the plane, so that a discontinuity cannot be skipped. If the far side is
+                    // inside a shape, the next probe is just before the plane, which gives a tight bracket.
+                    march.beforeFace = before;
+                    nextDist = min(march.nextFaceDist + 0.5 * EPSILON, march.end);
+                    march.nextFaceDist = -1.0;
+                }
+            }
+        } else {
+            march.nextFaceDist = -1.0;
+        }
+#endif
+    }
+    if (nextDist == dist) return false;
+    march.dist = nextDist;
+    march.steps++;
+    return true;
+}
+
+// What a march came to. Without `shade`, only whether a surface is in the way.
+Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
 #ifdef SCENE_HAS_BOUNDS
-    // The rest of the way is empty.
-    if (!hit && dist >= end) {
-        dist = limit;
-        point = rayOrigin + rayDirection * dist;
+    // The way beyond the box is empty.
+    if (!march.hit && march.dist >= march.end) march.dist = limit;
+#endif
+    vec3 point = rayOrigin + rayDirection * march.dist;
+    if (!march.hit || !shade) return Ray(march.dist, vec3(-1.0), point, vec3(0.0), march.startSide, march.steps, march.hit);
+#ifdef SCENE_HAS_CUT_FACES
+    if (march.cut.xyz != vec3(0.0)) {
+        SDF beyond = map(rayOrigin + rayDirection * march.cut.w);
+        return Ray(march.dist, beyond.matID, point, march.cut.xyz, sign(beyond.dist), march.steps, true);
     }
 #endif
-    if (!hit || !shade) return Ray(dist, vec3(-1.0), point, vec3(0.0), sign(field), s, hit);
     SDF sdf = map(point);
-    return Ray(dist, sdf.matID, point, calcNormal(point, rayDirection, startSide), sign(sdf.dist), s, true);
+    return Ray(march.dist, sdf.matID, point, calcNormal(point, rayDirection, march.startSide), sign(sdf.dist), march.steps, true);
+}
+
+// March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.
+Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
+    March march = startMarch(rayOrigin, rayDirection, limit);
+    // The fixed count shows graphics drivers that the loop ends. Some slow down loops they aren't sure about.
+    if (!march.over) for (int i = 0; i < MAX_STEPS; ++i) {
+        if (!marchStep(march, rayOrigin, rayDirection, shade)) break;
+    }
+    return finishMarch(march, rayOrigin, rayDirection, limit, shade);
 }
 
 Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) { return rayMarch(rayOrigin, rayDirection, float(MAX_DIST), true); }

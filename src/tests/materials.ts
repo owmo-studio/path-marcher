@@ -48,6 +48,7 @@ import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
+import {testSamplesPerDraw} from './samples-per-draw';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -104,6 +105,7 @@ async function testMaterials() {
             ['emitter', () => testEmitterAndHemisphere(gl)],
             ['render-options', () => testRenderOptions(gl)],
             ['steps-in-flight', () => testStepsInFlight(gl)],
+            ['samples-per-draw', () => testSamplesPerDraw(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['passes', () => testPasses(gl)],

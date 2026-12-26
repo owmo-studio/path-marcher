@@ -26,18 +26,54 @@ vec2 sampleCameraPixel(uvec2 pixel, uint index) {
     return vec2(sobolSample(CAMERA_X, 0u), sobolSample(CAMERA_Y, 0u)) - 0.5;
 }
 
-vec4 render(in vec4 accumulatedAverage) {
-
+// Pick the camera ray of the current sample.
+void startSample(out vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     vec2 tileOrigin = round(uvOffset * uCanvasResolution);
     vec2 globalPixel = tileOrigin + gl_FragCoord.xy;
     uvec2 pixelIndex = uvec2(globalPixel);
-    vec2 subPixelJitter = sampleCameraPixel(pixelIndex, uint(uSample - 1));
-    vec2 uv = (globalPixel + subPixelJitter - 0.5 * uCanvasResolution) / uCanvasResolution.y;
-
-    vec3 rayOrigin, rayDirection;
+    vec2 subPixelJitter = sampleCameraPixel(pixelIndex, uint(CURRENT_SAMPLE - 1));
+    uv = (globalPixel + subPixelJitter - 0.5 * uCanvasResolution) / uCanvasResolution.y;
     cameraRayProjection(uv, rayOrigin, rayDirection);
+}
 
-    vec4 result = pathTrace(rayOrigin, rayDirection);
-    result = finiteSample(result);
-    return accumulatedAverage + (result - accumulatedAverage) / float(uSample);
+// A GPU works on neighboring pixels together, and each step takes as long as the slowest of them. If every pixel
+// finished its march before any could go on, most would wait most of the time. So march a few steps at a time, let
+// the rays that are done bounce, and start the next sample as soon as a path ends.
+#ifndef MARCH_CHUNK
+#define MARCH_CHUNK 48
+#endif
+
+vec4 render(in vec4 average) {
+    Path path;
+    March march;
+    bool newSample = true;
+    march.over = true;
+    // This always ends long before the count does. The count shows graphics drivers that it ends.
+    for (int turn = 0; turn < 0x7fffffff; ++turn) {
+        if (march.over) {
+            if (newSample) {
+                vec2 uv;
+                vec3 rayOrigin, rayDirection;
+                startSample(uv, rayOrigin, rayDirection);
+                path = startPath(rayOrigin, rayDirection);
+            }
+            aimPath(path);
+            march = startMarch(path.origin, path.direction, path.limit);
+        }
+        if (!march.over) for (int i = 0; i < MARCH_CHUNK; ++i) {
+            march.over = !marchStep(march, path.origin, path.direction, true);
+            if (march.over) break;
+        }
+        if (!march.over) continue;
+        newSample = !followPath(path, finishMarch(march, path.origin, path.direction, path.limit, true));
+        if (newSample) {
+            vec4 result = finiteSample(pathResult(path));
+            average += (result - average) / float(CURRENT_SAMPLE);
+#ifdef RECORDS_LANDING
+            averageLanded();
+#endif
+            if (++laterSamples >= uSampleCount) break;
+        }
+    }
+    return average;
 }

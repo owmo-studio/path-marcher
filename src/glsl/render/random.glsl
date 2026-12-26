@@ -1,5 +1,9 @@
 // Fast Owen scrambling adapted from pbrt-v4. See THIRD_PARTY_NOTICES.md.
 uniform highp usampler2D uSobolDirections;
+// How many samples this draw has finished. It can take several.
+int laterSamples = 0;
+#define CURRENT_SAMPLE (uSample + laterSamples)
+
 uint sobolIndex, sobolGray, sobolPixelKey, sobolBounce;
 
 uint sobolHash(uint x) {
