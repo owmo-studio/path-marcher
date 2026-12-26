@@ -46,6 +46,16 @@ SDF map(vec3 p) {
     return opUnion(SDF(backdrop(p), vec3(0.0)), SDF(shaderBall(p), vec3(1.0)));
 }`;
 
+/** The same ball with its surface shaped by `SDF painted(vec3 p)`, which gets the plain ball as `shape`. */
+export const relief = painted => `${ballShape}${backdrop}
+float shape(vec3 p) {
+    return shaderBall(p);
+}
+${painted}
+SDF map(vec3 p) {
+    return opUnion(SDF(backdrop(p), vec3(0.0)), painted(p));
+}`;
+
 export const softboxes = [
     panel({center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0], width: 3.2, height: 3.2, rounded: 0.15, feather: 0.15, radiance: [11, 10.6, 10]}),
     panel({center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0], width: 0.9, height: 3.6, rounded: 0.3, feather: 0.2, radiance: [13, 13.5, 14.5]}),

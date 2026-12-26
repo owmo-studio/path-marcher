@@ -1,10 +1,42 @@
 // The material studies. The gallery page shows this code, and the pictures are rendered from it.
-import {ball} from './ball.js';
+import {ball, relief} from './ball.js';
 
 // Soft, cloud-like noise from about -1 to 1, for materials with a pattern.
 const layers = `float layers(vec3 p) {
     return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
         + 0.15 * snoise(p * 4.3);
+}
+`;
+
+// Brush strokes that follow the surface, for oil paint.
+const strokes = `// Brush strokes on a surface that faces n: how thick the paint is, and its shade.
+vec2 strokes(vec3 p, vec3 n) {
+    // Thin paint shows the weave of the canvas.
+    vec3 a = abs(n);
+    vec2 weave = sin(200.0 * (a.z > max(a.x, a.y) ? p.xy : a.y > a.x ? p.xz : p.yz));
+    vec2 top = vec2(0.07 + 0.07 * weave.x * weave.y, 0.1);
+
+    p *= 2.2;   // higher for smaller strokes
+    for (int i = 0; i < 27; i++) {
+        vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+        vec3 random = fract(437.58 * sin(cell * mat3(127, 311, 74, 269, 183, 246, 113, 271, 124)));
+        vec3 q = p - cell - random;
+        vec3 direction = cross(n, normalize(random - 0.5));
+        if (abs(dot(q, n)) > 0.7 || length(direction) < 0.4) continue;
+        direction = normalize(direction);
+
+        // One stroke: a soft-edged strip with bristle marks, and a ridge where the brush pushed paint aside.
+        float along = dot(q, direction);
+        float across = dot(q, cross(n, direction)) + 0.08 * sin(3.0 * along + 6.0 * random.x);
+        float side = abs(across) / 0.42, end = abs(along) + 0.06 * sin(40.0 * across);
+        float strip = (1.0 - smoothstep(0.82, 1.0, side)) * (1.0 - smoothstep(0.75, 0.98, end));
+        if (strip == 0.0) continue;
+        float bristles = snoise(vec3(9.0 * across, 0.5 * along, 90.0 * random.z));
+        bristles += 0.5 * snoise(vec3(25.0 * across, 0.8 * along, 70.0 * random.z));
+        float thick = strip * (0.3 + 0.4 * random.z + 0.14 * bristles + 0.15 * smoothstep(0.6, 0.85, side));
+        if (thick > top.x) top = vec2(thick, random.y + 0.14 * bristles);
+    }
+    return top;
 }
 `;
 
@@ -14,7 +46,7 @@ ${lines.trim().split('\n').map(line => line.trim() ? '    ' + line : '').join('\
     return mat;
 }`;
 
-// [group, [file name, title, GLSL lines, helper functions, note]]
+// [group, [file name, title, GLSL lines, helper functions, and `painted`, if it shapes the surface too]]
 const groups = [
     ['Metal', [
         ['polishedSteel', 'Polished steel', `
@@ -100,6 +132,21 @@ mat.albedo = mix(vec3(0.3, 0.09, 0.025), vec3(0.1, 0.022, 0.006), grain);
 mat.roughness = 0.6;
 mat.clearcoat = 1.0;
 mat.clearcoatRoughness = 0.08;`],
+        ['oilPaint', 'Oil paint', `
+float shade = hit.matID.y;
+mat.albedo = mix(vec3(0.015, 0.05, 0.24), vec3(0.09, 0.3, 0.5), smoothstep(0.1, 0.8, shade));
+mat.albedo = mix(mat.albedo, vec3(0.7, 0.68, 0.55), smoothstep(0.86, 1.02, shade));
+mat.ior = 1.5;
+mat.roughness = 0.38;`, strokes, `
+// This part goes in map. shape() is your plain shape, as a distance.
+SDF painted(vec3 p) {
+    float d = shape(p);
+    if (d > 0.1) return SDF(d - 0.05, vec3(1.0));   // far away: close enough
+    vec2 e = vec2(0.06, 0.0);
+    vec3 n = normalize(vec3(shape(p + e.xyy), shape(p + e.yxy), shape(p + e.yyx)) - d);
+    vec2 paint = strokes(p, n);
+    return SDF((d - 0.05 * paint.x) * 0.6, vec3(1.0, paint.y, 0.0));   // the ID carries the shade
+}`],
     ]],
     ['Stone and ceramic', [
         ['porcelain', 'Porcelain', `
@@ -262,8 +309,11 @@ const file = name => 'study-' + name.replace(/[A-Z]/g, letter => '-' + letter.to
 
 export const studies = groups.map(([group, list]) => ({
     group,
-    list: list.map(([name, title, lines, helpers]) => ({image: file(name), title, code: material(name, lines, helpers)})),
+    list: list.map(([name, title, lines, helpers, surface = '']) => {
+        const code = material(name, lines, helpers);
+        return {image: file(name), title, code: code + (surface && `\n${surface}`), scene: ball(code, surface && {map: relief(surface)})};
+    }),
 }));
 
-export const images = Object.fromEntries(studies.flatMap(({list}) => list).map(({image, title, code}) =>
-    [image, {scene: ball(code), width: 1000, height: 1000, alt: `The shader ball in ${title.toLowerCase()}.`}]));
+export const images = Object.fromEntries(studies.flatMap(({list}) => list).map(({image, title, scene}) =>
+    [image, {scene, width: 1000, height: 1000, alt: `The shader ball in ${title.toLowerCase()}.`}]));
