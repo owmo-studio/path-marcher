@@ -45,28 +45,68 @@ void startSample(out vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
 
 vec4 render(in vec4 average) {
     Path path;
+    bool goesOn = false;
     March march;
-    bool newSample = true;
+    vec3 from, toward;
+    float limit;
     march.over = true;
+#ifdef LIGHT_COUNT
+    LightCheck check;
+    bool checking = false; // whether this march is a light check rather than the path's own ray
+#else
+    const bool checking = false;
+#endif
     // This always ends long before the count does. The count shows graphics drivers that it ends.
     for (int turn = 0; turn < 0x7fffffff; ++turn) {
         if (march.over) {
-            if (newSample) {
-                vec2 uv;
-                vec3 rayOrigin, rayDirection;
-                startSample(uv, rayOrigin, rayDirection);
-                path = startPath(rayOrigin, rayDirection);
+#ifdef LIGHT_COUNT
+            if (checking) {
+                from = check.point;
+                toward = check.toward;
+                limit = check.limit;
+            } else
+#endif
+            {
+                if (!goesOn) {
+                    vec2 uv;
+                    startSample(uv, from, toward);
+                    path = startPath(from, toward);
+                }
+                aimPath(path);
+                from = path.origin;
+                toward = path.direction;
+                limit = path.limit;
             }
-            aimPath(path);
-            march = startMarch(path.origin, path.direction, path.limit);
+            march = startMarch(from, toward, limit);
         }
         if (!march.over) for (int i = 0; i < MARCH_CHUNK; ++i) {
-            march.over = !marchStep(march, path.origin, path.direction, true);
+            march.over = !marchStep(march, from, toward, !checking);
             if (march.over) break;
         }
         if (!march.over) continue;
-        newSample = !followPath(path, finishMarch(march, path.origin, path.direction, path.limit, true));
-        if (newSample) {
+
+        Ray ray = finishMarch(march, from, toward, limit, !checking);
+#ifdef LIGHT_COUNT
+        if (checking) {
+            path.light += path.checkWeight * finishCheck(check, ray);
+            path.checkWeight = vec3(0.0);
+            checking = false;
+        } else {
+            goesOn = followPath(path, ray);
+            if (path.checkWeight != vec3(0.0)) {
+                checking = startCheck(check, path.trace.checkFrom, path.trace.checkToward, false);
+                if (checking) continue;
+                path.light += path.checkWeight * check.radiance;
+                path.checkWeight = vec3(0.0);
+            }
+        }
+#else
+        goesOn = followPath(path, ray);
+#endif
+#ifdef FOG
+        if (!goesOn) goesOn = startMist(path);
+#endif
+        if (!goesOn) {
             vec4 result = finiteSample(pathResult(path));
             average += (result - average) / float(CURRENT_SAMPLE);
 #ifdef RECORDS_LANDING

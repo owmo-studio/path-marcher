@@ -60,34 +60,55 @@ Trace newTrace() {
 #endif
 
 #ifdef LIGHT_COUNT
-// Light that the renderer's own lamps and suns send to a point, if nothing is in the way. Optionally
-// include the sky that the scene draws.
-vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
-    vec3 radiance;
-    float lampDist = nearestLamp(point, toward, false, radiance);
-    if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
-    float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
+// A look from a point toward the renderer's own lamps and suns, to see whether anything is in the way.
+struct LightCheck {
+    vec3 point, toward;
+    float limit;    // how far to march
+    vec3 radiance;  // what arrives if the way is clear
 #ifdef FEATHERED_LIGHTS
-    FeatheredLamps lamps = featheredLamps(point, toward, limit, false, vec3(0.0), true);
-    if (radiance == vec3(0.0)) limit = lamps.farthest;
-    if (limit <= 0.0) return radiance;
-#else
-    if (radiance == vec3(0.0)) return radiance;
+    FeatheredLamps lamps;
 #endif
-    Ray ray = rayMarch(point, toward, limit, false);
-    bool blocked = ray.hit || (ray.steps >= MAX_STEPS && ray.dist < limit);
+};
+
+// Prepare a check. It can include the sky that the scene draws. Returns whether it takes a march to find out.
+bool startCheck(out LightCheck check, vec3 point, vec3 toward, bool sky) {
+    check.point = point;
+    check.toward = toward;
+    float lampDist = nearestLamp(point, toward, false, check.radiance);
+    if (lampDist == NO_LAMP) check.radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
+    check.limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
 #ifdef FEATHERED_LIGHTS
-    if (blocked) return featheredLamps(point, toward, ray.dist + 2.0 * EPSILON, false, vec3(0.0), true).radiance;
+    check.lamps = featheredLamps(point, toward, check.limit, false, vec3(0.0), true);
+    if (check.radiance == vec3(0.0)) check.limit = check.lamps.farthest;
+    return check.limit > 0.0;
+#else
+    return check.radiance != vec3(0.0);
+#endif
+}
+
+// Light that arrives, given what the march came to.
+vec3 finishCheck(LightCheck check, Ray ray) {
+    bool blocked = ray.hit || (ray.steps >= MAX_STEPS && ray.dist < check.limit);
+#ifdef FEATHERED_LIGHTS
+    if (blocked) return featheredLamps(check.point, check.toward, ray.dist + 2.0 * EPSILON, false, vec3(0.0), true).radiance;
 #else
     if (blocked) return vec3(0.0);
 #endif
+    vec3 radiance = check.radiance;
 #ifdef FOG
-    radiance *= fogTransmittance(point, toward, limit);
+    radiance *= fogTransmittance(check.point, check.toward, check.limit);
 #endif
 #ifdef FEATHERED_LIGHTS
-    radiance = lamps.radiance + lamps.through * radiance;
+    radiance = check.lamps.radiance + check.lamps.through * radiance;
 #endif
     return radiance;
+}
+
+// Do a whole check at once.
+vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
+    LightCheck check;
+    if (!startCheck(check, point, toward, sky)) return check.radiance;
+    return finishCheck(check, rayMarch(point, toward, check.limit, false));
 }
 #endif
 
@@ -138,6 +159,7 @@ struct Path {
 #ifdef LIGHT_COUNT
     float lampDist;         // the nearest lamp on this ray
     vec3 lampRadiance;
+    vec3 checkWeight;       // how much a light check from the last hit counts, or 0 if there is none left to do
 #endif
 #ifdef CLOUDY_GLASS
     float mediumCloudiness, scatterDist;
@@ -201,7 +223,7 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
     path.bounce = path.steps = 0;
     path.facingRatio = path.facingAlpha = 0.0;
 #ifdef LIGHT_COUNT
-    path.lampRadiance = vec3(0.0);
+    path.lampRadiance = path.checkWeight = vec3(0.0);
 #endif
 #ifdef CLOUDY_GLASS
     path.mediumCloudiness = 0.0;
@@ -219,7 +241,8 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
     return path;
 }
 
-// Collect the light at the end of a ray and turn the path there. Returns whether it goes on.
+// Collect the light at the end of a ray and turn the path there. Returns whether it goes on. The light check from
+// there is left to do.
 bool turnPath(inout Path path, Ray ray) {
 #ifdef CLOUDY_GLASS
     bool even = path.glassEvents < EVEN_GLASS_EVENTS;
@@ -370,8 +393,7 @@ bool turnPath(inout Path path, Ray ray) {
 
 #ifdef LIGHT_COUNT
     // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
-    if (ANY_DRAWN && path.bounce + 1 < MAX_SURFACE_HITS && path.trace.checkLight != vec3(0.0))
-        path.light += path.throughput * path.trace.checkLight * checkedLight(path.trace.checkFrom, path.trace.checkToward, false);
+    if (ANY_DRAWN && path.bounce + 1 < MAX_SURFACE_HITS) path.checkWeight = path.throughput * path.trace.checkLight;
 #ifdef CHECKS_SUBSURFACE
     if (path.bounce + 1 < MAX_SURFACE_HITS) path.light += path.throughput * path.trace.walkLight;
 #endif
@@ -436,13 +458,9 @@ bool startMist(inout Path path) {
 }
 #endif
 
-// Handle what a march came to. Returns false once the path has ended.
+// Handle what a march came to. Returns whether the path goes on.
 bool followPath(inout Path path, Ray ray) {
-    bool goesOn = turnPath(path, ray) && ++path.bounce < MAX_SURFACE_HITS;
-#ifdef FOG
-    if (!goesOn) goesOn = startMist(path);
-#endif
-    return goesOn;
+    return turnPath(path, ray) && ++path.bounce < MAX_SURFACE_HITS;
 }
 
 // Light in RGB, and how much the surfaces along the path face it in alpha.
@@ -458,6 +476,19 @@ vec4 pathResult(Path path) {
 // Follow one path from start to end.
 vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     Path path = startPath(rayOrigin, rayDirection);
-    do aimPath(path); while (followPath(path, rayMarch(path.origin, path.direction, path.limit, true)));
+    bool goesOn = true;
+    while (goesOn) {
+        aimPath(path);
+        goesOn = followPath(path, rayMarch(path.origin, path.direction, path.limit, true));
+#ifdef LIGHT_COUNT
+        if (path.checkWeight != vec3(0.0)) {
+            path.light += path.checkWeight * checkedLight(path.trace.checkFrom, path.trace.checkToward, false);
+            path.checkWeight = vec3(0.0);
+        }
+#endif
+#ifdef FOG
+        if (!goesOn) goesOn = startMist(path);
+#endif
+    }
     return pathResult(path);
 }
