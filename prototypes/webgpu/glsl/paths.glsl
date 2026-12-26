@@ -25,13 +25,16 @@ const uint LIGHT = 5u;      // rgb, and the plain facing ratio
 const uint MEDIUM = 6u;     // absorption, and the last index of refraction
 #ifdef LIGHT_COUNT
 const uint LAMP_SHARE = 7u; // rgb, and the share of the sky
-const uint PATH_FIELDS = 8u;
-#else
-const uint PATH_FIELDS = 7u;
+// A light check marches before the path's next ray, which waits here.
+const uint CHECK_LIGHT = 8u;    // what the check adds if nothing is in the way
+const uint NEXT_ORIGIN = 9u;
+const uint NEXT_DIRECTION = 10u;
 #endif
 
 // pathInts holds the steps of this ray, the steps of the whole path, bounce and flags, and the sample.
 const uint REFRACTED = 0x10000u, EXACT = 0x20000u, ESCAPED = 0x40000u, EXHAUSTED = 0x80000u, BLANK = 0x100000u;
+// This ray is a light check, and this path ends after it.
+const uint CHECKING = 0x200000u, LAST = 0x400000u;
 
 uint pathCount() { return uint(uTileSize * uTileSize); }
 vec4 readPath(uint path, uint field) { return pathFloats[field * pathCount() + path]; }

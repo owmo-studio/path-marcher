@@ -28,6 +28,8 @@ export interface PrototypeOptions {
     samplesPerVisit?: number;
     /** Steps that a ray may take before the marching stage collects the unfinished ones. */
     marchBudget?: number;
+    /** March light checks in the queue too, instead of inside the surface stage. */
+    queueChecks?: boolean;
     /** Rounds of stages in one submission to the GPU. */
     roundsPerSubmit?: number;
     /** Also measure how long each stage takes on the GPU. This slows the render down a little. */
@@ -97,24 +99,25 @@ function saveGlobals(sceneCode: string) {
         if (type !== 'bool') throw Error(`The staged prototype saves only bool globals, and ${name} is a ${type}`);
         names.push(name);
     }
-    const bit = (i: number) => `${1 << 21 + i}u`;
+    const bit = (i: number) => `${1 << 23 + i}u`;
     return `void restoreGlobals(uint state) { ${names.map((name, i) => `${name} = (state & ${bit(i)}) != 0u;`).join(' ')} }
 uint savedGlobals() { return 0u${names.map((name, i) => ` | (${name} ? ${bit(i)} : 0u)`).join('')}; }`;
 }
 
 export async function createPrototype(device: GPUDevice, options: PrototypeOptions) {
-    const {scene, width, height, samples, glslLibrary, limits, mode, marchBudget = 32, roundsPerSubmit = 8} = options;
+    const {scene, width, height, samples, glslLibrary, limits, mode, marchBudget = 32, roundsPerSubmit = 8, queueChecks = true} = options;
     const tileSize = Math.min(options.tileSize, Math.max(width, height));
     const samplesPerVisit = Math.min(options.samplesPerVisit ?? (mode === 'single' ? 1 : 8), samples);
     if (scene.fog || scene.textures) throw Error("The prototype doesn't do fog or textures");
-    const {common, pathTrace, render} = takeApart(makeShaders(scene, limits, {}, glslLibrary).pass.draw);
+    const {common: scenery, pathTrace, render} = takeApart(makeShaders(scene, limits, {}, glslLibrary).pass.draw);
+    const define = (name: string, source: string) => source.replace('#version 300 es\n', `#version 300 es\n#define ${name}\n`);
+    const common = mode === 'staged' && queueChecks ? define('QUEUES_CHECKS', scenery) : scenery;
     // Anything defined after comments are gone counts, as in the assembler's own test.
     if (mode === 'staged' && /^#define (CLOUDY_GLASS|FEATHERED_LIGHTS|DISPERSIVE_GLASS)$/m.test(common)) {
         throw Error("The staged prototype doesn't do cloudy glass, dispersion or feathered lights");
     }
 
     const before = performance.now();
-    const define = (name: string, source: string) => source.replace('#version 300 es\n', `#version 300 es\n#define ${name}\n`);
     const kernels = await Promise.all(mode === 'single'
         ? [makeKernel('single', `${common}\nvec4 fragCoord;\nint currentSample;\n${(pathTrace + '\n' + render).replaceAll('gl_FragCoord', 'fragCoord').replace(/\buSample\b/g, 'currentSample')}\n${singleShader}`, [8, 8])]
         : [
@@ -136,7 +139,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     const slots = tileSize * tileSize;
     const buffers: Record<string, GPUBuffer> = {Average: buffer(width * height * 16)};
     if (mode === 'staged') Object.assign(buffers, {
-        PathFloats: buffer(slots * 16 * 8), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 5),
+        PathFloats: buffer(slots * 16 * 11), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 5),
         Counts: buffer(32), Arguments: buffer(48, GPUBufferUsage.INDIRECT),
     });
     const table = directionNumbers() as Uint32Array<ArrayBuffer>, sobol = device.createTexture({size: [32, table.length / 32], format: 'r32uint', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});

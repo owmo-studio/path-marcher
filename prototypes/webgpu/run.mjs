@@ -6,6 +6,7 @@
 // Scenes are 'default', any picture in docs/scenes, or a file in scenes/ (see README.md).
 // Both take --improved PATH, a second checkout with changes to the WebGL 2 renderer. Variants whose names end
 // in '+' use its shaders, and the scene's bounds where they are known. One job runs at a time.
+// --profile 1 also lists how long each stage took on the GPU, which slows a render down a little.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +15,7 @@ import {openPage} from './browser.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [task, ...words] = process.argv.slice(2);
-const flags = {size: task === 'time' ? 1024 : 64, samples: 16, repeats: 5, tile: 512, only: '', improved: ''}, scenes = [];
+const flags = {size: task === 'time' ? 1024 : 64, samples: 16, repeats: 5, tile: 512, only: '', improved: '', profile: ''}, scenes = [];
 while (words.length) {
     const word = words.shift();
     if (word.startsWith('--')) flags[word.slice(2)] = words.shift();
@@ -28,6 +29,7 @@ const variants = {
     'staged-16': {renderer: 'staged', options: {marchBudget: 16, samplesPerVisit: 16}},
     'staged-32': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 16}},
     'staged-64': {renderer: 'staged', options: {marchBudget: 64, samplesPerVisit: 16}},
+    'staged-32-inline': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 16, queueChecks: false}},
 };
 if (flags.improved) for (const [name, variant] of Object.entries(variants)) variants[`${name}+`] = {...variant, source: 'improved'};
 
@@ -37,7 +39,7 @@ const extra = (scene, name) => name.endsWith('+') && heights[scene] ? {bounds: {
 
 const wanted = flags.only ? flags.only.split(',') : Object.keys(variants);
 const job = (scene, name) => ({
-    scene, ...variants[name], extra: extra(scene, name), width: Number(flags.size), height: Number(flags.size), samples: Number(flags.samples), tileSize: Number(flags.tile),
+    scene, ...variants[name], options: {...variants[name].options, ...flags.profile && {profile: true}}, extra: extra(scene, name), width: Number(flags.size), height: Number(flags.size), samples: Number(flags.samples), tileSize: Number(flags.tile),
 });
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
@@ -91,6 +93,8 @@ try {
                 if (!list.length) continue;
                 const seconds = list.map(run => run.seconds), middle = median(seconds);
                 console.log(`${name.padEnd(12)} ${(1000 * middle / Number(flags.samples)).toFixed(1).padStart(8)} ms a sample  ${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)} s  ${base ? `${(base / middle).toFixed(2)} × WebGL` : ''}  starts in ${median(list.map(run => run.setup)).toFixed(1)} s`);
+                const parts = list.at(-1).gpuMilliseconds;
+                if (parts && Object.keys(parts).length) console.log(`${' '.repeat(13)}${Object.entries(parts).map(([stage, time]) => `${stage} ${(time / Number(flags.samples)).toFixed(1)}`).join(', ')} ms a sample, ${list.at(-1).rounds} rounds`);
             }
         }
         fs.mkdirSync(path.join(here, 'results'), {recursive: true});

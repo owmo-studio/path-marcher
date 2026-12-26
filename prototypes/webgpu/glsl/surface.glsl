@@ -67,8 +67,18 @@ void main() {
     vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
     light.rgb += mat.emission * throughput;
 #ifdef LIGHT_COUNT
-    if (ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0))
+    bool checks = ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0);
+#ifdef QUEUES_CHECKS
+    // As in checkedLight(), up to its march.
+    vec3 radiance = vec3(0.0);
+    float lampDist = checks ? nearestLamp(trace.checkFrom, trace.checkToward, false, radiance) : 0.0;
+    if (lampDist == NO_LAMP) radiance = sunDiscs(trace.checkToward, false);
+    checks = checks && radiance != vec3(0.0);
+    if (checks) writePath(path, CHECK_LIGHT, vec4(throughput * trace.checkLight * radiance, 0.0));
+#else
+    if (checks)
         light.rgb += throughput * trace.checkLight * checkedLight(trace.checkFrom, trace.checkToward, false);
+#endif
 #ifdef CHECKS_SUBSURFACE
     if (bounce + 1 < MAX_SURFACE_HITS) light.rgb += throughput * trace.walkLight;
 #endif
@@ -99,6 +109,18 @@ void main() {
 #endif
 #endif
     }
-    pathInts[path] = uvec4(0u, uint(steps + ray.steps), uint(bounce + 1) | (trace.isRefracted ? REFRACTED : 0u) | savedGlobals(), state.w);
+    state = uvec4(0u, uint(steps + ray.steps), uint(bounce + 1) | (trace.isRefracted ? REFRACTED : 0u) | savedGlobals(), state.w);
+#if defined(LIGHT_COUNT) && defined(QUEUES_CHECKS)
+    if (checks) {
+        // Send the check first. The marching stage puts the next ray back after it.
+        writePath(path, NEXT_ORIGIN, readPath(path, ORIGIN));
+        writePath(path, NEXT_DIRECTION, readPath(path, DIRECTION));
+        writePath(path, ORIGIN, vec4(trace.checkFrom, min(lampDist - 2.0 * EPSILON, float(MAX_DIST))));
+        writePath(path, DIRECTION, vec4(trace.checkToward, 2.0));
+        state.z |= CHECKING | (goesOn ? 0u : LAST);
+        goesOn = true;
+    }
+#endif
+    pathInts[path] = state;
     push(goesOn ? MARCHING + 1u - now : ENDING + 1u - now, path);
 }

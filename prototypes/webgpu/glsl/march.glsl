@@ -4,7 +4,7 @@
 struct March { float dist, field, lower, upper, lowerClearance, upperClearance, nextFaceDist, beforeFace, startSide; int steps; };
 const int RUNNING = 0, ON_SURFACE = 1, IN_BRACKET = 2, PAST_LIMIT = 3;
 
-int marchOn(vec3 rayOrigin, vec3 rayDirection, float limit, int budget, inout March m) {
+int marchOn(vec3 rayOrigin, vec3 rayDirection, float limit, int budget, bool checking, inout March m) {
     vec3 point = rayOrigin + rayDirection * m.dist;
     for (int i = 0; i < budget; i++) {
         if (m.steps >= MAX_STEPS) return PAST_LIMIT;
@@ -19,6 +19,8 @@ int marchOn(vec3 rayOrigin, vec3 rayDirection, float limit, int budget, inout Ma
         }
         float nextDist;
         if (m.upper >= 0.0) {
+            // A light check only asks whether something is in the way.
+            if (checking) return IN_BRACKET;
             nextDist = 0.5 * (m.lower + m.upper);
             if (m.upper - m.lower <= EPSILON || (LONG_RANGE && (nextDist <= m.lower || nextDist >= m.upper))) return IN_BRACKET;
 #ifdef ONE_READ_PER_WALL
@@ -68,45 +70,63 @@ void main() {
     if (slot >= counts[MARCHING + now]) return;
     uint path = readQueue(MARCHING + now, slot);
     vec4 origin = readPath(path, ORIGIN), direction = readPath(path, DIRECTION);
-    vec4 marched = readPath(path, MARCHED);
+    vec4 marched = readPath(path, MARCHED), bracket = readPath(path, BRACKET);
     uvec4 state = pathInts[path];
+    int budget = uMarchBudget, status;
     March m;
-    float first = 0.0;
+    while (true) {
+        bool checking = (state.z & CHECKING) != 0u;
+        float first = 0.0;
 #ifdef SCENE_HAS_BOUNDS
-    vec2 inside = crossBounds(origin.xyz, direction.xyz);
-    first = inside.x;
+        vec2 inside = crossBounds(origin.xyz, direction.xyz);
+        first = inside.x;
 #endif
-    if (direction.w == 2.0) {
-        float field = map(origin.xyz + direction.xyz * first).dist;
-        m = March(first, field, 0.0, -1.0, 0.0, 0.0, -1.0, -1.0, sign(field), 0);
-        direction.w = m.startSide;
+        if (direction.w == 2.0) {
+            float field = map(origin.xyz + direction.xyz * first).dist;
+            m = March(first, field, 0.0, -1.0, 0.0, 0.0, -1.0, -1.0, sign(field), 0);
+            direction.w = m.startSide;
 #ifdef LIGHT_COUNT
-        if (ANY_DRAWN) {
-            vec3 unused;
-            origin.w = min(origin.w, nearestLamp(origin.xyz, direction.xyz, (state.z & 0xffffu) == 0u, unused));
-            writePath(path, ORIGIN, origin);
-        }
+            if (ANY_DRAWN && !checking) {
+                vec3 unused;
+                origin.w = min(origin.w, nearestLamp(origin.xyz, direction.xyz, (state.z & 0xffffu) == 0u, unused));
+            }
 #endif
-        writePath(path, DIRECTION, direction);
-    } else {
-        vec4 bracket = readPath(path, BRACKET);
-        m = March(marched.x, marched.y, bracket.x, bracket.y, bracket.z, bracket.w, marched.z, -1.0, direction.w, int(state.x));
+            writePath(path, ORIGIN, origin);
+            writePath(path, DIRECTION, direction);
+        } else {
+            m = March(marched.x, marched.y, bracket.x, bracket.y, bracket.z, bracket.w, marched.z, -1.0, direction.w, int(state.x));
 #ifdef ONE_READ_PER_WALL
-        // Only one of the two is ever set, so they share a field.
-        if (marched.z <= 0.0) {
-            m.nextFaceDist = -1.0;
-            m.beforeFace = marched.z < 0.0 ? -marched.z : -1.0;
+            // Only one of the two is ever set, so they share a field.
+            if (marched.z <= 0.0) {
+                m.nextFaceDist = -1.0;
+                m.beforeFace = marched.z < 0.0 ? -marched.z : -1.0;
+            }
+#endif
         }
+        int stepsBefore = m.steps;
+#ifdef SCENE_HAS_BOUNDS
+        float end = min(inside.y, origin.w);
+        status = first < end ? marchOn(origin.xyz, direction.xyz, end, budget, checking, m) : PAST_LIMIT;
+        // The rest of the way is empty.
+        if (status == PAST_LIMIT && (first >= end || m.dist >= end)) m.dist = origin.w;
+#else
+        status = marchOn(origin.xyz, direction.xyz, origin.w, budget, checking, m);
+#endif
+        if (!checking || status == RUNNING) break;
+#ifdef LIGHT_COUNT
+        // Nothing in the way: add the light. Then spend the rest of the budget on the path's next ray.
+        if (status == PAST_LIMIT && !(m.steps >= MAX_STEPS && m.dist < origin.w))
+            writePath(path, LIGHT, readPath(path, LIGHT) + readPath(path, CHECK_LIGHT));
+        if ((state.z & LAST) != 0u) {
+            push(ENDING + now, path);
+            return;
+        }
+        budget -= m.steps - stepsBefore;
+        origin = readPath(path, NEXT_ORIGIN);
+        direction = readPath(path, NEXT_DIRECTION);
+        state.z &= ~CHECKING;
 #endif
     }
-#ifdef SCENE_HAS_BOUNDS
-    float end = min(inside.y, origin.w);
-    int status = first < end ? marchOn(origin.xyz, direction.xyz, end, uMarchBudget, m) : PAST_LIMIT;
-    // The rest of the way is empty.
-    if (status == PAST_LIMIT && (first >= end || m.dist >= end)) m.dist = origin.w;
-#else
-    int status = marchOn(origin.xyz, direction.xyz, origin.w, uMarchBudget, m);
-#endif
 #ifdef ONE_READ_PER_WALL
     m.nextFaceDist = m.nextFaceDist > 0.0 ? m.nextFaceDist : m.beforeFace > 0.0 ? -m.beforeFace : 0.0;
 #endif
@@ -116,7 +136,7 @@ void main() {
 
     bool hit = status == ON_SURFACE || status == IN_BRACKET;
     // A lamp that touches a surface is in front of it.
-    if (hit && origin.w < float(MAX_DIST) && m.dist > origin.w - 2.0 * EPSILON) hit = false;
+    if (status != RUNNING && hit && origin.w < float(MAX_DIST) && m.dist > origin.w - 2.0 * EPSILON) hit = false;
     if (status == ON_SURFACE) state.z |= EXACT;
     if (status != RUNNING && !hit) state.z |= ESCAPED | (m.steps >= MAX_STEPS && m.dist < origin.w ? EXHAUSTED : 0u);
     pathInts[path] = state;
