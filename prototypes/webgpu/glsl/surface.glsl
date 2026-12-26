@@ -22,10 +22,18 @@ Ray landRay(vec3 rayOrigin, vec3 rayDirection, float startSide, vec4 bracket, ve
     return Ray(dist, sdf.matID, point, calcNormal(point, rayDirection, startSide), sign(sdf.dist), s, true);
 }
 
+// Light wanders inside wax for a long time, and few paths do that. When there is wax, those paths leave this stage
+// and get one of their own, which starts the surface again from the beginning.
+#ifdef RUNS_WALKS
+const uint SOURCE = WALKING;
+#else
+const uint SOURCE = HITS;
+#endif
+
 void main() {
     uint now = counts[ROUND] & 1u, slot = gl_GlobalInvocationID.x;
-    if (slot >= counts[HITS]) return;
-    uint path = readQueue(HITS, slot);
+    if (slot >= counts[SOURCE]) return;
+    uint path = readQueue(SOURCE, slot);
     vec4 origin = readPath(path, ORIGIN), direction = readPath(path, DIRECTION), marched = readPath(path, MARCHED);
     vec4 light = readPath(path, LIGHT), carried = readPath(path, THROUGHPUT), medium = readPath(path, MEDIUM);
     uvec4 state = pathInts[path];
@@ -65,6 +73,12 @@ void main() {
     trace.skyShare = 1.0;
 #endif
     vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
+#ifdef DEFERS_WALKS
+    if (needsWalk) {
+        push(WALKING, path);
+        return;
+    }
+#endif
     light.rgb += mat.emission * throughput;
 #ifdef LIGHT_COUNT
     bool checks = ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0);

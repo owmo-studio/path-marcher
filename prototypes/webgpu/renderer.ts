@@ -30,6 +30,8 @@ export interface PrototypeOptions {
     marchBudget?: number;
     /** March light checks in the queue too, instead of inside the surface stage. */
     queueChecks?: boolean;
+    /** Give light inside wax a stage of its own. */
+    queueWalks?: boolean;
     /** Rounds of stages in one submission to the GPU. */
     roundsPerSubmit?: number;
     /** Also measure how long each stage takes on the GPU. This slows the render down a little. */
@@ -106,6 +108,7 @@ uint savedGlobals() { return 0u${names.map((name, i) => ` | (${name} ? ${bit(i)}
 
 export async function createPrototype(device: GPUDevice, options: PrototypeOptions) {
     const {scene, width, height, samples, glslLibrary, limits, mode, marchBudget = 32, roundsPerSubmit = 8, queueChecks = true} = options;
+    const walks = (options.queueWalks ?? true) && /\bsubsurface\b/.test(scene.surfaceMaterial);
     const tileSize = Math.min(options.tileSize, Math.max(width, height));
     const samplesPerVisit = Math.min(options.samplesPerVisit ?? (mode === 'single' ? 1 : 8), samples);
     if (scene.fog || scene.textures) throw Error("The prototype doesn't do fog or textures");
@@ -118,6 +121,12 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     }
 
     const before = performance.now();
+    const surface = `${paths}\n${saveGlobals(scene.surfaceMaterial)}\n${surfaceStage}`;
+    const deferWalks = (source: string) => {
+        const start = 'rayOutgoing = -entry;'; // the first line of the walk in bsdf.glsl
+        if (!source.includes(start)) throw Error("Can't find where the walk inside wax starts");
+        return define('DEFERS_WALKS\nbool needsWalk = false;', source).replace(start, 'needsWalk = true;\n        return vec4(0.0);');
+    };
     const kernels = await Promise.all(mode === 'single'
         ? [makeKernel('single', `${common}\nvec4 fragCoord;\nint currentSample;\n${(pathTrace + '\n' + render).replaceAll('gl_FragCoord', 'fragCoord').replace(/\buSample\b/g, 'currentSample')}\n${singleShader}`, [8, 8])]
         : [
@@ -125,7 +134,8 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
             makeKernel('prepareMarch', define('PREPARES_MARCH', prepareStage), [1, 1]),
             makeKernel('march', `${common.includes('beforeFace') ? define('ONE_READ_PER_WALL', common) : common}\n${paths}\n${marchStage}`),
             makeKernel('prepareRest', prepareStage, [1, 1]),
-            makeKernel('surface', `${common}\n${paths}\n${saveGlobals(scene.surfaceMaterial)}\n${surfaceStage}`),
+            makeKernel('surface', `${walks ? deferWalks(common) : common}\n${surface}`),
+            ...walks ? [makeKernel('prepareWalk', define('PREPARES_WALK', prepareStage), [1, 1]), makeKernel('walk', `${define('RUNS_WALKS', common)}\n${surface}`)] : [],
             makeKernel('end', `${common}\n${paths}\n${endStage}`),
         ]);
     const translated = performance.now();
@@ -139,7 +149,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     const slots = tileSize * tileSize;
     const buffers: Record<string, GPUBuffer> = {Average: buffer(width * height * 16)};
     if (mode === 'staged') Object.assign(buffers, {
-        PathFloats: buffer(slots * 16 * 11), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 5),
+        PathFloats: buffer(slots * 16 * 11), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 6),
         Counts: buffer(32), Arguments: buffer(48, GPUBufferUsage.INDIRECT),
     });
     const table = directionNumbers() as Uint32Array<ArrayBuffer>, sobol = device.createTexture({size: [32, table.length / 32], format: 'r32uint', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
@@ -179,12 +189,12 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
         const counts = new Uint32Array(copy.getMappedRange().slice(0));
         copy.unmap();
         spare.push(copy);
-        const next = (counts[5] + 1) & 1;
+        const next = (counts[6] + 1) & 1;
         return counts[next] + counts[3 + next];
     }
 
     // Time per stage, from timestamps around each one.
-    const stageNames = ['prepareMarch', 'march', 'prepareRest', 'surface', 'end'] as const;
+    const stageNames = ['prepareMarch', 'march', 'prepareRest', 'surface', ...walks ? ['prepareWalk', 'walk'] : [], 'end'];
     const gpuMilliseconds: Record<string, number> = {}, timing: Promise<void>[] = [];
     const stamps = 2 * roundsPerSubmit * stageNames.length;
     async function addTimes(copy: GPUBuffer) {
@@ -198,7 +208,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     }
 
     async function visitInStages() {
-        const {start, prepareMarch, march, prepareRest, surface, end} = stages;
+        const {start, prepareMarch, march, prepareRest, surface, prepareWalk, walk, end} = stages;
         const ahead: Promise<number>[] = [];
         for (let first = true; ; first = false) {
             const encoder = device.createCommandEncoder();
@@ -222,6 +232,10 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
                 run(march, () => pass.dispatchWorkgroupsIndirect(buffers.Arguments, 0));
                 run(prepareRest, () => pass.dispatchWorkgroups(1));
                 run(surface, () => pass.dispatchWorkgroupsIndirect(buffers.Arguments, 12));
+                if (walks) {
+                    run(prepareWalk, () => pass.dispatchWorkgroups(1));
+                    run(walk, () => pass.dispatchWorkgroupsIndirect(buffers.Arguments, 36));
+                }
                 run(end, () => pass.dispatchWorkgroupsIndirect(buffers.Arguments, 24));
             }
             pass.end();

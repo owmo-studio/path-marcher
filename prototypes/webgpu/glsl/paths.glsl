@@ -13,7 +13,8 @@ layout(std430, set = 0, binding = 5) buffer Counts { uint counts[]; };
 
 // Queues of path numbers. The marching and ending queues come in pairs that swap roles every round.
 const uint MARCHING = 0u, HITS = 2u, ENDING = 3u;
-const uint ROUND = 5u;
+const uint WALKING = 5u; // hits that go on inside wax
+const uint ROUND = 6u;
 
 // Fields of pathFloats.
 const uint ORIGIN = 0u;     // xyz, and how far this ray may go

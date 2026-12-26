@@ -26,12 +26,13 @@ while (words.length) {
 const variants = {
     webgl: {renderer: 'webgl'},
     'single-1': {renderer: 'single', options: {samplesPerVisit: 1}},
-    'staged-16': {renderer: 'staged', options: {marchBudget: 16, samplesPerVisit: 16}},
-    'staged-32': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 16}},
-    'staged-64': {renderer: 'staged', options: {marchBudget: 64, samplesPerVisit: 16}},
-    'staged-64-big': {renderer: 'staged', tileSize: 1024, options: {marchBudget: 64, samplesPerVisit: 16}},
-    'staged-128': {renderer: 'staged', options: {marchBudget: 128, samplesPerVisit: 16}},
-    'staged-32-inline': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 16, queueChecks: false}},
+    'staged-16': {renderer: 'staged', options: {marchBudget: 16, samplesPerVisit: 64}},
+    'staged-32': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64}},
+    'staged-64': {renderer: 'staged', options: {marchBudget: 64, samplesPerVisit: 64}},
+    'staged-64-big': {renderer: 'staged', tileSize: 1024, options: {marchBudget: 64, samplesPerVisit: 64}},
+    'staged-128': {renderer: 'staged', options: {marchBudget: 128, samplesPerVisit: 64}},
+    'staged-32-one-surface': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64, queueWalks: false}},
+    'staged-32-inline': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64, queueChecks: false}},
 };
 if (flags.improved) for (const [name, variant] of Object.entries(variants)) variants[`${name}+`] = {...variant, source: 'improved'};
 
