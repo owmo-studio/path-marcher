@@ -511,6 +511,28 @@ Material getMaterial(Hit hit) {
     camera: camera([0.35, 2.1, 10], [0, 1.95, 0.8], 46, {fStop: 2.8, sceneUnit: 0.12}),
 };
 // Darker toward the corners, and slightly shifted colors, which reads pixels from the tiles next door.
+// Rough plastics, and matte paint under rough clear coats. Roughness rises from left to right.
+const plastic = {
+    map: `
+SDF map(vec3 p) {
+    vec3 cell = vec3(clamp(round(p.x), -2.0, 2.0), 0.5, clamp(round((p.z + 0.6) / 1.2), 0.0, 1.0));
+    float d = length(p - vec3(cell.x, 0.46, cell.z * 1.2 - 0.6)) - 0.46;
+    return opUnion(SDF(p.y, vec3(0.0)), SDF(d, vec3(1.0, cell.x, cell.z)));
+}`,
+    surfaceMaterial: `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float rough = 0.6 + 0.2 * hit.matID.y;
+    if (hit.matID.x < 0.5) { mat.albedo = vec3(0.6); mat.roughness = 1.0; }
+    else if (hit.matID.z < 0.5) { mat.albedo = vec3(0.75, 0.2, 0.08); mat.ior = 1.5; mat.roughness = rough; }
+    else { mat.albedo = vec3(0.1, 0.3, 0.6); mat.roughness = 1.0; mat.clearcoat = 1.0; mat.clearcoatRoughness = rough; }
+    return mat;
+}`,
+    environment: 'vec3 environment(vec3 direction) { return vec3(0.5, 0.55, 0.62) * (0.6 + 0.4 * direction.y); }',
+    lights: [panel({center: [-2.5, 3.5, 2.5], toward: [0, 0.4, 0], width: 1.6, height: 1.6, radiance: [16, 15, 14]})],
+    camera: camera([0, 3.2, 6.5], [0, 0.3, 0], 42),
+};
+
 const dark = `
 layout(location = 0) out vec4 out_rgba;
 void main() {
@@ -526,6 +548,7 @@ const away = 8;
 /** Every picture of the second part, by name: {scene, width, height, options?}. */
 export const images = {
     market: {scene: market, ...FRAME},
+    plastic: {scene: plastic, ...FRAME},
     still: {scene: still, ...FRAME},
     gems: {scene: gems, ...FRAME},
     wall: {scene: wall, ...FRAME},

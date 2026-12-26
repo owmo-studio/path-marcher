@@ -5,6 +5,7 @@
        sweep_3_of_12   the third twelfth of the pair sweep, as a contact sheet
        checks_1_of_3   the first third of the scenes, small, with the same checks as the pairs
        wall_ortho      one scene, by its name with _ for each dash
+       compare_plastic one scene twice: with the version in stress/before on top, and with this one below
        print           the poster at A2, handed over tile by tile
      In the address: ?samples=1024, &scale=0.75, and &only=fog,wax for pairs and scenes with one of these in their name.
      Orchestrator saves the first canvas as a PNG, and the files that the page downloads as a zip beside it. -->
@@ -13,7 +14,7 @@
 // Orchestrator waits for one of these messages.
 const tell = status => window.postMessage({type: 'status', ...status}, window.origin);
 const {build, lists, whiteLists} = await import('./features.js');
-const {check, dots, invalid, render, samplesNeeded} = await import('./measure.js');
+const {average, check, dots, invalid, render, samplesNeeded} = await import('./measure.js');
 const {images, print} = await import('./scenes.js');
 const {CONTEXT_ATTRIBUTES, createRenderer} = await import('../dist/path-marcher.js');
 const {film} = await import('../docs/scenes/film.js');
@@ -87,6 +88,18 @@ try {
     } else if (some) {
         const names = share(Object.keys(images).filter(name => name !== 'poster'), Number(some[2]), Number(some[3]));
         await sheet(names, name => images[name], () => undefined, {samples: number('samples', 512), scale: number('scale', 0.4)});
+    } else if (seed.startsWith('compare_')) {
+        const name = seed.slice(8).replaceAll('_', '-'), samples = number('samples', 512), scale = number('scale', 0.75);
+        const {createRenderer: before} = await import('./before/path-marcher.js');
+        const pictures = [];
+        for (const more of [{createRenderer: before}, {}]) pictures.push(await render(images[name], samples, {at: [samples / 2], scale, ...more}));
+        const [{width, height}] = pictures, blocks = pictures.map(picture => average(picture, samples / 2));
+        canvas.width = width;
+        canvas.height = 2 * height;
+        for (const [i, {url}] of pictures.entries()) canvas.getContext('2d').drawImage(await load(url), 0, i * height);
+        const total = blocks.map(list => list.reduce((sum, {mean}) => sum + mean, 0) / list.length);
+        const change = blocks[0].map(({mean, left, top}, i) => ({left, top, before: mean, after: blocks[1][i].mean}));
+        await save('results.json', JSON.stringify({name, samples, width, height, seconds: pictures.map(({seconds}) => seconds), needs: pictures.map(picture => samplesNeeded(picture, samples)), before: total[0], after: total[1], change}));
     } else if (seed === 'print') {
         // As an artwork would: the canvas itself, tiles handed over as they finish, and a changed picture shown at the end.
         const samples = number('samples', 32), scale = number('scale', 1);

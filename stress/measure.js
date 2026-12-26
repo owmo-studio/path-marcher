@@ -1,5 +1,5 @@
 // Render a scene in the browser and measure it. Everything here works on the light itself, before any display curve.
-import {CONTEXT_ATTRIBUTES, createRenderer} from '../dist/path-marcher.js';
+import {CONTEXT_ATTRIBUTES, createRenderer as current} from '../dist/path-marcher.js';
 import {film} from '../docs/scenes/film.js';
 
 // The renderer finds light in two ways: ordinary bounces, and checks or aimed bounces toward the lamps. Without the
@@ -22,7 +22,7 @@ function withoutChecks(gl) {
 }
 
 /** Render, and hand over the light after each number of samples in `at` and at the end. */
-export async function render({scene, width, height, options = {}}, samples, {at = [], checks = true, scale = 1, ...more} = {}) {
+export async function render({scene, width, height, options = {}}, samples, {at = [], checks = true, scale = 1, createRenderer = current, ...more} = {}) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
