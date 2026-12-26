@@ -98,6 +98,9 @@ struct March {
     float startSide; // the sign of the distance where it began, or 0 before the first step
     float lower, upper; // a surface lies between these, once upper isn't negative
     float lowerClearance, upperClearance;
+#ifdef LONGER_STEPS
+    float slope;     // how fast the clearance has been changing along the ray, from -1 to 1
+#endif
 #ifdef SCENE_HAS_CUT_FACES
     // The next cell plane on this ray, and the point just before the plane that the last step crossed.
     float nextFaceDist, beforeFace;
@@ -112,6 +115,9 @@ March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit) {
     march.end = limit;
     march.over = march.hit = false;
     march.steps = 0;
+#ifdef LONGER_STEPS
+    march.slope = -1.0;
+#endif
 #ifdef SCENE_HAS_CUT_FACES
     march.nextFaceDist = march.beforeFace = -1.0;
     march.cut = vec4(0.0);
@@ -121,7 +127,7 @@ March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit) {
     vec2 inside = crossBounds(rayOrigin, rayDirection);
     march.end = min(inside.y, limit);
     march.over = inside.x >= march.end;
-    march.dist = march.over ? march.end : inside.x;
+    march.dist = march.lower = march.over ? march.end : inside.x;
 #endif
     return march;
 }
@@ -142,6 +148,23 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     // A small positive clearance can persist along a ray that misses the surface.
     // Keep probing forward until the field reaches zero or changes sign.
     float clearance = march.startSide * field;
+#ifdef LONGER_STEPS
+    if (march.upper < 0.0) {
+        // Steps can be longer than the clearance. That is safe if the clear space around both ends covers the
+        // whole step. Otherwise go back and take a plain step.
+        float walked = dist - march.lower, plain = max(march.lowerClearance * STEP_SCALE, EPSILON);
+        if (march.lower + plain < dist && walked > 1.0001 * STEP_SCALE * (march.lowerClearance + abs(clearance))) {
+            march.slope = -1.0;
+            march.dist = march.lower + plain;
+#ifdef SCENE_HAS_CUT_FACES
+            march.nextFaceDist = march.beforeFace = -1.0;
+#endif
+            march.steps++;
+            return true;
+        }
+        if (walked > 0.0) march.slope = mix(march.slope, clamp(STEP_SCALE * (clearance - march.lowerClearance) / walked, -1.0, 1.0), 0.3);
+    }
+#endif
     if (clearance < 0.0) {
         march.upper = dist;
         march.upperClearance = clearance;
@@ -185,7 +208,16 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     } else {
         // At long range the shortest step is at least one float step, so the ray always advances.
         float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
-        nextDist = min(dist + max(clearance * STEP_SCALE, shortest), march.end);
+        float stride = clearance * STEP_SCALE;
+#ifdef LONGER_STEPS
+        // If the slope stays the same, the clear space around the next point just touches this one's. The method is
+        // from "Automatic Step Size Relaxation in Sphere Tracing" by Bán and Valasek, 2023.
+#ifdef SCENE_HAS_CUT_FACES
+        if (clearance <= CUT_FACE_REACH)
+#endif
+        stride *= 2.0 / (1.0 - min(march.slope, 0.9));
+#endif
+        nextDist = min(dist + max(stride, shortest), march.end);
 #ifdef SCENE_HAS_CUT_FACES
         if (clearance <= CUT_FACE_REACH) {
             // Along this ray the next cell plane stays fixed until we cross it.
@@ -201,6 +233,9 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
                     // Step just past the plane, so that a discontinuity cannot be skipped. If the far side is
                     // inside a shape, the next probe is just before the plane, which gives a tight bracket.
                     march.beforeFace = before;
+#ifdef LONGER_STEPS
+                    march.slope = -1.0;
+#endif
                     nextDist = min(march.nextFaceDist + 0.5 * EPSILON, march.end);
                     march.nextFaceDist = -1.0;
                 }

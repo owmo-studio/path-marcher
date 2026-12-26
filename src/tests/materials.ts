@@ -35,6 +35,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testLongerSteps} from './longer-steps';
 import {testMarchSettings} from './march-settings';
 import {testLobeSelection} from './lobe-selection';
 import {testDistantSurfaces} from './distant-surfaces';
@@ -121,6 +122,7 @@ async function testMaterials() {
             ['unit-sphere', () => testUnitSphere(gl)],
             ['march-budget', () => testMarchBudget(gl)],
             ['march-settings', () => testMarchSettings(gl)],
+            ['longer-steps', () => testLongerSteps(gl)],
             ['distant-surfaces', () => testDistantSurfaces(gl)],
             ['scene-bounds', () => testSceneBounds(gl)],
             ['seam-normals', () => testSeamNormals(gl)],

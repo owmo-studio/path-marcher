@@ -139,7 +139,7 @@ function settingDefines(sceneCode: string) {
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
     const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
-    const {maxSteps, maxDistance, stepScale, cutFaceReach} = resolveMarchLimits(options);
+    const {maxSteps, maxDistance, stepScale, cutFaceReach, longerSteps} = resolveMarchLimits(options);
     const shaderHeader = header
         .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
         .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits))
@@ -150,6 +150,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
         .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
     const bodies = {...modules, ...options.modules};
     if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT\n';
+    if (longerSteps) bodies.sceneBounds += '\n#define LONGER_STEPS\n';
     if (bodies.surfaceNormal) bodies.materialForm += '#define SCENE_HAS_SURFACE_NORMAL\n';
     bodies.materialForm += settingDefines([source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n'));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
