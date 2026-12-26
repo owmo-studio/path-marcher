@@ -29,6 +29,8 @@ const variants = {
     'staged-16': {renderer: 'staged', options: {marchBudget: 16, samplesPerVisit: 16}},
     'staged-32': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 16}},
     'staged-64': {renderer: 'staged', options: {marchBudget: 64, samplesPerVisit: 16}},
+    'staged-64-big': {renderer: 'staged', tileSize: 1024, options: {marchBudget: 64, samplesPerVisit: 16}},
+    'staged-128': {renderer: 'staged', options: {marchBudget: 128, samplesPerVisit: 16}},
     'staged-32-inline': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 16, queueChecks: false}},
 };
 if (flags.improved) for (const [name, variant] of Object.entries(variants)) variants[`${name}+`] = {...variant, source: 'improved'};
@@ -39,7 +41,7 @@ const extra = (scene, name) => name.endsWith('+') && heights[scene] ? {bounds: {
 
 const wanted = flags.only ? flags.only.split(',') : Object.keys(variants);
 const job = (scene, name) => ({
-    scene, ...variants[name], options: {...variants[name].options, ...flags.profile && {profile: true}}, extra: extra(scene, name), width: Number(flags.size), height: Number(flags.size), samples: Number(flags.samples), tileSize: Number(flags.tile),
+    scene, ...variants[name], options: {...variants[name].options, ...flags.profile && {profile: true}}, extra: extra(scene, name), width: Number(flags.size), height: Number(flags.size), samples: Number(flags.samples), tileSize: variants[name].tileSize ?? Number(flags.tile),
 });
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
