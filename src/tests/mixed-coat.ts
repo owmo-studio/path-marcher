@@ -34,7 +34,7 @@ export function testMixedCoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                 }`;
             const paths = readMaterialSamples(gl, vertex, fragment, 64);
             const count = paths.length / 4;
-            const pCoat = strength * coat.selection;
+            const pCoat = strength * coat;
             const sums = Array.from({length: 3}, () => [0, 0, 0]);
             const squares = sums.map(row => row.slice());
             let selected = 0;
@@ -51,10 +51,10 @@ export function testMixedCoat(gl: WebGL2RenderingContext, vertex: string, drawSh
                     squares[2][c] += w * w;
                 }
             }
-            // The base receives the complement of the coat selection probability,
-            // including coat samples that subsequently mask below the surface.
+            // The base receives everything that the coat doesn't reflect away, including light that the
+            // coat's bumps send into each other.
             const expectedBase = diffuse.map(channel => channel * (1 - pCoat));
-            const expectedCoat = albedo.map(() => strength * coat.energy);
+            const expectedCoat = albedo.map(() => strength * coat);
             const expected = [expectedBase, expectedCoat, expectedBase.map((v, c) => v + expectedCoat[c])];
             const label = `${degrees}° strength ${strength}`;
             if (Math.abs(selected - count * pCoat) > 5 * Math.sqrt(count * pCoat * (1 - pCoat)) + 1) {

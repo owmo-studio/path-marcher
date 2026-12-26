@@ -109,7 +109,8 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
         rayOutgoing = normalize(reflect(-s.view, s.coatFacet));
         float NoL, NoV;
         if (!litFromAbove(s, rayOutgoing, NoL, NoV)) return vec4(0.0);
-        return clearcoatLobe(s, rayOutgoing, NoL, NoV, s.coatFacet, s.clearcoatW);
+        float cosHalf = clamp(dot(s.view, s.coatFacet), 0.0, 1.0);
+        return clearcoatLobe(s, NoL, NoV, s.coatFacet, s.mat.clearcoat * F_Dielectric(cosHalf, 1.0, 1.5));
 
     } else if (rnd < cdf[5]) // REFRACTION
     {

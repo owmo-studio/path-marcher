@@ -13,15 +13,10 @@ const uint MAX_BUMPS = 32u;
 vec2 bumpPair(uint draw) { return draw == 0u ? shuffledPair(BUMPS) : randomPair(draw); }
 
 // Chance that light leaves in this direction without meeting another bump, on the side it reflects or
-// refracts to. It is the height-correlated Smith term that the one-bounce lobes already include.
+// refracts to.
 float escapeChance(in Lobes s, vec3 light, bool reflects) {
-    vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
-    vec3 localView = normalize(s.viewLocal);
-    vec3 localLight = toLocal(s.t, s.b, s.n, reflects ? light : -light);
-    if (localLight.z <= 0.0 || localView.z <= 0.0) return 0.0;
-    float viewRoot = length(vec3(localView.xy * slopeWidth, localView.z));
-    float lightRoot = length(vec3(localLight.xy * slopeWidth, localLight.z));
-    return localLight.z * (viewRoot + localView.z) / (localLight.z * viewRoot + localView.z * lightRoot);
+    return escapeBetweenBumps(normalize(s.viewLocal), toLocal(s.t, s.b, s.n, reflects ? light : -light),
+                              vec2(s.mat.roughnessX, s.mat.roughnessY));
 }
 
 // Send light on from one more bump. Returns whether it got away.
