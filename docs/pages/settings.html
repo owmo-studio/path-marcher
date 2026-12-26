@@ -11,7 +11,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 <section id="renderer">
     <h2>Renderer</h2>
     <js>const renderer = createRenderer(gl, {scene, samples: 256});</js>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>scene</code></td><td>A grey ball</td><td>The <a href="#scene">scene</a> to render.</td></tr>
@@ -43,7 +43,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 <section id="textures">
     <h2>Textures</h2>
     <p>Pictures and data that your GLSL can read. The <a href="textures.html">Textures</a> page shows how to use them.</p>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>srgb</code></td><td>false</td><td>Set it to <code>true</code> for color pictures, or they look washed out.</td></tr>
@@ -86,7 +86,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
         </tbody>
     </table></div>
     <h3>For every light</h3>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>radiance</code></td><td>None</td><td>Color and brightness of its surface. Without it, the light only marks something in the scene that glows, so bounces can aim there.</td></tr>
@@ -100,7 +100,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 
 <section id="fog">
     <h2>Fog</h2>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>density</code></td><td>Required</td><td>How thick it is. Light travels about <code>1 / density</code> units before it scatters.</td></tr>
@@ -116,7 +116,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 <section id="materials">
     <h2>Materials</h2>
     <p><code>newMaterial(hit.matID)</code> starts with these values.</p>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>albedo</code></td><td><code>vec3(0.5)</code></td><td>Color. On metal, the color of reflections. In glass, the tint.</td></tr>
@@ -146,7 +146,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 <section id="hit">
     <h2>Hit</h2>
     <p>What <code>getMaterial</code> receives. <a href="tricks.html">Material tricks</a> shows what you can do with it.</p>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What it is</th></tr></thead>
         <tbody>
             <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>.</td></tr>
@@ -170,7 +170,7 @@ description: Every setting for the renderer, scene, camera, lights, fog and mate
 
 <section id="renderer-advanced">
     <h2>More for the renderer</h2>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>bounceLimits.maxSurfaceHits</code></td><td>64</td><td>How many times a path can land, counting the first.</td></tr>

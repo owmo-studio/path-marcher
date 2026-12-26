@@ -158,4 +158,14 @@ a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; te
     .viewer .code { overflow: visible; }
 }
 @media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards, .pair { grid-template-columns: minmax(0, 1fr); } .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
+/* On a phone, a setting and its default share a line, with the description under them. */
+@media (max-width: 34rem) {
+    table.settings, table.settings :is(thead, tbody) { display: block; }
+    table.settings tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    table.settings td { border: 0; padding: 0; }
+    table.settings tbody tr { padding: .75rem 0; border-top: 1px solid #d4d4d4; row-gap: .25rem; }
+    table.settings :is(td, th):nth-child(2) { padding-right: 0; text-align: right; }
+    table.settings td:nth-child(3) { grid-column: 1 / -1; }
+    table.settings th:nth-child(3) { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
