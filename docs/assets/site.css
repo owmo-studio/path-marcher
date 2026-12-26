@@ -47,7 +47,7 @@ footer { margin-top: 6rem; display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 
 /* Code */
-pre { flex: 1; min-width: 0; margin: 0; padding: 1.125rem 1.25rem; color: #f1efe9; font: .8125rem/1.65 var(--mono); overflow-x: auto; tab-size: 4; }
+pre { flex: 1; min-width: 0; margin: 0; padding: 1.125rem; color: #f1efe9; font: .8125rem/1.65 var(--mono); overflow-x: auto; tab-size: 4; }
 pre i { font-style: normal; color: #a3a3a3; }
 pre b { font-weight: 400; color: #ffa53d; }
 code { font: .875em/1.5 var(--mono); }

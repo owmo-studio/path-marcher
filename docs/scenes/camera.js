@@ -37,7 +37,7 @@ const view = (code, alt) => still({code, alt, scene: text => ({...steps, camera:
 const exposed = v => `const exposure = ${v};
 // The ACES film look by Krzysztof Narkowicz
 const displayTransform = \`
-${film.trim().replace(' * 0.6;', ' * \${exposure.toFixed(2)} * 0.6;')}\`;`;
+${film.trim().replace('vec3 x = max(hdr.rgb,', 'vec3 x = hdr.rgb * \${exposure.toFixed(2)};\n    x = max(x,')}\`;`;
 const tower = {...steps, camera: {position: [5.2, 5, 6.2], lookAt: [0, 1.75, 0], focalLength: 32, sensorHeight: 24, fStop: 0}};
 
 // Two decimals at most, and never -0.
@@ -59,7 +59,8 @@ export const camera = {
         code: v => `const camera = {
     position: [1.15, 1.15, 4.7],
     lookAt: [${neat(1.15 - 0.245 * (4.7 - v))}, ${neat(1.15 - 0.117 * (4.7 - v))}, ${v}],
-    focalLength: 50, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.05,
+    focalLength: 50, sensorHeight: 24,
+    fStop: 1.4, sceneUnit: 0.05,
 };`, scene: lens,
     }),
     'camera-unit': setting('sceneUnit', [1, 0.3, 0.1, 0.05, 0.02], 3, v => `const camera = {
