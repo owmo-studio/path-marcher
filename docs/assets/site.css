@@ -100,9 +100,9 @@ figcaption { font-size: .9375rem; line-height: 1.45; color: var(--graphite); max
 .study:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .study img { aspect-ratio: 1; }
 .viewer { width: min(76rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: 0; background: var(--paper); color: inherit; }
-.viewer[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.viewer[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
 .viewer::backdrop { background: rgb(38 38 38 / .82); }
-.viewer img { aspect-ratio: 1; object-fit: cover; }
+.viewer img { aspect-ratio: 1; max-height: calc(100dvh - 2rem); object-fit: cover; }
 .viewer > div { display: flex; flex-direction: column; padding: 1.75rem; min-height: 0; min-width: 0; }
 .viewer .code { min-height: 0; overflow: auto; }
 .viewer .actions [data-close] { margin-left: auto; }
@@ -154,7 +154,7 @@ a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; te
     .split, .hero { grid-template-columns: minmax(0, 1fr); }
     .hero img { aspect-ratio: 3 / 2; }
     .cards, .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .viewer[open] { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+    .viewer[open] { grid-template: auto / minmax(0, 1fr); overflow: auto; }
     .viewer > div { padding: 1.25rem; }
     .viewer .code { overflow: visible; }
 }

@@ -75,6 +75,7 @@ if (studies.length) {
         viewer.querySelector('.code button').textContent = 'Copy';
         history.replaceState(null, '', `#${study.id}`);
         if (!viewer.open) viewer.showModal();
+        viewer.scrollTo(0, 0);
     };
     studies.forEach((study, i) => study.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey) return;
