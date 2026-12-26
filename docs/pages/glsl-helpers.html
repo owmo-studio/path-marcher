@@ -4,7 +4,7 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
 -->
 <header>
     <h1>GLSL helpers</h1>
-    <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import.</p>
+    <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import. Some of them come from other libraries, listed under <a href="#credits">Credits</a>.</p>
     <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
 </header>
 
@@ -100,4 +100,19 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
     <h2>Animation</h2>
     <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
     <js>createRenderer(gl, {scene, samples: 256, defines: {TIME: 1.25}});</js>
+</section>
+
+<section id="credits">
+    <h2>Credits</h2>
+    <p>These functions come from other libraries and authors, some with small changes.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Functions</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+            <tr><td><code>pMod2</code>, <code>pModMirror2</code>, <code>fOpUnionStairs</code>, <code>vmax</code>, <code>vmin</code></td><td><a href="https://mercury.sexy/hg_sdf/">hg_sdf</a> by Mercury. <code>opUnionStairs</code> is based on <code>fOpUnionStairs</code>.</td></tr>
+            <tr><td><code>sdSphere</code>, <code>sdBox</code>, <code>sdCappedCylinder</code>, <code>sdPlane</code>, <code>udQuad</code></td><td><a href="https://iquilezles.org/articles/distfunctions/">Distance functions</a> by Inigo Quilez.</td></tr>
+            <tr><td><code>opUnionSmooth</code>, <code>opIntersectionSmooth</code></td><td>Based on the <a href="https://iquilezles.org/articles/smin/">smooth minimum</a> by Inigo Quilez.</td></tr>
+            <tr><td><code>snoise</code></td><td><a href="https://github.com/ashima/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Copyright notices and licenses are in <a href="https://github.com/owmo-studio/path-marcher/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>.</p>
 </section>

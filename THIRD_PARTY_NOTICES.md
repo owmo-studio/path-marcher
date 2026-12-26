@@ -7,8 +7,9 @@ Copyright (C) 2011 by Ashima Arts (Simplex noise)
 
 Copyright (C) 2011-2016 by Stefan Gustavson (Classic noise and others)
 
-The domain repetition and stair union helpers in `src/glsl/render/sdf.glsl`
-derive from [hg_sdf](https://mercury.sexy/hg_sdf/), used under its MIT option.
+The domain repetition and stair union helpers in `src/glsl/render/sdf.glsl`, and
+`vmax` and `vmin` in `src/glsl/render/utils.glsl`, derive from
+[hg_sdf](https://mercury.sexy/hg_sdf/), used under its MIT option.
 
 Copyright (c) 2011-2021 Mercury Demogroup
 
@@ -31,6 +32,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Distance functions
+
+`sdSphere`, `sdBox`, `sdCappedCylinder`, `sdPlane` and `udQuad` in
+`src/glsl/render/sdf.glsl` follow the
+[distance functions](https://iquilezles.org/articles/distfunctions/) published by
+Inigo Quilez. `opUnionSmooth` and `opIntersectionSmooth` use his polynomial
+[smooth minimum](https://iquilezles.org/articles/smin/).
 
 ## Sobol direction numbers
 
