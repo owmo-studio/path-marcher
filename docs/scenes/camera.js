@@ -39,6 +39,9 @@ const displayTransform = \`
 ${film.trim().replace(' * 0.6;', ' * \${exposure.toFixed(2)} * 0.6;')}\`;`;
 const tower = {...steps, camera: {position: [5.2, 5, 6.2], lookAt: [0, 1.75, 0], focalLength: 32, sensorHeight: 24, fStop: 0}};
 
+// Two decimals at most, and never -0.
+const neat = value => String(Number(value.toFixed(2)) + 0);
+
 export const camera = {
     'camera-focal': setting('focalLength', [18, 24, 35, 50, 85, 135], 3, v => `const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
@@ -54,7 +57,7 @@ export const camera = {
         // The same line of sight each time, so only the focus changes.
         code: v => `const camera = {
     position: [1.15, 1.15, 4.7],
-    lookAt: [${(1.15 - 0.245 * (4.7 - v)).toFixed(2)}, ${(1.15 - 0.117 * (4.7 - v)).toFixed(2)}, ${v}],
+    lookAt: [${neat(1.15 - 0.245 * (4.7 - v))}, ${neat(1.15 - 0.117 * (4.7 - v))}, ${v}],
     focalLength: 50, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.05,
 };`, scene: lens,
     }),
