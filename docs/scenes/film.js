@@ -1,4 +1,5 @@
-// The display curve every picture in the documentation uses. It rolls bright areas off softly, like film.
+// The display curve every picture in the documentation uses: the ACES film look by Krzysztof Narkowicz, CC0 or MIT.
+// https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
 export const film = `
 vec3 displayTransform(vec4 hdr) {
     vec3 x = max(hdr.rgb, vec3(0.0)) * 0.6;

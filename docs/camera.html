@@ -149,10 +149,10 @@
 
 <section id="display">
     <h2>From light to picture</h2>
-    <p>A render holds far more brightness than a screen can show. A display curve squeezes it in. The default one is plain and a little flat. These docs use one that acts more like film, with deeper shadows and softer highlights.</p>
+    <p>A render holds far more brightness than a screen can show. A display curve squeezes it in. The default one is plain and a little flat. These docs use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
     <div class="pair">
         <figure><img src="assets/img/camera-default.webp" alt="The blocks with the default display. Colors are flat and soft." width="1080" height="720" loading="lazy"><figcaption>The default</figcaption></figure>
-        <figure><img src="assets/img/camera-perspective.webp" alt="A spiral of colored blocks around a tower, seen through a normal lens." width="1080" height="720" loading="lazy"><figcaption>The film curve</figcaption></figure>
+        <figure><img src="assets/img/camera-perspective.webp" alt="A spiral of colored blocks around a tower, seen through a normal lens." width="1080" height="720" loading="lazy"><figcaption>The ACES film look</figcaption></figure>
     </div>
 </section>
 
@@ -168,6 +168,7 @@
         <div class="controls"><label for="d-camera-exposure">exposure</label><input id="d-camera-exposure" type="range" min="0" max="4" value="2" aria-valuetext="1"><output for="d-camera-exposure">1</output></div>
     </figure>
     <div class="code" data-for="camera-exposure"><pre>const exposure = <b>1</b>;
+<i>// The ACES film look by Krzysztof Narkowicz</i>
 const displayTransform = `
 vec3 displayTransform(vec4 hdr) {
     vec3 x = max(hdr.rgb, vec3(0.0)) * ${exposure.toFixed(2)} * 0.6;

@@ -35,6 +35,7 @@ Material getMaterial(Hit hit) {
 const view = (code, alt) => still({code, alt, scene: text => ({...steps, camera: run(text, 'camera')})});
 
 const exposed = v => `const exposure = ${v};
+// The ACES film look by Krzysztof Narkowicz
 const displayTransform = \`
 ${film.trim().replace(' * 0.6;', ' * \${exposure.toFixed(2)} * 0.6;')}\`;`;
 const tower = {...steps, camera: {position: [5.2, 5, 6.2], lookAt: [0, 1.75, 0], focalLength: 32, sensorHeight: 24, fStop: 0}};
