@@ -1,21 +1,21 @@
-// "Your first scene", one step at a time, and the picture that settles as samples add up.
+// "Your first scene", one step at a time, and an image at increasing sample counts.
 import {ballShape} from './ball.js';
 import {dial, panel, run, still} from './tools.js';
 
 const firstMap = `SDF map(vec3 p) {
     SDF floor = SDF(p.y, vec3(0.0));
-    SDF ball = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
-    return opUnion(floor, opUnion(ball, block));
+    SDF sphere = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
+    SDF box = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
+    return opUnion(floor, opUnion(sphere, box));
 }`;
 const firstMaterial = `Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    if (hit.matID.x == 1.0) {          // the ball: gold
+    if (hit.matID.x == 1.0) {          // sphere: gold
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
         mat.roughness = 0.2;
     }
-    if (hit.matID.x == 2.0) {          // the block: glossy blue
+    if (hit.matID.x == 2.0) {          // box: glossy blue plastic
         mat.albedo = vec3(0.05, 0.2, 0.45);
         mat.ior = 1.5;
         mat.roughness = 0.15;
@@ -27,13 +27,13 @@ const firstSky = `vec3 environment(vec3 direction) {
     return mix(horizon, above, max(direction.y, 0.0));
 }`;
 const cameraCode = `const camera = {
-    position: [2.2, 1.0, 6.5],   // where it stands
-    lookAt: [0.2, 0.8, 0],       // what it points at and focuses on
+    position: [2.2, 1.0, 6.5],   // position of the camera
+    lookAt: [0.2, 0.8, 0],       // point it faces and focuses on
     focalLength: 40, sensorHeight: 24, fStop: 0,
 };`;
 const lightCode = `const lights = [
-    // A soft panel up on the left.
-    // u and v point from its middle to two of its edges.
+    // A panel above and to the left.
+    // u and v run from its center to two of its edges.
     {
         type: 'rect', center: [-3, 4, 3],
         u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
@@ -101,9 +101,9 @@ const plain = {map: firstMap, camera: run(cameraCode, 'camera')};
 const first = (code, alt, scene) => still({code, alt, scene: () => scene, options: () => ({presentation: undefined})});
 
 export const start = {
-    'first-sphere': first('', 'A grey ball under a blue sky.', {}),
-    'first-map': first(`${steps.map}\n\n${cameraCode}`, 'A grey ball and a grey block on a floor.', plain),
-    'first-material': first(steps.material, 'The same scene with a gold ball and a glossy blue block.', {...plain, surfaceMaterial: firstMaterial}),
+    'first-sphere': first('', 'A grey sphere under a blue sky.', {}),
+    'first-map': first(`${steps.map}\n\n${cameraCode}`, 'A grey sphere and a grey block on a floor.', plain),
+    'first-material': first(steps.material, 'The same scene with a gold sphere and a glossy blue block.', {...plain, surfaceMaterial: firstMaterial}),
     'first-light': first(steps.light, 'The same scene lit by a warm panel and a dim evening sky.',
         {...plain, surfaceMaterial: firstMaterial, environment: firstSky, lights: run(lightCode, 'lights')}),
     samples: dial({

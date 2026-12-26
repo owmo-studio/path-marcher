@@ -44,7 +44,7 @@ SDF map(vec3 p) {
 
 export const tricks = {
     'trick-lamp': still({
-        width: 1000, height: 1000, alt: 'A glowing ball beside a mirror. In the mirror, the ball is dark, and it lights nothing around it.',
+        width: 1000, height: 1000, alt: 'A glowing sphere beside a mirror. In the mirror, the sphere is dark, and it lights nothing around it.',
         code: lines('quietLamp', `
 mat.albedo = vec3(0.3, 0.12, 0.05);
 if (hit.bounce == 0) mat.emission = vec3(1.6, 0.6, 0.14);`),

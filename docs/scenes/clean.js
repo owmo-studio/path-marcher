@@ -16,7 +16,7 @@ SDF map(vec3 p) {
 
 export const clean = {
     'clean-dots': dial({
-        setting: 'roughness after a matte landing', values: [0, 0.7], start: 1, alt: 'Two clear glass balls in the sun at 1,024 samples, with',
+        setting: 'roughness after a matte hit', values: [0, 0.7], start: 1, alt: 'Two clear glass spheres in the sun at 1,024 samples, with',
         code: v => `bool spread = false;
 
 Material getMaterial(Hit hit) {

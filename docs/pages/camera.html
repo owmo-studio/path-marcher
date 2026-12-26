@@ -1,35 +1,35 @@
 <!--
 title: Camera
-description: Lenses, focus, blur, flat views and exposure.
+description: Focal length, depth of field, scene scale, orthographic views, display curves and exposure.
 -->
 <header>
     <h1>Camera</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">The camera works like a real one. Choose a lens, point it, focus it, and open it up for blur.</p>
+    <p class="lead" style="margin:1.25rem 0 2rem">The camera uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
     <hero name="camera-hero">
 </header>
 
-<demo name="camera-focal" title="Choose a lens">
-        <p><code>focalLength</code> is in millimeters, just like on a real lens. Low numbers see wide and stretch space. High ones zoom in and flatten it.</p>
-        <p><code>sensorHeight</code> of 24 matches a full-frame camera, so numbers you know from photography work here.</p>
+<demo name="camera-focal" title="Focal length">
+        <p><code>focalLength</code> is in millimeters. Low values give a wide view with strong perspective, and high values give a narrow view with little perspective.</p>
+        <p>A <code>sensorHeight</code> of 24 matches a full-frame camera, so focal lengths give the same vertical view as on one.</p>
 </demo>
 
-<demo name="camera-fstop" title="Blur the background">
-        <p><code>fStop</code> opens the lens. Lower numbers blur more. 0 is special: it turns blur off, and everything is sharp.</p>
-        <p>Bright spots out of focus become six-sided, as they do with six blades in a lens.</p>
+<demo name="camera-fstop" title="Depth of field">
+        <p><code>fStop</code> sets the size of the lens opening. Lower values blur more. A value of 0 turns depth of field off, so everything is sharp.</p>
+        <p>Bright points that are out of focus appear as hexagons, as with a six-blade aperture.</p>
 </demo>
 
-<demo name="camera-focus" title="Choose what’s sharp">
-        <p>The camera focuses on <code>lookAt</code>. To focus on something else without turning the camera, slide that point along the same line of sight.</p>
+<demo name="camera-focus" title="Focus">
+        <p>The camera focuses at the distance of <code>lookAt</code>. To change the focus without turning the camera, move <code>lookAt</code> along the line of sight.</p>
 </demo>
 
-<demo name="camera-unit" title="Say how big the scene is">
-        <p>A real lens blurs a toy much more than a building. <code>sceneUnit</code> says how many meters one unit is, so the blur fits the scale.</p>
-        <p>If <code>fStop</code> seems to do nothing, this is usually why. Try 0.1 or 0.01.</p>
+<demo name="camera-unit" title="Scene scale">
+        <p><code>sceneUnit</code> sets how many meters one scene unit represents. Depth of field depends on this scale: a lens blurs a small object nearby more than a building far away.</p>
+        <p>If <code>fStop</code> has no visible effect, the scene scale is usually too large. Try a <code>sceneUnit</code> of 0.1 or 0.01.</p>
 </demo>
 
 <section>
-    <h2>Drop the perspective</h2>
-    <p>Set <code>orthoScale</code> for a flat view, as in isometric drawings. It’s the height of the picture in scene units, and it takes over from <code>focalLength</code>.</p>
+    <h2>Orthographic view</h2>
+    <p><code>orthoScale</code> turns off perspective, as in isometric drawings. It sets the height of the view in scene units and replaces <code>focalLength</code>.</p>
     <div class="pair">
         <figure><shot-only name="camera-perspective"><figcaption>A 32 mm lens</figcaption></figure>
         <figure><shot-only name="camera-ortho"><figcaption><code>orthoScale: 6.2</code></figcaption></figure>
@@ -38,8 +38,8 @@ description: Lenses, focus, blur, flat views and exposure.
 </section>
 
 <section id="display">
-    <h2>From light to picture</h2>
-    <p>A render holds far more brightness than a screen can show. A display curve squeezes it in. The default one is plain and a little flat. These docs use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
+    <h2>Display curve</h2>
+    <p>A render contains a wider range of brightness than a screen can show. A display curve, also called tone mapping, compresses it. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
     <div class="pair">
         <figure><shot-only name="camera-default"><figcaption>The default</figcaption></figure>
         <figure><shot-only name="camera-perspective"><figcaption>The ACES film look</figcaption></figure>
@@ -47,23 +47,23 @@ description: Lenses, focus, blur, flat views and exposure.
 </section>
 
 <demo name="camera-exposure" title="Exposure">
-        <p>To brighten or darken the whole picture, multiply the light before the curve. This code has both, so you can use it as it is:</p>
+        <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
         <p>Pass it to the renderer as <code>presentation: {displayTransform}</code>.</p>
 </demo>
 
 <section>
-    <h2>What it costs</h2>
-    <p>A lens, a flat view and exposure cost nothing. Blur adds grain, most of all around small, bright lamps. A larger, dimmer lamp blurs into the same disc and comes out smooth with far fewer samples. It’s quicker to frame the picture with <code>fStop: 0</code> and add blur last.</p>
+    <h2>Performance</h2>
+    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
 </section>
 
 <section>
-    <h2>If it looks wrong</h2>
+    <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>There’s no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
-            <tr><td><strong>Everything is blurry</strong></td><td><code>lookAt</code> isn’t on anything. Put it on the surface you want sharp.</td></tr>
-            <tr><td><strong>The picture is black</strong></td><td>The camera may be inside a wall or the floor.</td></tr>
-            <tr><td><strong>Balls look like eggs</strong></td><td>That’s a wide lens near the edge of the frame. Step back and use a longer one.</td></tr>
+            <tr><td><strong>There is no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
+            <tr><td><strong>Everything is blurry</strong></td><td><code>lookAt</code> isn’t at the distance of a surface. Place it on the surface that should be sharp.</td></tr>
+            <tr><td><strong>The image is black</strong></td><td>The camera may be inside a wall or the floor.</td></tr>
+            <tr><td><strong>Spheres look stretched</strong></td><td>Wide lenses stretch shapes near the edge of the frame. Move the camera back and use a higher <code>focalLength</code>.</td></tr>
         </tbody>
     </table></div>
 </section>

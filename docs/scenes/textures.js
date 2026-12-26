@@ -88,7 +88,7 @@ const line = Array.from({length: 240}, (_, i) => {
         0.26 * (Math.cos(t) - 2 * Math.cos(2 * t)), -0.26 * Math.sin(3 * t)];
 });
 for (let i = 0; i < data.length; i++) {
-    // The middle of each cell, in a box from -1.1 to 1.1
+    // The center of each cell, in a box from -1.1 to 1.1
     const [x, y, z] = [i % size, Math.floor(i / size) % size, Math.floor(i / size ** 2)]
         .map(cell => ((cell + 0.5) / size * 2 - 1) * 1.1);
     data[i] = Math.min(...line.map(([a, b, c]) => Math.hypot(x - a, y - b, z - c))) - 0.2;
@@ -96,7 +96,7 @@ for (let i = 0; i < data.length; i++) {
 const textures = {knot: {data, width: size, height: size, depth: size, format: 'r16f'}};`;
 export const knotMap = `float shape(vec3 p) {
     p.y -= 0.98;
-    // Outside the box there is nothing to read, so step up to it.
+    // Outside the box there is no data, so step to its surface.
     float outside = length(max(abs(p) - 1.1, 0.0));
     if (outside > 0.0) return outside + 0.05;
     return texture(knot, p / 2.2 + 0.5).r * 0.9;

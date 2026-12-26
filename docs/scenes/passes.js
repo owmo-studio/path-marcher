@@ -31,11 +31,11 @@ export const passes = {
     'passes-beauty': still({alt: 'The courtyard, with sun falling through its arches.', code: '', scene: () => scene}),
     'passes-albedo': data({
         pass: 'albedo', numbers: 4, color: ([r, g, b]) => [r, g, b].map(screen),
-        alt: 'The courtyard in flat colors, without any light or shadow. The glass ball is white and the sky is black.',
+        alt: 'The courtyard in flat colors, without any light or shadow. The glass sphere is white and the sky is black.',
     }),
     'passes-normal': data({
         pass: 'normal', numbers: 4, color: ([x, y, z]) => [x, y, z].map(n => n * 0.5 + 0.5),
-        alt: 'The courtyard colored by direction: the floor is green, the wall is blue and the balls blend from one color to the next.',
+        alt: 'The courtyard colored by direction: the floor is green, the wall is blue and the spheres blend from one color to the next.',
     }),
     'passes-depth': data({
         pass: 'averageDepth', numbers: 1, color: ([distance]) => Array(3).fill(Math.min(Math.max(1 - (distance - 5) / 11, 0), 1)),
@@ -46,7 +46,7 @@ export const passes = {
         alt: 'The wall with its arches in white, and everything else in black.',
     }),
     'passes-changed': still({
-        alt: 'The same courtyard with a blue-green wall. The glass ball still shows the wall in its old color.', code: change, scene: () => scene,
+        alt: 'The same courtyard with a blue-green wall. The glass sphere still shows the wall in its old color.', code: change, scene: () => scene,
         options: () => ({passes: ['beauty', 'wall']}),
         // Run the code on the page with this render's passes.
         show: passes => run(change.replace('renderer.present(beauty);', ''), 'beauty', {renderer: {readPasses: () => passes}}),

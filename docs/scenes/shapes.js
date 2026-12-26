@@ -30,7 +30,7 @@ const ONE = color => `mat.albedo = vec3(${color});`;
 
 export const shapes = {
     'shape-first': still({
-        alt: 'An orange ball and a teal block on a floor.',
+        alt: 'An orange sphere and a teal block on a floor.',
         code: `SDF shape(vec3 p) {
     float ball = sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8);
     float block = sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6));
@@ -39,12 +39,12 @@ export const shapes = {
         scene: code => studio(code, TWO),
     }),
     'shape-blend': dial({
-        setting: 'blend', values: [0.01, 0.1, 0.25, 0.5, 0.9], start: 3, alt: 'An orange ball melting into a teal block, with',
+        setting: 'blend', values: [0.01, 0.1, 0.25, 0.5, 0.9], start: 3, alt: 'An orange sphere joined to a teal box, with',
         code: v => `SDF shape(vec3 p) {
-    SDF ball = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
+    SDF sphere = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
     vec3 q = p - vec3(0.4, 0.6, 0.0);
-    SDF block = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
-    return opUnionSmooth(ball, block, ${float(v)});
+    SDF box = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
+    return opUnionSmooth(sphere, box, ${float(v)});
 }`,
         scene: code => studio(code, TWO),
     }),
@@ -54,33 +54,33 @@ export const shapes = {
     p -= vec3(0.0, 0.95, 0.0);
     p.xz = rotate(p.xz, 0.6);
     float cube = sdBox(p, vec3(0.9));
-    float d = max(cube, sdSphere(p, 1.2));     // keep where both are
+    float d = max(cube, sdSphere(p, 1.2));     // intersection
     float hole = min(length(p.xy), min(length(p.yz), length(p.xz))) - ${float(v)};
-    d = max(d, -hole);                         // cut the holes away
+    d = max(d, -hole);                         // subtraction
     return SDF(d, vec3(0.0));
 }`,
         scene: code => studio(code, ONE('0.86, 0.62, 0.2')),
     }),
     'shape-round': dial({
-        setting: 'soft', values: [0, 0.05, 0.12, 0.3, 0.6], start: 2, alt: 'A block with softer and softer edges, with',
+        setting: 'radius', values: [0, 0.05, 0.12, 0.3, 0.6], start: 2, alt: 'A box with rounded edges, with',
         code: v => `SDF shape(vec3 p) {
-    float soft = ${float(v)};
+    float radius = ${float(v)};
     p -= vec3(0.0, 0.8, 0.0);
     p.xz = rotate(p.xz, 0.55);
-    float d = sdBox(p, vec3(1.0, 0.8, 0.7) - soft) - soft;
+    float d = sdBox(p, vec3(1.0, 0.8, 0.7) - radius) - radius;
     return SDF(d, vec3(0.0));
 }`,
         scene: code => studio(code, ONE('0.55, 0.12, 0.14')),
     }),
     'shape-repeat': dial({
-        setting: 'spacing', values: [0.55, 0.7, 0.9, 1.2, 1.7], start: 2, alt: 'A field of soft pegs, with',
+        setting: 'spacing', values: [0.55, 0.7, 0.9, 1.2, 1.7], start: 2, alt: 'A grid of rounded pegs, with',
         code: v => `SDF shape(vec3 p) {
     float spacing = ${float(v)};
     vec2 cell = pMod2(p.xz, vec2(spacing));
     float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
     p.y -= height;
     float d = sdCappedCylinder(p, height, 0.13) - 0.05;
-    // Shorter steps, because a ray only sees the peg in its own cell.
+    // Shorter steps, because only the peg in the current cell is measured.
     return SDF(d * 0.6, vec3(0.0));
 }`,
         scene: code => ({...studio(code, `
@@ -96,13 +96,13 @@ SDF map(vec3 p) { return opUnion(SDF(p.y, vec3(-1.0)), shape(p)); }`}),
     p.xz = rotate(p.xz, p.y * ${float(v)});
     p.y -= 1.1;
     float d = sdBox(p, vec3(0.5, 1.1, 0.5)) - 0.04;
-    // Shorter steps, because the shape is bent.
+    // Shorter steps, because the shape is deformed.
     return SDF(d * 0.6, vec3(0.0));
 }`,
         scene: code => studio(code, ONE('0.14, 0.24, 0.42')),
     }),
     'shape-ripple': dial({
-        setting: 'ripple', values: [0, 0.05, 0.1, 0.18, 0.28], start: 2, alt: 'A ball with a surface shaped by noise, with',
+        setting: 'depth', values: [0, 0.05, 0.1, 0.18, 0.28], start: 2, alt: 'A sphere displaced by noise, with',
         code: v => `SDF shape(vec3 p) {
     p -= vec3(0.0, 0.98, 0.0);
     float d = sdSphere(p, 0.95) + ${float(v)} * snoise(p * 1.8);

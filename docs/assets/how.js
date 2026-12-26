@@ -8,8 +8,8 @@ const box = (x, y, b) => {
 };
 const shapes = [
     ['the ground', (x, y) => GROUND - y],
-    ['the ball', (x, y) => Math.hypot(x - BALL.x, y - BALL.y) - BALL.r],
-    ['the block', (x, y) => box(x, y, BOX)],
+    ['the sphere', (x, y) => Math.hypot(x - BALL.x, y - BALL.y) - BALL.r],
+    ['the box', (x, y) => box(x, y, BOX)],
 ];
 const nearest = (x, y, list = shapes) => list.map(([name, f]) => ({name, d: f(x, y)})).reduce((a, b) => b.d < a.d ? b : a);
 
@@ -78,7 +78,7 @@ function pointer(root, move) {
         marks.replaceChildren(...circles, svg('path', {d: `M${EYE.x} ${EYE.y}L${x} ${y}`, stroke: '#102211', 'stroke-width': 2}), ...dots,
             ...(hit ? [svg('circle', {cx: x, cy: y, r: 7, fill: '#e07904'})] : []), eye());
         output.textContent = `${degrees.toFixed(1)}°`;
-        status.textContent = hit ? `${steps} steps, then it lands on ${hit}` : `${steps} steps, then it leaves the scene and sees the sky`;
+        status.textContent = hit ? `${steps} steps, then the ray hits ${hit}` : `${steps} steps, then the ray leaves the scene and returns the sky color`;
     };
     input.addEventListener('input', () => march(+input.value));
     pointer(root, (x, y) => {
@@ -145,7 +145,7 @@ function pointer(root, move) {
             const length = path.getTotalLength();
             path.animate([{strokeDasharray: length, strokeDashoffset: length}, {strokeDasharray: length, strokeDashoffset: 0}], {duration: Math.min(900, length * .8), easing: 'ease-out'});
         }
-        status.textContent = `${found} of ${sent} ${sent === 1 ? 'path' : 'paths'} got light from the lamp`;
+        status.textContent = `${found} of ${sent} ${sent === 1 ? 'path' : 'paths'} received light from the light source`;
     }
     for (const button of figure.querySelectorAll('[data-send]')) button.addEventListener('click', () => { for (let k = 0; k < +button.dataset.send; k++) send(); });
     figure.querySelector('[data-clear]').addEventListener('click', reset);

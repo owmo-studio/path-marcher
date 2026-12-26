@@ -4,21 +4,21 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-**Foggy scenes get darker.** Light now scatters once in fog unless you say otherwise. To keep the old look, set
+**Scenes with fog render darker.** Light now scatters once in fog by default. To keep the previous result, set
 `maxScatters: 64` in `fog`.
 
-- **Added** `maxScatters` to `fog`, for how many times light can scatter in the mist.
-- **Changed** fog to scatter light once by default. That removes most of the bright dots around lamps and beams,
-  and each sample is faster. Haze gets about 2% darker, mist in daylight 20 to 40%, and the thickest fog more
-  than half. Raise `maxScatters` to 4 for mist in daylight, or 8 for very thick fog.
-- **Changed** the default material to the `getMaterial(Hit hit)` form. It looks the same, and scenes that
+- **Added** `maxScatters` to `fog`, the maximum number of times a path can scatter in fog.
+- **Changed** the default number of scatters in fog to 1. This removes most of the bright dots around lights and
+  beams, and each sample is faster. Haze is about 2% darker, fog in daylight 20 to 40%, and very thick fog more
+  than 50%. For fog in daylight, set `maxScatters` to 4, or to 8 for very thick fog.
+- **Changed** the default material to the `getMaterial(Hit hit)` form. The result is the same, and scenes that
   use the older form still work.
-- **Less grain** in fog. Mist and light beams need about half the time to look equally clean, and thick fog
-  about three quarters. The glow around lamps takes as long as before, and so does haze that you can barely
-  see. This part doesn't change the average brightness. Scenes without `fog` render as before.
-- **Fixed** faint lines in very clean, smooth backgrounds, where the canvas's 256 brightness steps showed. The
-  finish now blends them, which moves a color by one step at most. Colors that the canvas can show exactly, such
-  as pure black, stay exact. PNG files of very clean pictures get larger. `beauty` and the other passes don't change.
+- **Reduced noise** in fog. Thin fog and light beams need about half the render time for the same noise level, and
+  thick fog about three quarters. The glow around lights and very thin haze take as long as before. Average
+  brightness doesn't change. Scenes without `fog` render as before.
+- **Fixed** visible steps in smooth backgrounds, caused by the 256 brightness levels of the canvas. The output is
+  now dithered, which changes a color by at most one level. Colors that the canvas can show exactly, such as pure
+  black, don't change. PNG files of images with little noise get larger. `beauty` and the other passes don't change.
 
 ## 1.4.0
 

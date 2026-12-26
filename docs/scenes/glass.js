@@ -49,8 +49,8 @@ const setting = (name, values, start, lines, alt, striped) =>
 
 export const glass = {
     'glass-tint': setting('absorptionCoefficient', [0, 0.25, 0.5, 1, 2, 4], 3, v =>
-        `mat.albedo = vec3(0.25, 0.8, 0.62);\nmat.absorptionCoefficient = ${v};`, 'A tinted glass block and ball in front of colored rods, with'),
-    'glass-frost': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 3, v => `mat.roughness = ${v};`, 'A glass block and ball in front of colored rods, with'),
-    'glass-cloud': setting('cloudiness', [0, 0.25, 0.5, 1, 2, 5, 20], 3, v => `mat.cloudiness = ${v};`, 'A glass block and ball in front of colored rods, with'),
-    'glass-split': setting('dispersion', [0, 0.31, 0.55, 0.78, 1, 2], 4, v => `mat.ior = 1.62;\nmat.dispersion = ${v};`, 'A glass prism and ball in front of black and white stripes, with', true),
+        `mat.albedo = vec3(0.25, 0.8, 0.62);\nmat.absorptionCoefficient = ${v};`, 'A tinted glass block and sphere in front of colored rods, with'),
+    'glass-frost': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 3, v => `mat.roughness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
+    'glass-cloud': setting('cloudiness', [0, 0.25, 0.5, 1, 2, 5, 20], 3, v => `mat.cloudiness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
+    'glass-split': setting('dispersion', [0, 0.31, 0.55, 0.78, 1, 2], 4, v => `mat.ior = 1.62;\nmat.dispersion = ${v};`, 'A glass prism and sphere in front of black and white stripes, with', true),
 };

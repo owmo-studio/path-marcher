@@ -359,11 +359,11 @@ Material getMaterial(Hit hit) {
 
 const hero = (scene, alt, extra) => ({scene, ...WIDE, alt, ...extra});
 export const images = {
-    'home-hero': hero(courtyard, 'A terracotta courtyard. Sun falls through a row of arches, across a glass ball, a gold ball on a column and a blue cube.', {samples: 4096}),
-    'shapes-hero': hero(shapes, 'Seven shapes on plinths: a ball, a soft cube, a blend of three balls, a carved cube, a twisted bar, a ring and a rippled ball.'),
+    'home-hero': hero(courtyard, 'A terracotta courtyard. Sun falls through a row of arches, across a glass sphere, a gold sphere on a column and a blue cube.', {samples: 4096}),
+    'shapes-hero': hero(shapes, 'Seven shapes on plinths: a sphere, a soft cube, a blend of three spheres, a carved cube, a twisted bar, a ring and a rippled sphere.'),
     'materials-hero': hero(balls, 'Five shader balls in glossy red plastic, gold, marble, aged copper and green glass.'),
-    'glass-hero': hero(glassware, 'A green bottle, a drink in a tumbler, a cut gem, a frosted blue block and a milky ball, lit from behind.'),
+    'glass-hero': hero(glassware, 'A green bottle, a drink in a tumbler, a cut gem, a frosted blue block and a milky sphere, lit from behind.'),
     'light-hero': hero(neon, 'A steel shader ball in a dark room, between a pink neon triangle, a blue tube and an orange tube.'),
-    'fog-hero': hero(sunrise, 'A ring of standing stones at sunrise, with beams of light through low mist.'),
+    'fog-hero': hero(sunrise, 'A ring of standing stones at sunrise, with beams of light through low fog.'),
     'camera-hero': hero(pieces, 'Game pieces on a board. One is sharp, and the lamps behind blur into soft discs.'),
 };

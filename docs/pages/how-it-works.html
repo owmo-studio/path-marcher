@@ -1,58 +1,58 @@
 <!--
 title: How it works
-description: Shapes are distances, rays step through them, and light bounces until a picture appears.
+description: Signed distance functions, ray marching and path tracing, explained with interactive diagrams.
 script: how.js
 -->
 <header>
     <h1>How it works</h1>
-    <p class="lead" style="margin-top:1.25rem">Three ideas are enough to use Path Marcher well: shapes are distances, rays step through them, and light takes many paths.</p>
+    <p class="lead" style="margin-top:1.25rem">Path Marcher combines three techniques. Signed distance functions define the shapes, ray marching finds where a ray hits them, and path tracing simulates the light.</p>
 </header>
 
 <section>
-    <h2>Shapes are distances</h2>
-    <p>There are no meshes. A shape is a small function that answers one question: how far away is the surface from here? Move around the drawing to ask it.</p>
+    <h2>Signed distance functions</h2>
+    <p>Path Marcher doesn’t use meshes. Each shape is a signed distance function (SDF), which returns the distance from any point to the nearest surface. The distance is positive outside the shape, 0 on the surface and negative inside. Move the pointer over the diagram to see the distance at each point.</p>
     <figure class="drawing" id="distance">
-        <svg viewBox="0 0 960 400" role="img" aria-label="A ball and a block standing on the ground. A circle around the pointer grows until it touches the nearest surface."></svg>
+        <svg viewBox="0 0 960 400" role="img" aria-label="A sphere and a box standing on the ground. A circle around the pointer reaches to the nearest surface."></svg>
         <div class="bar"><p class="status" aria-live="polite"></p></div>
     </figure>
-    <p>In a scene, that function is called <code>map</code>. It returns the distance and a number that says which material is there.</p>
+    <p>A scene defines its shapes in a function called <code>map</code>. It returns the distance to the nearest surface and the material ID of that surface.</p>
     <glsl>
 SDF map(vec3 p) {
     SDF ground = SDF(p.y, vec3(0.0));
-    SDF ball = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
-    return opUnion(ground, ball);   // whichever is closer
+    SDF sphere = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
+    return opUnion(ground, sphere);   // the nearer of the two
 }
 </glsl>
 </section>
 
 <section>
-    <h2>Rays take safe steps</h2>
-    <p>To see what a pixel shows, a ray leaves the camera and asks for the distance. Nothing is closer than that, so it can safely jump that far. Then it asks again, until it lands. This is ray marching.</p>
+    <h2>Ray marching</h2>
+    <p>The renderer sends rays from the camera through each pixel. <code>map</code> gives the distance from the ray’s position to the nearest surface, so the ray can advance that far without passing through anything. This repeats until the ray reaches a surface or leaves the scene.</p>
     <figure class="drawing" id="march">
         <svg viewBox="0 0 960 400" role="img" aria-label="A ray leaves the camera and moves toward the shapes in steps. Each step is as long as the distance to the nearest surface."></svg>
-        <div class="controls"><label for="aim">aim</label><input id="aim" type="range" min="-30" max="30" step="0.25"><output></output></div>
+        <div class="controls"><label for="aim">angle</label><input id="aim" type="range" min="-30" max="30" step="0.25"><output></output></div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p>Skim the ray just over the ball and the steps get tiny. That’s why close-up edges and grazing views take longer to render.</p>
+    <p>A ray that passes close to a surface takes many short steps. Edges and shallow viewing angles therefore take longer to render.</p>
 </section>
 
 <section>
-    <h2>Light takes many paths</h2>
-    <p>Where a ray lands, it bounces off in a new direction, again and again, until it finds a light or leaves the scene. Every path below starts at the same pixel.</p>
+    <h2>Path tracing</h2>
+    <p>At each surface, the ray continues in a random direction that depends on the material. The path collects the light it reaches, and ends when it leaves the scene, has lost most of its light or reaches the bounce limit. All paths in this diagram start from the same pixel.</p>
     <figure class="drawing" id="paths">
-        <svg viewBox="0 0 960 400" role="img" aria-label="Paths leave the camera, land on the ground and bounce in different directions. The ones that reach the lamp turn orange."></svg>
+        <svg viewBox="0 0 960 400" role="img" aria-label="Paths leave the camera, hit the ground and bounce in different directions. The ones that reach the light turn orange."></svg>
         <div class="bar">
             <button class="button main" type="button" data-send="1">Send a path</button>
             <button class="button" type="button" data-send="20">Send 20</button>
             <button class="button" type="button" data-clear>Clear</button>
-            <label class="check"><input type="checkbox"> Check the lamp at every bounce</label>
+            <label class="check"><input type="checkbox"> Check the light at every bounce</label>
         </div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p>Most paths miss a small lamp, so finding it by luck leaves grain. If you list the lamp in <code>lights</code>, every bounce checks it directly.</p>
+    <p>Few random paths reach a small light, which leaves noise in the image. When a scene lists its light sources in <code>lights</code>, the renderer also checks one of them directly at every bounce.</p>
 </section>
 
-<demo name="samples" title="Then it averages them">
-        <p>One path per pixel is a guess. Each extra one is a sample, and the picture settles as they add up.</p>
-        <p>Halving the grain takes about four times the samples. Start around 256 to judge a picture, then go higher for the final.</p>
+<demo name="samples" title="Samples">
+        <p>Each path is one sample. The color of a pixel is the average of its samples, so noise decreases as the sample count increases.</p>
+        <p>Halving the noise takes about four times as many samples. Use 256 to evaluate an image and 1,024 or more for a final render.</p>
 </demo>

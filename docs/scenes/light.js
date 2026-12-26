@@ -43,7 +43,7 @@ export const light = {
 }];`, 'a small glowing ball'),
     'light-rect': type(`const lights = [{
     type: 'rect',
-    center: [2.8, 1.5, 1.7],        // the middle of the panel
+    center: [2.8, 1.5, 1.7],        // the center of the panel
     u: [-0.35, 0, 0.65],            // from there to its side edge
     v: [0, 0.9, 0],                 // and to its top edge
     radiance: [17, 16.5, 15.5],
@@ -60,7 +60,7 @@ export const light = {
     type: 'spot',
     position: [-1.6, 4.2, 3.6], radius: 0.12,
     direction: [0.36, -0.86, -0.84],
-    angle: 42, feather: 0.15,       // width of the beam, and its soft edge
+    angle: 42, feather: 0.15,       // beam width and soft edge
     radiance: [900, 780, 600],
 }];`, 'a spotlight'),
     'light-sun': type(`const lights = [{
@@ -72,17 +72,17 @@ export const light = {
     'light-studio': still({
         alt: 'A white shader ball in a studio, softly lit from the left with a bright edge on the right.',
         code: `const lights = [
-    // The main light: large, soft, high on the left.
+    // Key light: large, high on the left.
     panel({
         center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
         width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10],
     }),
-    // An edge light: tall and narrow, a little behind on the right.
+    // Rim light: tall and narrow, behind on the right.
     panel({
         center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
         width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5],
     }),
-    // A dim one overhead, to keep the shadows open.
+    // Fill light: dim, overhead.
     panel({
         center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
         width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4],
@@ -97,7 +97,7 @@ export const light = {
 }`, {lights: run(code, 'lights', {panel})}),
     }),
     'light-size': dial({
-        setting: 'size', values: [0.03, 0.1, 0.25, 0.5, 1], start: 1, alt: 'Plaster shapes and their shadows, lit by a ball of light with',
+        setting: 'size', values: [0.03, 0.1, 0.25, 0.5, 1], start: 1, alt: 'Plaster shapes and their shadows, lit by a sphere of light with',
         code: v => `const size = ${v};
 const lights = [{
     type: 'sphere',
@@ -139,13 +139,13 @@ const lights = [{
         scene: lit,
     }),
     'light-glow': still({
-        alt: 'A small glowing ball drawn in the scene. The picture is full of grain.',
+        alt: 'A small emissive sphere in the scene. The image is very noisy.',
         code: `// in getMaterial: the lamp is a shape that glows
 mat.emission = vec3(260.0, 190.0, 120.0);`,
         scene: () => lamp, samples: 256, exact: true,
     }),
     'light-listed': still({
-        alt: 'The same lamp as a light. The picture is clean.',
+        alt: 'The same source as a light. The image has little noise.',
         code: `const lights = [{
     type: 'sphere',
     position: [-0.6, 2.35, 0.9], radius: 0.09,

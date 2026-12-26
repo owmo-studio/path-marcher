@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Render passes · Path Marcher</title>
-    <meta name="description" content="Take light, color, direction, depth and masks out of a render, and change the picture without rendering again.">
+    <meta name="description" content="Linear light, albedo, normals, depth and custom masks from a render, for compositing and denoising.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -37,12 +37,12 @@
         </ul>
         <p class="label">Render</p>
         <ul>
-            <li><a href="clean-images.html">Clean images</a></li>
-            <li><a href="speed.html">Speed</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
-            <li><a href="tricks.html">Material tricks</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html" aria-current="page">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
@@ -55,47 +55,47 @@
 <main>
 <header>
     <h1>Render passes</h1>
-    <p class="lead" style="margin-top:1.25rem">A render can hand over more than the finished picture. Use passes to adjust colors, clean up grain or add blur without rendering again.</p>
+    <p class="lead" style="margin-top:1.25rem">Render passes are additional images from the same render, such as albedo, normals and depth. They can be used for color changes, denoising and depth effects without rendering again.</p>
 </header>
 
 <section>
-    <h2>Ask for passes</h2>
-    <p>List them when you create the renderer. Read them once <code>step()</code> returns <code>true</code>, and before <code>dispose()</code>.</p>
+    <h2>Request passes</h2>
+    <p>List the passes when creating the renderer. Read them after <code>step()</code> returns <code>true</code> and before calling <code>dispose()</code>.</p>
     <div class="code"><pre>const renderer = createRenderer(gl, {
     scene, samples: 1024,
     passes: ['beauty', 'albedo', 'normal', 'averageDepth'],
 });
 
-<i>// When the render is done:</i>
+<i>// When the render is complete:</i>
 const {beauty, albedo, normal, averageDepth} = renderer.readPasses();</pre></div>
-    <p>They all come from the same render, so they line up exactly. The picture itself stays the same.</p>
+    <p>All passes come from the same samples, so they align exactly. Requesting passes doesn’t change the image.</p>
 </section>
 
 <section>
-    <h2>What each one holds</h2>
+    <h2>Standard passes</h2>
     <div class="pair">
         <figure><img src="assets/img/passes-beauty.webp" alt="The courtyard, with sun falling through its arches." width="1080" height="720" loading="lazy"><figcaption><code>beauty</code>, the full render</figcaption></figure>
-        <figure><img src="assets/img/passes-albedo.webp" alt="The courtyard in flat colors, without any light or shadow. The glass ball is white and the sky is black." width="1080" height="720" loading="lazy"><figcaption><code>albedo</code>, color without light</figcaption></figure>
+        <figure><img src="assets/img/passes-albedo.webp" alt="The courtyard in flat colors, without any light or shadow. The glass sphere is white and the sky is black." width="1080" height="720" loading="lazy"><figcaption><code>albedo</code>, color without light</figcaption></figure>
     </div>
     <div class="pair">
-        <figure><img src="assets/img/passes-normal.webp" alt="The courtyard colored by direction: the floor is green, the wall is blue and the balls blend from one color to the next." width="1080" height="720" loading="lazy"><figcaption><code>normal</code>, where surfaces face</figcaption></figure>
-        <figure><img src="assets/img/passes-depth.webp" alt="The courtyard in grey, light where it is near and dark where it is far." width="1080" height="720" loading="lazy"><figcaption><code>averageDepth</code>, near is light here</figcaption></figure>
+        <figure><img src="assets/img/passes-normal.webp" alt="The courtyard colored by direction: the floor is green, the wall is blue and the spheres blend from one color to the next." width="1080" height="720" loading="lazy"><figcaption><code>normal</code>, the direction surfaces face</figcaption></figure>
+        <figure><img src="assets/img/passes-depth.webp" alt="The courtyard in grey, light where it is near and dark where it is far." width="1080" height="720" loading="lazy"><figcaption><code>averageDepth</code>, shown here with near as light</figcaption></figure>
     </div>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">Pass</th><th scope="col">Numbers for each pixel</th></tr></thead>
+        <thead><tr><th scope="col">Pass</th><th scope="col">Values per pixel</th></tr></thead>
         <tbody>
-            <tr><td><code>beauty</code></td><td>Red, green and blue, with no upper limit. The fourth is the facing total, not transparency. Leave it as it is, because some display curves use it.</td></tr>
-            <tr><td><code>albedo</code></td><td>Red, green and blue. The fourth is how much of the pixel is covered by a surface.</td></tr>
-            <tr><td><code>normal</code></td><td>x, y and z, from -1 to 1. The fourth is always 0.</td></tr>
-            <tr><td><code>averageDepth</code></td><td>One number: how far ahead of the camera, in scene units. <code>Infinity</code> where there’s only sky.</td></tr>
+            <tr><td><code>beauty</code></td><td>Red, green and blue, with no upper limit. The fourth value is <code>facingTotal</code>, not transparency. Leave it unchanged, because some display curves use it.</td></tr>
+            <tr><td><code>albedo</code></td><td>Red, green and blue. The fourth value is the fraction of the pixel that is covered by a surface.</td></tr>
+            <tr><td><code>normal</code></td><td>x, y and z, from -1 to 1. The fourth value is always 0.</td></tr>
+            <tr><td><code>averageDepth</code></td><td>One value: the distance in front of the camera, in scene units. It is <code>Infinity</code> where there is only sky.</td></tr>
         </tbody>
     </table></div>
-    <p>Each pass is one long list of numbers that starts with the bottom row. All but <code>beauty</code> describe the first surface the camera sees. Glass counts as white, and fog is left out.</p>
+    <p>Each pass is a flat array of numbers that starts with the bottom row of pixels. All passes except <code>beauty</code> describe the first surface that the camera sees. They don’t include fog, and glass is white in <code>albedo</code>.</p>
 </section>
 
 <section>
-    <h2>Make your own</h2>
-    <p>Add a function to <code>aovs</code> in the scene, and its name becomes a pass. It gets the same <code>Hit</code> as <code>getMaterial</code>. This one is a mask of the wall:</p>
+    <h2>Custom passes</h2>
+    <p>Each GLSL function in <code>aovs</code> defines a pass with the same name. It receives the same <code>Hit</code> as <code>getMaterial</code>. This example is a mask of the wall:</p>
     <div class="pair">
         <figure><img src="assets/img/passes-wall.webp" alt="The wall with its arches in white, and everything else in black." width="1080" height="720" loading="lazy"><figcaption><code>wall</code></figcaption></figure>
         <div><div class="code"><pre>float wall(Hit hit) {
@@ -106,18 +106,18 @@ const {beauty, albedo, normal, averageDepth} = renderer.readPasses();</pre></div
 const scene = {map, surfaceMaterial, lights, camera, aovs: {wall}};
 const renderer = createRenderer(gl, {scene, samples: 1024, passes: ['beauty', 'wall']});
 
-<i>// When the render is done:</i>
+<i>// When the render is complete:</i>
 const {beauty, aovs} = renderer.readPasses();   <i>// the mask is aovs.wall</i></pre></div>
-    <p>A pass can return a <code>float</code>, <code>vec2</code>, <code>vec3</code> or <code>vec4</code>. One render holds up to four of these numbers in total, such as four masks, or a color and a mask.</p>
-    <p>Numbers are averaged across each pixel, which gives masks smooth edges. It also means that object numbers blend where two objects meet, so make a mask for each one.</p>
+    <p>A pass can return a <code>float</code>, <code>vec2</code>, <code>vec3</code> or <code>vec4</code>. The custom passes of one render can have up to four components in total, such as four masks, or one color and one mask.</p>
+    <p>Values are averaged over each pixel, which gives masks smooth edges. Object ID numbers are averaged too, which makes them invalid where two objects meet. Use a separate mask for each object instead.</p>
 </section>
 
 <section id="present">
-    <h2>Change it and show it again</h2>
-    <p>Change <code>beauty</code>, then give it to <code>present()</code>. It goes through the same display curve as the original.</p>
+    <h2>Display a modified render</h2>
+    <p><code>present()</code> displays a modified <code>beauty</code> pass with the same display curve as the original.</p>
     <div class="pair">
         <figure><img src="assets/img/passes-beauty.webp" alt="The courtyard, with sun falling through its arches." width="1080" height="720" loading="lazy"><figcaption>As rendered</figcaption></figure>
-        <figure><img src="assets/img/passes-changed.webp" alt="The same courtyard with a blue-green wall. The glass ball still shows the wall in its old color." width="1080" height="720" loading="lazy"><figcaption>With a new wall color</figcaption></figure>
+        <figure><img src="assets/img/passes-changed.webp" alt="The same courtyard with a blue-green wall. The glass sphere still shows the wall in its old color." width="1080" height="720" loading="lazy"><figcaption>With a different wall color</figcaption></figure>
     </div>
     <div class="code"><pre>const {beauty, aovs} = renderer.readPasses();
 const tint = [0.22, 0.95, 1.5];   <i>// less red, more blue</i>
@@ -126,19 +126,19 @@ for (let i = 0; i &lt; beauty.length; i++) {
     if (color &lt; 3) beauty[i] *= 1 + (tint[color] - 1) * amount;
 }
 renderer.present(beauty);</pre></div>
-    <p>The glass ball and the light on the floor keep the old color, because the mask only covers what the camera sees directly. For small changes that’s hard to notice. For big ones, render again.</p>
-    <p>Grain works the same way. Clean <code>beauty</code> with a tool of your choice, which can use <code>albedo</code> and <code>normal</code> to keep edges sharp, and then present the result.</p>
+    <p>The mask only covers what the camera sees directly, so the glass sphere and the light reflected onto the floor keep the original color. For large changes, render again.</p>
+    <p>The same method works for denoising. Many denoisers use <code>albedo</code> and <code>normal</code> to preserve edges. Denoise <code>beauty</code>, then pass the result to <code>present()</code>.</p>
 </section>
 
 <section id="other-programs">
-    <h2>Use them in other programs</h2>
-    <p><strong>Color:</strong> <code>beauty</code> and <code>albedo</code> are linear, with Rec. 709 colors, the same as sRGB. They have no display curve and no gamma, so tell the other program to read them as linear Rec. 709.</p>
-    <p><strong>Depth:</strong> <code>averageDepth</code> is averaged across each pixel. Along an edge it lands between the near and the far surface, which can leave halos in depth blur, such as Nuke’s ZDefocus. The <a href="camera.html">camera’s own blur</a> doesn’t have this problem.</p>
+    <h2>Use in other programs</h2>
+    <p><strong>Color:</strong> <code>beauty</code> and <code>albedo</code> are linear, with Rec. 709 primaries, the same as sRGB. They have no display curve or gamma, so import them as linear Rec. 709.</p>
+    <p><strong>Depth:</strong> <code>averageDepth</code> is averaged over each pixel. At an edge, the value lies between the near and the far surface, which can cause halos in depth-based blur, such as Nuke’s ZDefocus. The <a href="camera.html#camera-fstop-demo">camera’s depth of field</a> doesn’t have this limitation.</p>
 </section>
 
 <section id="large-prints">
     <h2>Large prints</h2>
-    <p>At print size, whole passes may not fit on the graphics card. <code>onTile</code> hands over each tile as soon as it’s finished, so none have to stay there.</p>
+    <p>At print sizes, complete passes may not fit in GPU memory. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
     <div class="code"><pre>const renderer = createRenderer(gl, {
     scene, samples: 1024, progressive: false,
     passes: ['beauty', 'albedo'],
@@ -146,30 +146,30 @@ renderer.present(beauty);</pre></div>
         <i>// Store this tile. x and y count from the bottom left.</i>
     },
 });</pre></div>
-    <p>There’s nothing left for <code>readPasses()</code> to read afterwards.</p>
+    <p>With <code>onTile</code>, <code>readPasses()</code> isn’t available.</p>
 </section>
 
 <section>
-    <h2>What it costs</h2>
-    <p>Almost no time, but they do take memory. <code>beauty</code> and <code>albedo</code> each need 16 bytes a pixel, and so do <code>normal</code> and <code>averageDepth</code> together, and all of your own passes together. That’s about 130 MB for each of these four at 4K, and 560 MB at A2 and 300 dpi. <code>averageDepth</code> also needs the space that <code>albedo</code> uses.</p>
+    <h2>Performance</h2>
+    <p>Passes add almost no render time, but they use GPU memory. There are four groups: <code>beauty</code>, <code>albedo</code>, <code>normal</code> with <code>averageDepth</code>, and all custom passes. Each group uses 16 bytes per pixel, which is about 130 MB at 4K and 560 MB at A2 and 300 dpi. <code>averageDepth</code> also requires the memory for <code>albedo</code>.</p>
 </section>
 
 <section>
-    <h2>If it looks wrong</h2>
+    <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>The picture is upside down</strong></td><td>Passes start with the bottom row. Most image files start with the top one.</td></tr>
-            <tr><td><strong>It looks dark in another program</strong></td><td>It’s being shown without a display curve. Read it as linear Rec. 709.</td></tr>
-            <tr><td><strong>Colors have dark edges against the sky</strong></td><td>Sky counts as black in <code>albedo</code>. Divide its color by its fourth number.</td></tr>
-            <tr><td><strong>“Nothing to read”</strong></td><td>List the pass in <code>passes</code>, and don’t use <code>onTile</code> with <code>readPasses()</code>.</td></tr>
-            <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>alpha</code>, are kept for later. Choose another one for your own pass.</td></tr>
+            <tr><td><strong>The image is upside down</strong></td><td>Passes start with the bottom row, while most image files start with the top row. Reverse the order of the rows.</td></tr>
+            <tr><td><strong>The image looks dark in another program</strong></td><td>The program is showing linear values without a display curve. Import the pass as linear Rec. 709.</td></tr>
+            <tr><td><strong>Colors have dark edges against the sky</strong></td><td>The sky is black in <code>albedo</code>. Divide the color by the fourth value.</td></tr>
+            <tr><td><strong>“Nothing to read”</strong></td><td>List the pass in <code>passes</code>. If the renderer uses <code>onTile</code>, <code>readPasses()</code> isn’t available.</td></tr>
+            <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>alpha</code>, are reserved. Use a different name for the custom pass.</td></tr>
         </tbody>
     </table></div>
     <p>With <a href="first-scene.html#engine">@owmo/engine</a>, <code>attachToEngine</code> returns an object with the <code>renderer</code>. Read the passes from it in <code>engine.export</code>.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="tricks.html"><span class="label">Previous</span>Material tricks</a>
+    <a class="previous" href="tricks.html"><span class="label">Previous</span>Material effects</a>
     <a class="next" href="settings.html"><span class="label">Next</span>Settings</a>
 </nav>
 

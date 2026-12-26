@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Your first scene · Path Marcher</title>
-    <meta name="description" content="From an empty folder to a lit scene with a gold ball and a glossy block.">
+    <meta name="description" content="Set up a project, build a scene with shapes, materials and lights, and save the image.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -37,12 +37,12 @@
         </ul>
         <p class="label">Render</p>
         <ul>
-            <li><a href="clean-images.html">Clean images</a></li>
-            <li><a href="speed.html">Speed</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
-            <li><a href="tricks.html">Material tricks</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
@@ -55,16 +55,16 @@
 <main>
 <header>
     <h1>Your first scene</h1>
-    <p class="lead" style="margin-top:1.25rem">From an empty folder to a finished picture, one step at a time. You need Node.js and a browser.</p>
+    <p class="lead" style="margin-top:1.25rem">Set up a project, build a scene with shapes, materials and lights, and save the image. This requires Node.js and a browser with WebGL 2.</p>
 </header>
 
 <section>
-    <h2>Set up a page</h2>
-    <p>Make a folder and install Path Marcher, plus Vite to show the page.</p>
+    <h2>Set up the project</h2>
+    <p>Create a folder, then install Path Marcher and Vite, a development server.</p>
     <div class="code"><pre>mkdir my-scene &amp;&amp; cd my-scene
 npm init -y
 npm install vite git+https://github.com/owmo-studio/path-marcher.git#v1.4.0</pre></div>
-    <p>Add two files. The canvas size is the size of the picture.</p>
+    <p>Add two files. The <code>width</code> and <code>height</code> of the canvas set the image size in pixels.</p>
     <h3>index.html</h3>
     <div class="code"><pre>&lt;!doctype html&gt;
 &lt;canvas width="1080" height="720"&gt;&lt;/canvas&gt;
@@ -82,38 +82,38 @@ function draw() {
     else requestAnimationFrame(draw);
 }
 draw();</pre></div>
-    <p>Start it, and open the link it prints.</p>
+    <p>Start the server and open the URL it prints.</p>
     <div class="code"><pre>npx vite</pre></div>
 </section>
 
 <section class="split">
     <div>
-        <h2>A grey ball</h2>
-        <p>An empty scene uses the defaults: a grey ball, a sky and a sun. The picture starts rough and settles while you watch.</p>
-        <p>Everything from here on goes into <code>scene</code>. Anything you leave out keeps its default.</p>
+        <h2>The default scene</h2>
+        <p>An empty scene renders the defaults: a grey sphere, a sky and a sun. The first image is noisy, and it refines as samples accumulate.</p>
+        <p>The next steps add parts to <code>scene</code>. Any part that is left out keeps its default.</p>
     </div>
-    <figure><img src="assets/img/first-sphere.webp" alt="A grey ball under a blue sky." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/first-sphere.webp" alt="A grey sphere under a blue sky." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <section class="split" id="first-map-demo">
     <div>
         <h2>Add shapes and a camera</h2>
-        <p><code>map</code> says where things are. Each shape gets a number, its material ID, so you can tell them apart later. <a href="shapes.html">More about shapes</a></p>
-        <p>Put these above <code>const scene</code>, then change it to <code>{map, camera}</code>.</p>
+        <p><code>map</code> defines the shapes. Each one has a material ID, which identifies it when materials are assigned. See <a href="shapes.html">Shapes</a>.</p>
+        <p>Add this code above <code>const scene</code>, then change the scene to <code>{map, camera}</code>.</p>
     </div>
     <div>
-    <figure><img src="assets/img/first-map.webp" alt="A grey ball and a grey block on a floor." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/first-map.webp" alt="A grey sphere and a grey block on a floor." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const map = `
 SDF map(vec3 p) {
     SDF floor = SDF(p.y, vec3(0.0));
-    SDF ball = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
-    return opUnion(floor, opUnion(ball, block));
+    SDF sphere = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
+    SDF box = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
+    return opUnion(floor, opUnion(sphere, box));
 }`;
 
 const camera = {
-    position: [2.2, 1.0, 6.5],   <i>// where it stands</i>
-    lookAt: [0.2, 0.8, 0],       <i>// what it points at and focuses on</i>
+    position: [2.2, 1.0, 6.5],   <i>// position of the camera</i>
+    lookAt: [0.2, 0.8, 0],       <i>// point it faces and focuses on</i>
     focalLength: 40, sensorHeight: 24, fStop: 0,
 };</pre></div>
     </div>
@@ -121,21 +121,21 @@ const camera = {
 
 <section class="split" id="first-material-demo">
     <div>
-        <h2>Give them materials</h2>
-        <p><code>getMaterial</code> runs wherever light lands. Check the ID and set what you want to change. <a href="materials.html">More about materials</a></p>
-        <p>Now it’s <code>{map, camera, surfaceMaterial}</code>.</p>
+        <h2>Assign materials</h2>
+        <p><code>getMaterial</code> runs at every surface hit and returns the material at that point. Compare <code>hit.matID</code> to select a shape. See <a href="materials.html">Materials</a>.</p>
+        <p>The scene is now <code>{map, camera, surfaceMaterial}</code>.</p>
     </div>
     <div>
-    <figure><img src="assets/img/first-material.webp" alt="The same scene with a gold ball and a glossy blue block." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/first-material.webp" alt="The same scene with a gold sphere and a glossy blue block." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const surfaceMaterial = `
 Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    if (hit.matID.x == 1.0) {          <i>// the ball: gold</i>
+    if (hit.matID.x == 1.0) {          <i>// sphere: gold</i>
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
         mat.roughness = 0.2;
     }
-    if (hit.matID.x == 2.0) {          <i>// the block: glossy blue</i>
+    if (hit.matID.x == 2.0) {          <i>// box: glossy blue plastic</i>
         mat.albedo = vec3(0.05, 0.2, 0.45);
         mat.ior = 1.5;
         mat.roughness = 0.15;
@@ -147,9 +147,9 @@ Material getMaterial(Hit hit) {
 
 <section class="split" id="first-light-demo">
     <div>
-        <h2>Light it</h2>
-        <p><code>environment</code> is the sky all around. <code>lights</code> are the lamps you place. <a href="light.html">More about light</a></p>
-        <p>Both go into <code>scene</code> too.</p>
+        <h2>Add lights</h2>
+        <p><code>environment</code> returns the light that arrives from the sky in each direction. <code>lights</code> lists the light sources in the scene. See <a href="light.html">Light</a>.</p>
+        <p>Add both to <code>scene</code>.</p>
     </div>
     <div>
     <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm panel and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
@@ -160,8 +160,8 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A soft panel up on the left.</i>
-    <i>// u and v point from its middle to two of its edges.</i>
+    <i>// A panel above and to the left.</i>
+    <i>// u and v run from its center to two of its edges.</i>
     {
         type: 'rect', center: [-3, 4, 3],
         u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
@@ -172,33 +172,33 @@ const lights = [
 </section>
 
 <section>
-    <h2>Keep it</h2>
-    <p>When the picture is done, right-click it and save it as an image. For a clean final, raise <code>samples</code> to 1,024 or more. <a href="clean-images.html">More about clean images</a></p>
-    <p>The pictures on the other pages use the ACES film look. You can <a href="camera.html#display">copy it from the camera page</a>.</p>
+    <h2>Save the image</h2>
+    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, raise <code>samples</code> to 1,024 or more. See <a href="clean-images.html">Reducing noise</a>.</p>
+    <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="camera.html#display">Camera</a> page.</p>
 </section>
 
 <section>
-    <h2>The whole file</h2>
-    <p>This is <code>main.js</code> with every step in place.</p>
+    <h2>Complete code</h2>
+    <p>This is <code>main.js</code> with all of the steps above.</p>
     <div class="code"><pre>import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
 
 const map = `
 SDF map(vec3 p) {
     SDF floor = SDF(p.y, vec3(0.0));
-    SDF ball = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
-    SDF block = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
-    return opUnion(floor, opUnion(ball, block));
+    SDF sphere = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
+    SDF box = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
+    return opUnion(floor, opUnion(sphere, box));
 }`;
 
 const surfaceMaterial = `
 Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    if (hit.matID.x == 1.0) {          <i>// the ball: gold</i>
+    if (hit.matID.x == 1.0) {          <i>// sphere: gold</i>
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
         mat.roughness = 0.2;
     }
-    if (hit.matID.x == 2.0) {          <i>// the block: glossy blue</i>
+    if (hit.matID.x == 2.0) {          <i>// box: glossy blue plastic</i>
         mat.albedo = vec3(0.05, 0.2, 0.45);
         mat.ior = 1.5;
         mat.roughness = 0.15;
@@ -213,8 +213,8 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A soft panel up on the left.</i>
-    <i>// u and v point from its middle to two of its edges.</i>
+    <i>// A panel above and to the left.</i>
+    <i>// u and v run from its center to two of its edges.</i>
     {
         type: 'rect', center: [-3, 4, 3],
         u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
@@ -223,8 +223,8 @@ const lights = [
 ];
 
 const camera = {
-    position: [2.2, 1.0, 6.5],   <i>// where it stands</i>
-    lookAt: [0.2, 0.8, 0],       <i>// what it points at and focuses on</i>
+    position: [2.2, 1.0, 6.5],   <i>// position of the camera</i>
+    lookAt: [0.2, 0.8, 0],       <i>// point it faces and focuses on</i>
     focalLength: 40, sensorHeight: 24, fStop: 0,
 };
 
@@ -242,7 +242,7 @@ draw();</pre></div>
 
 <section id="engine">
     <h2>With @owmo/engine</h2>
-    <p><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> can set up the canvas, run the render and save the picture when it’s done. Install it with <code>npm install @owmo/engine</code>.</p>
+    <p><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> can create the canvas, run the render and export the image. Install it with <code>npm install @owmo/engine</code>.</p>
     <div class="code"><pre>import {Engine} from '@owmo/engine';
 import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
 

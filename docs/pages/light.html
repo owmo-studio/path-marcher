@@ -1,93 +1,93 @@
 <!--
 title: Light
-description: Sun, sky, bulbs, panels, tubes and spots, and how to place them.
+description: Sphere, panel, tube, spot and sun lights, their settings, and the sky.
 -->
 <header>
     <h1>Light</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">List your lamps in <code>lights</code> and the renderer looks for them at every bounce. That keeps even small, bright ones clean.</p>
+    <p class="lead" style="margin:1.25rem 0 2rem">Light sources are listed in <code>lights</code>. At every bounce, the renderer samples one of them directly, which keeps noise low even for small, bright lights.</p>
     <hero name="light-hero">
 </header>
 
 <section>
-    <h2>Five kinds of light</h2>
-    <p>Each picture has one light and a nearly black sky. <code>radiance</code> sets color and strength together, as red, green and blue. It has no upper limit.</p>
+    <h2>Light types</h2>
+    <p>There are five types. Each example has one light and a nearly black sky. <code>radiance</code> sets the color and brightness as linear red, green and blue values, with no upper limit.</p>
 </section>
 
-<demo name="light-sphere" title="Bulb">
-        <p>A ball that shines in every direction. Use it for lamps, candles and anything small and round.</p>
+<demo name="light-sphere" title="Sphere">
+        <p>A sphere that emits light in every direction, for bulbs, candles and other round sources.</p>
 </demo>
 
 <demo name="light-rect" title="Panel">
-        <p>A flat light, like a window or a softbox. It shines from one side only. Set <code>rounded</code> to 1 for a circle.</p>
-        <p>If the wrong side shines, swap <code>u</code> and <code>v</code>.</p>
+        <p>A flat light that emits from one side, for windows and softboxes. <code>u</code> and <code>v</code> run from its center to two of its edges. Set <code>rounded</code> to 1 for a circle.</p>
+        <p>To reverse the side that emits light, swap <code>u</code> and <code>v</code>.</p>
 </demo>
 
 <demo name="light-tube" title="Tube">
-        <p>A long, thin light for neon and strip lamps. <code>rounded</code> at 1 gives it round ends.</p>
+        <p>A cylindrical light between two points, for neon tubes and strip lights. Set <code>rounded</code> to 1 for round ends.</p>
 </demo>
 
 <demo name="light-spot" title="Spot">
-        <p>A bulb that only shines inside a cone. <code>angle</code> is the width of the whole beam, as in Blender.</p>
+        <p>A sphere that only emits light inside a cone. <code>angle</code> is the full width of the beam in degrees, as in Blender.</p>
 </demo>
 
 <demo name="light-sun" title="Sun">
-        <p>The same light everywhere, from very far away. <code>direction</code> points from the scene toward the sun. The real sun has an <code>angle</code> of about 0.5.</p>
-        <p>A small sun needs very high numbers, because all of its light comes from a tiny spot in the sky.</p>
+        <p>A light at infinite distance, which reaches every point from the same direction. <code>direction</code> points from the scene toward the sun. <code>angle</code> is its apparent size in degrees. The real sun is about 0.5.</p>
+        <p>A small <code>angle</code> needs a very high <code>radiance</code>, because all of the light comes from a small area of the sky.</p>
 </demo>
 
-<demo name="light-studio" title="A studio to start from">
-        <p>Three panels light every material study in these docs. Copy them, put your object in the middle, and move them until you like it.</p>
+<demo name="light-studio" title="Studio setup">
+        <p>These three panels light the material studies in this documentation. They are arranged around an object at the origin.</p>
 </demo>
 
 <section>
     <h2>Aim a panel</h2>
-    <p>Working out <code>u</code> and <code>v</code> by hand is fiddly. This small function turns a panel to face any point for you.</p>
+    <p>This function calculates <code>u</code> and <code>v</code> for a panel that faces a given point.</p>
     <helper name="panel">
 </section>
 
 <section>
-    <h2>Shape the light</h2>
-    <p>The next sliders keep the total light about the same, so you only see its character change.</p>
+    <h2>Light settings</h2>
+    <p>The next three examples keep the total light about constant, so only the effect of the setting is visible.</p>
 </section>
 
-<demo name="light-size" title="Size sets the shadows">
-        <p>A small light draws sharp shadows. A big one wraps around things and softens them. This is the setting that matters most.</p>
-        <p>Twice the size gives about 4 times the light, so divide <code>radiance</code> to keep the picture as bright as before.</p>
+<demo name="light-size" title="Size">
+        <p>Size controls shadow softness. Small lights cast sharp shadows, and large lights cast soft ones.</p>
+        <p>Doubling the size gives about 4 times as much light. To keep the same brightness, divide <code>radiance</code> by 4.</p>
 </demo>
 
-<demo name="light-angle" title="The size of the sun">
-        <p>For a sun, <code>angle</code> does the same job. Around 0.5 is a clear day, 10 is haze, and 70 is close to an overcast sky.</p>
+<demo name="light-angle" title="Sun angle">
+        <p>For a sun, <code>angle</code> controls shadow softness. A clear day is about 0.5, haze about 10, and an overcast sky about 70.</p>
 </demo>
 
-<demo name="light-feather" title="Soften the beam">
-        <p><code>feather</code> fades a light toward its edge. On a spot, it softens the edge of the beam. On a panel, it softens its reflection.</p>
-        <p>It never makes a light bigger, so it doesn’t soften shadows. Use size for that.</p>
+<demo name="light-feather" title="Feather">
+        <p><code>feather</code> fades the brightness toward the edge of the light. On a spot, it softens the edge of the beam. On a panel, it softens the edge of its reflection.</p>
+        <p>It doesn’t change the size of the light, so it doesn’t soften shadows.</p>
 </demo>
 
 <section>
-    <h2>Lights you can see</h2>
-    <p>The camera doesn’t see your lights, so you can place one right inside the frame. Reflections and glass still show it, which is where highlights come from.</p>
-    <p>Set <code>visible: true</code> on a light to show it, as the bulb, panel and tube above do.</p>
+    <h2>Visibility</h2>
+    <p>Lights are invisible to the camera by default, so they can be placed inside the frame. They are always visible in reflections and through glass.</p>
+    <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, panel and tube examples above.</p>
 </section>
 
 <section id="light-glow">
-    <h2>Light or glowing shape?</h2>
-    <p>You can also draw a lamp in <code>map</code> and give it <code>emission</code>. It lights the scene, but paths only find it by luck. Both pictures use 256 samples.</p>
+    <h2>Lights and emissive shapes</h2>
+    <p>A shape in <code>map</code> can also give off light through <code>emission</code>. Only paths that happen to hit it receive its light, so small emissive shapes cause much more noise. Both images use 256 samples.</p>
     <div class="pair">
-        <figure><shot-only name="light-glow"><figcaption>A glowing shape</figcaption></figure>
-        <figure><shot-only name="light-listed"><figcaption>The same lamp in <code>lights</code></figcaption></figure>
+        <figure><shot-only name="light-glow"><figcaption>A shape with <code>emission</code></figcaption></figure>
+        <figure><shot-only name="light-listed"><figcaption>The same source in <code>lights</code></figcaption></figure>
     </div>
-    <p>Use a light for anything small and bright. Glowing shapes are fine when they’re large or dim. Don’t do both for the same lamp, or it counts twice.</p>
-    <p>If you need the glowing shape, list it as a light <strong>without</strong> <code>radiance</code>. The renderer then aims some bounces at it, which helps a little:</p>
+    <p>Use a light for small, bright sources. Emissive shapes work well when they are large or dim. Don’t use both for the same source, because its light is then counted twice.</p>
+    <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>radiance</code>. The renderer then directs some bounces toward it:</p>
     <js>
 const lights = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
 </js>
-    <p>When <code>map</code> repeats a glowing shape, each copy needs its own entry. Past a handful, large and dim shapes work better.</p>
+    <p>If <code>map</code> repeats the shape, each copy needs its own entry. For more than a few copies, use larger, dimmer shapes.</p>
 </section>
 
 <section>
-    <h2>A sky with a sun in it</h2>
-    <p><code>environment</code> is the light that comes from everywhere else. You can draw a sun right into it, and the renderer finds it on its own.</p>
+    <h2>Environment</h2>
+    <p><code>environment</code> returns the light that arrives from outside the scene in a given direction. It can include a sun, which the renderer detects and samples directly.</p>
     <glsl>
 vec3 environment(vec3 direction) {
     vec3 sky = mix(vec3(0.7, 0.62, 0.55), vec3(0.18, 0.32, 0.55), max(direction.y, 0.0));
@@ -95,39 +95,39 @@ vec3 environment(vec3 direction) {
     return sky + vec3(5.0) * smoothstep(0.95, 0.98, dot(direction, toSun));
 }
 </glsl>
-    <p>Choose one: draw the sun in <code>environment</code>, or list it with <code>radiance</code>. With both, it counts twice. A sun smaller than about a fifth of a degree can be missed, so list those.</p>
+    <p>Define the sun either in <code>environment</code> or in <code>lights</code>. If both have the same sun, its light is counted twice. A sun smaller than about 0.2 degrees may not be detected in <code>environment</code>, so add it to <code>lights</code>.</p>
 </section>
 
 <section>
-    <h2>What it costs</h2>
+    <h2>Performance</h2>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">What</th><th scope="col">Cost</th><th scope="col">What helps</th></tr></thead>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Cost</th><th scope="col">Notes</th></tr></thead>
         <tbody>
-            <tr><td>The first light</td><td>Up to twice the time per sample</td><td>It saves far more than it costs, because the grain is gone.</td></tr>
-            <tr><td>More lights</td><td>More grain, about the same time</td><td>Each bounce checks one light, so they share the samples.</td></tr>
-            <tr><td>A narrow spread</td><td>More grain</td><td>Keep it above 10 if you can.</td></tr>
+            <tr><td>The first light</td><td>Up to twice the time per sample</td><td>It needs far fewer samples than an emissive shape, so the total time is shorter.</td></tr>
+            <tr><td>More lights</td><td>More noise, about the same time per sample</td><td>Each bounce samples one light, so the lights share the samples.</td></tr>
+            <tr><td>A narrow <code>spread</code></td><td>More noise</td><td>Use a value above 10 where possible.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <section>
-    <h2>If it looks wrong</h2>
+    <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>A panel gives no light</strong></td><td>It faces the other way. Swap <code>u</code> and <code>v</code>.</td></tr>
-            <tr><td><strong>The sun does almost nothing</strong></td><td>Raise <code>radiance</code> into the thousands, or give it a bigger <code>angle</code>.</td></tr>
-            <tr><td><strong>The light is hidden behind something</strong></td><td>A light inside a lampshade or a shape is blocked by it. Leave an opening.</td></tr>
-            <tr><td><strong>Bright dots near glass or metal</strong></td><td>Light focused by them is found by luck. Use bigger lights, or <a href="clean-images.html#clean-dots-demo">this trick</a>.</td></tr>
+            <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Swap <code>u</code> and <code>v</code>.</td></tr>
+            <tr><td><strong>The sun is too dim</strong></td><td>Raise <code>radiance</code> into the thousands, or use a larger <code>angle</code>.</td></tr>
+            <tr><td><strong>A light has no effect</strong></td><td>A shape blocks it, such as a closed lampshade around the light. Leave an opening.</td></tr>
+            <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
         </tbody>
     </table></div>
-    <p>Every setting is in <a href="settings.html#lights">Settings</a>.</p>
+    <p>All light settings are listed in <a href="settings.html#lights">Settings</a>.</p>
 </section>
 
 <section class="part" id="advanced">
     <p class="label">Advanced</p>
 </section>
 
-<demo name="light-spread" title="Focus a panel or a tube">
-        <p><code>spread</code> narrows the directions a panel or a tube shines in, like a grid on a softbox. Low values give a straight beam in the light’s own shape.</p>
-        <p>The total stays the same, so a narrow light is brighter where it lands.</p>
+<demo name="light-spread" title="Spread">
+        <p><code>spread</code> limits the angle at which a panel or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
+        <p>The total light stays the same, so a narrow beam is brighter.</p>
 </demo>

@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Glass · Path Marcher</title>
-    <meta name="description" content="Clear, tinted, frosted or milky glass, and how to split its colors.">
+    <meta name="description" content="Clear, tinted, frosted and cloudy glass, and dispersion.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -37,12 +37,12 @@
         </ul>
         <p class="label">Render</p>
         <ul>
-            <li><a href="clean-images.html">Clean images</a></li>
-            <li><a href="speed.html">Speed</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
-            <li><a href="tricks.html">Material tricks</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
@@ -55,34 +55,34 @@
 <main>
 <header>
     <h1>Glass</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">Any shape can be glass. Start clear, then tint it, frost it, cloud it or split its colors.</p>
-    <figure class="wide"><img src="assets/img/glass-hero.webp" alt="A green bottle, a drink in a tumbler, a cut gem, a frosted blue block and a milky ball, lit from behind." width="1800" height="860"></figure>
+    <p class="lead" style="margin:1.25rem 0 2rem">Glass is a material that transmits and refracts light. It can be tinted, frosted or cloudy, and it can separate light into colors.</p>
+    <figure class="wide"><img src="assets/img/glass-hero.webp" alt="A green bottle, a drink in a tumbler, a cut gem, a frosted blue block and a milky sphere, lit from behind." width="1800" height="860"></figure>
 </header>
 
 <section>
     <h2>Clear glass</h2>
-    <p><code>transmission</code> lets light through, and <code>ior</code> bends it. You need both: at the default <code>ior</code> of 1, glass is invisible.</p>
+    <p><code>transmission</code> sets how much light passes through the surface. <code>ior</code>, the index of refraction, sets how much it bends. Both are required: at the default <code>ior</code> of 1, glass is invisible.</p>
     <div class="code"><pre>Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    mat.transmission = 1.0;   <i>// 1 is fully clear</i>
+    mat.transmission = 1.0;   <i>// 1 is fully transparent</i>
     mat.ior = 1.5;            <i>// 1.5 glass, 1.33 water, 2.42 diamond</i>
     mat.roughness = 0.0;      <i>// polished</i>
     mat.albedo = vec3(1.0);   <i>// no tint</i>
     return mat;
 }</pre></div>
-    <p>Every example below starts from this. Paste its lines in before <code>return mat;</code>.</p>
+    <p>The examples below add their lines to this material, before <code>return mat;</code>.</p>
 </section>
 
 <section class="split" id="glass-tint-demo">
     <div>
         <h2>Tint</h2>
-        <p><code>albedo</code> picks the color. <code>absorptionCoefficient</code> sets how fast it builds up with depth, so thick parts come out darker than thin ones.</p>
+        <p><code>albedo</code> sets the color. <code>absorptionCoefficient</code> sets how much light the glass absorbs per scene unit, so thick parts are darker than thin ones.</p>
         <div class="code" data-for="glass-tint"><pre>mat.albedo = vec3(0.25, 0.8, 0.62);
 mat.absorptionCoefficient = <b>1.0</b>;</pre></div>
     </div>
     <div>
-    <figure class="dial" id="glass-tint" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-0.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and ball in front of colored rods, with absorptionCoefficient 0.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-1.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and ball in front of colored rods, with absorptionCoefficient 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-2.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and ball in front of colored rods, with absorptionCoefficient 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-3.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and ball in front of colored rods, with absorptionCoefficient 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-4.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and ball in front of colored rods, with absorptionCoefficient 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-5.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and ball in front of colored rods, with absorptionCoefficient 4.&quot;}]">
-        <img src="assets/img/glass-tint-3.webp" alt="A tinted glass block and ball in front of colored rods, with absorptionCoefficient 1." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="glass-tint" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-0.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 0.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-1.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-2.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-3.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-4.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4.0&quot;,&quot;src&quot;:&quot;assets/img/glass-tint-5.webp&quot;,&quot;alt&quot;:&quot;A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 4.&quot;}]">
+        <img src="assets/img/glass-tint-3.webp" alt="A tinted glass block and sphere in front of colored rods, with absorptionCoefficient 1." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-glass-tint">absorptionCoefficient</label><input id="d-glass-tint" type="range" min="0" max="5" value="3" aria-valuetext="1"><output for="d-glass-tint">1</output></div>
     </figure>
     </div>
@@ -90,13 +90,13 @@ mat.absorptionCoefficient = <b>1.0</b>;</pre></div>
 
 <section class="split" id="glass-frost-demo">
     <div>
-        <h2>Frost</h2>
-        <p><code>roughness</code> blurs whatever is behind the glass. A little looks like a worn bottle. A lot looks like a bathroom window.</p>
+        <h2>Frosted glass</h2>
+        <p><code>roughness</code> scatters light at the surface, which blurs everything behind the glass. Low values look like worn glass, and high values like a frosted window.</p>
         <div class="code" data-for="glass-frost"><pre>mat.roughness = <b>0.45</b>;</pre></div>
     </div>
     <div>
-    <figure class="dial" id="glass-frost" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-0.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 0.&quot;},{&quot;value&quot;:&quot;0.15&quot;,&quot;code&quot;:&quot;0.15&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-1.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 0.15.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-2.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 0.3.&quot;},{&quot;value&quot;:&quot;0.45&quot;,&quot;code&quot;:&quot;0.45&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-3.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 0.45.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-4.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-5.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 0.8.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-6.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with roughness 1.&quot;}]">
-        <img src="assets/img/glass-frost-3.webp" alt="A glass block and ball in front of colored rods, with roughness 0.45." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="glass-frost" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-0.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 0.&quot;},{&quot;value&quot;:&quot;0.15&quot;,&quot;code&quot;:&quot;0.15&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-1.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 0.15.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-2.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 0.3.&quot;},{&quot;value&quot;:&quot;0.45&quot;,&quot;code&quot;:&quot;0.45&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-3.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 0.45.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-4.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 0.6.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-5.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 0.8.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-frost-6.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with roughness 1.&quot;}]">
+        <img src="assets/img/glass-frost-3.webp" alt="A glass block and sphere in front of colored rods, with roughness 0.45." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-glass-frost">roughness</label><input id="d-glass-frost" type="range" min="0" max="6" value="3" aria-valuetext="0.45"><output for="d-glass-frost">0.45</output></div>
     </figure>
     </div>
@@ -104,14 +104,14 @@ mat.absorptionCoefficient = <b>1.0</b>;</pre></div>
 
 <section class="split" id="glass-cloud-demo">
     <div>
-        <h2>Cloud</h2>
-        <p><code>cloudiness</code> scatters light inside the glass, for opal, sea glass or murky water. Low values look hazy, and high ones look like milk.</p>
-        <p>Size matters. Light travels about <code>1 / cloudiness</code> units before it scatters, so a big shape looks milkier than a small one.</p>
+        <h2>Cloudy glass</h2>
+        <p><code>cloudiness</code> scatters light inside the glass, for materials such as opal or murky water. Low values look hazy, and high values look like milk.</p>
+        <p>Light travels <code>1 / cloudiness</code> scene units on average before it scatters, so the same value makes a large shape look cloudier than a small one.</p>
         <div class="code" data-for="glass-cloud"><pre>mat.cloudiness = <b>1.0</b>;</pre></div>
     </div>
     <div>
-    <figure class="dial" id="glass-cloud" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-0.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 0.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-1.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-2.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-3.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-4.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 2.&quot;},{&quot;value&quot;:&quot;5&quot;,&quot;code&quot;:&quot;5.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-5.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 5.&quot;},{&quot;value&quot;:&quot;20&quot;,&quot;code&quot;:&quot;20.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-6.webp&quot;,&quot;alt&quot;:&quot;A glass block and ball in front of colored rods, with cloudiness 20.&quot;}]">
-        <img src="assets/img/glass-cloud-3.webp" alt="A glass block and ball in front of colored rods, with cloudiness 1." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="glass-cloud" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-0.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 0.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-1.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-2.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-3.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-4.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 2.&quot;},{&quot;value&quot;:&quot;5&quot;,&quot;code&quot;:&quot;5.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-5.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 5.&quot;},{&quot;value&quot;:&quot;20&quot;,&quot;code&quot;:&quot;20.0&quot;,&quot;src&quot;:&quot;assets/img/glass-cloud-6.webp&quot;,&quot;alt&quot;:&quot;A glass block and sphere in front of colored rods, with cloudiness 20.&quot;}]">
+        <img src="assets/img/glass-cloud-3.webp" alt="A glass block and sphere in front of colored rods, with cloudiness 1." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-glass-cloud">cloudiness</label><input id="d-glass-cloud" type="range" min="0" max="6" value="3" aria-valuetext="1"><output for="d-glass-cloud">1</output></div>
     </figure>
     </div>
@@ -119,41 +119,41 @@ mat.absorptionCoefficient = <b>1.0</b>;</pre></div>
 
 <section class="split" id="glass-split-demo">
     <div>
-        <h2>Split the colors</h2>
-        <p><code>dispersion</code> bends blue more than red, like a prism. 0 is off, and 1 is a good place to start.</p>
-        <p>For real glass, use its measured values:</p>
+        <h2>Dispersion</h2>
+        <p><code>dispersion</code> bends blue light more than red, as in a prism. 0 turns it off, and 1 is at the upper end for real glass.</p>
+        <p>The value for a real material is 20 divided by its Abbe number:</p>
         <div class="scroll"><table><thead><tr><th scope="col">Glass</th><th scope="col">ior</th><th scope="col">dispersion</th></tr></thead><tbody><tr><td>Window (BK7)</td><td>1.52</td><td>0.31</td></tr><tr><td>Prism (F2)</td><td>1.62</td><td>0.55</td></tr><tr><td>Strong prism (N-SF11)</td><td>1.785</td><td>0.78</td></tr><tr><td>Diamond</td><td>2.417</td><td>0.36</td></tr></tbody></table></div>
         <div class="code" data-for="glass-split"><pre>mat.ior = 1.62;
 mat.dispersion = <b>1.0</b>;</pre></div>
     </div>
     <div>
-    <figure class="dial" id="glass-split" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-split-0.webp&quot;,&quot;alt&quot;:&quot;A glass prism and ball in front of black and white stripes, with dispersion 0.&quot;},{&quot;value&quot;:&quot;0.31&quot;,&quot;code&quot;:&quot;0.31&quot;,&quot;src&quot;:&quot;assets/img/glass-split-1.webp&quot;,&quot;alt&quot;:&quot;A glass prism and ball in front of black and white stripes, with dispersion 0.31.&quot;},{&quot;value&quot;:&quot;0.55&quot;,&quot;code&quot;:&quot;0.55&quot;,&quot;src&quot;:&quot;assets/img/glass-split-2.webp&quot;,&quot;alt&quot;:&quot;A glass prism and ball in front of black and white stripes, with dispersion 0.55.&quot;},{&quot;value&quot;:&quot;0.78&quot;,&quot;code&quot;:&quot;0.78&quot;,&quot;src&quot;:&quot;assets/img/glass-split-3.webp&quot;,&quot;alt&quot;:&quot;A glass prism and ball in front of black and white stripes, with dispersion 0.78.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-split-4.webp&quot;,&quot;alt&quot;:&quot;A glass prism and ball in front of black and white stripes, with dispersion 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/glass-split-5.webp&quot;,&quot;alt&quot;:&quot;A glass prism and ball in front of black and white stripes, with dispersion 2.&quot;}]">
-        <img src="assets/img/glass-split-4.webp" alt="A glass prism and ball in front of black and white stripes, with dispersion 1." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="glass-split" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/glass-split-0.webp&quot;,&quot;alt&quot;:&quot;A glass prism and sphere in front of black and white stripes, with dispersion 0.&quot;},{&quot;value&quot;:&quot;0.31&quot;,&quot;code&quot;:&quot;0.31&quot;,&quot;src&quot;:&quot;assets/img/glass-split-1.webp&quot;,&quot;alt&quot;:&quot;A glass prism and sphere in front of black and white stripes, with dispersion 0.31.&quot;},{&quot;value&quot;:&quot;0.55&quot;,&quot;code&quot;:&quot;0.55&quot;,&quot;src&quot;:&quot;assets/img/glass-split-2.webp&quot;,&quot;alt&quot;:&quot;A glass prism and sphere in front of black and white stripes, with dispersion 0.55.&quot;},{&quot;value&quot;:&quot;0.78&quot;,&quot;code&quot;:&quot;0.78&quot;,&quot;src&quot;:&quot;assets/img/glass-split-3.webp&quot;,&quot;alt&quot;:&quot;A glass prism and sphere in front of black and white stripes, with dispersion 0.78.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/glass-split-4.webp&quot;,&quot;alt&quot;:&quot;A glass prism and sphere in front of black and white stripes, with dispersion 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/glass-split-5.webp&quot;,&quot;alt&quot;:&quot;A glass prism and sphere in front of black and white stripes, with dispersion 2.&quot;}]">
+        <img src="assets/img/glass-split-4.webp" alt="A glass prism and sphere in front of black and white stripes, with dispersion 1." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-glass-split">dispersion</label><input id="d-glass-split" type="range" min="0" max="5" value="4" aria-valuetext="1"><output for="d-glass-split">1</output></div>
     </figure>
     </div>
 </section>
 
 <section>
-    <h2>What it costs</h2>
+    <h2>Performance</h2>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">Setting</th><th scope="col">Time to look as clean as clear glass</th><th scope="col">What helps</th></tr></thead>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Time compared with clear glass, for the same noise level</th><th scope="col">How to reduce it</th></tr></thead>
         <tbody>
-            <tr><td>Frost</td><td>Up to 5 times as long</td><td>Less roughness. A light frost costs about half as much as a heavy one.</td></tr>
-            <tr><td>Cloud</td><td>4 to 13 times as long</td><td>Big, soft lights. Small ones are hard to find from inside the glass.</td></tr>
-            <tr><td>Split colors</td><td>2 to 5 times as long</td><td>More samples. Each path carries one color, so the grain is colored too.</td></tr>
+            <tr><td><code>roughness</code></td><td>Up to 5 times</td><td>Lower <code>roughness</code>. Light frosting takes about half as long as heavy frosting.</td></tr>
+            <tr><td><code>cloudiness</code></td><td>4 to 13 times</td><td>Use large lights. Paths inside the glass rarely reach small ones.</td></tr>
+            <tr><td><code>dispersion</code></td><td>2 to 5 times</td><td>Use more samples. Each path carries a single wavelength, so the noise is colored.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <section>
-    <h2>If it looks wrong</h2>
+    <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default is 1, which doesn’t bend or reflect light.</td></tr>
-            <tr><td><strong>Water in a glass disappears</strong></td><td>Leave a tiny gap between them, about 0.01 units. Shapes that touch count as one piece of glass.</td></tr>
-            <tr><td><strong>Bright dots around it</strong></td><td>Light focused through glass is only found by luck. Use bigger, softer lights, or <a href="clean-images.html#clean-dots-demo">soften the glass for bounced light</a>.</td></tr>
-            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> works per scene unit. If you double the object’s size, halve it.</td></tr>
+            <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
+            <tr><td><strong>Water in a glass isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
+            <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
+            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit. If the object is twice as large, halve the value.</td></tr>
         </tbody>
     </table></div>
 </section>

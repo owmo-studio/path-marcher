@@ -1,21 +1,21 @@
 <!--
-title: Clean images
-description: How many samples to use, where grain comes from, and how to get rid of it.
+title: Reducing noise
+description: Sample counts, common causes of noise, and how to reduce it.
 -->
 <header>
-    <h1>Clean images</h1>
-    <p class="lead" style="margin-top:1.25rem">Grain is what’s left when a pixel hasn’t seen enough light paths. More samples always help. A better scene often helps more.</p>
+    <h1>Reducing noise</h1>
+    <p class="lead" style="margin-top:1.25rem">Noise appears when a pixel has too few samples to average. More samples always reduce it. Changes to the scene often reduce it more efficiently.</p>
 </header>
 
-<demo name="samples" title="Pick a sample count">
-        <p>Use 32 to frame a picture, 256 to judge it, and 1,024 or more for the final.</p>
-        <p>Four times the samples halves the grain. Going from 256 to 1,024 is easy to see. After that, each step costs more and shows less.</p>
-        <p>Powers of two, such as 256, 512 and 1,024, spread the samples most evenly.</p>
+<demo name="samples" title="Sample count">
+        <p>Use about 32 samples to set up a scene, 256 to evaluate it, and 1,024 or more for a final render.</p>
+        <p>Four times as many samples halve the noise. The difference between 256 and 1,024 is easy to see. Beyond that, each increase takes longer and has less visible effect.</p>
+        <p>Use powers of two, such as 256, 512 or 1,024. The samples are then distributed most evenly.</p>
 </demo>
 
 <section>
-    <h2>How many these pictures took</h2>
-    <p>The pictures in these docs were measured, then rendered until the grain was hard to see.</p>
+    <h2>Examples</h2>
+    <p>These are the sample counts for images in this documentation. Each count was chosen from a noise measurement, so that little visible noise remains.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Scene</th><th scope="col">Samples</th></tr></thead>
         <tbody>
@@ -30,34 +30,34 @@ description: How many samples to use, where grain comes from, and how to get rid
 </section>
 
 <section>
-    <h2>Find the cause first</h2>
-    <p>Grain usually comes from one thing in the scene. Fix that and you may not need more samples at all.</p>
+    <h2>Causes of noise</h2>
+    <p>Most of the noise often comes from a single part of the scene. Changing that part can be more effective than adding samples.</p>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">What you see</th><th scope="col">Why</th><th scope="col">What helps</th></tr></thead>
+        <thead><tr><th scope="col">Noise</th><th scope="col">Cause</th><th scope="col">How to reduce it</th></tr></thead>
         <tbody>
-            <tr><td><strong>Grain everywhere</strong></td><td>A small glowing shape lights the scene</td><td><a href="light.html#light-glow">Turn it into a light</a></td></tr>
-            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>They focus light into tiny spots</td><td>Bigger, softer lights, or <a href="#clean-dots-demo">a small trick</a></td></tr>
-            <tr><td><strong>Grainy glass</strong></td><td>Frost, cloud and split colors scatter light</td><td>Lower values, larger lights, more samples</td></tr>
-            <tr><td><strong>Colored grain in glass</strong></td><td>With <code>dispersion</code>, each path has one color</td><td>More samples</td></tr>
-            <tr><td><strong>Grainy air</strong></td><td>Fog scatters light</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a></td></tr>
-            <tr><td><strong>Grainy blur</strong></td><td>Small, bright lamps out of focus</td><td>Larger, dimmer lamps, or a higher <code>fStop</code></td></tr>
-            <tr><td><strong>Grainy corners of a room</strong></td><td>Light only gets there after several bounces</td><td>Paler walls, or a soft light inside</td></tr>
+            <tr><td><strong>In the whole image</strong></td><td>A small emissive shape lights the scene</td><td><a href="light.html#light-glow">Replace it with a light</a></td></tr>
+            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>Light focused into small areas</td><td>Use larger lights, or <a href="#clean-dots-demo">increase the roughness for bounced light</a></td></tr>
+            <tr><td><strong>In glass</strong></td><td><code>roughness</code>, <code>cloudiness</code> or <code>dispersion</code></td><td>Use lower values, larger lights or more samples</td></tr>
+            <tr><td><strong>Colored, in glass</strong></td><td>With <code>dispersion</code>, each path carries a single wavelength</td><td>Use more samples</td></tr>
+            <tr><td><strong>In fog</strong></td><td>Light scattered by the fog</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a></td></tr>
+            <tr><td><strong>In out-of-focus areas</strong></td><td>Small, bright lights</td><td>Use larger, dimmer lights or a higher <code>fStop</code></td></tr>
+            <tr><td><strong>In the corners of a room</strong></td><td>Light only arrives after several bounces</td><td>Use lighter walls or add a large light inside</td></tr>
         </tbody>
     </table></div>
 </section>
 
-<demo name="clean-dots" title="Get rid of bright dots">
-        <p>Clear glass and polished metal focus light into tiny spots. When the light is small, few paths find them, and each one that does leaves a bright dot. Both of these pictures took 1,024 samples.</p>
-        <p>The camera needs to see sharp glass, but light on its way to the floor doesn’t. Here <code>spread</code> remembers that a path has landed on something matte, and from then on the glass counts as rough.</p>
-        <p>The bright patch comes out softer than in real life. Blender does the same with Filter Glossy, and most pictures with glass or metal in these docs do too.</p>
+<demo name="clean-dots" title="Bright dots (fireflies)">
+        <p>Clear glass and polished metal focus light into small areas. When the light source is small, few paths reach it, and each path that does adds a very bright value to its pixel. Both images use 1,024 samples.</p>
+        <p>To reduce these dots, use a higher roughness for paths that have already hit a matte surface. The glass still looks clear to the camera. In this example, the variable <code>spread</code> records that a path has hit a matte surface.</p>
+        <p>The focused light becomes softer than in reality. Blender’s Filter Glossy setting works in a similar way. Most images with glass or metal in this documentation use this method.</p>
 </demo>
 
 <section>
-    <h2>Render larger, show smaller</h2>
-    <p>Grain gets smaller along with the picture. If you render at twice the size you need, 256 samples look like 1,024. It takes the same time, and you have a larger file for printing.</p>
+    <h2>Downsampling</h2>
+    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and the larger image is available for printing.</p>
 </section>
 
 <section>
-    <h2>Clean it with another tool</h2>
-    <p>A denoiser works best on the raw light, before the display curve. Take it out as a <a href="passes.html">render pass</a>, clean it, and <a href="passes.html#present">show it again</a>.</p>
+    <h2>Denoising</h2>
+    <p>Path Marcher doesn’t include a denoiser. External denoisers work best on linear light, before the display curve. Export it as a <a href="passes.html">render pass</a>, denoise it, and <a href="passes.html#present">display the result</a>.</p>
 </section>

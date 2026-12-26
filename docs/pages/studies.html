@@ -1,25 +1,25 @@
 <!--
 title: Shader ball gallery
-description: One shape, one studio, and a wall of materials. Pick one and copy its code.
+description: Materials rendered on the same shader ball under the same lights, with their GLSL code.
 -->
 <header>
     <h1>Material studies</h1>
-    <p class="lead" style="margin-top:1.25rem">One shape, one studio, and a wall of materials. Click one to see it large and copy its code.</p>
+    <p class="lead" style="margin-top:1.25rem">Materials rendered on the same shader ball under the same lights. Select one to enlarge it and copy its GLSL code.</p>
 </header>
 
 <section>
-    <h2>Use one</h2>
-    <p>Each study is a function. Put it above <code>getMaterial</code>, and return it for the shape you want.</p>
+    <h2>Using a study</h2>
+    <p>Each study is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
     <glsl>
-// paste the study here, such as gold
+// the code of the study, such as gold
 
 Material getMaterial(Hit hit) {
     if (hit.matID.x == 1.0) return gold(hit);
     return newMaterial(hit.matID);
 }
 </glsl>
-    <p>Oil paint also shapes the surface, so it has a second part for <code>map</code>.</p>
-    <p>The ball is about 2 units wide. If your shape is much bigger or smaller, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> to match.</p>
+    <p>Oil paint also displaces the surface, so its code includes a second function for <code>map</code>.</p>
+    <p>The shader ball is about 2 units wide. For much larger or smaller shapes, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> accordingly.</p>
 </section>
 
 <studies>

@@ -54,8 +54,8 @@ mat.subsurfaceColor = vec3(0.88, 0.5, 0.36);
 mat.subsurfaceRadius = radius * vec3(1.0, 0.4, 0.25);
 mat.ior = 1.45;
 mat.roughness = 0.4;`, 'A wax shader ball with'),
-    'material-emission': setting('glow', [0, 0.1, 0.4, 1.5, 6], 2, v => `
-float glow = ${v};
+    'material-emission': setting('strength', [0, 0.1, 0.4, 1.5, 6], 2, v => `
+float strength = ${v};
 mat.albedo = vec3(0.2);
-mat.emission = glow * vec3(1.0, 0.28, 0.08);`, 'A glowing shader ball in a dim room, with', dim),
+mat.emission = strength * vec3(1.0, 0.28, 0.08);`, 'A shader ball with emission in a dim room, with', dim),
 };

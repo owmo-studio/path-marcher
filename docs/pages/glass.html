@@ -1,68 +1,68 @@
 <!--
 title: Glass
-description: Clear, tinted, frosted or milky glass, and how to split its colors.
+description: Clear, tinted, frosted and cloudy glass, and dispersion.
 -->
 <header>
     <h1>Glass</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">Any shape can be glass. Start clear, then tint it, frost it, cloud it or split its colors.</p>
+    <p class="lead" style="margin:1.25rem 0 2rem">Glass is a material that transmits and refracts light. It can be tinted, frosted or cloudy, and it can separate light into colors.</p>
     <hero name="glass-hero">
 </header>
 
 <section>
     <h2>Clear glass</h2>
-    <p><code>transmission</code> lets light through, and <code>ior</code> bends it. You need both: at the default <code>ior</code> of 1, glass is invisible.</p>
+    <p><code>transmission</code> sets how much light passes through the surface. <code>ior</code>, the index of refraction, sets how much it bends. Both are required: at the default <code>ior</code> of 1, glass is invisible.</p>
     <glsl>
 Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    mat.transmission = 1.0;   // 1 is fully clear
+    mat.transmission = 1.0;   // 1 is fully transparent
     mat.ior = 1.5;            // 1.5 glass, 1.33 water, 2.42 diamond
     mat.roughness = 0.0;      // polished
     mat.albedo = vec3(1.0);   // no tint
     return mat;
 }
 </glsl>
-    <p>Every example below starts from this. Paste its lines in before <code>return mat;</code>.</p>
+    <p>The examples below add their lines to this material, before <code>return mat;</code>.</p>
 </section>
 
 <demo name="glass-tint" title="Tint">
-        <p><code>albedo</code> picks the color. <code>absorptionCoefficient</code> sets how fast it builds up with depth, so thick parts come out darker than thin ones.</p>
+        <p><code>albedo</code> sets the color. <code>absorptionCoefficient</code> sets how much light the glass absorbs per scene unit, so thick parts are darker than thin ones.</p>
 </demo>
 
-<demo name="glass-frost" title="Frost">
-        <p><code>roughness</code> blurs whatever is behind the glass. A little looks like a worn bottle. A lot looks like a bathroom window.</p>
+<demo name="glass-frost" title="Frosted glass">
+        <p><code>roughness</code> scatters light at the surface, which blurs everything behind the glass. Low values look like worn glass, and high values like a frosted window.</p>
 </demo>
 
-<demo name="glass-cloud" title="Cloud">
-        <p><code>cloudiness</code> scatters light inside the glass, for opal, sea glass or murky water. Low values look hazy, and high ones look like milk.</p>
-        <p>Size matters. Light travels about <code>1 / cloudiness</code> units before it scatters, so a big shape looks milkier than a small one.</p>
+<demo name="glass-cloud" title="Cloudy glass">
+        <p><code>cloudiness</code> scatters light inside the glass, for materials such as opal or murky water. Low values look hazy, and high values look like milk.</p>
+        <p>Light travels <code>1 / cloudiness</code> scene units on average before it scatters, so the same value makes a large shape look cloudier than a small one.</p>
 </demo>
 
-<demo name="glass-split" title="Split the colors">
-        <p><code>dispersion</code> bends blue more than red, like a prism. 0 is off, and 1 is a good place to start.</p>
-        <p>For real glass, use its measured values:</p>
+<demo name="glass-split" title="Dispersion">
+        <p><code>dispersion</code> bends blue light more than red, as in a prism. 0 turns it off, and 1 is at the upper end for real glass.</p>
+        <p>The value for a real material is 20 divided by its Abbe number:</p>
         <div class="scroll"><table><thead><tr><th scope="col">Glass</th><th scope="col">ior</th><th scope="col">dispersion</th></tr></thead><tbody><tr><td>Window (BK7)</td><td>1.52</td><td>0.31</td></tr><tr><td>Prism (F2)</td><td>1.62</td><td>0.55</td></tr><tr><td>Strong prism (N-SF11)</td><td>1.785</td><td>0.78</td></tr><tr><td>Diamond</td><td>2.417</td><td>0.36</td></tr></tbody></table></div>
 </demo>
 
 <section>
-    <h2>What it costs</h2>
+    <h2>Performance</h2>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">Setting</th><th scope="col">Time to look as clean as clear glass</th><th scope="col">What helps</th></tr></thead>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Time compared with clear glass, for the same noise level</th><th scope="col">How to reduce it</th></tr></thead>
         <tbody>
-            <tr><td>Frost</td><td>Up to 5 times as long</td><td>Less roughness. A light frost costs about half as much as a heavy one.</td></tr>
-            <tr><td>Cloud</td><td>4 to 13 times as long</td><td>Big, soft lights. Small ones are hard to find from inside the glass.</td></tr>
-            <tr><td>Split colors</td><td>2 to 5 times as long</td><td>More samples. Each path carries one color, so the grain is colored too.</td></tr>
+            <tr><td><code>roughness</code></td><td>Up to 5 times</td><td>Lower <code>roughness</code>. Light frosting takes about half as long as heavy frosting.</td></tr>
+            <tr><td><code>cloudiness</code></td><td>4 to 13 times</td><td>Use large lights. Paths inside the glass rarely reach small ones.</td></tr>
+            <tr><td><code>dispersion</code></td><td>2 to 5 times</td><td>Use more samples. Each path carries a single wavelength, so the noise is colored.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <section>
-    <h2>If it looks wrong</h2>
+    <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default is 1, which doesn’t bend or reflect light.</td></tr>
-            <tr><td><strong>Water in a glass disappears</strong></td><td>Leave a tiny gap between them, about 0.01 units. Shapes that touch count as one piece of glass.</td></tr>
-            <tr><td><strong>Bright dots around it</strong></td><td>Light focused through glass is only found by luck. Use bigger, softer lights, or <a href="clean-images.html#clean-dots-demo">soften the glass for bounced light</a>.</td></tr>
-            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> works per scene unit. If you double the object’s size, halve it.</td></tr>
+            <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
+            <tr><td><strong>Water in a glass isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
+            <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
+            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit. If the object is twice as large, halve the value.</td></tr>
         </tbody>
     </table></div>
 </section>

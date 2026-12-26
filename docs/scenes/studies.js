@@ -138,14 +138,14 @@ mat.albedo = mix(vec3(0.015, 0.05, 0.24), vec3(0.09, 0.3, 0.5), smoothstep(0.1, 
 mat.albedo = mix(mat.albedo, vec3(0.7, 0.68, 0.55), smoothstep(0.86, 1.02, shade));
 mat.ior = 1.5;
 mat.roughness = 0.38;`, strokes, `
-// This part goes in map. shape() is your plain shape, as a distance.
+// For map. shape() returns the distance to the undisplaced shape.
 SDF painted(vec3 p) {
     float d = shape(p);
-    if (d > 0.1) return SDF(d - 0.05, vec3(1.0));   // far away: close enough
+    if (d > 0.1) return SDF(d - 0.05, vec3(1.0));   // far from the surface: approximate
     vec2 e = vec2(0.06, 0.0);
     vec3 n = normalize(vec3(shape(p + e.xyy), shape(p + e.yxy), shape(p + e.yyx)) - d);
     vec2 paint = strokes(p, n);
-    return SDF((d - 0.05 * paint.x) * 0.6, vec3(1.0, paint.y, 0.0));   // the ID carries the shade
+    return SDF((d - 0.05 * paint.x) * 0.6, vec3(1.0, paint.y, 0.0));   // the material ID stores the shade
 }`],
     ]],
     ['Stone and ceramic', [
@@ -192,7 +192,7 @@ mat.roughness = 0.15;`, layers],
     ['Cloth', [
         ['velvet', 'Velvet', `
 float nap = snoise(hit.point * vec3(2.0, 3.0, 2.0)) + 0.5 * snoise(hit.point * 60.0);
-float edge = pow(1.0 - hit.facing, 1.6);      // fibers catch the light along the edges
+float edge = pow(1.0 - hit.facing, 1.6);      // brighter at the edges, like velvet fibers
 mat.albedo = mix(vec3(0.09, 0.002, 0.01), vec3(0.9, 0.14, 0.2), edge) * (1.0 + 0.2 * nap);
 mat.roughness = 1.0;`],
         ['felt', 'Felt', `
@@ -286,7 +286,7 @@ mat.roughness = 0.0;
 mat.albedo = vec3(1.0);
 mat.dispersion = 0.78;`],
     ]],
-    ['Glow', [
+    ['Emission', [
         ['hotIron', 'Hot iron', `
 float heat = smoothstep(0.55, 2.3, hit.point.y + 0.18 * layers(hit.point * 2.5));
 mat.metallic = 1.0;

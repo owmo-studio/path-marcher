@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Shapes · Path Marcher</title>
-    <meta name="description" content="Join, cut, round, repeat and bend simple shapes into anything you like.">
+    <meta name="description" content="Primitives, smooth unions, subtraction, rounding, repetition, twisting and noise displacement.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -37,12 +37,12 @@
         </ul>
         <p class="label">Render</p>
         <ul>
-            <li><a href="clean-images.html">Clean images</a></li>
-            <li><a href="speed.html">Speed</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
-            <li><a href="tricks.html">Material tricks</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
@@ -55,18 +55,18 @@
 <main>
 <header>
     <h1>Shapes</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">Start with balls, boxes and cylinders. Join them, cut them, round them, repeat them and bend them.</p>
-    <figure class="wide"><img src="assets/img/shapes-hero.webp" alt="Seven shapes on plinths: a ball, a soft cube, a blend of three balls, a carved cube, a twisted bar, a ring and a rippled ball." width="1800" height="860"></figure>
+    <p class="lead" style="margin:1.25rem 0 2rem">Shapes are signed distance functions. Spheres, boxes, cylinders and other primitives can be combined, cut, rounded, repeated and deformed.</p>
+    <figure class="wide"><img src="assets/img/shapes-hero.webp" alt="Seven shapes on plinths: a sphere, a soft cube, a blend of three spheres, a carved cube, a twisted bar, a ring and a rippled sphere." width="1800" height="860"></figure>
 </header>
 
 <section class="split" id="shape-first-demo">
     <div>
-        <h2>Place a shape</h2>
-        <p>A shape sits at the middle of the scene until you move it. To move it, subtract the position from <code>p</code>.</p>
-        <p>Boxes take half their size, so <code>vec3(0.6, 0.7, 0.6)</code> is 1.4 tall. The second part of <code>SDF</code> is the material ID.</p>
+        <h2>Position a shape</h2>
+        <p>Primitives are centered on the origin. To move one, subtract its position from <code>p</code>.</p>
+        <p><code>sdBox</code> takes half of each dimension, so <code>vec3(0.6, 0.7, 0.6)</code> is 1.4 units tall. The second argument of <code>SDF</code> is the material ID.</p>
     </div>
     <div>
-    <figure><img src="assets/img/shape-first.webp" alt="An orange ball and a teal block on a floor." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/shape-first.webp" alt="An orange sphere and a teal block on a floor." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>SDF shape(vec3 p) {
     float ball = sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8);
     float block = sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6));
@@ -76,38 +76,38 @@
 </section>
 
 <section>
-    <h2>From shape to scene</h2>
-    <p>The examples on this page make one shape. <code>map</code> adds the floor, and it can hold as many shapes as you want.</p>
+    <h2>Build the scene</h2>
+    <p>Each example on this page defines one shape. <code>map</code> combines it with a floor, and can combine any number of shapes.</p>
     <div class="code"><pre>SDF map(vec3 p) {
     SDF floor = SDF(p.y, vec3(2.0));
-    return opUnion(floor, shape(p));   <i>// whichever is closer</i>
+    return opUnion(floor, shape(p));   <i>// the nearer of the two</i>
 }</pre></div>
 </section>
 
 <section class="split" id="shape-blend-demo">
     <div>
-        <h2>Melt shapes together</h2>
-        <p><code>opUnionSmooth</code> joins two shapes with a soft seam, and blends their material IDs too. Use it for anything that should look grown or molded.</p>
-        <p>Keep the blend above 0. For a hard seam, use <code>opUnion</code>.</p>
+        <h2>Smooth union</h2>
+        <p><code>opUnionSmooth</code> joins two shapes with a rounded seam and interpolates their material IDs across it. The third argument sets the width of the seam.</p>
+        <p>The width must be above 0. For a hard seam, use <code>opUnion</code>.</p>
     </div>
     <div>
-    <figure class="dial" id="shape-blend" data-frames="[{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-0.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.01.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-1.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.1.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-2.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-3.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.5.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-4.webp&quot;,&quot;alt&quot;:&quot;An orange ball melting into a teal block, with blend 0.9.&quot;}]">
-        <img src="assets/img/shape-blend-3.webp" alt="An orange ball melting into a teal block, with blend 0.5." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="shape-blend" data-frames="[{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-0.webp&quot;,&quot;alt&quot;:&quot;An orange sphere joined to a teal box, with blend 0.01.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-1.webp&quot;,&quot;alt&quot;:&quot;An orange sphere joined to a teal box, with blend 0.1.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-2.webp&quot;,&quot;alt&quot;:&quot;An orange sphere joined to a teal box, with blend 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-3.webp&quot;,&quot;alt&quot;:&quot;An orange sphere joined to a teal box, with blend 0.5.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/shape-blend-4.webp&quot;,&quot;alt&quot;:&quot;An orange sphere joined to a teal box, with blend 0.9.&quot;}]">
+        <img src="assets/img/shape-blend-3.webp" alt="An orange sphere joined to a teal box, with blend 0.5." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-shape-blend">blend</label><input id="d-shape-blend" type="range" min="0" max="4" value="3" aria-valuetext="0.5"><output for="d-shape-blend">0.5</output></div>
     </figure>
     <div class="code" data-for="shape-blend"><pre>SDF shape(vec3 p) {
-    SDF ball = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
+    SDF sphere = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
     vec3 q = p - vec3(0.4, 0.6, 0.0);
-    SDF block = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
-    return opUnionSmooth(ball, block, <b>0.5</b>);
+    SDF box = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
+    return opUnionSmooth(sphere, box, <b>0.5</b>);
 }</pre></div>
     </div>
 </section>
 
 <section class="split" id="shape-cut-demo">
     <div>
-        <h2>Cut shapes</h2>
-        <p>Work with the plain distances. <code>max(a, b)</code> keeps where both shapes are, and <code>max(a, -b)</code> cuts <code>b</code> out of <code>a</code>.</p>
+        <h2>Subtraction and intersection</h2>
+        <p>These operations work on plain distances. <code>max(a, b)</code> keeps the volume where both shapes overlap, and <code>max(a, -b)</code> removes <code>b</code> from <code>a</code>.</p>
     </div>
     <div>
     <figure class="dial" id="shape-cut" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-0.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-1.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.2.&quot;},{&quot;value&quot;:&quot;0.35&quot;,&quot;code&quot;:&quot;0.35&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-2.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.35.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-3.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.5.&quot;},{&quot;value&quot;:&quot;0.62&quot;,&quot;code&quot;:&quot;0.62&quot;,&quot;src&quot;:&quot;assets/img/shape-cut-4.webp&quot;,&quot;alt&quot;:&quot;A cube cut to a round shape with holes through it, with hole 0.62.&quot;}]">
@@ -118,9 +118,9 @@
     p -= vec3(0.0, 0.95, 0.0);
     p.xz = rotate(p.xz, 0.6);
     float cube = sdBox(p, vec3(0.9));
-    float d = max(cube, sdSphere(p, 1.2));     <i>// keep where both are</i>
+    float d = max(cube, sdSphere(p, 1.2));     <i>// intersection</i>
     float hole = min(length(p.xy), min(length(p.yz), length(p.xz))) - <b>0.35</b>;
-    d = max(d, -hole);                         <i>// cut the holes away</i>
+    d = max(d, -hole);                         <i>// subtraction</i>
     return SDF(d, vec3(0.0));
 }</pre></div>
     </div>
@@ -128,20 +128,20 @@
 
 <section class="split" id="shape-round-demo">
     <div>
-        <h2>Soften edges</h2>
-        <p>Subtract a little from any distance and the shape grows, with round corners. Make the box smaller by the same amount and its size stays the same.</p>
-        <p>Real things rarely have perfectly sharp edges. Even 0.02 catches a thin line of light and looks more real.</p>
+        <h2>Rounded edges</h2>
+        <p>Subtracting a constant from a distance expands the shape and rounds its corners. To keep the original size, reduce the box by the same amount.</p>
+        <p>Most real objects have slightly rounded edges, which show as thin highlights. At the scale of this example, a radius of 0.02 is enough.</p>
     </div>
     <div>
-    <figure class="dial" id="shape-round" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-round-0.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-round-1.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.05.&quot;},{&quot;value&quot;:&quot;0.12&quot;,&quot;code&quot;:&quot;0.12&quot;,&quot;src&quot;:&quot;assets/img/shape-round-2.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.12.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/shape-round-3.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/shape-round-4.webp&quot;,&quot;alt&quot;:&quot;A block with softer and softer edges, with soft 0.6.&quot;}]">
-        <img src="assets/img/shape-round-2.webp" alt="A block with softer and softer edges, with soft 0.12." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-shape-round">soft</label><input id="d-shape-round" type="range" min="0" max="4" value="2" aria-valuetext="0.12"><output for="d-shape-round">0.12</output></div>
+    <figure class="dial" id="shape-round" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-round-0.webp&quot;,&quot;alt&quot;:&quot;A box with rounded edges, with radius 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-round-1.webp&quot;,&quot;alt&quot;:&quot;A box with rounded edges, with radius 0.05.&quot;},{&quot;value&quot;:&quot;0.12&quot;,&quot;code&quot;:&quot;0.12&quot;,&quot;src&quot;:&quot;assets/img/shape-round-2.webp&quot;,&quot;alt&quot;:&quot;A box with rounded edges, with radius 0.12.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;src&quot;:&quot;assets/img/shape-round-3.webp&quot;,&quot;alt&quot;:&quot;A box with rounded edges, with radius 0.3.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;src&quot;:&quot;assets/img/shape-round-4.webp&quot;,&quot;alt&quot;:&quot;A box with rounded edges, with radius 0.6.&quot;}]">
+        <img src="assets/img/shape-round-2.webp" alt="A box with rounded edges, with radius 0.12." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-shape-round">radius</label><input id="d-shape-round" type="range" min="0" max="4" value="2" aria-valuetext="0.12"><output for="d-shape-round">0.12</output></div>
     </figure>
     <div class="code" data-for="shape-round"><pre>SDF shape(vec3 p) {
-    float soft = <b>0.12</b>;
+    float radius = <b>0.12</b>;
     p -= vec3(0.0, 0.8, 0.0);
     p.xz = rotate(p.xz, 0.55);
-    float d = sdBox(p, vec3(1.0, 0.8, 0.7) - soft) - soft;
+    float d = sdBox(p, vec3(1.0, 0.8, 0.7) - radius) - radius;
     return SDF(d, vec3(0.0));
 }</pre></div>
     </div>
@@ -149,13 +149,13 @@
 
 <section class="split" id="shape-repeat-demo">
     <div>
-        <h2>Repeat a shape</h2>
-        <p><code>pMod2</code> folds space into a grid, so one peg becomes a field of them at almost no cost. It returns the cell number, which you can use to make each one different.</p>
-        <p>Keep the shape well inside its cell, and shorten the steps. A ray only sees the shape in its own cell, so long steps can jump over a taller neighbor.</p>
+        <h2>Repetition</h2>
+        <p><code>pMod2</code> divides space into a grid and repeats the shape in every cell, at about the cost of one shape. It returns the cell number, which can be used to vary each copy.</p>
+        <p>Keep the shape inside its cell and shorten the steps. <code>map</code> only measures the shape in the current cell, so full-length steps can skip a taller neighbor.</p>
     </div>
     <div>
-    <figure class="dial" id="shape-repeat" data-frames="[{&quot;value&quot;:&quot;0.55&quot;,&quot;code&quot;:&quot;0.55&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-0.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 0.55.&quot;},{&quot;value&quot;:&quot;0.7&quot;,&quot;code&quot;:&quot;0.7&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-1.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 0.7.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-2.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 0.9.&quot;},{&quot;value&quot;:&quot;1.2&quot;,&quot;code&quot;:&quot;1.2&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-3.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 1.2.&quot;},{&quot;value&quot;:&quot;1.7&quot;,&quot;code&quot;:&quot;1.7&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-4.webp&quot;,&quot;alt&quot;:&quot;A field of soft pegs, with spacing 1.7.&quot;}]">
-        <img src="assets/img/shape-repeat-2.webp" alt="A field of soft pegs, with spacing 0.9." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="shape-repeat" data-frames="[{&quot;value&quot;:&quot;0.55&quot;,&quot;code&quot;:&quot;0.55&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-0.webp&quot;,&quot;alt&quot;:&quot;A grid of rounded pegs, with spacing 0.55.&quot;},{&quot;value&quot;:&quot;0.7&quot;,&quot;code&quot;:&quot;0.7&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-1.webp&quot;,&quot;alt&quot;:&quot;A grid of rounded pegs, with spacing 0.7.&quot;},{&quot;value&quot;:&quot;0.9&quot;,&quot;code&quot;:&quot;0.9&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-2.webp&quot;,&quot;alt&quot;:&quot;A grid of rounded pegs, with spacing 0.9.&quot;},{&quot;value&quot;:&quot;1.2&quot;,&quot;code&quot;:&quot;1.2&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-3.webp&quot;,&quot;alt&quot;:&quot;A grid of rounded pegs, with spacing 1.2.&quot;},{&quot;value&quot;:&quot;1.7&quot;,&quot;code&quot;:&quot;1.7&quot;,&quot;src&quot;:&quot;assets/img/shape-repeat-4.webp&quot;,&quot;alt&quot;:&quot;A grid of rounded pegs, with spacing 1.7.&quot;}]">
+        <img src="assets/img/shape-repeat-2.webp" alt="A grid of rounded pegs, with spacing 0.9." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-shape-repeat">spacing</label><input id="d-shape-repeat" type="range" min="0" max="4" value="2" aria-valuetext="0.9"><output for="d-shape-repeat">0.9</output></div>
     </figure>
     <div class="code" data-for="shape-repeat"><pre>SDF shape(vec3 p) {
@@ -164,7 +164,7 @@
     float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
     p.y -= height;
     float d = sdCappedCylinder(p, height, 0.13) - 0.05;
-    <i>// Shorter steps, because a ray only sees the peg in its own cell.</i>
+    <i>// Shorter steps, because only the peg in the current cell is measured.</i>
     return SDF(d * 0.6, vec3(0.0));
 }</pre></div>
     </div>
@@ -172,9 +172,9 @@
 
 <section class="split" id="shape-twist-demo">
     <div>
-        <h2>Bend and twist</h2>
-        <p>Change <code>p</code> before you measure, and the shape bends with it. Here the angle grows with height.</p>
-        <p>Bending makes the distance less exact. Multiply it by 0.5 to 0.8 so rays take shorter, safer steps.</p>
+        <h2>Twist</h2>
+        <p>Transforming <code>p</code> before measuring the distance deforms the shape. In this example, the rotation angle increases with height.</p>
+        <p>Deformation makes the distance inexact. Multiply the result by 0.5 to 0.8 to shorten the steps.</p>
     </div>
     <div>
     <figure class="dial" id="shape-twist" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-0.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 0.&quot;},{&quot;value&quot;:&quot;0.4&quot;,&quot;code&quot;:&quot;0.4&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-1.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 0.4.&quot;},{&quot;value&quot;:&quot;0.8&quot;,&quot;code&quot;:&quot;0.8&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-2.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 0.8.&quot;},{&quot;value&quot;:&quot;1.4&quot;,&quot;code&quot;:&quot;1.4&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-3.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 1.4.&quot;},{&quot;value&quot;:&quot;2.2&quot;,&quot;code&quot;:&quot;2.2&quot;,&quot;src&quot;:&quot;assets/img/shape-twist-4.webp&quot;,&quot;alt&quot;:&quot;A tall bar twisted around itself, with twist 2.2.&quot;}]">
@@ -185,7 +185,7 @@
     p.xz = rotate(p.xz, p.y * <b>0.8</b>);
     p.y -= 1.1;
     float d = sdBox(p, vec3(0.5, 1.1, 0.5)) - 0.04;
-    <i>// Shorter steps, because the shape is bent.</i>
+    <i>// Shorter steps, because the shape is deformed.</i>
     return SDF(d * 0.6, vec3(0.0));
 }</pre></div>
     </div>
@@ -193,14 +193,14 @@
 
 <section class="split" id="shape-ripple-demo">
     <div>
-        <h2>Shape with noise</h2>
-        <p>Add <code>snoise</code> to a distance for stone, skin or bark. Its values run from -1 to 1, so multiply it by how deep the bumps should be.</p>
-        <p>Very deep bumps break pieces off the shape.</p>
+        <h2>Noise displacement</h2>
+        <p>Adding <code>snoise</code> to a distance displaces the surface, for materials such as stone, skin or bark. Its values range from -1 to 1, so multiply it by the displacement depth in scene units.</p>
+        <p>Large displacements can detach parts of the shape.</p>
     </div>
     <div>
-    <figure class="dial" id="shape-ripple" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-0.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-1.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-2.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.1.&quot;},{&quot;value&quot;:&quot;0.18&quot;,&quot;code&quot;:&quot;0.18&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-3.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.18.&quot;},{&quot;value&quot;:&quot;0.28&quot;,&quot;code&quot;:&quot;0.28&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-4.webp&quot;,&quot;alt&quot;:&quot;A ball with a surface shaped by noise, with ripple 0.28.&quot;}]">
-        <img src="assets/img/shape-ripple-2.webp" alt="A ball with a surface shaped by noise, with ripple 0.1." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-shape-ripple">ripple</label><input id="d-shape-ripple" type="range" min="0" max="4" value="2" aria-valuetext="0.1"><output for="d-shape-ripple">0.1</output></div>
+    <figure class="dial" id="shape-ripple" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-0.webp&quot;,&quot;alt&quot;:&quot;A sphere displaced by noise, with depth 0.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-1.webp&quot;,&quot;alt&quot;:&quot;A sphere displaced by noise, with depth 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-2.webp&quot;,&quot;alt&quot;:&quot;A sphere displaced by noise, with depth 0.1.&quot;},{&quot;value&quot;:&quot;0.18&quot;,&quot;code&quot;:&quot;0.18&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-3.webp&quot;,&quot;alt&quot;:&quot;A sphere displaced by noise, with depth 0.18.&quot;},{&quot;value&quot;:&quot;0.28&quot;,&quot;code&quot;:&quot;0.28&quot;,&quot;src&quot;:&quot;assets/img/shape-ripple-4.webp&quot;,&quot;alt&quot;:&quot;A sphere displaced by noise, with depth 0.28.&quot;}]">
+        <img src="assets/img/shape-ripple-2.webp" alt="A sphere displaced by noise, with depth 0.1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-shape-ripple">depth</label><input id="d-shape-ripple" type="range" min="0" max="4" value="2" aria-valuetext="0.1"><output for="d-shape-ripple">0.1</output></div>
     </figure>
     <div class="code" data-for="shape-ripple"><pre>SDF shape(vec3 p) {
     p -= vec3(0.0, 0.98, 0.0);
@@ -211,29 +211,29 @@
 </section>
 
 <section>
-    <h2>What it costs</h2>
-    <p>The renderer calls <code>map</code> for every step of every ray, so this is where most of the time goes.</p>
+    <h2>Performance</h2>
+    <p>The renderer calls <code>map</code> at every step of every ray, so <code>map</code> usually accounts for most of the render time.</p>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">What</th><th scope="col">Cost</th><th scope="col">What helps</th></tr></thead>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Cost</th><th scope="col">How to reduce it</th></tr></thead>
         <tbody>
-            <tr><td>More shapes</td><td>Each one adds to every step</td><td>Repeat one shape with <code>pMod2</code>, or mirror it with <code>abs</code>.</td></tr>
-            <tr><td>Noise</td><td>Heavy</td><td>Only work it out near the surface. Further away, the plain shape will do.</td></tr>
-            <tr><td>Shorter steps</td><td>0.5 takes about twice as many</td><td>Shorten only the shape that needs it.</td></tr>
+            <tr><td>More shapes</td><td>Each shape adds to every step</td><td>Repeat a shape with <code>pMod2</code>, or mirror it with <code>abs</code>.</td></tr>
+            <tr><td>Noise</td><td>High</td><td>Evaluate it only near the surface. Use the plain distance elsewhere.</td></tr>
+            <tr><td>Shorter steps</td><td>A factor of 0.5 takes about twice as many steps</td><td>Shorten only the shapes that need it.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <section>
-    <h2>If it looks wrong</h2>
+    <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>Holes or torn edges</strong></td><td>Rays are jumping too far. Multiply the distance by 0.5, or lower <code>stepScale</code> for the whole scene.</td></tr>
-            <tr><td><strong>Repeated shapes are sliced</strong></td><td>They reach out of their cell. Make the cells bigger or the shapes smaller.</td></tr>
-            <tr><td><strong>Everything is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
-            <tr><td><strong>Far shapes look faceted</strong></td><td>Numbers get coarse far from the middle. Build within about 50 units of it.</td></tr>
+            <tr><td><strong>Holes or torn edges</strong></td><td>Rays step through the surface. Multiply the distance by 0.5, or lower <code>stepScale</code> for the whole scene.</td></tr>
+            <tr><td><strong>Repeated shapes are cut off</strong></td><td>The shapes extend past their cells. Use larger cells or smaller shapes.</td></tr>
+            <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
+            <tr><td><strong>Distant shapes look faceted</strong></td><td>Precision decreases away from the origin. Keep the scene within about 50 units of it.</td></tr>
         </tbody>
     </table></div>
-    <p>Every shape and tool is listed in <a href="glsl-helpers.html">GLSL helpers</a>.</p>
+    <p>All built-in shapes and operations are listed in <a href="glsl-helpers.html">GLSL helpers</a>.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

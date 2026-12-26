@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Shader ball gallery · Path Marcher</title>
-    <meta name="description" content="One shape, one studio, and a wall of materials. Pick one and copy its code.">
+    <meta name="description" content="Materials rendered on the same shader ball under the same lights, with their GLSL code.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -37,12 +37,12 @@
         </ul>
         <p class="label">Render</p>
         <ul>
-            <li><a href="clean-images.html">Clean images</a></li>
-            <li><a href="speed.html">Speed</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
-            <li><a href="tricks.html">Material tricks</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
@@ -55,20 +55,20 @@
 <main>
 <header>
     <h1>Material studies</h1>
-    <p class="lead" style="margin-top:1.25rem">One shape, one studio, and a wall of materials. Click one to see it large and copy its code.</p>
+    <p class="lead" style="margin-top:1.25rem">Materials rendered on the same shader ball under the same lights. Select one to enlarge it and copy its GLSL code.</p>
 </header>
 
 <section>
-    <h2>Use one</h2>
-    <p>Each study is a function. Put it above <code>getMaterial</code>, and return it for the shape you want.</p>
-    <div class="code"><pre><i>// paste the study here, such as gold</i>
+    <h2>Using a study</h2>
+    <p>Each study is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
+    <div class="code"><pre><i>// the code of the study, such as gold</i>
 
 Material getMaterial(Hit hit) {
     if (hit.matID.x == 1.0) return gold(hit);
     return newMaterial(hit.matID);
 }</pre></div>
-    <p>Oil paint also shapes the surface, so it has a second part for <code>map</code>.</p>
-    <p>The ball is about 2 units wide. If your shape is much bigger or smaller, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> to match.</p>
+    <p>Oil paint also displaces the surface, so its code includes a second function for <code>map</code>.</p>
+    <p>The shader ball is about 2 units wide. For much larger or smaller shapes, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> accordingly.</p>
 </section>
 
 <section>
@@ -264,14 +264,14 @@ Material oilPaint(Hit hit) {
     return mat;
 }
 
-<i>// This part goes in map. shape() is your plain shape, as a distance.</i>
+<i>// For map. shape() returns the distance to the undisplaced shape.</i>
 SDF painted(vec3 p) {
     float d = shape(p);
-    if (d &gt; 0.1) return SDF(d - 0.05, vec3(1.0));   <i>// far away: close enough</i>
+    if (d &gt; 0.1) return SDF(d - 0.05, vec3(1.0));   <i>// far from the surface: approximate</i>
     vec2 e = vec2(0.06, 0.0);
     vec3 n = normalize(vec3(shape(p + e.xyy), shape(p + e.yxy), shape(p + e.yyx)) - d);
     vec2 paint = strokes(p, n);
-    return SDF((d - 0.05 * paint.x) * 0.6, vec3(1.0, paint.y, 0.0));   <i>// the ID carries the shade</i>
+    return SDF((d - 0.05 * paint.x) * 0.6, vec3(1.0, paint.y, 0.0));   <i>// the material ID stores the shade</i>
 }</pre></a>
     </div>
 </section>
@@ -368,7 +368,7 @@ Material jade(Hit hit) {
         <a class="study" id="velvet" href="#velvet"><img src="assets/img/study-velvet.webp" alt="The shader ball in velvet." width="1000" height="1000" loading="lazy"><span>Velvet</span><pre hidden>Material velvet(Hit hit) {
     Material mat = newMaterial(hit.matID);
     float nap = snoise(hit.point * vec3(2.0, 3.0, 2.0)) + 0.5 * snoise(hit.point * 60.0);
-    float edge = pow(1.0 - hit.facing, 1.6);      <i>// fibers catch the light along the edges</i>
+    float edge = pow(1.0 - hit.facing, 1.6);      <i>// brighter at the edges, like velvet fibers</i>
     mat.albedo = mix(vec3(0.09, 0.002, 0.01), vec3(0.9, 0.14, 0.2), edge) * (1.0 + 0.2 * nap);
     mat.roughness = 1.0;
     return mat;
@@ -522,7 +522,7 @@ Material ice(Hit hit) {
 </section>
 
 <section>
-    <h2>Glow</h2>
+    <h2>Emission</h2>
     <div class="studies">
         <a class="study" id="hot-iron" href="#hot-iron"><img src="assets/img/study-hot-iron.webp" alt="The shader ball in hot iron." width="1000" height="1000" loading="lazy"><span>Hot iron</span><pre hidden>float layers(vec3 p) {
     return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
@@ -563,7 +563,7 @@ Material lava(Hit hit) {
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="camera.html"><span class="label">Previous</span>Camera</a>
-    <a class="next" href="clean-images.html"><span class="label">Next</span>Clean images</a>
+    <a class="next" href="clean-images.html"><span class="label">Next</span>Reducing noise</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.4.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
