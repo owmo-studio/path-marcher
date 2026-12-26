@@ -36,8 +36,8 @@ export interface RenderOptions {
     /**
      * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
      * sample as soon as a path ends, instead of waiting for its neighbors. 8 can halve the time under an open sky with
-     * detailed shapes. Fog, or a room with many lamps, gets slower, so compare a short render first. The picture stays
-     * the same.
+     * detailed shapes. A room with many lamps, or a very simple scene, gets slower, so compare a short render first. The
+     * picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
      * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
      * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
      * them again at bounce 0. Default: 1.
@@ -87,17 +87,19 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, samplesPerDraw = 1, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
     }
-    if (!Number.isSafeInteger(samplesPerDraw) || samplesPerDraw < 1) throw Error(`samplesPerDraw must be a positive integer, received ${samplesPerDraw}`);
+    const {samplesPerDraw: requested = 1} = options;
+    if (!Number.isSafeInteger(requested) || requested < 1) throw Error(`samplesPerDraw must be a positive integer, received ${requested}`);
     const samplesPerTile = samples;
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
 
     const scene = defineScene(options.scene);
+    const samplesPerDraw = scene.fog ? 1 : requested;
     const plan = planPasses(passes, scene.aovs);
     const {images} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));

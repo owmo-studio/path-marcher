@@ -2,7 +2,7 @@ import {createRenderer} from '../path-marcher.js';
 import {makeDrawPacer} from '../ts/tile-schedule';
 import {completeRender} from './complete-render';
 
-// A lamp, fog and glass, so that paths have very different lengths.
+// A lamp and glass, so that paths have very different lengths.
 const scene = {
     map: `SDF map(vec3 p) {
         SDF floor = SDF(p.y, vec3(1));
@@ -15,7 +15,6 @@ const scene = {
         return m;
     }`,
     lights: [{type: 'sphere' as const, position: [0, 4, 2] as [number, number, number], radius: 0.4, radiance: [20, 18, 15] as [number, number, number]}],
-    fog: {density: 0.05},
     camera: {position: [0, 2, 8] as [number, number, number], lookAt: [0, 1, 0] as [number, number, number], focalLength: 35, sensorHeight: 24, fStop: 0},
 };
 
@@ -72,6 +71,15 @@ async function comparePictures(gl: WebGL2RenderingContext) {
             }
         }));
     }
+    // Scenes with fog keep one sample per draw.
+    let draws = 0;
+    const foggy = createRenderer(gl, {scene: {...scene, fog: {density: 0.05}}, samples: 3, samplesPerDraw: 8, onProgress: () => { draws++; }});
+    try {
+        await completeRender(foggy);
+    } finally {
+        foggy.dispose();
+    }
+    if (draws !== 3) throw Error(`A scene with fog took ${draws} draws for 3 samples`);
     if (counts[1] !== 5 || counts[3] !== 3) throw Error(`Unexpected number of draws: ${counts}`);
     return `The picture and its passes stay the same with 1, 4, 8 and 64 samples per draw (${counts.join(', ')} draws).`;
 }

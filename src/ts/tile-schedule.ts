@@ -44,7 +44,7 @@ export function* tileSamples(buckets: RenderTile[], samplesPerTile: number, prog
     }
 }
 
-// Long draws make the computer stutter. Graphics drivers stop draws that take about a second, which ends the render.
+// Long draws make the computer stutter, and a graphics driver can stop them, which ends the render.
 const MAX_DRAW_MS = 250;
 
 /** Picks how many samples each tile can take in one draw, up to a limit, from the time that its last draw took. */
