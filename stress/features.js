@@ -116,13 +116,14 @@ export function build(list, {white = false} = {}) {
     const position = [0.25, 1.55, 5.4], lookAt = [0, 0.78, 0], distance = Math.hypot(...position.map((value, i) => value - lookAt[i]));
     return {
         scene: {
-            map: `${cut ? `// Every slice of the scene is shifted up or down, so nothing lines up across a cell wall.
+            map: `${cut ? `// Every slice of the shapes is shifted up or down, so nothing lines up across a cell wall. They stay clear of
+// the ground, because glass that touches another material is a known limit (issue 34).
 const float CELL = 0.45;
 float shift(float x) { return 0.12 * sin(floor(x / CELL) * 2.4); }` : ''}
 SDF map(vec3 p) {
-    ${cut ? 'p.y -= shift(p.x);' : ''}
     float wall = p.z + 1.5;
     SDF scene = SDF(min(p.y, wall), vec3(0.0));
+    ${cut ? 'p.y -= shift(p.x) + 0.12;' : ''}
     vec3 q = p - vec3(-0.82, 0.56, 0.1);
     ${has('stored shape') ? `float outside = length(max(abs(q) - 0.66, 0.0));
     scene = opUnion(scene, SDF(outside > 0.0 ? outside + 0.05 : texture(ring, q / 1.4 + 0.5).r * 0.9, vec3(1.0)));` : 'scene = opUnion(scene, SDF(sdSphere(q, 0.55), vec3(1.0)));'}
