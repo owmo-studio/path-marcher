@@ -2,11 +2,13 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.5.0
 
 **Scenes with fog render darker.** Light now scatters once in fog by default. To keep the previous result, set
 `maxScatters: 64` in `fog`.
 
+- **Added** the [documentation](https://owmo-studio.github.io/path-marcher/), with explanations, a gallery of
+  materials and lighting setups, and a reference of all settings. It replaces the guides in the README.
 - **Added** `maxScatters` to `fog`, the maximum number of times a path can scatter in fog.
 - **Changed** the default number of scatters in fog to 1. This removes most of the bright dots around lights and
   beams, and each sample is faster. Haze is about 2% darker, fog in daylight 20 to 40%, and very thick fog more

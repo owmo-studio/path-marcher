@@ -10,7 +10,7 @@ scene, a gallery of materials and lighting setups, and a reference of all settin
 ## Install
 
 ```sh
-npm install git+https://github.com/owmo-studio/path-marcher.git#v1.4.0
+npm install git+https://github.com/owmo-studio/path-marcher.git#v1.5.0
 ```
 
 ## Usage
