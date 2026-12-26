@@ -7,6 +7,7 @@ import {testGlslLibrary} from './glsl-library';
 import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
+import {testSceneBounds} from './scene-bounds';
 import {testSurfaceNormal} from './surface-normal';
 import {testTextures} from './textures';
 import {testLoadTextures} from './load-textures';
@@ -119,6 +120,7 @@ async function testMaterials() {
             ['march-budget', () => testMarchBudget(gl)],
             ['march-settings', () => testMarchSettings(gl)],
             ['distant-surfaces', () => testDistantSurfaces(gl)],
+            ['scene-bounds', () => testSceneBounds(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
             ['surface-normal', () => testSurfaceNormal(gl)],
             ['textures', () => testTextures(gl)],

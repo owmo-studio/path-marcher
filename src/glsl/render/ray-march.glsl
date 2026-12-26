@@ -22,6 +22,7 @@ Ray newRay() {
 
 #include <map>
 #include <cutFace>
+#include <sceneBounds>
 
 // 32-bit floats get coarser with distance: beyond 1,024 units, neighbors are more than EPSILON
 // apart. Scenes that raise maxDistance past 200 pay for the wider tolerances below. The
@@ -75,10 +76,26 @@ vec3 calcNormal(vec3 p, vec3 rayDirection, float startSide) {
     return normalize(gradient);
 }
 
+#ifdef SCENE_HAS_BOUNDS
+// Where a ray enters and leaves the box that holds every shape. It misses the box when the first is larger.
+vec2 crossBounds(vec3 rayOrigin, vec3 rayDirection) {
+    vec3 along = mix(rayDirection, vec3(1e-9), lessThan(abs(rayDirection), vec3(1e-9)));
+    vec3 toLow = (BOUNDS_LOW - rayOrigin) / along, toHigh = (BOUNDS_HIGH - rayOrigin) / along;
+    return vec2(max(0.0, vmax(min(toLow, toHigh))), vmin(max(toLow, toHigh)));
+}
+#endif
+
 // March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.
 Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
-    float dist = 0.0;
-    vec3 point = rayOrigin;
+    float dist = 0.0, end = limit;
+#ifdef SCENE_HAS_BOUNDS
+    // There is nothing to find outside the box, so start where the ray enters it and stop where it leaves.
+    vec2 inside = crossBounds(rayOrigin, rayDirection);
+    if (inside.x >= min(inside.y, limit)) return Ray(limit, vec3(-1.0), rayOrigin + rayDirection * limit, vec3(0.0), 1.0, 0, false);
+    dist = inside.x;
+    end = min(inside.y, limit);
+#endif
+    vec3 point = rayOrigin + rayDirection * dist;
     // Marching needs only the distance. Read the material ID once, at the hit, so the
     // compiler can drop that work from every step.
     float field = map(point).dist;
@@ -141,14 +158,14 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
         } else {
             // At long range the shortest step is at least one float step, so the ray always advances.
             float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
-            nextDist = min(dist + max(clearance * STEP_SCALE, shortest), limit);
+            nextDist = min(dist + max(clearance * STEP_SCALE, shortest), end);
 #ifdef SCENE_HAS_CUT_FACES
             if (clearance <= CUT_FACE_REACH) {
                 // Along this ray the next cell plane stays fixed until we cross it.
                 if (nextFaceDist < dist) {
                     nextFaceDist = dist + nextCutFace(point, rayDirection).w;
                 }
-                if (nextFaceDist <= nextDist && nextFaceDist < limit) {
+                if (nextFaceDist <= nextDist && nextFaceDist < end) {
                     // Stop at an ordinary surface before the cut, or probe across the
                     // plane with a tight bracket so a discontinuity cannot be skipped.
                     float before = max(dist, nextFaceDist - 0.5 * EPSILON);
@@ -161,7 +178,7 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
                     } else {
                         lower = before;
                         lowerClearance = beforeClearance;
-                        nextDist = min(nextFaceDist + 0.5 * EPSILON, limit);
+                        nextDist = min(nextFaceDist + 0.5 * EPSILON, end);
                     }
                     nextFaceDist = -1.0;
                 }
@@ -176,6 +193,13 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
         field = map(point).dist;
     }
 
+#ifdef SCENE_HAS_BOUNDS
+    // The rest of the way is empty.
+    if (!hit && dist >= end) {
+        dist = limit;
+        point = rayOrigin + rayDirection * dist;
+    }
+#endif
     if (!hit || !shade) return Ray(dist, vec3(-1.0), point, vec3(0.0), sign(field), s, hit);
     SDF sdf = map(point);
     return Ray(dist, sdf.matID, point, calcNormal(point, rayDirection, startSide), sign(sdf.dist), s, true);
