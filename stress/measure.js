@@ -123,12 +123,12 @@ export function dots({light, frames, width, height}, samples) {
 /** Values that are not a number, infinite or negative. The fourth is the facing total, which goes below zero in glass. */
 export const invalid = light => light.reduce((count, value, i) => count + !(Number.isFinite(value) && (value >= 0 || i % 4 === 3)), 0);
 
-/** The share of pixels where a ray used up its steps. The debug view paints those pink. */
+/** The share of pixels where a ray used up its steps. The debug view paints those pink, and leaves every other pixel as it is. */
 export async function exhausted(picture, samples = 8) {
-    const {light} = await render({...picture, options: {...picture.options, defines: {...picture.options?.defines, DEBUG_DRAW_EXHAUSTED: true}}}, samples);
-    // Nothing else in these scenes is this short of green.
+    const {light} = await render(picture, samples);
+    const {light: painted} = await render({...picture, options: {...picture.options, defines: {...picture.options?.defines, DEBUG_DRAW_EXHAUSTED: true}}}, samples);
     let count = 0;
-    for (let i = 0; i < light.length; i += 4) count += light[i] > 0.05 && light[i + 2] > 0.05 && light[i + 1] < 0.6 * Math.min(light[i], light[i + 2]);
+    for (let i = 0; i < light.length; i += 4) count += Math.abs(light[i + 1] - painted[i + 1]) + Math.abs(light[i] - painted[i]) > 1e-3;
     return count / (light.length / 4);
 }
 
