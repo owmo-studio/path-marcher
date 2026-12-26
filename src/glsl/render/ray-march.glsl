@@ -103,7 +103,8 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
     float lower = 0.0, upper = -1.0;
     float lowerClearance = 0.0, upperClearance = 0.0;
 #ifdef SCENE_HAS_CUT_FACES
-    float nextFaceDist = -1.0;
+    // The next cell plane on this ray, and the point just before the plane that the last step crossed.
+    float nextFaceDist = -1.0, beforeFace = -1.0;
 #endif
     bool hit = false;
 
@@ -155,6 +156,10 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
                 hit = true;
                 break;
             }
+#ifdef SCENE_HAS_CUT_FACES
+            if (beforeFace > lower && beforeFace < upper) nextDist = beforeFace;
+            beforeFace = -1.0;
+#endif
         } else {
             // At long range the shortest step is at least one float step, so the ray always advances.
             float shortest = LONG_RANGE ? max(EPSILON, 1.2e-7 * dist) : EPSILON;
@@ -166,20 +171,10 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
                     nextFaceDist = dist + nextCutFace(point, rayDirection).w;
                 }
                 if (nextFaceDist <= nextDist && nextFaceDist < end) {
-                    // Stop at an ordinary surface before the cut, or probe across the
-                    // plane with a tight bracket so a discontinuity cannot be skipped.
-                    float before = max(dist, nextFaceDist - 0.5 * EPSILON);
-                    float beforeClearance = clearance;
-                    if (before > dist) {
-                        beforeClearance = startSide * map(rayOrigin + rayDirection * before).dist;
-                    }
-                    if (beforeClearance <= 0.0) {
-                        nextDist = before;
-                    } else {
-                        lower = before;
-                        lowerClearance = beforeClearance;
-                        nextDist = min(nextFaceDist + 0.5 * EPSILON, end);
-                    }
+                    // Step just past the plane, so that a discontinuity cannot be skipped. If the far side is
+                    // inside a shape, the next probe is just before the plane, which gives a tight bracket.
+                    beforeFace = nextFaceDist - 0.5 * EPSILON;
+                    nextDist = min(nextFaceDist + 0.5 * EPSILON, end);
                     nextFaceDist = -1.0;
                 }
             } else {
