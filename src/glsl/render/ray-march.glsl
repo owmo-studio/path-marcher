@@ -85,6 +85,9 @@ vec2 crossBounds(vec3 rayOrigin, vec3 rayDirection) {
 }
 #endif
 
+// Rays cross a cell plane in one step if it lies within this share of the distance to the nearest shape.
+#define WALL_TRUST 0.5
+
 // March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.
 Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
     float dist = 0.0, end = limit;
@@ -171,11 +174,17 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
                     nextFaceDist = dist + nextCutFace(point, rayDirection).w;
                 }
                 if (nextFaceDist <= nextDist && nextFaceDist < end) {
-                    // Step just past the plane, so that a discontinuity cannot be skipped. If the far side is
-                    // inside a shape, the next probe is just before the plane, which gives a tight bracket.
-                    beforeFace = nextFaceDist - 0.5 * EPSILON;
-                    nextDist = min(nextFaceDist + 0.5 * EPSILON, end);
-                    nextFaceDist = -1.0;
+                    float before = nextFaceDist - 0.5 * EPSILON;
+                    if (before - dist > WALL_TRUST * clearance) {
+                        // Scenes often report too much room near a plane, so look just before a far one first.
+                        nextDist = before;
+                    } else {
+                        // Step just past the plane, so that a discontinuity cannot be skipped. If the far side is
+                        // inside a shape, the next probe is just before the plane, which gives a tight bracket.
+                        beforeFace = before;
+                        nextDist = min(nextFaceDist + 0.5 * EPSILON, end);
+                        nextFaceDist = -1.0;
+                    }
                 }
             } else {
                 nextFaceDist = -1.0;
