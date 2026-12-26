@@ -30,8 +30,8 @@ const sections = [
     ['Start', ['how-it-works', 'first-scene']],
     ['Build a scene', ['shapes', 'materials', 'textures', 'glass', 'light', 'fog', 'camera']],
     ['Gallery', ['studies', 'setups']],
-    ['Advanced', ['clean-images', 'speed', 'tricks', 'passes']],
-    ['Reference', ['settings', 'glsl-helpers', 'engine']],
+    ['Advanced', ['clean-images', 'speed', 'tricks', 'passes', 'engine']],
+    ['Reference', ['settings', 'glsl-helpers']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
 
