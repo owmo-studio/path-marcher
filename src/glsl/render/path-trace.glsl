@@ -473,22 +473,29 @@ vec4 pathResult(Path path) {
     return vec4(path.light, path.facingAlpha);
 }
 
+#ifdef LIGHT_COUNT
+// Do the light check that a hit left, if any.
+void checkLights(inout Path path) {
+    if (!ANY_DRAWN || path.checkWeight == vec3(0.0)) return;
+    path.light += path.checkWeight * checkedLight(path.trace.checkFrom, path.trace.checkToward, false);
+    path.checkWeight = vec3(0.0);
+}
+#endif
+
 // Follow one path from start to end.
 vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     Path path = startPath(rayOrigin, rayDirection);
-    bool goesOn = true;
-    while (goesOn) {
+    // This always ends long before the count does. The count shows graphics drivers that it ends.
+    for (int turn = 0; turn < 0x7fffffff; ++turn) {
         aimPath(path);
-        goesOn = followPath(path, rayMarch(path.origin, path.direction, path.limit, true));
+        bool goesOn = followPath(path, rayMarch(path.origin, path.direction, path.limit, true));
 #ifdef LIGHT_COUNT
-        if (path.checkWeight != vec3(0.0)) {
-            path.light += path.checkWeight * checkedLight(path.trace.checkFrom, path.trace.checkToward, false);
-            path.checkWeight = vec3(0.0);
-        }
+        checkLights(path);
 #endif
 #ifdef FOG
         if (!goesOn) goesOn = startMist(path);
 #endif
+        if (!goesOn) break;
     }
     return pathResult(path);
 }

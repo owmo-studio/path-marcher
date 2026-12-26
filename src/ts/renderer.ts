@@ -15,6 +15,8 @@ import {countSweeps, tileSamples} from './tile-schedule';
 // Tile samples queued on the GPU at once. The second starts while the page waits for its next
 // frame. More gains nothing on real scenes and makes the computer less responsive.
 const STEPS_IN_FLIGHT = 2;
+// With several samples per draw, a ray marches this many steps before its neighbors can go on without it.
+const MARCH_CHUNK = 64;
 
 export interface RenderProgress {
     sample: number;
@@ -32,8 +34,11 @@ export interface RenderOptions {
     samples: number;
     tileSize?: number;
     /**
-     * Samples that each pixel takes in one draw of a tile. More is faster where neighboring rays take very different
-     * times, but each draw takes longer, so the computer reacts more slowly. A smaller tileSize makes up for that.
+     * Samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next sample as soon
+     * as a path ends, instead of waiting for its neighbors. 8 can halve the time under an open sky with detailed
+     * shapes. Fog, or a room with many lamps, gets slower, so compare a short render first. The picture stays the same.
+     * Each draw takes longer, so the computer reacts more slowly, and draws over about a second can fail. A smaller
+     * tileSize makes up for that.
      * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
      * them again at bounce 0. Default: 1.
      */
@@ -107,7 +112,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         // The sky may read textures, so they come first.
         const textures = loadTextures(resources, scene.textures, FIRST_FREE_UNIT + images.length - 1);
         const lights = [...scene.lights ?? [], ...findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines, plan);
+        const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
+        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan);
         draw = makeDrawPass({
             textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
             keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, images, keep,
