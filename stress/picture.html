@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One picture of the stress test, for Orchestrator</title>
+<!-- Renders one part of the stress test with the built files in dist. The seed says which:
+       sweep_3_of_12   the third twelfth of the pair sweep, as a contact sheet
+       checks_1_of_3   the first third of the scenes, small, with the same checks as the pairs
+       wall_ortho      one scene, by its name with _ for each dash
+       print           the poster at A2, handed over tile by tile
+     In the address: ?samples=1024, &scale=0.75, and &only=fog,wax for pairs and scenes with one of these in their name.
+     Orchestrator saves the first canvas as a PNG, and the files that the page downloads as a zip beside it. -->
+<style>body { margin: 0 } canvas { display: block }</style>
+<script type="module">
+// Orchestrator waits for one of these messages.
+const tell = status => window.postMessage({type: 'status', ...status}, window.origin);
+const {build, lists, whiteLists} = await import('./features.js');
+const {check, dots, invalid, render, samplesNeeded} = await import('./measure.js');
+const {images, print} = await import('./scenes.js');
+const {CONTEXT_ATTRIBUTES, createRenderer} = await import('../dist/path-marcher.js');
+const {film} = await import('../docs/scenes/film.js');
+
+const address = new URLSearchParams(location.search), seed = String(JSON.parse(address.get('config') ?? '{}').seed ?? address.get('seed'));
+const number = (name, usual) => Number(address.get(name) ?? usual);
+const canvas = document.body.appendChild(document.createElement('canvas'));
+
+async function save(name, data) {
+    const link = Object.assign(document.createElement('a'), {download: name, href: URL.createObjectURL(new Blob([data]))});
+    link.click();
+    // The browser needs a moment to start each download.
+    await new Promise(resolve => setTimeout(resolve, 1500));
+}
+const load = async url => { const image = new Image(); image.src = url; await image.decode(); return image; };
+
+/** Light as 16-bit floats, three to a pixel, with the first row at the top. Small enough to keep every picture. */
+function halves({light, width, height}) {
+    const out = new Uint16Array(width * height * 3), number = new Float32Array(1), bits = new Uint32Array(number.buffer);
+    for (let y = 0, to = 0; y < height; y++) for (let x = 0; x < width; x++) for (let c = 0; c < 3; c++) {
+        number[0] = light[((height - 1 - y) * width + x) * 4 + c];
+        const exponent = (bits[0] >>> 23 & 255) - 112, fraction = bits[0] >>> 13 & 1023;
+        out[to++] = exponent <= 0 ? 0 : exponent >= 31 ? 31743 : exponent << 10 | fraction;
+    }
+    return out;
+}
+
+/** A picture and its numbers for each name, on one sheet. Odd blocks get a red frame. */
+async function sheet(names, picture, white, settings) {
+    const {width, height} = picture(names[0]), wide = Math.round(width * settings.scale), high = Math.round(height * settings.scale);
+    const cell = Math.max(wide, 256), across = Math.min(names.length, Math.max(1, Math.floor(2200 / cell))), text = 62;
+    canvas.width = across * cell;
+    canvas.height = Math.ceil(names.length / across) * (high + text);
+    const context = canvas.getContext('2d'), results = [];
+    context.fillStyle = '#111';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.font = '12px sans-serif';
+    for (const [i, name] of names.entries()) {
+        const left = i % across * cell, top = Math.floor(i / across) * (high + text);
+        let lines, color = '#ddd';
+        try {
+            const {url, white: room, ...result} = await check(picture(name), {...settings, white: white(name)});
+            context.drawImage(await load(url), left, top, wide, high);
+            context.strokeStyle = '#f33';
+            result.odd.forEach(block => context.strokeRect(left + block.left, top + high - block.top - 16, 16, 16));
+            results.push({name, ...result, ...room && {white: {...room, url: undefined}}});
+            lines = [`light ${(100 * result.brighter).toFixed(2)}% (${result.unlikely.toFixed(1)} errors), ${result.odd.length} odd`,
+                `needs ${Math.round(result.needs)}, ${Math.round(result.dots)} dots, ${result.invalid} invalid, ${(100 * result.exhausted).toFixed(2)}% out`,
+                `tiles ${result.tiles.handed.toExponential(0)} / ${result.tiles.screen}${room ? `, white ${(100 * room.brighter).toFixed(2)}% (${room.unlikely.toFixed(1)}), ${room.odd.length} odd` : ''}`];
+        } catch (error) {
+            results.push({name, error: String(error?.message ?? error)});
+            lines = String(error?.message ?? error).split('\n');
+            color = '#f66';
+        }
+        console.log(name, lines.join(' | '));
+        context.fillStyle = '#fff';
+        context.fillText(name, left + 4, top + high + 13);
+        context.fillStyle = color;
+        lines.slice(0, 3).forEach((line, k) => context.fillText(line, left + 4, top + high + 27 + 14 * k, cell - 6));
+    }
+    await save('results.json', JSON.stringify(results));
+}
+
+const share = (names, part, parts) => names.filter(name => !address.get('only') || address.get('only').split(',').some(word => name.includes(word))).filter((_, i) => i % parts === part - 1);
+
+try {
+    const some = seed.match(/^(sweep|checks)_(\d+)_of_(\d+)$/);
+    if (some?.[1] === 'sweep') {
+        const names = share(Object.keys(lists), Number(some[2]), Number(some[3]));
+        await sheet(names, name => build(lists[name]), name => whiteLists[name] && build(lists[name], {white: true}), {samples: number('samples', 256), scale: number('scale', 1)});
+    } else if (some) {
+        const names = share(Object.keys(images).filter(name => name !== 'poster'), Number(some[2]), Number(some[3]));
+        await sheet(names, name => images[name], () => undefined, {samples: number('samples', 512), scale: number('scale', 0.4)});
+    } else if (seed === 'print') {
+        // As an artwork would: the canvas itself, tiles handed over as they finish, and a changed picture shown at the end.
+        const samples = number('samples', 32), scale = number('scale', 1);
+        canvas.width = Math.round(print.width * scale);
+        canvas.height = Math.round(print.height * scale);
+        const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), tiles = [], start = performance.now();
+        const light = new Float32Array(canvas.width * canvas.height * 4);
+        const renderer = createRenderer(gl, {
+            scene: print.scene, samples, progressive: false, tileSize: number('tile', 512), passes: ['beauty', 'albedo', 'normal', 'averageDepth', 'wall', 'place'],
+            presentation: {displayTransform: film, ...print.options.presentation},
+            onTile: ({x, y, width, height, beauty, aovs}) => {
+                for (let row = 0; row < height; row++) light.set(beauty.subarray(row * width * 4, (row + 1) * width * 4), ((y + row) * canvas.width + x) * 4);
+                tiles.push({x, y, width, height, seconds: (performance.now() - start) / 1000, wall: aovs.wall.reduce((sum, value) => sum + value, 0), invalid: invalid(beauty)});
+            },
+        });
+        while (!renderer.step()) await new Promise(resolve => setTimeout(resolve, 0));
+        if (gl.isContextLost()) throw Error('WebGL context lost');
+        // Hand the light back in two halves. The canvas must not change, or show where they meet.
+        const seen = new Uint8Array(canvas.width * 64 * 4), again = seen.slice(), middle = Math.round(canvas.height / 2);
+        const read = to => gl.readPixels(0, middle - 32, canvas.width, 64, gl.RGBA, gl.UNSIGNED_BYTE, to);
+        read(seen);
+        renderer.present(light.subarray(0, canvas.width * middle * 4), {x: 0, y: 0, width: canvas.width, height: middle});
+        renderer.present(light.subarray(canvas.width * middle * 4), {x: 0, y: middle, width: canvas.width, height: canvas.height - middle});
+        read(again);
+        const changed = seen.reduce((most, value, i) => Math.max(most, Math.abs(value - again[i])), 0);
+        await save('results.json', JSON.stringify({width: canvas.width, height: canvas.height, samples, seconds: (performance.now() - start) / 1000, changed, memory: performance.memory?.usedJSHeapSize, tiles}));
+    } else {
+        const name = seed.replaceAll('_', '-');
+        if (!Object.hasOwn(images, name)) throw Error(`There is no scene called "${name}"`);
+        const samples = number('samples', 1024), scale = number('scale', 0.75);
+        const result = await render(images[name], samples, {at: [samples / 4, samples / 2], scale, checks: address.get('checks') !== 'off'});
+        canvas.width = result.width;
+        canvas.height = result.height;
+        canvas.getContext('2d').drawImage(await load(result.url), 0, 0);
+        const {width, height, seconds, setup} = result;
+        await save('light.bin', halves(result));
+        await save('results.json', JSON.stringify({name, samples, width, height, seconds, setup, needs: samplesNeeded(result, samples), dots: dots(result, samples), invalid: invalid(result.light)}));
+    }
+    document.title = 'done';
+    tell({data: 'done'});
+} catch (error) {
+    document.title = 'error';
+    tell({data: 'error', message: String(error?.message ?? error)});
+    console.error(error);
+}
+</script>
