@@ -1,0 +1,123 @@
+<!--
+title: Light
+description: Sphere, panel, tube, spot and sun lights, their settings, and the sky.
+-->
+<header>
+    <h1>Light</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Light sources are listed in <code>lights</code>. At every bounce, the renderer samples one of them directly, which keeps noise low even for small, bright lights.</p>
+    <hero name="light-hero">
+</header>
+
+<section>
+    <h2>Light types</h2>
+    <p>There are five types. Each example has one light and a nearly black sky. <code>radiance</code> sets the color and brightness as linear red, green and blue values, with no upper limit.</p>
+</section>
+
+<demo name="light-sphere" title="Sphere">
+        <p>A sphere that emits light in every direction, for bulbs, candles and other round sources.</p>
+</demo>
+
+<demo name="light-rect" title="Panel">
+        <p>A flat light that emits from one side, for windows and softboxes. <code>u</code> and <code>v</code> run from its center to two of its edges. Set <code>rounded</code> to 1 for a circle.</p>
+        <p>To reverse the side that emits light, swap <code>u</code> and <code>v</code>.</p>
+</demo>
+
+<demo name="light-tube" title="Tube">
+        <p>A cylindrical light between two points, for neon tubes and strip lights. Set <code>rounded</code> to 1 for round ends.</p>
+</demo>
+
+<demo name="light-spot" title="Spot">
+        <p>A sphere that only emits light inside a cone. <code>angle</code> is the full width of the beam in degrees, as in Blender.</p>
+</demo>
+
+<demo name="light-sun" title="Sun">
+        <p>A light at infinite distance, which reaches every point from the same direction. <code>direction</code> points from the scene toward the sun. <code>angle</code> is its apparent size in degrees. The real sun is about 0.5.</p>
+        <p>A small <code>angle</code> needs a very high <code>radiance</code>, because all of the light comes from a small area of the sky.</p>
+</demo>
+
+<section>
+    <h2>Aim a panel</h2>
+    <p>This function calculates <code>u</code> and <code>v</code> for a panel that faces a given point. The <a href="setups.html">lighting setups</a> use it.</p>
+    <helper name="panel">
+</section>
+
+<section>
+    <h2>Light settings</h2>
+    <p>The next three examples keep the total light about constant, so only the effect of the setting is visible.</p>
+</section>
+
+<demo name="light-size" title="Size">
+        <p>Size controls shadow softness. Small lights cast sharp shadows, and large lights cast soft ones.</p>
+        <p>Doubling the size gives about 4 times as much light. To keep the same brightness, divide <code>radiance</code> by 4.</p>
+</demo>
+
+<demo name="light-angle" title="Sun angle">
+        <p>For a sun, <code>angle</code> controls shadow softness. A clear day is about 0.5, haze about 10, and an overcast sky about 70.</p>
+</demo>
+
+<demo name="light-feather" title="Feather">
+        <p><code>feather</code> fades the brightness toward the edge of the light. On a spot, it softens the edge of the beam. On a panel, it softens the edge of its reflection.</p>
+        <p>It doesn’t change the size of the light, so it doesn’t soften shadows.</p>
+</demo>
+
+<section>
+    <h2>Visibility</h2>
+    <p>Lights are invisible to the camera by default, so they can be placed inside the frame. They are always visible in reflections and through glass.</p>
+    <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, panel and tube examples above.</p>
+</section>
+
+<section id="light-glow">
+    <h2>Lights and emissive shapes</h2>
+    <p>A shape in <code>map</code> can also give off light through <code>emission</code>. Only paths that happen to hit it receive its light, so small emissive shapes cause much more noise. Both images use 256 samples.</p>
+    <div class="pair">
+        <figure><shot-only name="light-glow"><figcaption>A shape with <code>emission</code></figcaption></figure>
+        <figure><shot-only name="light-listed"><figcaption>The same source in <code>lights</code></figcaption></figure>
+    </div>
+    <p>Use a light for small, bright sources. Emissive shapes work well when they are large or dim. Don’t use both for the same source, because its light is then counted twice.</p>
+    <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>radiance</code>. The renderer then directs some bounces toward it:</p>
+    <js>
+const lights = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
+</js>
+    <p>If <code>map</code> repeats the shape, each copy needs its own entry. For more than a few copies, use larger, dimmer shapes.</p>
+</section>
+
+<section>
+    <h2>Environment</h2>
+    <p><code>environment</code> returns the light that arrives from outside the scene in a given direction. It can include a sun, which the renderer detects and samples directly.</p>
+    <glsl>
+vec3 environment(vec3 direction) {
+    vec3 sky = mix(vec3(0.7, 0.62, 0.55), vec3(0.18, 0.32, 0.55), max(direction.y, 0.0));
+    vec3 toSun = normalize(vec3(-0.6, 0.8, 0.75));
+    return sky + vec3(5.0) * smoothstep(0.95, 0.98, dot(direction, toSun));
+}
+</glsl>
+    <p>Define the sun either in <code>environment</code> or in <code>lights</code>. If both have the same sun, its light is counted twice. A sun smaller than about 0.2 degrees may not be detected in <code>environment</code>, so add it to <code>lights</code>.</p>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Sampling a light adds time to each sample, but the image needs far fewer samples than with an emissive shape, so the total time is usually shorter.</p>
+    <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Swap <code>u</code> and <code>v</code>.</td></tr>
+            <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>radiance</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
+            <tr><td><strong>A light has no effect</strong></td><td>A shape may enclose or block it. Move the light, or leave an opening in the shape.</td></tr>
+            <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All light settings are listed in <a href="settings.html#lights">Settings</a>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<demo name="light-spread" title="Spread">
+        <p><code>spread</code> limits the angle at which a panel or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
+        <p>The total light stays the same, so a narrow beam is brighter.</p>
+</demo>

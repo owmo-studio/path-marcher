@@ -1,0 +1,118 @@
+<!--
+title: GLSL
+description: Built-in GLSL functions for shapes, combining, repetition, rotation and noise, and debug views.
+-->
+<header>
+    <h1>GLSL</h1>
+    <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import. Some of them come from other libraries, listed under <a href="#credits">Credits</a>.</p>
+    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
+</header>
+
+<section id="shapes">
+    <h2>Shapes</h2>
+    <p>Each function returns a distance. <code>p</code> is the position to measure from. In <code>map</code>, combine the distance with a material ID: <code>SDF(distance, materialID)</code>.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>sdSphere(p, radius)</code></td><td>A sphere.</td></tr>
+            <tr><td><code>sdBox(p, halfSize)</code></td><td>A box. <code>halfSize</code> is the distance from the center to each side.</td></tr>
+            <tr><td><code>sdCappedCylinder(p, halfHeight, radius)</code></td><td>An upright cylinder.</td></tr>
+            <tr><td><code>sdPlane(p, normal, height)</code></td><td>An infinite plane. For a floor at height 0, use <code>p.y</code>.</td></tr>
+            <tr><td><code>udQuad(a, b, c, d, p, thickness)</code></td><td>A flat sheet between four corners. It needs a thickness above 0, because rays pass through a sheet without one.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="joining">
+    <h2>Combining</h2>
+    <p>Functions that start with <code>op</code> take <code>SDF</code> values and keep the material ID of the resulting surface. The smooth versions interpolate the ID.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>opUnion(a, b)</code></td><td>Union: the volume of both shapes.</td></tr>
+            <tr><td><code>opUnionSmooth(a, b, blend)</code></td><td>Union with a rounded seam.</td></tr>
+            <tr><td><code>opUnionStairs(a, b, size, steps, blend)</code></td><td>Union with a stepped seam.</td></tr>
+            <tr><td><code>opIntersection(a, b)</code></td><td>Intersection: the volume where both shapes overlap.</td></tr>
+            <tr><td><code>opIntersectionSmooth(a, b, blend)</code></td><td>Intersection with a rounded edge.</td></tr>
+            <tr><td><code>max(a, -b)</code></td><td>Subtraction: removes <code>b</code> from <code>a</code>. For plain distances.</td></tr>
+            <tr><td><code>fOpUnionStairs(a, b, size, steps)</code></td><td>Union with a stepped seam, for plain distances.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="repeating">
+    <h2>Repetition</h2>
+    <p>Both functions modify the position that is passed in and return the cell number.</p>
+    <glsl>vec2 cell = pMod2(p.xz, vec2(1.5));   // a grid, 1.5 units apart</glsl>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>pMod2(p.xz, size)</code></td><td>The same shape in every cell.</td></tr>
+            <tr><td><code>pModMirror2(p.xz, size)</code></td><td>Alternate cells are mirrored, so the edges of neighboring cells match.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="turning">
+    <h2>Rotation</h2>
+    <p>Angles are in radians. A full turn is <code>TAU</code>.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>rotate(p.xz, angle)</code></td><td>Rotates two of the three coordinates. <code>p.xz = rotate(p.xz, 0.5)</code> rotates a shape around the vertical axis.</td></tr>
+            <tr><td><code>opRotate(p, axis, angle)</code></td><td>Rotates around any axis.</td></tr>
+            <tr><td><code>rotateX(angle)</code>, <code>rotateY</code>, <code>rotateZ</code>, <code>rotmat(axis, angle)</code></td><td>Return rotation matrices, which can be combined and reused.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="noise">
+    <h2>Noise and math</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>snoise(p)</code></td><td>Simplex noise from -1 to 1. Multiply <code>p</code> for finer detail.</td></tr>
+            <tr><td><code>vmax(v)</code>, <code>vmin(v)</code></td><td>The largest or smallest component of a vector.</td></tr>
+            <tr><td><code>pow2(x)</code>, <code>dot2(v)</code>, <code>lenSQ(v)</code></td><td>Squares, and squared lengths.</td></tr>
+            <tr><td><code>luma(color)</code></td><td>The perceived brightness of a linear color.</td></tr>
+            <tr><td><code>PI</code>, <code>TAU</code>, <code>RECIPROCAL_PI</code></td><td>Constants. <code>EPSILON</code>, <code>MAX_DIST</code> and <code>MAX_STEPS</code> hold the renderer’s limits.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="debug">
+    <h2>Debug views</h2>
+    <p>Debug views replace the image with other information about the scene. One sample is enough for most of them.</p>
+    <js>createRenderer(gl, {scene, samples: 1, defines: {DEBUG_DRAW_NORMALS: true}});</js>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>DEBUG_DRAW_NORMALS</code></td><td>The direction each surface faces. Useful for finding holes and uneven surfaces.</td></tr>
+            <tr><td><code>DEBUG_DRAW_MATIDS</code></td><td>Material IDs as colors.</td></tr>
+            <tr><td><code>DEBUG_DRAW_STEPS</code></td><td>The number of steps. The value sets how many steps appear as white. See <a href="speed.html">Performance</a>.</td></tr>
+            <tr><td><code>DEBUG_DRAW_FACING</code></td><td>The value of <code>facingTotal</code>.</td></tr>
+            <tr><td><code>DEBUG_DRAW_EXHAUSTED</code></td><td>Rays that reached the step limit.</td></tr>
+            <tr><td><code>DEBUG_DRAW_STITCH</code></td><td>Where rays stopped at a cell wall, for scenes with <code>nextCutFace</code>.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Compile errors</h2>
+    <p>GLSL errors appear in the browser’s console. Each error names the part of the scene and the line, such as <code>map:3</code>. Two common causes are an integer where GLSL requires a decimal number (<code>1</code> instead of <code>1.0</code>) and a missing semicolon on the previous line.</p>
+</section>
+
+<section>
+    <h2>Animation</h2>
+    <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
+    <js>createRenderer(gl, {scene, samples: 256, defines: {TIME: 1.25}});</js>
+</section>
+
+<section id="credits">
+    <h2>Credits</h2>
+    <p>These functions come from other libraries and authors, some with small changes.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Functions</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+            <tr><td><code>pMod2</code>, <code>pModMirror2</code>, <code>fOpUnionStairs</code>, <code>vmax</code>, <code>vmin</code></td><td><a href="https://mercury.sexy/hg_sdf/">hg_sdf</a> by Mercury. <code>opUnionStairs</code> is based on <code>fOpUnionStairs</code>.</td></tr>
+            <tr><td><code>sdSphere</code>, <code>sdBox</code>, <code>sdCappedCylinder</code>, <code>sdPlane</code>, <code>udQuad</code></td><td><a href="https://iquilezles.org/articles/distfunctions/">Distance functions</a> by Inigo Quilez.</td></tr>
+            <tr><td><code>opUnionSmooth</code>, <code>opIntersectionSmooth</code></td><td>Based on the <a href="https://iquilezles.org/articles/smin/">smooth minimum</a> by Inigo Quilez.</td></tr>
+            <tr><td><code>snoise</code></td><td><a href="https://github.com/ashima/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Copyright notices and licenses are in <a href="https://github.com/owmo-studio/path-marcher/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>.</p>
+</section>

@@ -23,7 +23,7 @@ const fragment = (main: string) => assembleShader(`
     #include <vectors>
     #include <materials>
     const vec3 INCOMING = vec3(${Math.sin(angle * Math.PI / 180)}, 0.0, ${-Math.cos(angle * Math.PI / 180)});
-    Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+    Material getMaterial(Hit hit) {
         Material m = newMaterial();
         m.ior = ${ior.toFixed(1)};
         m.dispersion = ${dispersion.toFixed(1)};
@@ -45,7 +45,7 @@ const entry = fragment(`
     ray.normal = vec3(0, 0, 1);
     Trace trace = newTrace();
     vec3 outgoing;
-    vec4 s = BSDF(-INCOMING, outgoing, ray, getMaterial(vec3(0), 0, 0.0, vec3(0), vec3(0)), trace);
+    vec4 s = BSDF(-INCOMING, outgoing, ray, getMaterial(Hit(vec3(0), vec3(0), vec3(0), INCOMING, 0.0, 0.0, 0, 0, false)), trace);
     bool enters = s.a > 0.0 && trace.isRefracted;
     if (uSample % 2 == 0) out_rgba = vec4(enters, trace.wavelength, enters ? INCOMING.x / length(outgoing.xy) : 0.0, 1.0);
     else out_rgba = vec4(enters ? s.rgb / s.a * trace.lastIOR * trace.lastIOR : vec3(0.0), enters);`);

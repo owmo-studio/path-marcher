@@ -1,0 +1,2 @@
+# Keeps the documentation's images out of npm installs. They are only needed on the website.
+/docs/assets/img export-ignore

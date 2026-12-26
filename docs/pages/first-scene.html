@@ -1,0 +1,77 @@
+<!--
+title: Your first scene
+description: Set up a project, build a scene with shapes, materials and lights, and save the image.
+-->
+<header>
+    <h1>Your first scene</h1>
+    <p class="lead" style="margin-top:1.25rem">Set up a project, build a scene with shapes, materials and lights, and save the image. This requires Node.js and a browser with WebGL 2.</p>
+</header>
+
+<section>
+    <h2>Set up the project</h2>
+    <p>Create a folder, then install Path Marcher and Vite, a development server.</p>
+    <sh>
+mkdir my-scene && cd my-scene
+npm init -y
+npm install vite git+https://github.com/owmo-studio/path-marcher.git#v{version}
+</sh>
+    <p>Add two files. The <code>width</code> and <code>height</code> of the canvas set the image size in pixels.</p>
+    <h3>index.html</h3>
+    <div class="code"><pre>&lt;!doctype html&gt;
+&lt;canvas width="1080" height="720"&gt;&lt;/canvas&gt;
+&lt;script type="module" src="main.js"&gt;&lt;/script&gt;</pre></div>
+    <h3>main.js</h3>
+    <js>
+import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
+
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+const scene = {};
+const renderer = createRenderer(gl, {scene, samples: 256});
+
+function draw() {
+    if (renderer.step()) renderer.dispose();   // finished
+    else requestAnimationFrame(draw);
+}
+draw();
+</js>
+    <p>Start the server and open the URL it prints.</p>
+    <sh>npx vite</sh>
+</section>
+
+<section class="split">
+    <div>
+        <h2>The default scene</h2>
+        <p>An empty scene renders the defaults: a grey sphere, a sky and a sun. The first image is noisy, and it refines as samples accumulate.</p>
+        <p>The next steps add parts to <code>scene</code>. Any part that is left out keeps its default.</p>
+    </div>
+    <shot name="first-sphere">
+</section>
+
+<demo name="first-map" title="Add shapes and a camera">
+        <p><code>map</code> defines the shapes. Each one has a material ID, which identifies it when materials are assigned. See <a href="shapes.html">Shapes</a>.</p>
+        <p>Add this code above <code>const scene</code>, then change the scene to <code>{map, camera}</code>.</p>
+</demo>
+
+<demo name="first-material" title="Assign materials">
+        <p><code>getMaterial</code> runs at every surface hit and returns the material at that point. Compare <code>hit.matID</code> to select a shape. See <a href="materials.html">Materials</a>.</p>
+        <p>The scene is now <code>{map, camera, surfaceMaterial}</code>.</p>
+</demo>
+
+<demo name="first-light" title="Add lights">
+        <p><code>environment</code> returns the light that arrives from the sky in each direction. <code>lights</code> lists the light sources in the scene. See <a href="light.html">Light</a>.</p>
+        <p>Add both to <code>scene</code>.</p>
+</demo>
+
+<section>
+    <h2>Save the image</h2>
+    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, raise <code>samples</code> to 1,024 or more. See <a href="clean-images.html">Reducing noise</a>.</p>
+    <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="camera.html#display">Camera</a> page.</p>
+</section>
+
+<section>
+    <h2>Complete code</h2>
+    <p>This is <code>main.js</code> with all of the steps above.</p>
+    <helper name="first-program">
+    <p><a href="engine.html">@owmo/engine</a> shows how to build the same scene with an engine that creates the canvas and exports the image.</p>
+</section>

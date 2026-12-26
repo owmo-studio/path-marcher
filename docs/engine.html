@@ -1,0 +1,259 @@
+<!doctype html>
+<!-- Built from docs/pages/engine.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@owmo/engine · Path Marcher</title>
+    <meta name="description" content="How to render a Path Marcher scene with @owmo/engine, export the image, and use seeds and frames.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html" aria-current="page">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>@owmo/engine</h1>
+    <p class="lead" style="margin-top:1.25rem"><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> is a browser engine for still images and interactive media. This page uses it to build the scene from <a href="first-scene.html">Your first scene</a>.</p>
+</header>
+
+<section>
+    <h2>What each part does</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>@owmo/engine</strong></td><td>Creates the canvas, runs the render, exports the image, and provides seeds and random numbers.</td></tr>
+            <tr><td><strong>Path Marcher</strong></td><td>Renders the scene to the canvas and counts the samples.</td></tr>
+            <tr><td><strong><code>attachToEngine</code></strong></td><td>Connects the two. It is part of Path Marcher.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Path Marcher can also be used without an engine, as in Your first scene.</p>
+</section>
+
+<section>
+    <h2>Set up the project</h2>
+    <p>Create a folder, then install both packages and Vite, a development server.</p>
+    <div class="code"><pre>mkdir my-scene &amp;&amp; cd my-scene
+npm init -y
+npm install vite @owmo/engine git+https://github.com/owmo-studio/path-marcher.git#v1.5.0</pre></div>
+    <p>The engine creates the canvas, so the page only loads the script.</p>
+    <h3>index.html</h3>
+    <div class="code"><pre>&lt;!doctype html&gt;
+&lt;script type="module" src="main.js"&gt;&lt;/script&gt;</pre></div>
+    <h3>main.js</h3>
+    <div class="code"><pre>import {Engine} from '@owmo/engine';
+import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
+
+const engine = new Engine();
+await engine.init({
+    renderMethod: 'offline', samples: Infinity,
+    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
+    keepCanvasOnDestroy: true,
+});
+
+const createScene = () =&gt; ({});
+attachToEngine(engine, createScene, {samples: 256});
+await engine.run();</pre></div>
+    <p>Start the server and open the URL it prints. The page shows the default scene, a grey sphere. Press Escape to cancel a render.</p>
+    <div class="code"><pre>npx vite</pre></div>
+</section>
+
+<section>
+    <h2>Engine settings</h2>
+    <p>Path Marcher requires the first two settings. The others give the image an exact size.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>renderMethod: 'offline'</code></td><td>Renders one still image. The default, <code>'realtime'</code>, doesn’t work with <code>attachToEngine</code>.</td></tr>
+            <tr><td><code>samples: Infinity</code></td><td>Lets Path Marcher decide when the image is complete. Pass the real sample count to <code>attachToEngine</code>.</td></tr>
+            <tr><td><code>fitMode: 'exact'</code></td><td>Uses <code>width</code> and <code>height</code> instead of the size of the window.</td></tr>
+            <tr><td><code>devicePixelRatio: 1</code></td><td>Makes <code>width</code> and <code>height</code> the size of the image in pixels.</td></tr>
+            <tr><td><code>keepCanvasOnDestroy: true</code></td><td>Leaves the finished image on the page.</td></tr>
+        </tbody>
+    </table></div>
+    <p>The third argument of <code>attachToEngine</code> takes the same <a href="settings.html#renderer">renderer settings</a> as <code>createRenderer</code>, except <code>scene</code>.</p>
+</section>
+
+<section class="split">
+    <div>
+        <h2>Add the scene</h2>
+        <p><code>createScene</code> returns the scene, and the engine calls it once when the render starts. The parts are the same as in Your first scene: <a href="first-scene.html#first-map-demo">shapes and a camera</a>, <a href="first-scene.html#first-material-demo">materials</a> and <a href="first-scene.html#first-light-demo">lights</a>.</p>
+        <p>Add their code above <code>createScene</code>, then return them:</p>
+        <div class="code"><pre>const createScene = () =&gt; ({
+    map, camera,
+    surfaceMaterial,
+    environment, lights,
+});</pre></div>
+    </div>
+    <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm panel and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
+</section>
+
+<section>
+    <h2>Export the image</h2>
+    <p>The engine calls <code>engine.export</code> when the render is complete. It does nothing by default. This version downloads the image as a PNG file. Add it before <code>engine.run()</code>.</p>
+    <div class="code"><pre>engine.export = async () =&gt; {
+    const link = document.createElement('a');
+    link.download = 'my-scene.png';
+    link.href = engine.canvas.toDataURL('image/png');
+    link.click();
+};</pre></div>
+</section>
+
+<section>
+    <h2>Complete code</h2>
+    <p>This is <code>main.js</code> with all of the steps above.</p>
+    <div class="code"><pre>import {Engine} from '@owmo/engine';
+import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
+
+const map = `
+SDF map(vec3 p) {
+    SDF floor = SDF(p.y, vec3(0.0));
+    SDF sphere = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
+    SDF box = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
+    return opUnion(floor, opUnion(sphere, box));
+}`;
+
+const surfaceMaterial = `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    if (hit.matID.x == 1.0) {          <i>// sphere: gold</i>
+        mat.metallic = 1.0;
+        mat.albedo = vec3(0.96, 0.79, 0.34);
+        mat.roughness = 0.2;
+    }
+    if (hit.matID.x == 2.0) {          <i>// box: glossy blue plastic</i>
+        mat.albedo = vec3(0.05, 0.2, 0.45);
+        mat.ior = 1.5;
+        mat.roughness = 0.15;
+    }
+    return mat;
+}`;
+
+const environment = `
+vec3 environment(vec3 direction) {
+    vec3 horizon = vec3(0.9, 0.75, 0.6), above = vec3(0.3, 0.36, 0.45);
+    return mix(horizon, above, max(direction.y, 0.0));
+}`;
+
+const lights = [
+    <i>// A panel above and to the left.</i>
+    <i>// u and v run from its center to two of its edges.</i>
+    {
+        type: 'rect', center: [-3, 4, 3],
+        u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
+        radiance: [60, 54, 46],
+    },
+];
+
+const camera = {
+    position: [2.2, 1.0, 6.5],   <i>// position of the camera</i>
+    lookAt: [0.2, 0.8, 0],       <i>// point it faces and focuses on</i>
+    focalLength: 40, sensorHeight: 24, fStop: 0,
+};
+
+const engine = new Engine();
+await engine.init({
+    renderMethod: 'offline', samples: Infinity,
+    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
+    keepCanvasOnDestroy: true,
+});
+
+const createScene = () =&gt; ({map, camera, surfaceMaterial, environment, lights});
+attachToEngine(engine, createScene, {samples: 256});
+
+engine.export = async () =&gt; {
+    const link = document.createElement('a');
+    link.download = 'my-scene.png';
+    link.href = engine.canvas.toDataURL('image/png');
+    link.click();
+};
+await engine.run();</pre></div>
+</section>
+
+<section id="seeds">
+    <h2>Seeds</h2>
+    <p>The engine’s <code>Random</code> returns the same numbers each time for the same seed. Pass them to the GLSL code with <code>defines</code>. In this example, the seed sets the position and height of the box.</p>
+    <div class="code"><pre>import {Engine, Random} from '@owmo/engine';
+
+<i>// after engine.init()</i>
+const random = new Random({seed: engine.state.seed});
+const defines = {
+    BOX_X: random.uniform(1.0, 1.8),
+    BOX_HEIGHT: random.uniform(0.3, 1.2),
+};
+attachToEngine(engine, createScene, {samples: 256, defines});</pre></div>
+    <p>Then use the names in <code>map</code>:</p>
+    <div class="code"><pre>vec3 center = vec3(BOX_X, BOX_HEIGHT, 0.5);
+SDF box = SDF(sdBox(p - center, vec3(0.6, BOX_HEIGHT, 0.6)), vec3(2.0));</pre></div>
+    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the URL:</p>
+    <div class="code"><pre>http://localhost:5173/?config={"seed":"002"}</pre></div>
+</section>
+
+<section id="frames">
+    <h2>Animation frames</h2>
+    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the URL. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
+    <div class="code"><pre>const {frame, framerate} = engine.config;
+const defines = {TIME: `float(${frame / framerate})`};</pre></div>
+    <div class="code"><pre>http://localhost:5173/?config={"frame":12}</pre></div>
+    <p>The default <code>framerate</code> is 30 frames per second.</p>
+</section>
+
+<section id="passes">
+    <h2>Render passes</h2>
+    <p><code>attachToEngine</code> returns an object with the <code>renderer</code>. Use it in <code>engine.export</code> to read the <a href="passes.html">render passes</a>.</p>
+    <div class="code"><pre>const attached = attachToEngine(engine, createScene, {
+    samples: 256, passes: ['beauty', 'albedo'],
+});
+engine.export = async () =&gt; {
+    const {beauty, albedo} = attached.renderer.readPasses();
+};</pre></div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="passes.html"><span class="label">Previous</span>Render passes</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

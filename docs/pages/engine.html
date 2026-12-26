@@ -1,0 +1,150 @@
+<!--
+title: @owmo/engine
+description: How to render a Path Marcher scene with @owmo/engine, export the image, and use seeds and frames.
+-->
+<header>
+    <h1>@owmo/engine</h1>
+    <p class="lead" style="margin-top:1.25rem"><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> is a browser engine for still images and interactive media. This page uses it to build the scene from <a href="first-scene.html">Your first scene</a>.</p>
+</header>
+
+<section>
+    <h2>What each part does</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>@owmo/engine</strong></td><td>Creates the canvas, runs the render, exports the image, and provides seeds and random numbers.</td></tr>
+            <tr><td><strong>Path Marcher</strong></td><td>Renders the scene to the canvas and counts the samples.</td></tr>
+            <tr><td><strong><code>attachToEngine</code></strong></td><td>Connects the two. It is part of Path Marcher.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Path Marcher can also be used without an engine, as in Your first scene.</p>
+</section>
+
+<section>
+    <h2>Set up the project</h2>
+    <p>Create a folder, then install both packages and Vite, a development server.</p>
+    <sh>
+mkdir my-scene && cd my-scene
+npm init -y
+npm install vite @owmo/engine git+https://github.com/owmo-studio/path-marcher.git#v{version}
+</sh>
+    <p>The engine creates the canvas, so the page only loads the script.</p>
+    <h3>index.html</h3>
+    <div class="code"><pre>&lt;!doctype html&gt;
+&lt;script type="module" src="main.js"&gt;&lt;/script&gt;</pre></div>
+    <h3>main.js</h3>
+    <js>
+import {Engine} from '@owmo/engine';
+import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
+
+const engine = new Engine();
+await engine.init({
+    renderMethod: 'offline', samples: Infinity,
+    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
+    keepCanvasOnDestroy: true,
+});
+
+const createScene = () => ({});
+attachToEngine(engine, createScene, {samples: 256});
+await engine.run();
+</js>
+    <p>Start the server and open the URL it prints. The page shows the default scene, a grey sphere. Press Escape to cancel a render.</p>
+    <sh>npx vite</sh>
+</section>
+
+<section>
+    <h2>Engine settings</h2>
+    <p>Path Marcher requires the first two settings. The others give the image an exact size.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>renderMethod: 'offline'</code></td><td>Renders one still image. The default, <code>'realtime'</code>, doesn’t work with <code>attachToEngine</code>.</td></tr>
+            <tr><td><code>samples: Infinity</code></td><td>Lets Path Marcher decide when the image is complete. Pass the real sample count to <code>attachToEngine</code>.</td></tr>
+            <tr><td><code>fitMode: 'exact'</code></td><td>Uses <code>width</code> and <code>height</code> instead of the size of the window.</td></tr>
+            <tr><td><code>devicePixelRatio: 1</code></td><td>Makes <code>width</code> and <code>height</code> the size of the image in pixels.</td></tr>
+            <tr><td><code>keepCanvasOnDestroy: true</code></td><td>Leaves the finished image on the page.</td></tr>
+        </tbody>
+    </table></div>
+    <p>The third argument of <code>attachToEngine</code> takes the same <a href="settings.html#renderer">renderer settings</a> as <code>createRenderer</code>, except <code>scene</code>.</p>
+</section>
+
+<section class="split">
+    <div>
+        <h2>Add the scene</h2>
+        <p><code>createScene</code> returns the scene, and the engine calls it once when the render starts. The parts are the same as in Your first scene: <a href="first-scene.html#first-map-demo">shapes and a camera</a>, <a href="first-scene.html#first-material-demo">materials</a> and <a href="first-scene.html#first-light-demo">lights</a>.</p>
+        <p>Add their code above <code>createScene</code>, then return them:</p>
+        <js>
+const createScene = () => ({
+    map, camera,
+    surfaceMaterial,
+    environment, lights,
+});
+</js>
+    </div>
+    <shot name="first-light">
+</section>
+
+<section>
+    <h2>Export the image</h2>
+    <p>The engine calls <code>engine.export</code> when the render is complete. It does nothing by default. This version downloads the image as a PNG file. Add it before <code>engine.run()</code>.</p>
+    <js>
+engine.export = async () => {
+    const link = document.createElement('a');
+    link.download = 'my-scene.png';
+    link.href = engine.canvas.toDataURL('image/png');
+    link.click();
+};
+</js>
+</section>
+
+<section>
+    <h2>Complete code</h2>
+    <p>This is <code>main.js</code> with all of the steps above.</p>
+    <helper name="engine-program">
+</section>
+
+<section id="seeds">
+    <h2>Seeds</h2>
+    <p>The engine’s <code>Random</code> returns the same numbers each time for the same seed. Pass them to the GLSL code with <code>defines</code>. In this example, the seed sets the position and height of the box.</p>
+    <js>
+import {Engine, Random} from '@owmo/engine';
+
+// after engine.init()
+const random = new Random({seed: engine.state.seed});
+const defines = {
+    BOX_X: random.uniform(1.0, 1.8),
+    BOX_HEIGHT: random.uniform(0.3, 1.2),
+};
+attachToEngine(engine, createScene, {samples: 256, defines});
+</js>
+    <p>Then use the names in <code>map</code>:</p>
+    <glsl>
+vec3 center = vec3(BOX_X, BOX_HEIGHT, 0.5);
+SDF box = SDF(sdBox(p - center, vec3(0.6, BOX_HEIGHT, 0.6)), vec3(2.0));
+</glsl>
+    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the URL:</p>
+    <sh>http://localhost:5173/?config={"seed":"002"}</sh>
+</section>
+
+<section id="frames">
+    <h2>Animation frames</h2>
+    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the URL. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
+    <js>
+const {frame, framerate} = engine.config;
+const defines = {TIME: `float(${frame / framerate})`};
+</js>
+    <sh>http://localhost:5173/?config={"frame":12}</sh>
+    <p>The default <code>framerate</code> is 30 frames per second.</p>
+</section>
+
+<section id="passes">
+    <h2>Render passes</h2>
+    <p><code>attachToEngine</code> returns an object with the <code>renderer</code>. Use it in <code>engine.export</code> to read the <a href="passes.html">render passes</a>.</p>
+    <js>
+const attached = attachToEngine(engine, createScene, {
+    samples: 256, passes: ['beauty', 'albedo'],
+});
+engine.export = async () => {
+    const {beauty, albedo} = attached.renderer.readPasses();
+};
+</js>
+</section>

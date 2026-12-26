@@ -1,0 +1,83 @@
+<!--
+title: Performance
+description: What determines render time, and how to reduce it.
+-->
+<header>
+    <h1>Performance</h1>
+    <p class="lead" style="margin-top:1.25rem">Render time is roughly proportional to the number of pixels, samples per pixel and ray-marching steps per sample.</p>
+</header>
+
+<section>
+    <h2>Previews</h2>
+    <p>A canvas with half the width and height renders about four times as fast. Use about 32 samples while setting up a scene, and add slow features, such as fog, depth of field and glass, last.</p>
+</section>
+
+<section>
+    <h2>Step count view</h2>
+    <p>Every step evaluates <code>map</code>. The step count view shows how many steps each pixel takes. Brighter pixels take more steps.</p>
+    <div class="pair">
+        <figure><shot-only name="speed-picture"><figcaption>The render</figcaption></figure>
+        <figure><shot-only name="speed-steps"><figcaption>Its step count</figcaption></figure>
+    </div>
+    <scene-code name="speed-steps">
+    <p>The number sets how many steps appear as white. Rays that pass close to a surface without hitting it take the most steps, as do rays along the ground toward the horizon.</p>
+</section>
+
+<section>
+    <h2>Optimizing map</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Repeat shapes</strong></td><td>A <code>pMod2</code> grid of one shape costs about the same as a single shape.</td></tr>
+            <tr><td><strong>Mirror shapes</strong></td><td><code>p.x = abs(p.x)</code> produces both sides of a symmetric shape from one half.</td></tr>
+            <tr><td><strong>Skip distant detail</strong></td><td>Evaluate noise only near the surface.</td></tr>
+            <tr><td><strong>Move patterns to the material</strong></td><td><code>getMaterial</code> runs once per surface hit, while <code>map</code> runs at every step.</td></tr>
+        </tbody>
+    </table></div>
+    <p>This function evaluates noise only near the surface:</p>
+    <glsl>
+float rock(vec3 p) {
+    float d = sdBox(p, vec3(0.5, 1.6, 0.3)) - 0.05;
+    if (d > 0.3) return d - 0.1;              // far from the surface: approximate
+    return d + 0.06 * snoise(p * 3.0);        // near the surface: exact
+}
+</glsl>
+</section>
+
+<demo name="bounces" title="Bounce limit">
+        <p>A path can hit up to 64 surfaces, but most of its light is usually absorbed after a few. A lower limit renders faster and makes the image darker, mostly in interiors and glass.</p>
+        <p>A limit of 5 is often enough for outdoor scenes. Glass needs 10 or more.</p>
+</demo>
+
+<section id="cost">
+    <h2>Cost of each feature</h2>
+    <p>This table compares each feature with a scene of matte materials, for the same noise level. Low is up to about 2 times the render time, medium is up to about 10 times, and high is more than that. The exact time depends on the scene, its lights and the settings.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Render time</th><th scope="col">Reason</th></tr></thead>
+        <tbody>
+            <tr><td><a href="light.html">Lights</a></td><td>Low</td><td>Each bounce also samples a light. The image then needs fewer samples.</td></tr>
+            <tr><td><a href="materials.html">Reflective materials</a></td><td>Medium</td><td>Reflections of small, bright areas cause noise.</td></tr>
+            <tr><td><a href="camera.html">Depth of field</a></td><td>Medium</td><td>Small, bright areas that are out of focus cause noise.</td></tr>
+            <tr><td><a href="fog.html">Fog</a></td><td>Medium</td><td>Light scatters at random positions in the air.</td></tr>
+            <tr><td><a href="materials.html#material-subsurface">Subsurface scattering</a></td><td>High</td><td>Each path takes many steps inside the shape.</td></tr>
+            <tr><td><a href="glass.html">Glass</a></td><td>High</td><td>Glass focuses light into small areas, and paths need more bounces.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Tile size</h2>
+    <p>The renderer draws the image in tiles of 512 × 512 pixels. Smaller tiles let the screen update more often, which keeps the computer responsive during a long render.</p>
+    <js>const renderer = createRenderer(gl, {scene, samples: 1024, tileSize: 128});</js>
+    <p>If a complex scene stops partway or renders an empty image, the graphics driver may have stopped a tile that took too long. A smaller <code>tileSize</code> can prevent this.</p>
+</section>
+
+<section>
+    <h2>Ray-marching limits</h2>
+    <p>A ray stops after 2,048 steps or 128 scene units. Raise these limits for very large scenes. If deformed shapes have holes or torn edges, lower <code>stepScale</code> to shorten the steps.</p>
+    <js>
+const renderer = createRenderer(gl, {
+    scene, samples: 256,
+    marchLimits: {maxDistance: 200, maxSteps: 4096, stepScale: 0.7},
+});
+</js>
+</section>

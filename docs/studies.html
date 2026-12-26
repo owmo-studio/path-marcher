@@ -1,0 +1,572 @@
+<!doctype html>
+<!-- Built from docs/pages/studies.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shader balls · Path Marcher</title>
+    <meta name="description" content="Materials rendered on the same shader ball under the same lights, with their GLSL code.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html" aria-current="page">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Shader balls</h1>
+    <p class="lead" style="margin-top:1.25rem">Materials rendered on the same shader ball under the same lights. Select one to enlarge it and copy its GLSL code.</p>
+</header>
+
+<section>
+    <h2>Using a material</h2>
+    <p>Each material is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
+    <div class="code"><pre><i>// the code of the material, such as gold</i>
+
+Material getMaterial(Hit hit) {
+    if (hit.matID.x == 1.0) return gold(hit);
+    return newMaterial(hit.matID);
+}</pre></div>
+    <p>Oil paint also displaces the surface, so its code includes a second function for <code>map</code>.</p>
+    <p>The shader ball is about 2 units wide. For much larger or smaller shapes, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> accordingly.</p>
+</section>
+
+<section>
+    <h2>Metal</h2>
+    <div class="studies">
+        <a class="study" id="polished-steel" href="#polished-steel"><img src="assets/img/study-polished-steel.webp" alt="The shader ball in polished steel." width="1000" height="1000" loading="lazy"><span>Polished steel</span><pre hidden>Material polishedSteel(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.77, 0.78, 0.78);
+    mat.roughness = 0.08;
+    return mat;
+}</pre></a>
+        <a class="study" id="brushed-steel" href="#brushed-steel"><img src="assets/img/study-brushed-steel.webp" alt="The shader ball in brushed steel." width="1000" height="1000" loading="lazy"><span>Brushed steel</span><pre hidden>Material brushedSteel(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.6, 0.59, 0.57);
+    mat.roughness = 0.45;
+    mat.anisotropy = 0.85;
+    mat.tangent = vec3(0.0, 1.0, 0.0);   <i>// brushed around it</i>
+    return mat;
+}</pre></a>
+        <a class="study" id="gold" href="#gold"><img src="assets/img/study-gold.webp" alt="The shader ball in gold." width="1000" height="1000" loading="lazy"><span>Gold</span><pre hidden>Material gold(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.96, 0.79, 0.34);
+    mat.roughness = 0.22;
+    return mat;
+}</pre></a>
+        <a class="study" id="satin-brass" href="#satin-brass"><img src="assets/img/study-satin-brass.webp" alt="The shader ball in satin brass." width="1000" height="1000" loading="lazy"><span>Satin brass</span><pre hidden>Material satinBrass(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.83, 0.66, 0.33);
+    mat.roughness = 0.5;
+    return mat;
+}</pre></a>
+        <a class="study" id="copper" href="#copper"><img src="assets/img/study-copper.webp" alt="The shader ball in copper." width="1000" height="1000" loading="lazy"><span>Copper</span><pre hidden>Material copper(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.95, 0.54, 0.4);
+    mat.roughness = 0.28;
+    return mat;
+}</pre></a>
+        <a class="study" id="aged-copper" href="#aged-copper"><img src="assets/img/study-aged-copper.webp" alt="The shader ball in aged copper." width="1000" height="1000" loading="lazy"><span>Aged copper</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material agedCopper(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float drips = layers(hit.point * vec3(3.0, 0.8, 3.0)) + 0.5 * layers(hit.point * 11.0);
+    float patina = smoothstep(-0.35, 0.45, drips);
+    mat.metallic = 1.0 - patina;
+    mat.albedo = mix(vec3(0.62, 0.3, 0.2), vec3(0.16, 0.4, 0.33), patina);
+    mat.roughness = mix(0.4, 0.95, patina);
+    return mat;
+}</pre></a>
+        <a class="study" id="anodized" href="#anodized"><img src="assets/img/study-anodized.webp" alt="The shader ball in anodized aluminum." width="1000" height="1000" loading="lazy"><span>Anodized aluminum</span><pre hidden>Material anodized(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.05, 0.2, 0.72);
+    mat.roughness = 0.42;
+    return mat;
+}</pre></a>
+        <a class="study" id="cast-iron" href="#cast-iron"><img src="assets/img/study-cast-iron.webp" alt="The shader ball in cast iron." width="1000" height="1000" loading="lazy"><span>Cast iron</span><pre hidden>Material castIron(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float grain = snoise(hit.point * 38.0);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.2, 0.2, 0.21) + 0.05 * grain;
+    mat.roughness = 0.68 + 0.1 * grain;
+    return mat;
+}</pre></a>
+        <a class="study" id="rust" href="#rust"><img src="assets/img/study-rust.webp" alt="The shader ball in rusted steel." width="1000" height="1000" loading="lazy"><span>Rusted steel</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material rust(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float rust = smoothstep(-0.3, 0.3, layers(hit.point * 1.6) + 0.7 * layers(hit.point * 9.0) + 0.1);
+    float grain = 0.5 + 0.5 * layers(hit.point * 14.0);
+    mat.metallic = 1.0 - rust;
+    mat.albedo = mix(vec3(0.42), mix(vec3(0.16, 0.045, 0.015), vec3(0.5, 0.17, 0.04), grain), rust);
+    mat.roughness = mix(0.4, 1.0, rust);
+    return mat;
+}</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Paint and plastic</h2>
+    <div class="studies">
+        <a class="study" id="matte-plastic" href="#matte-plastic"><img src="assets/img/study-matte-plastic.webp" alt="The shader ball in matte plastic." width="1000" height="1000" loading="lazy"><span>Matte plastic</span><pre hidden>Material mattePlastic(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.85, 0.42, 0.05);
+    mat.ior = 1.5;
+    mat.roughness = 0.6;
+    return mat;
+}</pre></a>
+        <a class="study" id="glossy-plastic" href="#glossy-plastic"><img src="assets/img/study-glossy-plastic.webp" alt="The shader ball in glossy plastic." width="1000" height="1000" loading="lazy"><span>Glossy plastic</span><pre hidden>Material glossyPlastic(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.72, 0.04, 0.03);
+    mat.ior = 1.5;
+    mat.roughness = 0.12;
+    return mat;
+}</pre></a>
+        <a class="study" id="rubber" href="#rubber"><img src="assets/img/study-rubber.webp" alt="The shader ball in rubber." width="1000" height="1000" loading="lazy"><span>Rubber</span><pre hidden>Material rubber(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.022);
+    mat.ior = 1.5;
+    mat.roughness = 0.75;
+    return mat;
+}</pre></a>
+        <a class="study" id="car-paint" href="#car-paint"><img src="assets/img/study-car-paint.webp" alt="The shader ball in car paint." width="1000" height="1000" loading="lazy"><span>Car paint</span><pre hidden>Material carPaint(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 0.8;
+    mat.albedo = vec3(0.02, 0.16, 0.2);
+    mat.roughness = 0.5;
+    mat.clearcoat = 1.0;
+    mat.clearcoatRoughness = 0.05;
+    return mat;
+}</pre></a>
+        <a class="study" id="pearl" href="#pearl"><img src="assets/img/study-pearl.webp" alt="The shader ball in pearl paint." width="1000" height="1000" loading="lazy"><span>Pearl paint</span><pre hidden>Material pearl(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.metallic = 0.6;
+    mat.albedo = mix(vec3(0.35, 0.25, 0.8), vec3(0.95, 0.62, 0.55), hit.facing);
+    mat.roughness = 0.45;
+    mat.clearcoat = 1.0;
+    mat.clearcoatRoughness = 0.1;
+    return mat;
+}</pre></a>
+        <a class="study" id="worn-paint" href="#worn-paint"><img src="assets/img/study-worn-paint.webp" alt="The shader ball in worn paint." width="1000" height="1000" loading="lazy"><span>Worn paint</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material wornPaint(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float bare = smoothstep(0.42, 0.46, layers(hit.point * 1.5) + 0.45 * layers(hit.point * 10.0));
+    mat.metallic = bare;
+    mat.albedo = mix(vec3(0.02, 0.2, 0.16), vec3(0.6), bare);
+    mat.ior = 1.5;
+    mat.roughness = mix(0.3, 0.45, bare);
+    return mat;
+}</pre></a>
+        <a class="study" id="lacquer" href="#lacquer"><img src="assets/img/study-lacquer.webp" alt="The shader ball in lacquered wood." width="1000" height="1000" loading="lazy"><span>Lacquered wood</span><pre hidden>Material lacquer(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float rings = length(hit.point.yz * vec2(1.0, 0.8) - vec2(-0.6, 0.4)) * 9.0;
+    rings += 0.7 * snoise(hit.point * vec3(0.5, 1.4, 1.4));
+    float grain = smoothstep(0.0, 1.0, fract(rings)) * (0.85 + 0.15 * snoise(hit.point * vec3(3.0, 40.0, 40.0)));
+    mat.albedo = mix(vec3(0.3, 0.09, 0.025), vec3(0.1, 0.022, 0.006), grain);
+    mat.roughness = 0.6;
+    mat.clearcoat = 1.0;
+    mat.clearcoatRoughness = 0.08;
+    return mat;
+}</pre></a>
+        <a class="study" id="oil-paint" href="#oil-paint"><img src="assets/img/study-oil-paint.webp" alt="The shader ball in oil paint." width="1000" height="1000" loading="lazy"><span>Oil paint</span><pre hidden><i>// Brush strokes on a surface that faces n: how thick the paint is, and its shade.</i>
+vec2 strokes(vec3 p, vec3 n) {
+    <i>// Thin paint shows the weave of the canvas.</i>
+    vec3 a = abs(n);
+    vec2 weave = sin(200.0 * (a.z &gt; max(a.x, a.y) ? p.xy : a.y &gt; a.x ? p.xz : p.yz));
+    vec2 top = vec2(0.07 + 0.07 * weave.x * weave.y, 0.1);
+
+    p *= 2.2;   <i>// higher for smaller strokes</i>
+    for (int i = 0; i &lt; 27; i++) {
+        vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+        vec3 random = fract(437.58 * sin(cell * mat3(127, 311, 74, 269, 183, 246, 113, 271, 124)));
+        vec3 q = p - cell - random;
+        vec3 direction = cross(n, normalize(random - 0.5));
+        if (abs(dot(q, n)) &gt; 0.7 || length(direction) &lt; 0.4) continue;
+        direction = normalize(direction);
+
+        <i>// One stroke: a soft-edged strip with bristle marks, and a ridge where the brush pushed paint aside.</i>
+        float along = dot(q, direction);
+        float across = dot(q, cross(n, direction)) + 0.08 * sin(3.0 * along + 6.0 * random.x);
+        float side = abs(across) / 0.42, end = abs(along) + 0.06 * sin(40.0 * across);
+        float strip = (1.0 - smoothstep(0.82, 1.0, side)) * (1.0 - smoothstep(0.75, 0.98, end));
+        if (strip == 0.0) continue;
+        float bristles = snoise(vec3(9.0 * across, 0.5 * along, 90.0 * random.z));
+        bristles += 0.5 * snoise(vec3(25.0 * across, 0.8 * along, 70.0 * random.z));
+        float thick = strip * (0.3 + 0.4 * random.z + 0.14 * bristles + 0.15 * smoothstep(0.6, 0.85, side));
+        if (thick &gt; top.x) top = vec2(thick, random.y + 0.14 * bristles);
+    }
+    return top;
+}
+
+Material oilPaint(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float shade = hit.matID.y;
+    mat.albedo = mix(vec3(0.015, 0.05, 0.24), vec3(0.09, 0.3, 0.5), smoothstep(0.1, 0.8, shade));
+    mat.albedo = mix(mat.albedo, vec3(0.7, 0.68, 0.55), smoothstep(0.86, 1.02, shade));
+    mat.ior = 1.5;
+    mat.roughness = 0.38;
+    return mat;
+}
+
+<i>// For map. shape() returns the distance to the undisplaced shape.</i>
+SDF painted(vec3 p) {
+    float d = shape(p);
+    if (d &gt; 0.1) return SDF(d - 0.05, vec3(1.0));   <i>// far from the surface: approximate</i>
+    vec2 e = vec2(0.06, 0.0);
+    vec3 n = normalize(vec3(shape(p + e.xyy), shape(p + e.yxy), shape(p + e.yyx)) - d);
+    vec2 paint = strokes(p, n);
+    return SDF((d - 0.05 * paint.x) * 0.6, vec3(1.0, paint.y, 0.0));   <i>// the material ID stores the shade</i>
+}</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Stone and ceramic</h2>
+    <div class="studies">
+        <a class="study" id="porcelain" href="#porcelain"><img src="assets/img/study-porcelain.webp" alt="The shader ball in porcelain." width="1000" height="1000" loading="lazy"><span>Porcelain</span><pre hidden>Material porcelain(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.subsurface = 0.7;
+    mat.subsurfaceColor = vec3(0.92, 0.91, 0.88);
+    mat.subsurfaceRadius = vec3(0.05);
+    mat.albedo = vec3(0.9, 0.89, 0.86);
+    mat.ior = 1.5;
+    mat.roughness = 0.08;
+    return mat;
+}</pre></a>
+        <a class="study" id="celadon" href="#celadon"><img src="assets/img/study-celadon.webp" alt="The shader ball in speckled glaze." width="1000" height="1000" loading="lazy"><span>Speckled glaze</span><pre hidden>Material celadon(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float speckle = smoothstep(0.62, 0.7, snoise(hit.point * 13.0));
+    mat.albedo = mix(vec3(0.32, 0.5, 0.42), vec3(0.09, 0.05, 0.03), speckle);
+    mat.ior = 1.5;
+    mat.roughness = 0.2;
+    return mat;
+}</pre></a>
+        <a class="study" id="terracotta" href="#terracotta"><img src="assets/img/study-terracotta.webp" alt="The shader ball in terracotta." width="1000" height="1000" loading="lazy"><span>Terracotta</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material terracotta(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.56, 0.2, 0.1) * (1.0 + 0.12 * layers(hit.point * 7.0));
+    mat.roughness = 1.0;
+    return mat;
+}</pre></a>
+        <a class="study" id="marble" href="#marble"><img src="assets/img/study-marble.webp" alt="The shader ball in marble." width="1000" height="1000" loading="lazy"><span>Marble</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material marble(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float vein = 1.0 - abs(snoise(hit.point * 0.9 + 0.55 * layers(hit.point * 2.0)));
+    vein = pow(vein, 9.0);
+    mat.albedo = mix(vec3(0.85, 0.84, 0.81), vec3(0.16, 0.17, 0.19), 0.85 * vein);
+    mat.ior = 1.5;
+    mat.roughness = 0.15;
+    return mat;
+}</pre></a>
+        <a class="study" id="terrazzo" href="#terrazzo"><img src="assets/img/study-terrazzo.webp" alt="The shader ball in terrazzo." width="1000" height="1000" loading="lazy"><span>Terrazzo</span><pre hidden>Material terrazzo(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.72, 0.69, 0.64);
+    if (snoise(hit.point * 7.0) &gt; 0.45) mat.albedo = vec3(0.6, 0.17, 0.08);
+    if (snoise(hit.point * 8.0 + 20.0) &gt; 0.45) mat.albedo = vec3(0.05, 0.13, 0.12);
+    if (snoise(hit.point * 9.0 + 40.0) &gt; 0.5) mat.albedo = vec3(0.75, 0.45, 0.12);
+    mat.ior = 1.5;
+    mat.roughness = 0.25;
+    return mat;
+}</pre></a>
+        <a class="study" id="concrete" href="#concrete"><img src="assets/img/study-concrete.webp" alt="The shader ball in concrete." width="1000" height="1000" loading="lazy"><span>Concrete</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material concrete(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float grey = 0.34 + 0.05 * layers(hit.point * 3.0) + 0.03 * snoise(hit.point * 30.0);
+    float pit = smoothstep(0.68, 0.76, snoise(hit.point * 11.0));
+    mat.albedo = vec3(1.0, 0.98, 0.94) * grey * (1.0 - 0.6 * pit);
+    mat.roughness = 1.0;
+    return mat;
+}</pre></a>
+        <a class="study" id="jade" href="#jade"><img src="assets/img/study-jade.webp" alt="The shader ball in jade." width="1000" height="1000" loading="lazy"><span>Jade</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material jade(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.subsurface = 1.0;
+    mat.subsurfaceColor = mix(vec3(0.1, 0.42, 0.2), vec3(0.45, 0.72, 0.45), 0.5 + 0.5 * layers(hit.point * 1.6));
+    mat.subsurfaceRadius = vec3(0.05, 0.12, 0.06);
+    mat.ior = 1.6;
+    mat.roughness = 0.15;
+    return mat;
+}</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Cloth</h2>
+    <div class="studies">
+        <a class="study" id="velvet" href="#velvet"><img src="assets/img/study-velvet.webp" alt="The shader ball in velvet." width="1000" height="1000" loading="lazy"><span>Velvet</span><pre hidden>Material velvet(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float nap = snoise(hit.point * vec3(2.0, 3.0, 2.0)) + 0.5 * snoise(hit.point * 60.0);
+    float edge = pow(1.0 - hit.facing, 1.6);      <i>// brighter at the edges, like velvet fibers</i>
+    mat.albedo = mix(vec3(0.09, 0.002, 0.01), vec3(0.9, 0.14, 0.2), edge) * (1.0 + 0.2 * nap);
+    mat.roughness = 1.0;
+    return mat;
+}</pre></a>
+        <a class="study" id="felt" href="#felt"><img src="assets/img/study-felt.webp" alt="The shader ball in felt." width="1000" height="1000" loading="lazy"><span>Felt</span><pre hidden>Material felt(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float fiber = snoise(hit.point * 14.0) * snoise(hit.point * 42.0);
+    mat.albedo = vec3(0.05, 0.22, 0.24) * (1.0 + 0.8 * fiber);
+    mat.albedo += 0.12 * pow(1.0 - hit.facing, 3.0);
+    mat.roughness = 1.0;
+    return mat;
+}</pre></a>
+        <a class="study" id="satin" href="#satin"><img src="assets/img/study-satin.webp" alt="The shader ball in satin." width="1000" height="1000" loading="lazy"><span>Satin</span><pre hidden>Material satin(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.34, 0.12, 0.2);
+    mat.roughness = 1.0;
+    mat.sheen = 1.0;
+    mat.sheenColor = vec3(1.0, 0.72, 0.82);
+    mat.sheenRoughness = 1.0;
+    return mat;
+}</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Wax and soap</h2>
+    <div class="studies">
+        <a class="study" id="beeswax" href="#beeswax"><img src="assets/img/study-beeswax.webp" alt="The shader ball in beeswax." width="1000" height="1000" loading="lazy"><span>Beeswax</span><pre hidden>Material beeswax(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.subsurface = 1.0;
+    mat.subsurfaceColor = vec3(0.86, 0.52, 0.14);
+    mat.subsurfaceRadius = vec3(0.16, 0.08, 0.03);
+    mat.ior = 1.44;
+    mat.roughness = 0.5;
+    return mat;
+}</pre></a>
+        <a class="study" id="soap" href="#soap"><img src="assets/img/study-soap.webp" alt="The shader ball in soap." width="1000" height="1000" loading="lazy"><span>Soap</span><pre hidden>Material soap(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.subsurface = 1.0;
+    mat.subsurfaceColor = vec3(0.9, 0.62, 0.6);
+    mat.subsurfaceRadius = vec3(0.12, 0.06, 0.05);
+    mat.ior = 1.45;
+    mat.roughness = 0.35;
+    return mat;
+}</pre></a>
+        <a class="study" id="chocolate" href="#chocolate"><img src="assets/img/study-chocolate.webp" alt="The shader ball in chocolate." width="1000" height="1000" loading="lazy"><span>Chocolate</span><pre hidden>Material chocolate(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.subsurface = 0.6;
+    mat.subsurfaceColor = vec3(0.16, 0.05, 0.02);
+    mat.subsurfaceRadius = vec3(0.05, 0.02, 0.01);
+    mat.albedo = vec3(0.11, 0.035, 0.015);
+    mat.ior = 1.5;
+    mat.roughness = 0.4;
+    return mat;
+}</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Glass</h2>
+    <div class="studies">
+        <a class="study" id="clear-glass" href="#clear-glass"><img src="assets/img/study-clear-glass.webp" alt="The shader ball in clear glass." width="1000" height="1000" loading="lazy"><span>Clear glass</span><pre hidden>Material clearGlass(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.roughness = 0.0;
+    mat.albedo = vec3(1.0);
+    return mat;
+}</pre></a>
+        <a class="study" id="frosted-glass" href="#frosted-glass"><img src="assets/img/study-frosted-glass.webp" alt="The shader ball in frosted glass." width="1000" height="1000" loading="lazy"><span>Frosted glass</span><pre hidden>Material frostedGlass(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.roughness = 0.4;
+    mat.albedo = vec3(1.0);
+    return mat;
+}</pre></a>
+        <a class="study" id="bottle-glass" href="#bottle-glass"><img src="assets/img/study-bottle-glass.webp" alt="The shader ball in bottle glass." width="1000" height="1000" loading="lazy"><span>Bottle glass</span><pre hidden>Material bottleGlass(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.roughness = 0.0;
+    mat.albedo = vec3(0.12, 0.62, 0.22);
+    mat.absorptionCoefficient = 1.3;
+    return mat;
+}</pre></a>
+        <a class="study" id="sea-glass" href="#sea-glass"><img src="assets/img/study-sea-glass.webp" alt="The shader ball in sea glass." width="1000" height="1000" loading="lazy"><span>Sea glass</span><pre hidden>Material seaGlass(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.roughness = 0.55;
+    mat.albedo = vec3(0.35, 0.85, 0.75);
+    mat.absorptionCoefficient = 0.7;
+    mat.cloudiness = 0.8;
+    return mat;
+}</pre></a>
+        <a class="study" id="opal" href="#opal"><img src="assets/img/study-opal.webp" alt="The shader ball in milk glass." width="1000" height="1000" loading="lazy"><span>Milk glass</span><pre hidden>Material opal(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.roughness = 0.05;
+    mat.albedo = vec3(1.0);
+    mat.cloudiness = 6.0;
+    return mat;
+}</pre></a>
+        <a class="study" id="ice" href="#ice"><img src="assets/img/study-ice.webp" alt="The shader ball in ice." width="1000" height="1000" loading="lazy"><span>Ice</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material ice(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float cracks = smoothstep(0.1, 0.5, layers(hit.point * 2.0));
+    mat.transmission = 1.0;
+    mat.ior = 1.31;
+    mat.roughness = 0.35 * cracks;
+    mat.albedo = vec3(0.7, 0.9, 1.0);
+    mat.absorptionCoefficient = 0.5;
+    mat.cloudiness = 0.5;
+    return mat;
+}</pre></a>
+        <a class="study" id="honey" href="#honey"><img src="assets/img/study-honey.webp" alt="The shader ball in honey." width="1000" height="1000" loading="lazy"><span>Honey</span><pre hidden>Material honey(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.49;
+    mat.roughness = 0.0;
+    mat.albedo = vec3(0.97, 0.66, 0.1);
+    mat.absorptionCoefficient = 1.3;
+    mat.cloudiness = 0.4;
+    return mat;
+}</pre></a>
+        <a class="study" id="ruby" href="#ruby"><img src="assets/img/study-ruby.webp" alt="The shader ball in ruby." width="1000" height="1000" loading="lazy"><span>Ruby</span><pre hidden>Material ruby(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.77;
+    mat.roughness = 0.0;
+    mat.albedo = vec3(0.85, 0.02, 0.06);
+    mat.absorptionCoefficient = 1.4;
+    return mat;
+}</pre></a>
+        <a class="study" id="crystal" href="#crystal"><img src="assets/img/study-crystal.webp" alt="The shader ball in lead crystal." width="1000" height="1000" loading="lazy"><span>Lead crystal</span><pre hidden>Material crystal(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.785;
+    mat.roughness = 0.0;
+    mat.albedo = vec3(1.0);
+    mat.dispersion = 0.78;
+    return mat;
+}</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Emission</h2>
+    <div class="studies">
+        <a class="study" id="hot-iron" href="#hot-iron"><img src="assets/img/study-hot-iron.webp" alt="The shader ball in hot iron." width="1000" height="1000" loading="lazy"><span>Hot iron</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material hotIron(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float heat = smoothstep(0.55, 2.3, hit.point.y + 0.18 * layers(hit.point * 2.5));
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.2);
+    mat.roughness = 0.6;
+    mat.emission = mix(vec3(0.0), vec3(3.4, 0.5, 0.04), heat * heat * heat);
+    return mat;
+}</pre></a>
+        <a class="study" id="lava" href="#lava"><img src="assets/img/study-lava.webp" alt="The shader ball in lava." width="1000" height="1000" loading="lazy"><span>Lava</span><pre hidden>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material lava(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float crack = 1.0 - abs(layers(hit.point * 1.7));
+    mat.albedo = vec3(0.03);
+    mat.roughness = 0.9;
+    mat.emission = vec3(9.0, 1.3, 0.1) * pow(crack, 22.0);
+    return mat;
+}</pre></a>
+        <a class="study" id="paper-lantern" href="#paper-lantern"><img src="assets/img/study-paper-lantern.webp" alt="The shader ball in paper lantern." width="1000" height="1000" loading="lazy"><span>Paper lantern</span><pre hidden>Material paperLantern(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.8, 0.7, 0.55);
+    mat.roughness = 1.0;
+    mat.emission = vec3(0.75, 0.36, 0.12) * mix(0.3, 1.0, hit.facing);
+    return mat;
+}</pre></a>
+    </div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="camera.html"><span class="label">Previous</span>Camera</a>
+    <a class="next" href="setups.html"><span class="label">Next</span>Lighting setups</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

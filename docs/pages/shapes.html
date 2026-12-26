@@ -1,0 +1,80 @@
+<!--
+title: Shapes
+description: Primitives, smooth unions, subtraction, rounding, repetition, twisting and noise displacement.
+-->
+<header>
+    <h1>Shapes</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Shapes are signed distance functions. Spheres, boxes, cylinders and other primitives can be combined, cut, rounded, repeated and deformed.</p>
+    <hero name="shapes-hero">
+</header>
+
+<demo name="shape-first" title="Position a shape">
+        <p>Primitives are centered on the origin. To move one, subtract its position from <code>p</code>.</p>
+        <p><code>sdBox</code> takes half of each dimension, so <code>vec3(0.6, 0.7, 0.6)</code> is 1.4 units tall. The second argument of <code>SDF</code> is the material ID.</p>
+</demo>
+
+<section>
+    <h2>Build the scene</h2>
+    <p>Each example on this page defines one shape. <code>map</code> combines it with a floor, and can combine any number of shapes.</p>
+    <glsl>
+SDF map(vec3 p) {
+    SDF floor = SDF(p.y, vec3(2.0));
+    return opUnion(floor, shape(p));   // the nearer of the two
+}
+</glsl>
+</section>
+
+<demo name="shape-blend" title="Smooth union">
+        <p><code>opUnionSmooth</code> joins two shapes with a rounded seam and interpolates their material IDs across it. The third argument sets the width of the seam.</p>
+        <p>The width must be above 0. For a hard seam, use <code>opUnion</code>.</p>
+</demo>
+
+<demo name="shape-cut" title="Subtraction and intersection">
+        <p>These operations work on plain distances. <code>max(a, b)</code> keeps the volume where both shapes overlap, and <code>max(a, -b)</code> removes <code>b</code> from <code>a</code>.</p>
+</demo>
+
+<demo name="shape-round" title="Rounded edges">
+        <p>Subtracting a constant from a distance expands the shape and rounds its corners. To keep the original size, reduce the box by the same amount.</p>
+        <p>Most real objects have slightly rounded edges, which show as thin highlights. At the scale of this example, a radius of 0.02 is enough.</p>
+</demo>
+
+<demo name="shape-repeat" title="Repetition">
+        <p><code>pMod2</code> divides space into a grid and repeats the shape in every cell, at about the cost of one shape. It returns the cell number, which can be used to vary each copy.</p>
+        <p>Keep the shape inside its cell and shorten the steps. <code>map</code> only measures the shape in the current cell, so full-length steps can skip a taller neighbor.</p>
+</demo>
+
+<demo name="shape-twist" title="Twist">
+        <p>Transforming <code>p</code> before measuring the distance deforms the shape. In this example, the rotation angle increases with height.</p>
+        <p>Deformation makes the distance inexact. Multiply the result by 0.5 to 0.8 to shorten the steps.</p>
+</demo>
+
+<demo name="shape-ripple" title="Noise displacement">
+        <p>Adding <code>snoise</code> to a distance displaces the surface, for materials such as stone, skin or bark. Its values range from -1 to 1, so multiply it by the displacement depth in scene units.</p>
+        <p>Large displacements can detach parts of the shape.</p>
+</demo>
+
+<section>
+    <h2>Performance</h2>
+    <p>The renderer calls <code>map</code> at every step of every ray, so <code>map</code> usually accounts for most of the render time.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Cost</th><th scope="col">How to reduce it</th></tr></thead>
+        <tbody>
+            <tr><td>More shapes</td><td>Each shape adds to every step</td><td>Repeat a shape with <code>pMod2</code>, or mirror it with <code>abs</code>.</td></tr>
+            <tr><td>Noise</td><td>High</td><td>Evaluate it only near the surface. Use the plain distance elsewhere.</td></tr>
+            <tr><td>Shorter steps</td><td>A factor of 0.5 takes about twice as many steps</td><td>Shorten only the shapes that need it.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Holes or torn edges</strong></td><td>Rays step through the surface. Multiply the distance by 0.5, or lower <code>stepScale</code> for the whole scene.</td></tr>
+            <tr><td><strong>Repeated shapes are cut off</strong></td><td>The shapes extend past their cells. Use larger cells or smaller shapes.</td></tr>
+            <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
+            <tr><td><strong>Distant shapes look faceted</strong></td><td>Precision decreases away from the origin. Keep the scene within about 50 units of it.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All built-in shapes and operations are listed in <a href="glsl-helpers.html">GLSL</a>.</p>
+</section>

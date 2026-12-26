@@ -1,0 +1,156 @@
+<!doctype html>
+<!-- Built from docs/pages/speed.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Performance · Path Marcher</title>
+    <meta name="description" content="What determines render time, and how to reduce it.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html" aria-current="page">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Performance</h1>
+    <p class="lead" style="margin-top:1.25rem">Render time is roughly proportional to the number of pixels, samples per pixel and ray-marching steps per sample.</p>
+</header>
+
+<section>
+    <h2>Previews</h2>
+    <p>A canvas with half the width and height renders about four times as fast. Use about 32 samples while setting up a scene, and add slow features, such as fog, depth of field and glass, last.</p>
+</section>
+
+<section>
+    <h2>Step count view</h2>
+    <p>Every step evaluates <code>map</code>. The step count view shows how many steps each pixel takes. Brighter pixels take more steps.</p>
+    <div class="pair">
+        <figure><img src="assets/img/speed-picture.webp" alt="Standing stones on a plain." width="1080" height="720" loading="lazy"><figcaption>The render</figcaption></figure>
+        <figure><img src="assets/img/speed-steps.webp" alt="The same stones, brightest along their edges, where rays take the most steps." width="1080" height="720" loading="lazy"><figcaption>Its step count</figcaption></figure>
+    </div>
+    <div class="code"><pre>const renderer = createRenderer(gl, {
+    scene, samples: 16,
+    defines: {DEBUG_DRAW_STEPS: 400},
+});</pre></div>
+    <p>The number sets how many steps appear as white. Rays that pass close to a surface without hitting it take the most steps, as do rays along the ground toward the horizon.</p>
+</section>
+
+<section>
+    <h2>Optimizing map</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Repeat shapes</strong></td><td>A <code>pMod2</code> grid of one shape costs about the same as a single shape.</td></tr>
+            <tr><td><strong>Mirror shapes</strong></td><td><code>p.x = abs(p.x)</code> produces both sides of a symmetric shape from one half.</td></tr>
+            <tr><td><strong>Skip distant detail</strong></td><td>Evaluate noise only near the surface.</td></tr>
+            <tr><td><strong>Move patterns to the material</strong></td><td><code>getMaterial</code> runs once per surface hit, while <code>map</code> runs at every step.</td></tr>
+        </tbody>
+    </table></div>
+    <p>This function evaluates noise only near the surface:</p>
+    <div class="code"><pre>float rock(vec3 p) {
+    float d = sdBox(p, vec3(0.5, 1.6, 0.3)) - 0.05;
+    if (d &gt; 0.3) return d - 0.1;              <i>// far from the surface: approximate</i>
+    return d + 0.06 * snoise(p * 3.0);        <i>// near the surface: exact</i>
+}</pre></div>
+</section>
+
+<section class="split" id="bounces-demo">
+    <div>
+        <h2>Bounce limit</h2>
+        <p>A path can hit up to 64 surfaces, but most of its light is usually absorbed after a few. A lower limit renders faster and makes the image darker, mostly in interiors and glass.</p>
+        <p>A limit of 5 is often enough for outdoor scenes. Glass needs 10 or more.</p>
+    </div>
+    <div>
+    <figure class="dial" id="bounces" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/bounces-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/bounces-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 2.&quot;},{&quot;value&quot;:&quot;3&quot;,&quot;code&quot;:&quot;3&quot;,&quot;src&quot;:&quot;assets/img/bounces-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 3.&quot;},{&quot;value&quot;:&quot;5&quot;,&quot;code&quot;:&quot;5&quot;,&quot;src&quot;:&quot;assets/img/bounces-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 5.&quot;},{&quot;value&quot;:&quot;9&quot;,&quot;code&quot;:&quot;9&quot;,&quot;src&quot;:&quot;assets/img/bounces-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 9.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;64&quot;,&quot;src&quot;:&quot;assets/img/bounces-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, with maxSurfaceHits 64.&quot;}]">
+        <img src="assets/img/bounces-1.webp" alt="A shader ball in a warm room, with maxSurfaceHits 2." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-bounces">maxSurfaceHits</label><input id="d-bounces" type="range" min="0" max="5" value="1" aria-valuetext="2"><output for="d-bounces">2</output></div>
+    </figure>
+    <div class="code" data-for="bounces"><pre>const renderer = createRenderer(gl, {
+    scene, samples: 256,
+    bounceLimits: {maxSurfaceHits: <b>2</b>},
+});</pre></div>
+    </div>
+</section>
+
+<section id="cost">
+    <h2>Cost of each feature</h2>
+    <p>This table compares each feature with a scene of matte materials, for the same noise level. Low is up to about 2 times the render time, medium is up to about 10 times, and high is more than that. The exact time depends on the scene, its lights and the settings.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Render time</th><th scope="col">Reason</th></tr></thead>
+        <tbody>
+            <tr><td><a href="light.html">Lights</a></td><td>Low</td><td>Each bounce also samples a light. The image then needs fewer samples.</td></tr>
+            <tr><td><a href="materials.html">Reflective materials</a></td><td>Medium</td><td>Reflections of small, bright areas cause noise.</td></tr>
+            <tr><td><a href="camera.html">Depth of field</a></td><td>Medium</td><td>Small, bright areas that are out of focus cause noise.</td></tr>
+            <tr><td><a href="fog.html">Fog</a></td><td>Medium</td><td>Light scatters at random positions in the air.</td></tr>
+            <tr><td><a href="materials.html#material-subsurface">Subsurface scattering</a></td><td>High</td><td>Each path takes many steps inside the shape.</td></tr>
+            <tr><td><a href="glass.html">Glass</a></td><td>High</td><td>Glass focuses light into small areas, and paths need more bounces.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Tile size</h2>
+    <p>The renderer draws the image in tiles of 512 × 512 pixels. Smaller tiles let the screen update more often, which keeps the computer responsive during a long render.</p>
+    <div class="code"><pre>const renderer = createRenderer(gl, {scene, samples: 1024, tileSize: 128});</pre></div>
+    <p>If a complex scene stops partway or renders an empty image, the graphics driver may have stopped a tile that took too long. A smaller <code>tileSize</code> can prevent this.</p>
+</section>
+
+<section>
+    <h2>Ray-marching limits</h2>
+    <p>A ray stops after 2,048 steps or 128 scene units. Raise these limits for very large scenes. If deformed shapes have holes or torn edges, lower <code>stepScale</code> to shorten the steps.</p>
+    <div class="code"><pre>const renderer = createRenderer(gl, {
+    scene, samples: 256,
+    marchLimits: {maxDistance: 200, maxSteps: 4096, stepScale: 0.7},
+});</pre></div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="glsl-helpers.html"><span class="label">Previous</span>GLSL</a>
+    <a class="next" href="clean-images.html"><span class="label">Next</span>Reducing noise</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

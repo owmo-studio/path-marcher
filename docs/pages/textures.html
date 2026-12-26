@@ -1,0 +1,104 @@
+<!--
+title: Textures
+description: Images as color, masks and relief, and shapes stored as 3D data.
+-->
+<header>
+    <h1>Textures</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Textures are images or data that the GLSL functions can read. They can color a surface, mask a material, displace a shape or store a whole shape.</p>
+    <hero name="textures-hero">
+</header>
+
+<section>
+    <h2>Load a texture</h2>
+    <p>Load a PNG file and add it to <code>textures</code>. The key becomes the name of the texture in GLSL.</p>
+    <js>
+import {loadTexture} from '@owmo/path-marcher/load-textures';
+
+const fans = await loadTexture('fans.png', {wrap: 'repeat', srgb: true});
+const fansHeight = await loadTexture('fans-height.png', {wrap: 'repeat'});
+
+const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};
+</js>
+    <p><code>wrap: 'repeat'</code> tiles the image. Set <code>srgb: true</code> for color images, but not for heights and masks.</p>
+    <p>The examples on this page use these two images.</p>
+    <div class="pair">
+        <figure><img src="assets/textures/fans.png" alt="Rows of overlapping fans in blue, green, orange and yellow, with cream lines." width="1024" height="1024" loading="lazy"><figcaption><code>fans.png</code>, for color</figcaption></figure>
+        <figure><img src="assets/textures/fans-height.png" alt="The same fans in grey. Lighter parts are higher." width="1024" height="1024" loading="lazy"><figcaption><code>fans-height.png</code>, for relief</figcaption></figure>
+    </div>
+</section>
+
+<demo name="texture-scale" title="Color">
+        <p>In <code>getMaterial</code>, <code>texture(fans, place)</code> returns the color at a 2D position. One copy of the image covers one scene unit. Multiply the position to repeat the image more often.</p>
+        <p>The minus sign keeps the image upright when seen from the front.</p>
+</demo>
+
+<demo name="texture-mapping" title="Mapping">
+        <p>A mapping converts a 3D point to a 2D position in the image. In this code, <code>p</code> is <code>hit.point</code>.</p>
+        <p><strong>One side</strong> projects the image from one direction, and stretches it where the surface turns away. <strong>Around</strong> wraps it around an axis, for jars and columns, and compresses it near the axis. <strong>All sides</strong> blends projections from three directions and works on any shape.</p>
+        <p>When wrapping around an axis, use a whole number of repeats. Otherwise a seam is visible at the back.</p>
+</demo>
+
+<demo name="texture-mask" title="Mask">
+        <p>A texture can control any material setting. In this example, the cream lines become gold and the rest becomes black lacquer. <code>place</code> uses the <strong>Around</strong> mapping.</p>
+</demo>
+
+<demo name="texture-relief" title="Relief">
+        <p>Reading a greyscale image in <code>map</code> displaces the surface. Light areas are higher than dark ones. <code>depth</code> is in scene units, and <code>jar(p)</code> is the distance to the undisplaced jar.</p>
+        <p>Relief makes the distance inexact. Multiply the result by about 0.6 to shorten the steps.</p>
+</demo>
+
+<section>
+    <h2>Performance</h2>
+    <p>Color and masks have almost no effect on render time. Relief takes longer, because it needs shorter steps and <code>map</code> reads the image at every step. A stored shape takes about the same time per step however complex it is.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Colors look washed out</strong></td><td>Set <code>srgb: true</code>.</td></tr>
+            <tr><td><strong>The edge stretches into streaks</strong></td><td>The surface extends past the image. Set <code>wrap: 'repeat'</code>.</td></tr>
+            <tr><td><strong>A line is visible at every repeat</strong></td><td>The image doesn’t tile. Its left and right edges must match, and so must its top and bottom edges.</td></tr>
+            <tr><td><strong>The image is upside down or mirrored</strong></td><td>Negate the coordinate for that direction.</td></tr>
+            <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number to shorten the steps.</td></tr>
+            <tr><td><strong>Reflections on a stored shape are uneven</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All texture settings are listed in <a href="settings.html#textures">Settings</a>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+    <p>Shapes from other programs, scans or simulations.</p>
+</section>
+
+<section>
+    <h2>Shapes stored as 3D textures</h2>
+    <p>A 3D texture can store the distance to a surface in each of its cells. This suits scans, simulations and shapes that are slow to evaluate at every step, such as this knot.</p>
+    <scene-code name="texture-data">
+    <p><code>map</code> then reads the stored distance:</p>
+    <helper name="knot-map">
+</section>
+
+<section id="clean-highlights">
+    <h2>Smooth normals</h2>
+    <p>Reflections reveal the edges between the cells of a stored shape. <code>surfaceNormal</code> overrides the direction that the surface faces, and <code>measureNormal</code> calculates that direction over a wider distance. Start with the size of one cell.</p>
+    <div class="pair">
+        <figure><shot-only name="texture-data"><figcaption>As stored</figcaption></figure>
+        <figure><shot-only name="texture-smooth"><figcaption>With <code>surfaceNormal</code></figcaption></figure>
+    </div>
+    <scene-code name="texture-smooth">
+    <p>Add it to the scene as <code>surfaceNormal</code>. Use it only for smoothing. To add bumps, displace the shape in <code>map</code>.</p>
+</section>
+
+<section>
+    <h2>Raw files and animations</h2>
+    <p><code>loadTexture</code> also reads raw numeric data from <code>.raw</code> and <code>.raw.gz</code> files. <code>framePath</code> inserts a frame number into a file name, so each frame of an animation can load its own data.</p>
+    <js>
+import {framePath, loadTexture} from '@owmo/path-marcher/load-textures';
+
+const shape = await loadTexture(framePath('shape.NNNN.raw.gz', 7), {
+    width: 48, height: 48, depth: 48, format: 'r16f',
+});   // loads shape.0007.raw.gz
+</js>
+</section>

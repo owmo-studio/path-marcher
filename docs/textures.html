@@ -1,0 +1,229 @@
+<!doctype html>
+<!-- Built from docs/pages/textures.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Textures · Path Marcher</title>
+    <meta name="description" content="Images as color, masks and relief, and shapes stored as 3D data.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html" aria-current="page">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Textures</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Textures are images or data that the GLSL functions can read. They can color a surface, mask a material, displace a shape or store a whole shape.</p>
+    <figure class="wide"><img src="assets/img/textures-hero.webp" alt="A blue glazed knot, a jar painted with colored fans, a black jar inlaid with gold, and a green jar with fans pressed into it." width="1800" height="860"></figure>
+</header>
+
+<section>
+    <h2>Load a texture</h2>
+    <p>Load a PNG file and add it to <code>textures</code>. The key becomes the name of the texture in GLSL.</p>
+    <div class="code"><pre>import {loadTexture} from '@owmo/path-marcher/load-textures';
+
+const fans = await loadTexture('fans.png', {wrap: 'repeat', srgb: true});
+const fansHeight = await loadTexture('fans-height.png', {wrap: 'repeat'});
+
+const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};</pre></div>
+    <p><code>wrap: 'repeat'</code> tiles the image. Set <code>srgb: true</code> for color images, but not for heights and masks.</p>
+    <p>The examples on this page use these two images.</p>
+    <div class="pair">
+        <figure><img src="assets/textures/fans.png" alt="Rows of overlapping fans in blue, green, orange and yellow, with cream lines." width="1024" height="1024" loading="lazy"><figcaption><code>fans.png</code>, for color</figcaption></figure>
+        <figure><img src="assets/textures/fans-height.png" alt="The same fans in grey. Lighter parts are higher." width="1024" height="1024" loading="lazy"><figcaption><code>fans-height.png</code>, for relief</figcaption></figure>
+    </div>
+</section>
+
+<section class="split" id="texture-scale-demo">
+    <div>
+        <h2>Color</h2>
+        <p>In <code>getMaterial</code>, <code>texture(fans, place)</code> returns the color at a 2D position. One copy of the image covers one scene unit. Multiply the position to repeat the image more often.</p>
+        <p>The minus sign keeps the image upright when seen from the front.</p>
+    </div>
+    <div>
+    <figure class="dial" id="texture-scale" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/texture-scale-0.webp&quot;,&quot;alt&quot;:&quot;A white jar on a floor with a pattern of colored fans, with repeats 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/texture-scale-1.webp&quot;,&quot;alt&quot;:&quot;A white jar on a floor with a pattern of colored fans, with repeats 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1.0&quot;,&quot;src&quot;:&quot;assets/img/texture-scale-2.webp&quot;,&quot;alt&quot;:&quot;A white jar on a floor with a pattern of colored fans, with repeats 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2.0&quot;,&quot;src&quot;:&quot;assets/img/texture-scale-3.webp&quot;,&quot;alt&quot;:&quot;A white jar on a floor with a pattern of colored fans, with repeats 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4.0&quot;,&quot;src&quot;:&quot;assets/img/texture-scale-4.webp&quot;,&quot;alt&quot;:&quot;A white jar on a floor with a pattern of colored fans, with repeats 4.&quot;}]">
+        <img src="assets/img/texture-scale-1.webp" alt="A white jar on a floor with a pattern of colored fans, with repeats 0.5." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-texture-scale">repeats</label><input id="d-texture-scale" type="range" min="0" max="4" value="1" aria-valuetext="0.5"><output for="d-texture-scale">0.5</output></div>
+    </figure>
+    <div class="code" data-for="texture-scale"><pre>vec2 place = vec2(hit.point.x, -hit.point.z) * <b>0.5</b>;
+mat.albedo = texture(fans, place).rgb;</pre></div>
+    </div>
+</section>
+
+<section class="split" id="texture-mapping-demo">
+    <div>
+        <h2>Mapping</h2>
+        <p>A mapping converts a 3D point to a 2D position in the image. In this code, <code>p</code> is <code>hit.point</code>.</p>
+        <p><strong>One side</strong> projects the image from one direction, and stretches it where the surface turns away. <strong>Around</strong> wraps it around an axis, for jars and columns, and compresses it near the axis. <strong>All sides</strong> blends projections from three directions and works on any shape.</p>
+        <p>When wrapping around an axis, use a whole number of repeats. Otherwise a seam is visible at the back.</p>
+    </div>
+    <div>
+    <figure class="dial" id="texture-mapping" data-frames="[{&quot;value&quot;:&quot;one side&quot;,&quot;code&quot;:&quot;vec2 place = p.xy * 0.5;\nmat.albedo = texture(fans, place&quot;,&quot;src&quot;:&quot;assets/img/texture-mapping-0.webp&quot;,&quot;alt&quot;:&quot;A jar painted with colored fans, with mapping one side.&quot;},{&quot;value&quot;:&quot;around&quot;,&quot;code&quot;:&quot;float angle = atan(p.x, p.z);\nvec2 place = vec2(angle / TAU * 3.0, p.y * 0.55);\nmat.albedo = texture(fans, place&quot;,&quot;src&quot;:&quot;assets/img/texture-mapping-1.webp&quot;,&quot;alt&quot;:&quot;A jar painted with colored fans, with mapping around.&quot;},{&quot;value&quot;:&quot;all sides&quot;,&quot;code&quot;:&quot;vec3 side = pow(abs(hit.normal), vec3(8.0));\nside /= side.x + side.y + side.z;\nmat.albedo = side.x * texture(fans, p.zy * 0.5).rgb\n           + side.y * texture(fans, p.xz * 0.5).rgb\n           + side.z * texture(fans, p.xy * 0.5&quot;,&quot;src&quot;:&quot;assets/img/texture-mapping-2.webp&quot;,&quot;alt&quot;:&quot;A jar painted with colored fans, with mapping all sides.&quot;}]">
+        <img src="assets/img/texture-mapping-1.webp" alt="A jar painted with colored fans, with mapping around." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-texture-mapping">mapping</label><input id="d-texture-mapping" type="range" min="0" max="2" value="1" aria-valuetext="around"><output for="d-texture-mapping">around</output></div>
+    </figure>
+    <div class="code" data-for="texture-mapping"><pre><b>float angle = atan(p.x, p.z);
+vec2 place = vec2(angle / TAU * 3.0, p.y * 0.55);
+mat.albedo = texture(fans, place</b>).rgb;</pre></div>
+    </div>
+</section>
+
+<section class="split" id="texture-mask-demo">
+    <div>
+        <h2>Mask</h2>
+        <p>A texture can control any material setting. In this example, the cream lines become gold and the rest becomes black lacquer. <code>place</code> uses the <strong>Around</strong> mapping.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/texture-mask.webp" alt="A black lacquer jar with a pattern of fans inlaid in gold." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>float gold = smoothstep(0.5, 0.6, texture(fans, place).b);
+mat.albedo = mix(vec3(0.01), vec3(0.96, 0.79, 0.34), gold);
+mat.metallic = gold;
+mat.roughness = mix(0.1, 0.3, gold);</pre></div>
+    </div>
+</section>
+
+<section class="split" id="texture-relief-demo">
+    <div>
+        <h2>Relief</h2>
+        <p>Reading a greyscale image in <code>map</code> displaces the surface. Light areas are higher than dark ones. <code>depth</code> is in scene units, and <code>jar(p)</code> is the distance to the undisplaced jar.</p>
+        <p>Relief makes the distance inexact. Multiply the result by about 0.6 to shorten the steps.</p>
+    </div>
+    <div>
+    <figure class="dial" id="texture-relief" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/texture-relief-0.webp&quot;,&quot;alt&quot;:&quot;A green clay jar with a pattern of fans pressed into it, with depth 0.&quot;},{&quot;value&quot;:&quot;0.01&quot;,&quot;code&quot;:&quot;0.01&quot;,&quot;src&quot;:&quot;assets/img/texture-relief-1.webp&quot;,&quot;alt&quot;:&quot;A green clay jar with a pattern of fans pressed into it, with depth 0.01.&quot;},{&quot;value&quot;:&quot;0.025&quot;,&quot;code&quot;:&quot;0.025&quot;,&quot;src&quot;:&quot;assets/img/texture-relief-2.webp&quot;,&quot;alt&quot;:&quot;A green clay jar with a pattern of fans pressed into it, with depth 0.025.&quot;},{&quot;value&quot;:&quot;0.05&quot;,&quot;code&quot;:&quot;0.05&quot;,&quot;src&quot;:&quot;assets/img/texture-relief-3.webp&quot;,&quot;alt&quot;:&quot;A green clay jar with a pattern of fans pressed into it, with depth 0.05.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;src&quot;:&quot;assets/img/texture-relief-4.webp&quot;,&quot;alt&quot;:&quot;A green clay jar with a pattern of fans pressed into it, with depth 0.1.&quot;}]">
+        <img src="assets/img/texture-relief-3.webp" alt="A green clay jar with a pattern of fans pressed into it, with depth 0.05." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-texture-relief">depth</label><input id="d-texture-relief" type="range" min="0" max="4" value="3" aria-valuetext="0.05"><output for="d-texture-relief">0.05</output></div>
+    </figure>
+    <div class="code" data-for="texture-relief"><pre>float shape(vec3 p) {
+    float angle = atan(p.x, p.z);
+    vec2 place = vec2(angle / TAU * 3.0, p.y * 0.55);
+    float high = texture(fansHeight, place).r - 0.5;
+    return (jar(p) - <b>0.05</b> * high) * 0.6;
+}</pre></div>
+    </div>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Color and masks have almost no effect on render time. Relief takes longer, because it needs shorter steps and <code>map</code> reads the image at every step. A stored shape takes about the same time per step however complex it is.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Colors look washed out</strong></td><td>Set <code>srgb: true</code>.</td></tr>
+            <tr><td><strong>The edge stretches into streaks</strong></td><td>The surface extends past the image. Set <code>wrap: 'repeat'</code>.</td></tr>
+            <tr><td><strong>A line is visible at every repeat</strong></td><td>The image doesn’t tile. Its left and right edges must match, and so must its top and bottom edges.</td></tr>
+            <tr><td><strong>The image is upside down or mirrored</strong></td><td>Negate the coordinate for that direction.</td></tr>
+            <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number to shorten the steps.</td></tr>
+            <tr><td><strong>Reflections on a stored shape are uneven</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All texture settings are listed in <a href="settings.html#textures">Settings</a>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+    <p>Shapes from other programs, scans or simulations.</p>
+</section>
+
+<section>
+    <h2>Shapes stored as 3D textures</h2>
+    <p>A 3D texture can store the distance to a surface in each of its cells. This suits scans, simulations and shapes that are slow to evaluate at every step, such as this knot.</p>
+    <div class="code"><pre>const size = 48, data = new Float32Array(size ** 3);
+const line = Array.from({length: 240}, (_, i) =&gt; {
+    const t = i / 240 * 2 * Math.PI;
+    return [0.26 * (Math.sin(t) + 2 * Math.sin(2 * t)),
+        0.26 * (Math.cos(t) - 2 * Math.cos(2 * t)), -0.26 * Math.sin(3 * t)];
+});
+for (let i = 0; i &lt; data.length; i++) {
+    <i>// The center of each cell, in a box from -1.1 to 1.1</i>
+    const [x, y, z] = [i % size, Math.floor(i / size) % size, Math.floor(i / size ** 2)]
+        .map(cell =&gt; ((cell + 0.5) / size * 2 - 1) * 1.1);
+    data[i] = Math.min(...line.map(([a, b, c]) =&gt; Math.hypot(x - a, y - b, z - c))) - 0.2;
+}
+const textures = {knot: {data, width: size, height: size, depth: size, format: 'r16f'}};</pre></div>
+    <p><code>map</code> then reads the stored distance:</p>
+    <div class="code"><pre>float shape(vec3 p) {
+    p.y -= 0.98;
+    <i>// Outside the box there is no data, so step to its surface.</i>
+    float outside = length(max(abs(p) - 1.1, 0.0));
+    if (outside &gt; 0.0) return outside + 0.05;
+    return texture(knot, p / 2.2 + 0.5).r * 0.9;
+}</pre></div>
+</section>
+
+<section id="clean-highlights">
+    <h2>Smooth normals</h2>
+    <p>Reflections reveal the edges between the cells of a stored shape. <code>surfaceNormal</code> overrides the direction that the surface faces, and <code>measureNormal</code> calculates that direction over a wider distance. Start with the size of one cell.</p>
+    <div class="pair">
+        <figure><img src="assets/img/texture-data.webp" alt="A shiny knot with rippled highlights." width="1080" height="720" loading="lazy"><figcaption>As stored</figcaption></figure>
+        <figure><img src="assets/img/texture-smooth.webp" alt="The same knot with clean highlights." width="1080" height="720" loading="lazy"><figcaption>With <code>surfaceNormal</code></figcaption></figure>
+    </div>
+    <div class="code"><pre>vec3 surfaceNormal(vec3 point) {
+    return measureNormal(point, 0.04);
+}</pre></div>
+    <p>Add it to the scene as <code>surfaceNormal</code>. Use it only for smoothing. To add bumps, displace the shape in <code>map</code>.</p>
+</section>
+
+<section>
+    <h2>Raw files and animations</h2>
+    <p><code>loadTexture</code> also reads raw numeric data from <code>.raw</code> and <code>.raw.gz</code> files. <code>framePath</code> inserts a frame number into a file name, so each frame of an animation can load its own data.</p>
+    <div class="code"><pre>import {framePath, loadTexture} from '@owmo/path-marcher/load-textures';
+
+const shape = await loadTexture(framePath('shape.NNNN.raw.gz', 7), {
+    width: 48, height: 48, depth: 48, format: 'r16f',
+});   <i>// loads shape.0007.raw.gz</i></pre></div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="materials.html"><span class="label">Previous</span>Materials</a>
+    <a class="next" href="glass.html"><span class="label">Next</span>Glass</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

@@ -28,7 +28,7 @@ function meanLight(gl: WebGL2RenderingContext, vertex: string, body: Body) {
         #include <random>
         #include <vectors>
         #include <materials>
-        Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
+        Material getMaterial(Hit hit) {
             Material m = newMaterial();
             m.ior = ${ior.toFixed(6)};
             m.roughness = 0.0;

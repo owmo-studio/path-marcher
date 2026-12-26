@@ -1,0 +1,338 @@
+<!doctype html>
+<!-- Built from docs/pages/setups.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lighting setups · Path Marcher</title>
+    <meta name="description" content="Complete lights and skies rendered on the same shader ball, with their code.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html" aria-current="page">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Lighting setups</h1>
+    <p class="lead" style="margin-top:1.25rem">Complete lights and skies rendered on the same shader ball. Select one to enlarge it and copy its code.</p>
+</header>
+
+<section>
+    <h2>Using a setup</h2>
+    <p>Each setup defines <code>lights</code> and <code>environment</code>. Pass both to the scene.</p>
+    <div class="code"><pre><i>// the code of the setup</i>
+
+const scene = {map, camera, surfaceMaterial, lights, environment};</pre></div>
+    <p>The shader ball stands at the origin and is about 2 units wide. For a larger or smaller scene, multiply the positions, widths, heights and radii by the same factor. The brightness stays the same.</p>
+    <p>The ball is light grey, with a chrome core that shows the reflections of the lights. The images use the <a href="camera.html#display">ACES display curve</a>.</p>
+</section>
+
+<section>
+    <h2>The panel function</h2>
+    <p>Setups with softboxes also need this function, which turns a panel toward a point. Place it above the setup.</p>
+    <div class="code"><pre>function panel({center, toward, width, height, ...light}) {
+    const unit = a =&gt; a.map(c =&gt; c / Math.hypot(...a));
+    const cross = ([a, b, c], [x, y, z]) =&gt; [b * z - c * y, c * x - a * z, a * y - b * x];
+    const facing = unit(toward.map((c, i) =&gt; c - center[i]));
+    const across = unit(cross([0, 1, 0.0001], facing));
+    const up = cross(facing, across);
+    const u = across.map(c =&gt; c * width / 2), v = up.map(c =&gt; c * height / 2);
+    return {type: 'rect', center, u, v, ...light};
+}</pre></div>
+</section>
+
+<section>
+    <h2>Studio</h2>
+    <div class="studies">
+        <a class="study" id="three-softboxes" href="#three-softboxes"><img src="assets/img/setup-three-softboxes.webp" alt="A light grey shader ball with a chrome core: soft light from the left, with a bright edge on the right." width="1000" height="1000" loading="lazy"><span>Three softboxes</span><pre hidden>const lights = [
+    <i>// Key light: large, high on the left.</i>
+    panel({
+        center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
+        width: 3.2, height: 3.2,
+        rounded: 0.15, feather: 0.15,
+        radiance: [11, 10.6, 10],
+    }),
+    <i>// Rim light: tall and narrow, behind on the right.</i>
+    panel({
+        center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
+        width: 0.9, height: 3.6,
+        rounded: 0.3, feather: 0.2,
+        radiance: [13, 13.5, 14.5],
+    }),
+    <i>// Fill light: dim, overhead.</i>
+    panel({
+        center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
+        width: 4, height: 1.6,
+        rounded: 0.3, feather: 0.3,
+        radiance: [5, 5.1, 5.4],
+    }),
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.42, 0.44, 0.47) * (0.55 + 0.6 * max(direction.y, 0.0));
+}`;</pre></a>
+        <a class="study" id="single-softbox" href="#single-softbox"><img src="assets/img/setup-single-softbox.webp" alt="A light grey shader ball with a chrome core: light from the left only, with dark shadows on the right." width="1000" height="1000" loading="lazy"><span>Single softbox</span><pre hidden>const lights = [
+    panel({
+        center: [-3.8, 3.4, 1.8], toward: [0, 1.2, 0],
+        width: 2.4, height: 2.4,
+        feather: 0.15,
+        radiance: [22, 21, 19.5],
+    }),
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.02);
+}`;</pre></a>
+        <a class="study" id="overhead-softbox" href="#overhead-softbox"><img src="assets/img/setup-overhead-softbox.webp" alt="A light grey shader ball with a chrome core: light from directly above." width="1000" height="1000" loading="lazy"><span>Overhead softbox</span><pre hidden>const lights = [
+    panel({
+        center: [0, 5.2, 0.2], toward: [0, 0, 0.2],
+        width: 3.4, height: 3.4,
+        feather: 0.2,
+        radiance: [7, 7, 7],
+    }),
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.05);
+}`;</pre></a>
+        <a class="study" id="high-key" href="#high-key"><img src="assets/img/setup-high-key.webp" alt="A light grey shader ball with a chrome core: bright, even light with almost no shadows, on a white background." width="1000" height="1000" loading="lazy"><span>High key</span><pre hidden><i>// For scenes with a white background.</i>
+const lights = [
+    <i>// Two large panels in front, left and right.</i>
+    panel({
+        center: [-4.5, 3.5, 4.5], toward: [0, 1.2, 0],
+        width: 4, height: 4,
+        feather: 0.3,
+        radiance: [9, 9, 9],
+    }),
+    panel({
+        center: [4.5, 3.5, 4.5], toward: [0, 1.2, 0],
+        width: 4, height: 4,
+        feather: 0.3,
+        radiance: [4, 4, 4],
+    }),
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(1.5);
+}`;</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Low key</h2>
+    <div class="studies">
+        <a class="study" id="rim-lights" href="#rim-lights"><img src="assets/img/setup-rim-lights.webp" alt="A light grey shader ball with a chrome core: a bright line along both edges and a dark front." width="1000" height="1000" loading="lazy"><span>Rim lights</span><pre hidden>const lights = [
+    panel({
+        center: [-3.4, 2, -2.4], toward: [0, 1.3, 0],
+        width: 0.7, height: 3.6,
+        spread: 60,   <i>// keeps the light off the backdrop</i>
+        radiance: [9, 9, 9.4],
+    }),
+    panel({
+        center: [3.4, 2, -2.4], toward: [0, 1.3, 0],
+        width: 0.7, height: 3.6,
+        spread: 60,
+        radiance: [9, 9, 9.4],
+    }),
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.012);
+}`;</pre></a>
+        <a class="study" id="spotlight" href="#spotlight"><img src="assets/img/setup-spotlight.webp" alt="A light grey shader ball with a chrome core: a round beam from above in a dark room." width="1000" height="1000" loading="lazy"><span>Spotlight</span><pre hidden>const lights = [{
+    type: 'spot',
+    position: [-1.6, 7, 3.2], radius: 0.12,
+    direction: [0.23, -0.86, -0.46],
+    angle: 24, feather: 0.25,
+    radiance: [5000, 4600, 3900],
+}];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.01);
+}`;</pre></a>
+        <a class="study" id="two-colors" href="#two-colors"><img src="assets/img/setup-two-colors.webp" alt="A light grey shader ball with a chrome core: orange light from the left and blue light from the right." width="1000" height="1000" loading="lazy"><span>Two colors</span><pre hidden>const lights = [
+    panel({
+        center: [-3.6, 2.6, 1.2], toward: [0, 1.2, 0],
+        width: 1.4, height: 3,
+        radiance: [34, 9, 1.6],
+    }),
+    panel({
+        center: [3.6, 2.2, 0.8], toward: [0, 1.2, 0],
+        width: 1.4, height: 3,
+        radiance: [1.5, 9, 34],
+    }),
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.01);
+}`;</pre></a>
+        <a class="study" id="neon-tubes" href="#neon-tubes"><img src="assets/img/setup-neon-tubes.webp" alt="A light grey shader ball with a chrome core: a pink tube on the left and a blue tube on the right." width="1000" height="1000" loading="lazy"><span>Neon tubes</span><pre hidden>const lights = [
+    {
+        type: 'tube',
+        from: [-1.28, 0.35, 0.5], to: [-1.28, 2.5, 0.5],
+        radius: 0.035, rounded: 1,
+        radiance: [30, 0.6, 9],
+        visible: true,
+    },
+    {
+        type: 'tube',
+        from: [1.28, 0.35, 0.5], to: [1.28, 2.5, 0.5],
+        radius: 0.035, rounded: 1,
+        radiance: [0.6, 8, 30],
+        visible: true,
+    },
+];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.01);
+}`;</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Daylight</h2>
+    <div class="studies">
+        <a class="study" id="midday-sun" href="#midday-sun"><img src="assets/img/setup-midday-sun.webp" alt="A light grey shader ball with a chrome core: high sun with sharp shadows, under a blue sky." width="1000" height="1000" loading="lazy"><span>Midday sun</span><pre hidden>const lights = [{
+    type: 'sun',
+    direction: [-0.5, 0.9, 0.5],
+    angle: 0.5,
+    radiance: [82000, 77000, 68000],
+}];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    float height = sqrt(max(direction.y, 0.0));
+    return mix(vec3(0.55, 0.68, 0.82), vec3(0.08, 0.2, 0.5), height);
+}`;</pre></a>
+        <a class="study" id="overcast" href="#overcast"><img src="assets/img/setup-overcast.webp" alt="A light grey shader ball with a chrome core: soft light from the whole sky, with only a faint shadow." width="1000" height="1000" loading="lazy"><span>Overcast sky</span><pre hidden>const lights = [];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    <i>// The standard overcast sky: three times as bright overhead.</i>
+    float height = max(direction.y, 0.0);
+    return vec3(0.46, 0.49, 0.52) * (1.0 + 2.0 * height);
+}`;</pre></a>
+        <a class="study" id="low-sun" href="#low-sun"><img src="assets/img/setup-low-sun.webp" alt="A light grey shader ball with a chrome core: low, warm sun from the left with a long shadow." width="1000" height="1000" loading="lazy"><span>Low sun</span><pre hidden>const lights = [{
+    type: 'sun',
+    direction: [-0.9, 0.24, 0.4],
+    angle: 0.5,
+    radiance: [90000, 46000, 17000],
+}];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    float height = sqrt(max(direction.y, 0.0));
+    return mix(vec3(0.7, 0.42, 0.24), vec3(0.1, 0.15, 0.27), height);
+}`;</pre></a>
+        <a class="study" id="dusk" href="#dusk"><img src="assets/img/setup-dusk.webp" alt="A light grey shader ball with a chrome core: blue light from above and an orange glow at the horizon." width="1000" height="1000" loading="lazy"><span>Dusk</span><pre hidden>const lights = [];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    float height = max(direction.y, 0.0);
+    vec3 sky = mix(vec3(0.5, 0.46, 0.6), vec3(0.16, 0.26, 0.55), sqrt(height));
+    <i>// The glow where the sun has set, behind on the left.</i>
+    float glow = 0.5 + 0.5 * dot(direction, normalize(vec3(-0.7, 0.0, -0.7)));
+    return sky + vec3(2.6, 0.85, 0.2) * pow(glow, 3.0) * exp(-7.0 * height);
+}`;</pre></a>
+    </div>
+</section>
+
+<section>
+    <h2>Interior and night</h2>
+    <div class="studies">
+        <a class="study" id="window" href="#window"><img src="assets/img/setup-window.webp" alt="A light grey shader ball with a chrome core: light from a window with four panes on the left." width="1000" height="1000" loading="lazy"><span>Window</span><pre hidden>const lights = [];
+for (const y of [1.5, 2.7]) for (const z of [-0.1, 1.1]) lights.push({
+    type: 'rect',
+    center: [-2.8, y, z],
+    u: [0, 0, -0.52], v: [0, 0.52, 0],
+    radiance: [17, 18.5, 21],
+});
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.03, 0.028, 0.025);
+}`;</pre></a>
+        <a class="study" id="candle" href="#candle"><img src="assets/img/setup-candle.webp" alt="A light grey shader ball with a chrome core: a small, warm light close to the ball." width="1000" height="1000" loading="lazy"><span>Candle</span><pre hidden>const lights = [{
+    type: 'sphere',
+    position: [1.15, 0.7, 1.1], radius: 0.04,
+    radiance: [900, 380, 95],
+    visible: true,
+}];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    return vec3(0.006, 0.007, 0.01);
+}`;</pre></a>
+        <a class="study" id="moonlight" href="#moonlight"><img src="assets/img/setup-moonlight.webp" alt="A light grey shader ball with a chrome core: dim, blue light from behind." width="1000" height="1000" loading="lazy"><span>Moonlight</span><pre hidden>const lights = [{
+    type: 'sun',
+    direction: [0.55, 0.7, -0.5],
+    angle: 0.5,
+    radiance: [15000, 21000, 32000],
+}];
+
+const environment = `
+vec3 environment(vec3 direction) {
+    float height = sqrt(max(direction.y, 0.0));
+    return mix(vec3(0.06, 0.09, 0.16), vec3(0.015, 0.025, 0.055), height);
+}`;</pre></a>
+    </div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="studies.html"><span class="label">Previous</span>Shader balls</a>
+    <a class="next" href="settings.html"><span class="label">Next</span>Settings</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

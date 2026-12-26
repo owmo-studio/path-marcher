@@ -1,0 +1,110 @@
+<!--
+title: Materials
+description: Color, metal, plastic, emission, clearcoat, sheen, subsurface scattering and anisotropy.
+-->
+<header>
+    <h1>Materials</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">A material is a set of values, such as color, roughness and index of refraction. The default is a matte grey.</p>
+    <hero name="materials-hero">
+</header>
+
+<section>
+    <h2>Define a material</h2>
+    <p><code>getMaterial</code> runs at every surface hit and returns the material at that point. <code>hit.matID</code> is the ID that <code>map</code> assigned to the shape.</p>
+    <glsl>
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);   // the default grey
+    if (hit.matID.x == 1.0) {
+        mat.albedo = vec3(0.45, 0.03, 0.02);   // linear red, green and blue
+        mat.ior = 1.5;                         // index of refraction of plastic
+        mat.roughness = 0.2;                   // 0 is a mirror, 1 is fully rough
+    }
+    return mat;
+}
+</glsl>
+    <p>The examples below go in the same place. The <a href="studies.html">shader balls</a> show complete materials, and <a href="tricks.html">Material effects</a> covers patterns and view-dependent effects.</p>
+</section>
+
+<section>
+    <h2>Color and reflection</h2>
+    <p><code>albedo</code> is the fraction of red, green and blue light that the surface reflects. <code>metallic</code>, <code>ior</code> and <code>roughness</code> control how it is reflected. These four materials have the same <code>albedo</code>.</p>
+    <div class="strip">
+        <figure><shot-only name="material-matte"><figcaption><strong>Matte.</strong> The default.</figcaption></figure>
+        <figure><shot-only name="material-plastic"><figcaption><strong>Plastic.</strong> <code>ior</code> 1.5, <code>roughness</code> 0.15.</figcaption></figure>
+        <figure><shot-only name="material-satin"><figcaption><strong>Satin metal.</strong> <code>metallic</code> 1, <code>roughness</code> 0.5.</figcaption></figure>
+        <figure><shot-only name="material-polished"><figcaption><strong>Polished metal.</strong> <code>metallic</code> 1, <code>roughness</code> 0.05.</figcaption></figure>
+    </div>
+</section>
+
+<section id="real-colors">
+    <h2>Realistic albedo values</h2>
+    <p>A surface with an <code>albedo</code> of 1 absorbs no light, so light that bounces between surfaces never fades. Gaps appear to glow and corners look washed out. Real materials absorb some light. Start at 0.96 and adjust from there. Use 1 for a deliberate glow, or for clear glass, where it means no tint.</p>
+    <p>These are approximate values for clean surfaces.</p>
+    <div class="scroll"><table>
+        <thead><tr><th>Material</th><th><code>albedo</code></th></tr></thead>
+        <tbody>
+            <tr><td>Gold</td><td><code>vec3(0.96, 0.79, 0.34)</code></td></tr>
+            <tr><td>Copper</td><td><code>vec3(0.97, 0.70, 0.56)</code></td></tr>
+            <tr><td>Silver</td><td><code>vec3(0.99, 0.99, 0.98)</code></td></tr>
+            <tr><td>White paint, paper or plaster</td><td>0.8 to 0.9</td></tr>
+            <tr><td>Black paint or rubber</td><td>0.02 to 0.04</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<demo name="material-roughness" title="Metal">
+        <p>With <code>metallic</code> at 1, <code>albedo</code> sets the color of the reflections. <code>roughness</code> ranges from sharp reflections at 0 to broad, blurred ones at 1.</p>
+</demo>
+
+<demo name="material-ior" title="Plastic, paint and ceramic">
+        <p>Non-metals need an index of refraction (<code>ior</code>) above 1 to show reflections. <strong>The default of 1 produces no reflection.</strong> Use about 1.5 for plastic, paint and ceramic.</p>
+</demo>
+
+<demo name="material-emission" title="Emission">
+        <p><code>emission</code> sets the light that a surface gives off. Values can exceed 1. Very high values appear white, as in an overexposed photo.</p>
+        <p>Emissive shapes light the scene, but small ones cause a lot of noise. For small, bright sources, <a href="light.html#light-glow">use a light</a>.</p>
+</demo>
+
+<demo name="material-clearcoat" title="Clearcoat">
+        <p><code>clearcoat</code> adds a thin, clear layer over any material, as on car paint or varnished wood. The layer has its own <code>clearcoatRoughness</code>, so it can be glossy over a rough base.</p>
+</demo>
+
+<demo name="material-sheen" title="Sheen">
+        <p><code>sheen</code> adds a soft reflection with its own color, for cloth such as satin. <code>sheenRoughness</code> sets the width of the reflection.</p>
+        <p>For velvet, brighten the edges with <code>hit.facing</code>, as in the <a href="studies.html#velvet">velvet</a> in the gallery.</p>
+</demo>
+
+<demo name="material-subsurface" title="Subsurface scattering">
+        <p><code>subsurface</code> sets how much light enters the surface, scatters inside and exits at another point, as in wax and skin. <code>subsurfaceRadius</code> sets how far red, green and blue light travel between scatters.</p>
+        <p>The radius is in scene units, so it depends on the size of the object. A larger red value gives thin parts and shadow edges a warm tint.</p>
+</demo>
+
+<section>
+    <h2>Performance</h2>
+    <p>Matte materials render fastest. Reflective materials, such as metal, glossy plastic and clearcoat, need more samples for the same noise level. Subsurface scattering and glass take the longest, because light also travels inside the shape.</p>
+    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares these with other features.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>A non-metal has no reflections</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t reflect.</td></tr>
+            <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
+            <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
+            <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>
+            <tr><td><strong>A color doesn’t get brighter</strong></td><td>All colors except <code>emission</code> are limited to 1. Increase the light instead.</td></tr>
+            <tr><td><strong>Stretched highlights have a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
+</section>
+
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<demo name="material-anisotropy" title="Anisotropy">
+        <p><code>anisotropy</code> stretches highlights, as on brushed metal. Positive values stretch them along <code>tangent</code>, and negative values across it.</p>
+        <p>Highlights on brushed metal stretch across the scratches, so <code>tangent</code> should point across the brushing direction. A vertical <code>tangent</code> matches metal that is brushed around its axis, such as a part turned on a lathe.</p>
+</demo>

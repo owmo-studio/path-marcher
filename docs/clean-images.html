@@ -1,0 +1,159 @@
+<!doctype html>
+<!-- Built from docs/pages/clean-images.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reducing noise · Path Marcher</title>
+    <meta name="description" content="Sample counts, common causes of noise, and how to reduce it.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html" aria-current="page">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Reducing noise</h1>
+    <p class="lead" style="margin-top:1.25rem">Noise appears when a pixel has too few samples to average. More samples always reduce it. Changes to the scene often reduce it more efficiently.</p>
+</header>
+
+<section class="split" id="samples-demo">
+    <div>
+        <h2>Sample count</h2>
+        <p>Use about 32 samples to set up a scene, 256 to evaluate it, and 1,024 or more for a final render.</p>
+        <p>Four times as many samples halve the noise. The difference between 256 and 1,024 is easy to see. Beyond that, each increase takes longer and has less visible effect.</p>
+        <p>Use powers of two, such as 256, 512 or 1,024. The samples are then distributed most evenly.</p>
+    </div>
+    <div>
+    <figure class="dial" id="samples" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 16.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 64.&quot;},{&quot;value&quot;:&quot;256&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 256.&quot;},{&quot;value&quot;:&quot;1024&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1024.&quot;},{&quot;value&quot;:&quot;4096&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-6.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4096.&quot;}]">
+        <img src="assets/img/samples-0.webp" alt="A shader ball in a warm room, rendered with samples 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-samples">samples</label><input id="d-samples" type="range" min="0" max="6" value="0" aria-valuetext="1"><output for="d-samples">1</output></div>
+    </figure>
+    </div>
+</section>
+
+<section>
+    <h2>Typical sample counts</h2>
+    <p>The number of samples depends mostly on the materials and effects in the scene. These counts usually leave little visible noise. Stronger effects need the higher counts.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Scene contains</th><th scope="col">Samples</th></tr></thead>
+        <tbody>
+            <tr><td>Matte materials only</td><td>256 to 512</td></tr>
+            <tr><td>Fog</td><td>256 to 4,096</td></tr>
+            <tr><td>Reflective materials</td><td>512 to 4,096</td></tr>
+            <tr><td>Subsurface scattering</td><td>1,024 to 4,096</td></tr>
+            <tr><td>Depth of field</td><td>1,024 to 4,096</td></tr>
+            <tr><td>Glass</td><td>2,048 to 8,192</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Causes of noise</h2>
+    <p>Most of the noise often comes from a single part of the scene. Changing that part can be more effective than adding samples.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Noise</th><th scope="col">Cause</th><th scope="col">How to reduce it</th></tr></thead>
+        <tbody>
+            <tr><td><strong>In the whole image</strong></td><td>A small emissive shape lights the scene</td><td><a href="light.html#light-glow">Replace it with a light</a></td></tr>
+            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>Light focused into small areas</td><td>Use larger lights, or <a href="#clean-dots-demo">increase the roughness for bounced light</a></td></tr>
+            <tr><td><strong>In glass</strong></td><td><code>roughness</code>, <code>cloudiness</code> or <code>dispersion</code></td><td>Use lower values, larger lights or more samples</td></tr>
+            <tr><td><strong>In fog</strong></td><td>Light scattered by the fog</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a></td></tr>
+            <tr><td><strong>In out-of-focus areas</strong></td><td>Small, bright lights</td><td>Use larger, dimmer lights or a higher <code>fStop</code></td></tr>
+            <tr><td><strong>In enclosed spaces</strong></td><td>Light only arrives after several bounces</td><td>Use lighter materials or add a large light inside</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section class="split" id="clean-dots-demo">
+    <div>
+        <h2>Bright dots (fireflies)</h2>
+        <p>Clear glass and polished metal focus light into small areas. When the light source is small, few paths reach it, and each path that does adds a very bright value to its pixel. Both images use 1,024 samples.</p>
+        <p>To reduce these dots, use a higher roughness for paths that have already hit a matte surface. The glass still looks clear to the camera. In this example, the variable <code>spread</code> records that a path has hit a matte surface.</p>
+        <p>The focused light becomes softer than in reality. Blender’s Filter Glossy setting works in a similar way. Most images with glass or metal in this documentation use this method.</p>
+    </div>
+    <div>
+    <figure class="dial" id="clean-dots" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/clean-dots-0.webp&quot;,&quot;alt&quot;:&quot;Two clear glass spheres in the sun at 1,024 samples, with roughness after a matte hit 0.&quot;},{&quot;value&quot;:&quot;0.7&quot;,&quot;code&quot;:&quot;0.7&quot;,&quot;src&quot;:&quot;assets/img/clean-dots-1.webp&quot;,&quot;alt&quot;:&quot;Two clear glass spheres in the sun at 1,024 samples, with roughness after a matte hit 0.7.&quot;}]">
+        <img src="assets/img/clean-dots-1.webp" alt="Two clear glass spheres in the sun at 1,024 samples, with roughness after a matte hit 0.7." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-clean-dots">roughness after a matte hit</label><input id="d-clean-dots" type="range" min="0" max="1" value="1" aria-valuetext="0.7"><output for="d-clean-dots">0.7</output></div>
+    </figure>
+    <div class="code" data-for="clean-dots"><pre>bool spread = false;
+
+Material getMaterial(Hit hit) {
+    if (hit.bounce == 0) spread = false;
+    Material mat = newMaterial(hit.matID);
+    if (hit.matID.x &gt; 1.5) {
+        mat.transmission = 1.0;
+        mat.ior = 1.5;
+        mat.albedo = vec3(1.0);
+        mat.roughness = spread ? <b>0.7</b> : 0.0;
+    } else {
+        mat.roughness = 0.9;
+        mat.albedo = mix(vec3(0.42, 0.36, 0.32),
+            vec3(0.2, 0.36, 0.38), hit.matID.x);
+        spread = true;
+    }
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section>
+    <h2>Downsampling</h2>
+    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and the larger image is available for printing.</p>
+</section>
+
+<section>
+    <h2>Denoising</h2>
+    <p>Path Marcher doesn’t include a denoiser. External denoisers work best on linear light, before the display curve. Export it as a <a href="passes.html">render pass</a>, denoise it, and <a href="passes.html#present">display the result</a>.</p>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="speed.html"><span class="label">Previous</span>Performance</a>
+    <a class="next" href="tricks.html"><span class="label">Next</span>Material effects</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

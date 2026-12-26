@@ -1,0 +1,62 @@
+<!--
+title: Reducing noise
+description: Sample counts, common causes of noise, and how to reduce it.
+-->
+<header>
+    <h1>Reducing noise</h1>
+    <p class="lead" style="margin-top:1.25rem">Noise appears when a pixel has too few samples to average. More samples always reduce it. Changes to the scene often reduce it more efficiently.</p>
+</header>
+
+<demo name="samples" title="Sample count">
+        <p>Use about 32 samples to set up a scene, 256 to evaluate it, and 1,024 or more for a final render.</p>
+        <p>Four times as many samples halve the noise. The difference between 256 and 1,024 is easy to see. Beyond that, each increase takes longer and has less visible effect.</p>
+        <p>Use powers of two, such as 256, 512 or 1,024. The samples are then distributed most evenly.</p>
+</demo>
+
+<section>
+    <h2>Typical sample counts</h2>
+    <p>The number of samples depends mostly on the materials and effects in the scene. These counts usually leave little visible noise. Stronger effects need the higher counts.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Scene contains</th><th scope="col">Samples</th></tr></thead>
+        <tbody>
+            <tr><td>Matte materials only</td><td>256 to 512</td></tr>
+            <tr><td>Fog</td><td>256 to 4,096</td></tr>
+            <tr><td>Reflective materials</td><td>512 to 4,096</td></tr>
+            <tr><td>Subsurface scattering</td><td>1,024 to 4,096</td></tr>
+            <tr><td>Depth of field</td><td>1,024 to 4,096</td></tr>
+            <tr><td>Glass</td><td>2,048 to 8,192</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Causes of noise</h2>
+    <p>Most of the noise often comes from a single part of the scene. Changing that part can be more effective than adding samples.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Noise</th><th scope="col">Cause</th><th scope="col">How to reduce it</th></tr></thead>
+        <tbody>
+            <tr><td><strong>In the whole image</strong></td><td>A small emissive shape lights the scene</td><td><a href="light.html#light-glow">Replace it with a light</a></td></tr>
+            <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>Light focused into small areas</td><td>Use larger lights, or <a href="#clean-dots-demo">increase the roughness for bounced light</a></td></tr>
+            <tr><td><strong>In glass</strong></td><td><code>roughness</code>, <code>cloudiness</code> or <code>dispersion</code></td><td>Use lower values, larger lights or more samples</td></tr>
+            <tr><td><strong>In fog</strong></td><td>Light scattered by the fog</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a></td></tr>
+            <tr><td><strong>In out-of-focus areas</strong></td><td>Small, bright lights</td><td>Use larger, dimmer lights or a higher <code>fStop</code></td></tr>
+            <tr><td><strong>In enclosed spaces</strong></td><td>Light only arrives after several bounces</td><td>Use lighter materials or add a large light inside</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<demo name="clean-dots" title="Bright dots (fireflies)">
+        <p>Clear glass and polished metal focus light into small areas. When the light source is small, few paths reach it, and each path that does adds a very bright value to its pixel. Both images use 1,024 samples.</p>
+        <p>To reduce these dots, use a higher roughness for paths that have already hit a matte surface. The glass still looks clear to the camera. In this example, the variable <code>spread</code> records that a path has hit a matte surface.</p>
+        <p>The focused light becomes softer than in reality. Blender’s Filter Glossy setting works in a similar way. Most images with glass or metal in this documentation use this method.</p>
+</demo>
+
+<section>
+    <h2>Downsampling</h2>
+    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and the larger image is available for printing.</p>
+</section>
+
+<section>
+    <h2>Denoising</h2>
+    <p>Path Marcher doesn’t include a denoiser. External denoisers work best on linear light, before the display curve. Export it as a <a href="passes.html">render pass</a>, denoise it, and <a href="passes.html#present">display the result</a>.</p>
+</section>

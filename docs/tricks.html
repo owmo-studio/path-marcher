@@ -1,0 +1,290 @@
+<!doctype html>
+<!-- Built from docs/pages/tricks.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Material effects · Path Marcher</title>
+    <meta name="description" content="View-dependent colors, thin films, patterns, layers and per-bounce materials, based on the Hit fields.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html" aria-current="page">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Material effects</h1>
+    <p class="lead" style="margin-top:1.25rem"><code>getMaterial</code> receives information about each surface hit. Materials can use it for patterns, edge effects and behavior that isn’t physically possible.</p>
+</header>
+
+<section>
+    <h2>Hit fields</h2>
+    <p>The renderer calls <code>getMaterial</code> at every surface that a path hits, with a new <code>Hit</code> each time.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Typical use</th></tr></thead>
+        <tbody>
+            <tr><td><code>matID</code></td><td>The ID from <code>map</code></td><td>Choosing a material</td></tr>
+            <tr><td><code>point</code></td><td>The position of the hit</td><td>Patterns, height, distance</td></tr>
+            <tr><td><code>normal</code></td><td>The direction the surface faces</td><td>Snow or dust on top, brushing</td></tr>
+            <tr><td><code>facing</code></td><td>1 where the surface faces the ray, 0 at its edge</td><td>Edge tints, velvet, oil films</td></tr>
+            <tr><td><code>rayDirection</code></td><td>The direction of the incoming ray</td><td>View-dependent color</td></tr>
+            <tr><td><code>bounce</code></td><td>0 for the first hit, then 1, 2, 3 …</td><td>Effects visible only to the camera</td></tr>
+            <tr><td><code>inside</code></td><td>True when the ray arrives from inside glass</td><td>Different inner and outer surfaces</td></tr>
+            <tr><td><code>facingTotal</code></td><td>The sum of <code>facing</code> along the path</td><td>Effects that build up through glass</td></tr>
+            <tr><td><code>steps</code></td><td>The number of steps along the path so far</td><td>Outlines and glitch effects</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Example path</h2>
+    <p>A ray from the camera passes through a glass sphere and hits the floor. The path has three hits, so <code>getMaterial</code> runs three times.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Hit</th><th scope="col">bounce</th><th scope="col">inside</th><th scope="col">facing</th></tr></thead>
+        <tbody>
+            <tr><td>Front of the sphere</td><td>0</td><td>false</td><td>Angle between the camera ray and the front</td></tr>
+            <tr><td>Back of the sphere, from inside</td><td>1</td><td>true</td><td>Angle between the ray and the back</td></tr>
+            <tr><td>The floor</td><td>2</td><td>false</td><td>Angle between the ray and the floor</td></tr>
+        </tbody>
+    </table></div>
+    <p><code>facing</code> only describes the current hit, which suits most edge effects. <code>facingTotal</code> accumulates along the path.</p>
+</section>
+
+<section class="split" id="trick-lamp-demo">
+    <div>
+        <h2>Emission visible only to the camera</h2>
+        <p>The sphere has emission only at bounce 0. For all later hits it is dark, so it doesn’t light the scene and appears dark in the mirror.</p>
+        <p>With <code>hit.bounce &gt; 0</code>, the sphere lights the scene but appears dark to the camera.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-lamp.webp" alt="A glowing sphere beside a mirror. In the mirror, the sphere is dark, and it lights nothing around it." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material quietLamp(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.albedo = vec3(0.3, 0.12, 0.05);
+    if (hit.bounce == 0) mat.emission = vec3(1.6, 0.6, 0.14);
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-edge-demo">
+    <div>
+        <h2>Edge tint</h2>
+        <p><code>hit.facing</code> blends two colors. The first appears at the edges, and the second where the surface faces the camera.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-edge.webp" alt="A shader ball that is dark blue where it faces you and orange along its edges." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material edgeTint(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    vec3 edge = vec3(0.9, 0.25, 0.1), middle = vec3(0.04, 0.1, 0.3);
+    mat.albedo = mix(edge, middle, hit.facing);
+    mat.ior = 1.5;
+    mat.roughness = 0.35;
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-shift-demo">
+    <div>
+        <h2>View-dependent color</h2>
+        <p><code>hit.rayDirection</code> varies across the image, so the color varies too. The bands move when the camera moves.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-shift.webp" alt="A metal shader ball in shifting bands of color." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material colorShift(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    vec3 toward = normalize(vec3(1.0, 1.0, 0.0));
+    float shift = 0.5 + 0.5 * dot(hit.rayDirection, toward);
+    vec3 bands = 3.0 * shift + vec3(0.0, 0.33, 0.67);
+    mat.metallic = 1.0;
+    mat.albedo = 0.5 + 0.45 * cos(TAU * bands);
+    mat.roughness = 0.3;
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-film-demo">
+    <div>
+        <h2>Thin film</h2>
+        <p>The color of a thin film, such as oil on water, depends on its thickness and the viewing angle. In this example, <code>facing</code> provides the angle and <code>snoise</code> varies the thickness.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-film.webp" alt="A dark metal shader ball with rainbow bands like oil on water." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material oilFilm(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float film = 2.2 * (1.0 - hit.facing) + 0.35 * snoise(hit.point * 1.2);
+    vec3 rainbow = 0.5 + 0.5 * cos(TAU * (film + vec3(0.0, 0.33, 0.67)));
+    mat.metallic = 1.0;
+    mat.albedo = mix(vec3(0.5), rainbow, 0.75);
+    mat.roughness = 0.12;
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-inside-demo">
+    <div>
+        <h2>Glass frosted on one side</h2>
+        <p>Light crosses the surface of the glass when it enters and when it exits. Applying roughness only on entry keeps the glass brighter and more transparent than frosting both.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-inside.webp" alt="A pale blue glass shader ball, frosted on the outside only." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material frostedOutside(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.albedo = vec3(0.55, 0.85, 1.0);
+    mat.absorptionCoefficient = 0.6;
+    mat.roughness = hit.inside ? 0.0 : 0.45;
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-etched-demo">
+    <div>
+        <h2>Etched glass</h2>
+        <p>Any material setting can follow a pattern. In this example, <code>roughness</code> alternates with height, which produces frosted bands on clear glass.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-etched.webp" alt="A glass shader ball with frosted stripes around it." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material etchedGlass(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float line = step(0.5, fract(hit.point.y * 7.0));
+    mat.transmission = 1.0;
+    mat.ior = 1.5;
+    mat.albedo = vec3(1.0);
+    mat.roughness = 0.6 * line;
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-brush-demo">
+    <div>
+        <h2>Brushing direction</h2>
+        <p><code>tangent</code> should point across the scratches. The scratches in this example are horizontal, so the cross product calculates a <code>tangent</code> that runs up and down the front of the ball. Noise in <code>roughness</code> adds fine lines.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-brush.webp" alt="A brass shader ball with highlights stretched across fine brush marks." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>Material spunMetal(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    vec3 center = vec3(0.0, 1.45, 0.0);
+    mat.metallic = 1.0;
+    mat.albedo = vec3(0.83, 0.66, 0.33);
+    float marks = snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
+    mat.roughness = 0.42 + 0.06 * marks;
+    mat.anisotropy = 0.9;
+    mat.tangent = cross(vec3(1.0, 0.0, 0.0), hit.point - center);
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section class="split" id="trick-wet-demo">
+    <div>
+        <h2>Layered materials</h2>
+        <p>A single value from 0 to 1 controls several settings. In this example, it darkens the clay and adds a clearcoat for the water. The same method works for rust, moss, dust and worn paint.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/trick-wet.webp" alt="A clay shader ball that is dry at the top and wet at the bottom." width="1000" height="1000" loading="lazy"></figure>
+    <div class="code"><pre>float layers(vec3 p) {
+    return 0.55 * snoise(p) + 0.3 * snoise(p * 2.1)
+        + 0.15 * snoise(p * 4.3);
+}
+
+Material wetEdge(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float height = hit.point.y + 0.25 * layers(hit.point * 1.5);
+    float wet = smoothstep(1.3, 1.2, height);
+    mat.albedo = vec3(0.45, 0.24, 0.13) * mix(1.0, 0.45, wet);
+    mat.roughness = 1.0;
+    mat.clearcoat = wet;
+    mat.clearcoatRoughness = 0.12;
+    return mat;
+}</pre></div>
+    </div>
+</section>
+
+<section>
+    <h2>Blend by material ID</h2>
+    <p>A material ID can be any number, and <code>opUnionSmooth</code> interpolates it across the seam. The result can blend one material into another.</p>
+    <div class="code"><pre>Material getMaterial(Hit hit) {
+    Material mat = newMaterial(hit.matID);
+    float blend = hit.matID.x;   <i>// 0 on one shape, 1 on the other</i>
+    mat.albedo = mix(vec3(0.1, 0.34, 0.34), vec3(0.85, 0.3, 0.14), blend);
+    mat.roughness = mix(0.2, 0.8, blend);
+    return mat;
+}</pre></div>
+    <p>The ID has three components. The other two can hold any value, such as a cell number or a random number.</p>
+</section>
+
+<section>
+    <h2>Physical accuracy</h2>
+    <p>Patterns, layers, brushing and etched glass are physically plausible and give consistent results for every path.</p>
+    <p>Materials that depend on <code>bounce</code>, <code>facing</code> or <code>rayDirection</code> can differ from path to path. Reflections and lighting may then not match what the camera sees.</p>
+</section>
+
+<section>
+    <h2>Shared GLSL functions</h2>
+    <p><code>glslLibrary</code> is a string of GLSL functions that every part of the scene can call. It suits general helpers, such as color palettes, that are used in several scenes.</p>
+    <div class="code"><pre>const palette = `
+vec3 palette(float t) {
+    return 0.5 + 0.5 * cos(TAU * (t + vec3(0.0, 0.33, 0.67)));
+}`;
+const renderer = createRenderer(gl, {scene, samples: 256, glslLibrary: palette});</pre></div>
+    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>surfaceMaterial</code>.</p>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="clean-images.html"><span class="label">Previous</span>Reducing noise</a>
+    <a class="next" href="passes.html"><span class="label">Next</span>Render passes</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

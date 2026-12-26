@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Built from docs/pages/index.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Path Marcher</title>
+    <meta name="description" content="A WebGL 2 path tracer that uses ray marching to render scenes built from signed distance functions.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html" aria-current="page">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header class="hero">
+    <figure class="wide"><img src="assets/img/home-hero.webp" alt="A terracotta courtyard. Sun falls through a row of arches, across a glass sphere, a gold sphere on a column and a blue cube." width="1800" height="860"></figure>
+    <h1>Path Marcher</h1>
+    <div>
+        <p class="lead">A WebGL 2 path tracer that uses ray marching to render scenes built from signed distance functions.</p>
+        <div class="actions"><a class="button main" href="first-scene.html">Your first scene</a><a class="button" href="how-it-works.html">How it works</a></div>
+    </div>
+</header>
+
+<section>
+    <h2>Build a scene</h2>
+    <p>A scene consists of GLSL functions for the shapes, materials and sky, and JavaScript settings for the lights, fog and camera. Every part is optional.</p>
+    <div class="cards">
+        <a class="card" href="shapes.html"><img src="assets/img/shapes-hero.webp" alt="Seven colorful shapes on plinths." loading="lazy" width="1800" height="860"><h3>Shapes</h3><p>Primitives, smooth unions, cuts, repetition, deformation and noise.</p></a>
+        <a class="card" href="materials.html"><img src="assets/img/materials-hero.webp" alt="Shader balls in metal, plastic, lacquer, wax and glass." loading="lazy" width="1800" height="860"><h3>Materials</h3><p>Metal, plastic, emission, clearcoat, sheen and subsurface scattering.</p></a>
+        <a class="card" href="textures.html"><img src="assets/img/textures-hero.webp" alt="A glazed knot, a painted jar, a jar inlaid with gold and a jar with relief." loading="lazy" width="1800" height="860"><h3>Textures</h3><p>Images as color, masks and relief, and shapes stored as data.</p></a>
+        <a class="card" href="glass.html"><img src="assets/img/glass-hero.webp" alt="A green bottle, a drink, a gem, a frosted block and a cloudy sphere." loading="lazy" width="1800" height="860"><h3>Glass</h3><p>Refraction, absorption, roughness, internal scattering and dispersion.</p></a>
+        <a class="card" href="light.html"><img src="assets/img/light-hero.webp" alt="A steel shader ball in front of a pink neon triangle." loading="lazy" width="1800" height="860"><h3>Light</h3><p>Sphere, panel, tube, spot and sun lights, and the sky.</p></a>
+        <a class="card" href="fog.html"><img src="assets/img/fog-hero.webp" alt="A stone circle in low fog at sunrise." loading="lazy" width="1800" height="860"><h3>Fog</h3><p>Density, height falloff, scattering direction and light beams.</p></a>
+        <a class="card" href="camera.html"><img src="assets/img/camera-hero.webp" alt="Game pieces on a board, one in focus and lamps blurred behind it." loading="lazy" width="1800" height="860"><h3>Camera</h3><p>Focal length, depth of field, orthographic views and exposure.</p></a>
+    </div>
+</section>
+
+<section>
+    <h2>Gallery</h2>
+    <p>Materials and lighting setups on the same shader ball, each with its code.</p>
+    <a class="strip" href="studies.html" aria-label="Open the shader balls"><img src="assets/img/study-gold.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-velvet.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-honey.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-aged-copper.webp" alt="" loading="lazy" width="1000" height="1000"></a>
+    <div class="actions"><a class="button" href="studies.html">Shader balls</a><a class="button" href="setups.html">Lighting setups</a></div>
+</section>
+
+<section>
+    <h2>Install</h2>
+    <p>Path Marcher runs in browsers that support WebGL 2 and floating-point color buffers. Install it with npm.</p>
+    <div class="code"><pre>npm install git+https://github.com/owmo-studio/path-marcher.git#v1.5.0</pre></div>
+</section>
+
+<footer class="small"><span>Path Marcher 1.5.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

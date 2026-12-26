@@ -1,0 +1,60 @@
+<!--
+title: Fog
+description: Fog density, height falloff, multiple scattering, light beams, glow and smoke.
+-->
+<header>
+    <h1>Fog</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Fog scatters and absorbs light in the air between shapes. It adds depth to a scene, a glow around lights and visible beams.</p>
+    <hero name="fog-hero">
+</header>
+
+<demo name="fog-density" title="Density">
+        <p>Light travels <code>1 / density</code> scene units on average before it scatters. At 0.05, shapes begin to disappear at a distance of about 20 units.</p>
+        <p>This daylight example sets <a href="#fog-scatters"><code>maxScatters</code></a> to 8.</p>
+</demo>
+
+<demo name="fog-falloff" title="Height falloff">
+        <p><code>falloff</code> sets how quickly the fog thins with height. Low values extend it upward, and high values keep it near the ground.</p>
+        <p><code>density</code> applies at the height set by <code>ground</code>, which is 0 by default. The fog gets thicker below that height, so set <code>ground</code> to the lowest visible point of the scene.</p>
+</demo>
+
+<demo name="fog-scatters" title="Multiple scattering">
+        <p>In real fog, light scatters many times, which makes thick fog look white. <code>maxScatters</code> limits how often a path can scatter. The default is 1, which causes the least noise.</p>
+        <p>In daylight, a limit of 1 makes fog look dark and grey. Use 4 for most fog and 8 for very thick fog.</p>
+        <p>For lights and beams in dark scenes, keep it at 1. Higher values cause bright dots.</p>
+</demo>
+
+<demo name="fog-beams" title="Light beams">
+        <p>Beams appear when fog, a strong light and a shape that partly blocks the light are combined.</p>
+        <p>Use a small, very bright light in a dark scene. Beams are only visible against a darker background.</p>
+        <p>This scene also has a large, dim panel inside the hall, which brightens the shadows.</p>
+</demo>
+
+<demo name="fog-forward" title="Scattering direction">
+        <p><code>forward</code> sets the direction of scattered light, from -1 (back toward the source) to 1 (onward). At 0, it scatters equally in all directions. Higher values concentrate the glow around a light. Real fog is about 0.8.</p>
+        <p>The lamp in this example is a light with <code>visible: true</code>. A small emissive shape in fog causes a lot of noise.</p>
+</demo>
+
+<demo name="fog-smoke" title="Color and absorption">
+        <p><code>color</code> is the fraction of light that remains after each scatter. White absorbs nothing, as in water fog. Lower values absorb light, for smoke and dust.</p>
+</demo>
+
+<section>
+    <h2>Performance</h2>
+    <p>Fog increases render time considerably. Set up the scene without it, then add it.</p>
+    <p>Higher values of <code>density</code>, <code>maxScatters</code> and <code>forward</code> add more noise. Use the lowest values that give the intended look. The <a href="speed.html#cost">Performance page</a> compares fog with other features.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The sun and sky aren’t visible</strong></td><td>With a <code>falloff</code> of 0, the fog has no upper limit and blocks all sunlight. Set it to 0.1 or more. Use 0 only for interiors lit by <code>lights</code>.</td></tr>
+            <tr><td><strong>Fog in daylight looks dark or grey</strong></td><td>Raise <a href="#fog-scatters"><code>maxScatters</code></a> to 4, or to 8 for very thick fog.</td></tr>
+            <tr><td><strong>Bright dots in the fog</strong></td><td>Lower <a href="#fog-scatters"><code>maxScatters</code></a>. The default of 1 causes the fewest.</td></tr>
+            <tr><td><strong>Light beams aren’t visible</strong></td><td>Increase the light, darken the rest of the scene, or raise <code>density</code>.</td></tr>
+            <tr><td><strong>The fog is too thick near the ground</strong></td><td>Fog gets thicker below <code>ground</code>. Set <code>ground</code> to the lowest point of the scene.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All fog settings are listed in <a href="settings.html#fog">Settings</a>.</p>
+</section>

@@ -1,6 +1,6 @@
 {
     "name": "@owmo/path-marcher",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "private": true,
     "description": "A WebGL 2 path tracer that renders signed distance field scenes using ray marching.",
     "license": "MIT",
@@ -31,6 +31,8 @@
     "scripts": {
         "build": "tsc && vite build && tsc -p tsconfig.path-marcher.json",
         "dev": "vite --open /tests/materials.html",
+        "docs:build": "node scripts/build-docs.mjs",
+        "docs:render": "node scripts/render-docs.mjs",
         "test:browser": "node scripts/browser-tests.mjs"
     },
     "devDependencies": {
