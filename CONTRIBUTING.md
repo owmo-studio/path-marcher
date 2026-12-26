@@ -76,6 +76,7 @@ some margin. OrthoMaps uses 8, which matched on all 46 artworks tested.
 through cloudy glass after 1,024 scatters. Only large, nearly white objects reach that, and they come out
 slightly darker.
 
-**Owmo Engine.** `attachToEngine` from `@owmo/path-marcher/attach-to-engine` connects the renderer to
-Engine 1.x. Start Engine with `renderMethod: 'offline'` and `samples: Infinity`, and give the real sample
-count to `attachToEngine`. It asks Engine to export once the last tile is ready.
+**With `@owmo/engine`.** `attachToEngine` from `@owmo/path-marcher/attach-to-engine` connects the renderer to
+version 1.x of [`@owmo/engine`](https://github.com/owmo-studio/engine). Start the engine with
+`renderMethod: 'offline'` and `samples: Infinity`, and give the real sample count to `attachToEngine`. It asks the
+engine to export once the last tile is ready.
