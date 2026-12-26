@@ -1,0 +1,50 @@
+import {createRenderer} from '../path-marcher.js';
+import {completeRender} from './complete-render';
+
+// A lamp, fog and glass, so that paths have very different lengths.
+const scene = {
+    map: `SDF map(vec3 p) {
+        SDF floor = SDF(p.y, vec3(1));
+        SDF ball = SDF(sdSphere(p - vec3(-0.8, 1, 0), 1.0), vec3(2));
+        return opUnion(opUnion(floor, ball), SDF(sdBox(p - vec3(1.2, 0.8, 0), vec3(0.8)), vec3(3)));
+    }`,
+    surfaceMaterial: `Material getMaterial(Hit hit) {
+        Material m = newMaterial();
+        if (hit.matID.x == 2.0) { m.transmission = 1.0; m.roughness = 0.0; }
+        return m;
+    }`,
+    lights: [{type: 'sphere' as const, position: [0, 4, 2] as [number, number, number], radius: 0.4, radiance: [20, 18, 15] as [number, number, number]}],
+    fog: {density: 0.05},
+    camera: {position: [0, 2, 8] as [number, number, number], lookAt: [0, 1, 0] as [number, number, number], focalLength: 35, sensorHeight: 24, fStop: 0},
+};
+
+/** A pixel takes the same samples whether each has a draw of its own or several share one. */
+export async function testSamplesPerDraw(gl: WebGL2RenderingContext) {
+    const read = async (samplesPerDraw: number, tileSize: number, progressive: boolean) => {
+        let samples = 0, draws = 0, last = 0;
+        const renderer = createRenderer(gl, {
+            scene, samples: 11, samplesPerDraw, tileSize, progressive, passes: ['beauty', 'normal', 'albedo'],
+            onProgress: ({sample, tileIndex}) => { draws++; if (tileIndex === 0) { samples += sample - last; last = sample; } },
+        });
+        try {
+            await completeRender(renderer);
+            if (samples !== 11) throw Error(`The first tile took ${samples} of 11 samples`);
+            const {beauty, normal, albedo} = renderer.readPasses();
+            return {images: [beauty!, normal!, albedo!], draws};
+        } finally {
+            renderer.dispose();
+        }
+    };
+    const one = await read(1, 32, false), counts = [one.draws];
+    for (const [perDraw, tileSize, progressive] of [[4, 32, false], [8, 16, true], [64, 32, false]] as const) {
+        const several = await read(perDraw, tileSize, progressive);
+        counts.push(several.draws);
+        one.images.forEach((image, i) => image.forEach((value, k) => {
+            if (!(Math.abs(value - several.images[i][k]) <= 1e-4 * Math.max(1, Math.abs(value)))) {
+                throw Error(`${perDraw} samples per draw changed pass ${i} at ${k}: ${value} became ${several.images[i][k]}`);
+            }
+        }));
+    }
+    if (counts[1] !== 3 || counts[3] !== 1) throw Error(`Unexpected number of draws: ${counts}`);
+    return `The picture and its passes stay the same with 1, 4, 8 and 64 samples per draw (${counts.join(', ')} draws).`;
+}

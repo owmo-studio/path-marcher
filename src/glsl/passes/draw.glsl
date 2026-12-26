@@ -24,14 +24,23 @@ uniform sampler2D uAovsHistory;
 
 void main() {
     vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
-    out_rgba = render(history);
 #ifdef SURFACE_IMAGE
-    out_surface = averageLanding(texture(uSurfaceHistory, vTexcoord), landedSurface);
+    averageSurface = texture(uSurfaceHistory, vTexcoord);
 #endif
 #ifdef ANGLE_IMAGE
-    out_angle = averageLanding(texture(uAngleHistory, vTexcoord), landedAngle);
+    averageAngle = texture(uAngleHistory, vTexcoord);
 #endif
 #ifdef AOVS_IMAGE
-    out_aovs = averageLanding(texture(uAovsHistory, vTexcoord), landedAovs);
+    averageAovs = texture(uAovsHistory, vTexcoord);
+#endif
+    out_rgba = render(history);
+#ifdef SURFACE_IMAGE
+    out_surface = averageSurface;
+#endif
+#ifdef ANGLE_IMAGE
+    out_angle = averageAngle;
+#endif
+#ifdef AOVS_IMAGE
+    out_aovs = averageAovs;
 #endif
 }

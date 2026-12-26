@@ -21,13 +21,19 @@ export interface MarchLimits {
      * Scenes without nextCutFace ignore it.
      */
     cutFaceReach?: number;
+    /**
+     * Let rays take steps longer than the distance to the nearest shape, and go back when a step was too long. This is
+     * faster where rays pass close to surfaces. It needs a map that never overestimates the distance. Bent or
+     * stretched shapes can lose thin parts and edges. Default: false.
+     */
+    longerSteps?: boolean;
 }
 
 /** Apply defaults and reject values that would not compile or would march nowhere. */
 export function resolveMarchLimits(limits: MarchLimits = {}): Required<MarchLimits> {
     const {
         maxSteps = DEFAULT_MAX_STEPS, maxDistance = DEFAULT_MAX_DISTANCE,
-        stepScale = DEFAULT_STEP_SCALE, cutFaceReach = DEFAULT_CUT_FACE_REACH,
+        stepScale = DEFAULT_STEP_SCALE, cutFaceReach = DEFAULT_CUT_FACE_REACH, longerSteps = false,
     } = limits;
     if (!Number.isSafeInteger(maxSteps) || maxSteps < 1 || maxSteps > MAX_GLSL_INT) {
         throw Error(`marchLimits.maxSteps must be an integer from 1 to ${MAX_GLSL_INT}, received ${maxSteps}`);
@@ -42,5 +48,6 @@ export function resolveMarchLimits(limits: MarchLimits = {}): Required<MarchLimi
     if (!(Number.isFinite(cutFaceReach) && cutFaceReach > 0 && cutFaceReach <= 3.4e38)) {
         throw Error(`marchLimits.cutFaceReach must be a positive finite number, received ${cutFaceReach}`);
     }
-    return {maxSteps, maxDistance, stepScale, cutFaceReach};
+    if (typeof longerSteps !== 'boolean') throw Error(`marchLimits.longerSteps must be true or false, received ${longerSteps}`);
+    return {maxSteps, maxDistance, stepScale, cutFaceReach, longerSteps};
 }

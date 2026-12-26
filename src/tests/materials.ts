@@ -7,6 +7,7 @@ import {testGlslLibrary} from './glsl-library';
 import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
 import {testSeamNormals} from './seam-normals';
+import {testSceneBounds} from './scene-bounds';
 import {testSurfaceNormal} from './surface-normal';
 import {testTextures} from './textures';
 import {testLoadTextures} from './load-textures';
@@ -34,6 +35,7 @@ import {testGlassExit} from './glass-exit';
 import {testDiffuseWeights} from './diffuse-weights';
 import {testNonFiniteSamples} from './non-finite-samples';
 import {testMarchBudget} from './march-budget';
+import {testLongerSteps} from './longer-steps';
 import {testMarchSettings} from './march-settings';
 import {testLobeSelection} from './lobe-selection';
 import {testDistantSurfaces} from './distant-surfaces';
@@ -47,6 +49,7 @@ import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
+import {testSamplesPerDraw} from './samples-per-draw';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -103,6 +106,7 @@ async function testMaterials() {
             ['emitter', () => testEmitterAndHemisphere(gl)],
             ['render-options', () => testRenderOptions(gl)],
             ['steps-in-flight', () => testStepsInFlight(gl)],
+            ['samples-per-draw', () => testSamplesPerDraw(gl)],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['passes', () => testPasses(gl)],
@@ -118,7 +122,9 @@ async function testMaterials() {
             ['unit-sphere', () => testUnitSphere(gl)],
             ['march-budget', () => testMarchBudget(gl)],
             ['march-settings', () => testMarchSettings(gl)],
+            ['longer-steps', () => testLongerSteps(gl)],
             ['distant-surfaces', () => testDistantSurfaces(gl)],
+            ['scene-bounds', () => testSceneBounds(gl)],
             ['seam-normals', () => testSeamNormals(gl)],
             ['surface-normal', () => testSurfaceNormal(gl)],
             ['textures', () => testTextures(gl)],
