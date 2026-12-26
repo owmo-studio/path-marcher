@@ -35,8 +35,14 @@ int marchOn(vec3 rayOrigin, vec3 rayDirection, float limit, int budget, bool che
                 if (m.nextFaceDist < m.dist) m.nextFaceDist = m.dist + nextCutFace(point, rayDirection).w;
                 if (m.nextFaceDist <= nextDist && m.nextFaceDist < limit) {
 #ifdef ONE_READ_PER_WALL
-                    m.beforeFace = m.nextFaceDist - 0.5 * EPSILON;
-                    nextDist = min(m.nextFaceDist + 0.5 * EPSILON, limit);
+                    float before = m.nextFaceDist - 0.5 * EPSILON;
+                    if (before - m.dist > WALL_TRUST * clearance) {
+                        nextDist = before;
+                    } else {
+                        m.beforeFace = before;
+                        nextDist = min(m.nextFaceDist + 0.5 * EPSILON, limit);
+                        m.nextFaceDist = -1.0;
+                    }
 #else
                     float before = max(m.dist, m.nextFaceDist - 0.5 * EPSILON);
                     float beforeClearance = clearance;
@@ -48,8 +54,8 @@ int marchOn(vec3 rayOrigin, vec3 rayDirection, float limit, int budget, bool che
                         m.lowerClearance = beforeClearance;
                         nextDist = min(m.nextFaceDist + 0.5 * EPSILON, limit);
                     }
-#endif
                     m.nextFaceDist = -1.0;
+#endif
                 }
             } else {
                 m.nextFaceDist = -1.0;
