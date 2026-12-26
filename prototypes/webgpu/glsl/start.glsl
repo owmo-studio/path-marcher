@@ -2,7 +2,7 @@
 void main() {
     uvec2 pixel = gl_GlobalInvocationID.xy;
     if (any(greaterThanEqual(pixel, uvec2(uTileExtent)))) return;
-    uint path = pixel.y * uint(uTileSize) + pixel.x;
-    pathInts[path] = uvec4(0u, 0u, BLANK, uint(uFirstSample - 1));
-    push(ENDING + 1u, path);
+    uint at = pixel.y * uint(uTileSize) + pixel.x;
+    pathInts[at] = uvec4(0u, 0u, BLANK, uint(uFirstSample - 1));
+    push(ENDING + 1u, at);
 }

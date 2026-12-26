@@ -26,12 +26,12 @@ function cutFunction(source: string, signature: string) {
     return {rest: source.slice(0, start) + source.slice(end), body: source.slice(start, end)};
 }
 
-/** The draw shader without its entry point, and with the path loop set apart. */
+/** The draw shader without its entry point, for a compute shader that sets fragCoord. The render loop comes apart from it. */
 export function takeApart(draw: string) {
     const main = cutFunction(draw, 'void main()');
-    const render = cutFunction(main.rest, 'vec4 render(in vec4 accumulatedAverage)');
-    const pathTrace = cutFunction(render.rest, 'vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection)');
-    return {common: pathTrace.rest, pathTrace: pathTrace.body, render: render.body};
+    const render = cutFunction(main.rest, 'vec4 render(in vec4 average)');
+    const common = render.rest.replace('#version 300 es\n', '#version 300 es\nvec4 fragCoord;\n').replaceAll('gl_FragCoord', 'fragCoord');
+    return {common, render: render.body};
 }
 
 function toCompute(source: string, workgroup: [number, number]) {

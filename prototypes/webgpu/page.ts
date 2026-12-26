@@ -15,8 +15,11 @@ export interface Job {
     /** Return the linear picture too. */
     picture?: boolean;
     options?: Partial<PrototypeOptions>;
-    /** Settings to add to the scene, such as bounds. */
+    /** Settings to add to the scene, such as bounds, and to its limits. */
     extra?: object;
+    limits?: object;
+    /** For WebGL. */
+    samplesPerDraw?: number;
 }
 
 type Exported = {scene: Partial<Scene>; glslLibrary?: string; limits?: PrototypeOptions['limits']; bounds?: object};
@@ -48,26 +51,27 @@ function makeContext(width: number, height: number) {
     return {gl, name: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), close: () => gl.getExtension('WEBGL_lose_context')?.loseContext()};
 }
 
-async function runWebGL({width, height, samples, tileSize, picture}: Job, {scene, glslLibrary, limits}: Exported) {
+async function runWebGL({width, height, samples, tileSize, picture, samplesPerDraw = 1}: Job, {scene, glslLibrary, limits}: Exported) {
     const {gl, name, close} = makeContext(width, height);
     const before = performance.now();
     const {rouletteDepth, maxSurfaceHits, ...marchLimits} = limits ?? {};
     const renderer = createRenderer(gl, {
-        scene, samples, tileSize, progressive: false, glslLibrary, marchLimits, bounceLimits: {rouletteDepth, maxSurfaceHits},
+        scene, samples, tileSize, samplesPerDraw, progressive: false, glslLibrary, marchLimits, bounceLimits: {rouletteDepth, maxSurfaceHits},
         passes: picture ? ['beauty'] : [],
-        // The driver finishes compiling at the first draw. Two are queued at once, so a third means that the
-        // first is done. Time the rest, and count them as the whole render.
-        onProgress: () => { if (++queued === 3) firstDone = performance.now(); },
+        onProgress: () => { queued.push(performance.now()); },
     });
-    let queued = 0, firstDone: number | undefined;
+    const queued: number[] = [];
     try {
         const start = performance.now();
         const channel = new MessageChannel();
         const turn = () => new Promise(resolve => { channel.port1.onmessage = resolve; channel.port2.postMessage(0); });
         while (!renderer.step()) await turn();
         const done = performance.now();
-        const seconds = firstDone ? (done - firstDone) / 1000 * queued / (queued - 1) : (done - start) / 1000;
-        return {gpu: name, seconds, setup: ((firstDone ?? start) - before) / 1000, picture: picture ? await encode(renderer.readPasses().beauty!) : undefined};
+        // The driver finishes compiling at the first draw, so leave that one out, and count it as long as the
+        // others of its tile. Two draws are queued at once, so each time here is when the last but one was done.
+        const draws = Math.ceil(samples / samplesPerDraw), first = queued[2], tileDone = queued[draws + 1] ?? done;
+        const seconds = draws > 1 && first ? (done - first + (tileDone - first) / (draws - 1)) / 1000 : (done - start) / 1000;
+        return {gpu: name, seconds, setup: ((draws > 1 && first || start) - before) / 1000, picture: picture ? await encode(renderer.readPasses().beauty!) : undefined};
     } finally {
         renderer.dispose();
         close();
@@ -113,7 +117,7 @@ declare global {
     interface Window { run(job: Job): Promise<unknown>; ready: boolean }
 }
 window.run = async job => {
-    const found = await findScene(job.scene), scene = {...found, scene: {...found.scene, ...found.bounds && {bounds: found.bounds}, ...job.extra}};
+    const found = await findScene(job.scene), scene = {...found, limits: {...found.limits, ...job.limits}, scene: {...found.scene, ...found.bounds && {bounds: found.bounds}, ...job.extra}};
     return job.renderer === 'webgl' ? runWebGL(job, scene) : runWebGPU(job, scene);
 };
 window.ready = true;

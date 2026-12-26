@@ -1,12 +1,11 @@
 // Compare or time the renderers. On a Mac this opens the installed Chrome and uses its GPU.
 //
 //   npm run compare -- [scene ...]                  check the prototype's pictures against WebGL 2
-//   npm run time -- [scene ...] [--size 1024] [--samples 16] [--repeats 5] [--only webgl,staged-32]
+//   npm run time -- [scene ...] [--size 1024] [--samples 32] [--repeats 5] [--only webgl-8,staged-32]
 //
-// Scenes are 'default', any picture in docs/scenes, or a file in scenes/ (see README.md).
-// Both take --improved PATH, a second checkout with changes to the WebGL 2 renderer. Variants whose names end
-// in '+' use its shaders, and the scene's bounds where they are known. One job runs at a time.
-// --profile 1 also lists how long each stage took on the GPU, which slows a render down a little.
+// Scenes are 'default', any picture in docs/scenes, or a file in scenes/ (see README.md). --before PATH adds
+// 'webgl-before', the WebGL 2 renderer of an older checkout. --profile 1 also lists how long each stage took on
+// the GPU, which slows a render down a little. One job runs at a time.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,44 +14,50 @@ import {openPage} from './browser.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [task, ...words] = process.argv.slice(2);
-const flags = {size: task === 'time' ? 1024 : 64, samples: 16, repeats: 5, tile: 512, only: '', improved: '', profile: ''}, scenes = [];
+const flags = {size: task === 'time' ? 1024 : 64, samples: task === 'time' ? 32 : 16, repeats: 5, tile: 512, only: '', before: '', profile: ''}, scenes = [];
 while (words.length) {
     const word = words.shift();
     if (word.startsWith('--')) flags[word.slice(2)] = words.shift();
     else scenes.push(word);
 }
 
-// Every renderer to time, by name.
+// Every renderer to time, by name. The number is the samples in one draw or dispatch, or the steps before a
+// staged march collects its unfinished rays.
+const staged = options => ({renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64, ...options}});
 const variants = {
-    webgl: {renderer: 'webgl'},
+    ...flags.before && {'webgl-before': {renderer: 'webgl', source: 'before'}},
+    'webgl-1': {renderer: 'webgl'},
+    'webgl-8': {renderer: 'webgl', samplesPerDraw: 8},
+    'webgl-8-longer': {renderer: 'webgl', samplesPerDraw: 8, limits: {longerSteps: true}},
     'single-1': {renderer: 'single', options: {samplesPerVisit: 1}},
-    'staged-16': {renderer: 'staged', options: {marchBudget: 16, samplesPerVisit: 64}},
-    'staged-32': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64}},
-    'staged-64': {renderer: 'staged', options: {marchBudget: 64, samplesPerVisit: 64}},
-    'staged-64-big': {renderer: 'staged', tileSize: 1024, options: {marchBudget: 64, samplesPerVisit: 64}},
-    'staged-128': {renderer: 'staged', options: {marchBudget: 128, samplesPerVisit: 64}},
-    'staged-32-one-surface': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64, queueWalks: false}},
-    'staged-32-inline': {renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64, queueChecks: false}},
+    'single-8': {renderer: 'single', options: {samplesPerVisit: 8}},
+    'staged-16': staged({marchBudget: 16}),
+    'staged-32': staged(),
+    'staged-32-longer': {...staged(), limits: {longerSteps: true}},
+    'staged-32-big': {...staged(), tileSize: 1024},
+    'staged-64': staged({marchBudget: 64}),
+    'staged-32-one-surface': staged({queueWalks: false}),
+    'staged-32-inline': staged({queueChecks: false}),
 };
-if (flags.improved) for (const [name, variant] of Object.entries(variants)) variants[`${name}+`] = {...variant, source: 'improved'};
 
-// How high the shapes go, for the improved renderer's bounds. A file in scenes/ brings its own bounds.
-const heights = {'home-hero': 4.8, 'glass-hero': 2.4};
-const extra = (scene, name) => name.endsWith('+') && heights[scene] ? {bounds: {max: [1e9, heights[scene], 1e9]}} : {};
+// How high the shapes go, for the scene's bounds. A file in scenes/ brings its own.
+const heights = {'home-hero': 4.8, 'glass-hero': 3};
 
 const wanted = flags.only ? flags.only.split(',') : Object.keys(variants);
 const job = (scene, name) => ({
-    scene, ...variants[name], options: {...variants[name].options, ...flags.profile && {profile: true}}, extra: extra(scene, name), width: Number(flags.size), height: Number(flags.size), samples: Number(flags.samples), tileSize: variants[name].tileSize ?? Number(flags.tile),
+    scene, ...variants[name], options: {...variants[name].options, ...flags.profile && {profile: true}},
+    extra: heights[scene] ? {bounds: {max: [1e9, heights[scene], 1e9]}} : {},
+    width: Number(flags.size), height: Number(flags.size), samples: Number(flags.samples), tileSize: variants[name].tileSize ?? Number(flags.tile),
 });
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-const page = await openPage({today: path.join(here, '../..'), ...flags.improved && {improved: flags.improved}});
+const page = await openPage({today: path.join(here, '../..'), ...flags.before && {before: flags.before}});
 let failed = 0;
 try {
     if (task === 'compare') for (const scene of scenes.length ? scenes : ['default']) {
         try {
-            const {picture: expected} = await page.run({...job(scene, 'webgl'), picture: true});
-            for (const name of flags.only ? wanted : wanted.filter(name => /^(webgl\+|single-1|staged-32)/.test(name))) {
+            const {picture: expected} = await page.run({...job(scene, 'webgl-1'), picture: true});
+            for (const name of flags.only ? wanted : ['webgl-8', 'single-8', 'staged-32']) {
                 const {picture} = await page.run({...job(scene, name), picture: true});
                 // Rounding differs between compilers, so some paths go elsewhere. The average must not move.
                 let bias = 0, total = 0, squares = 0, other = 0;
@@ -91,13 +96,14 @@ try {
                 }
             }
             console.log(`\n${scene}, ${flags.size} × ${flags.size}, ${flags.samples} samples, load ${os.loadavg()[0].toFixed(1)}, ${results.at(-1)?.gpu}`);
-            const base = runs.webgl?.length ? median(runs.webgl.map(run => run.seconds)) : undefined;
+            // Speeds are relative to the first renderer.
+            const base = runs[wanted[0]].length ? median(runs[wanted[0]].map(run => run.seconds)) : undefined;
             for (const [name, list] of Object.entries(runs)) {
                 if (!list.length) continue;
                 const seconds = list.map(run => run.seconds), middle = median(seconds);
-                console.log(`${name.padEnd(12)} ${(1000 * middle / Number(flags.samples)).toFixed(1).padStart(8)} ms a sample  ${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)} s  ${base ? `${(base / middle).toFixed(2)} × WebGL` : ''}  starts in ${median(list.map(run => run.setup)).toFixed(1)} s`);
+                console.log(`${name.padEnd(22)} ${(1000 * middle / Number(flags.samples)).toFixed(1).padStart(8)} ms a sample  ${Math.min(...seconds).toFixed(2)}–${Math.max(...seconds).toFixed(2)} s  ${base ? `${(base / middle).toFixed(2)} × ${wanted[0]}` : ''}  starts in ${median(list.map(run => run.setup)).toFixed(1)} s`);
                 const parts = list.at(-1).gpuMilliseconds;
-                if (parts && Object.keys(parts).length) console.log(`${' '.repeat(13)}${Object.entries(parts).map(([stage, time]) => `${stage} ${(time / Number(flags.samples)).toFixed(1)}`).join(', ')} ms a sample, ${list.at(-1).rounds} rounds`);
+                if (parts && Object.keys(parts).length) console.log(`${' '.repeat(23)}${Object.entries(parts).map(([stage, time]) => `${stage} ${(time / Number(flags.samples)).toFixed(1)}`).join(', ')} ms a sample, ${list.at(-1).rounds} rounds`);
             }
         }
         fs.mkdirSync(path.join(here, 'results'), {recursive: true});

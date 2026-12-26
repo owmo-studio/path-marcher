@@ -1,4 +1,4 @@
-// Two WebGPU renderers for one scene: today's path loop in a single compute shader, and the same work in stages.
+// Two WebGPU renderers for one scene: the renderer's own loop in a single compute shader, and the same work in stages.
 import type {Scene} from '@marcher/ts/scene';
 import type {BounceLimits} from '@marcher/ts/bounce-limits';
 import type {MarchLimits} from '@marcher/ts/march-limits';
@@ -102,7 +102,8 @@ function saveGlobals(sceneCode: string) {
         names.push(name);
     }
     const bit = (i: number) => `${1 << 23 + i}u`;
-    return `void restoreGlobals(uint state) { ${names.map((name, i) => `${name} = (state & ${bit(i)}) != 0u;`).join(' ')} }
+    return `const uint KEPT_GLOBALS = 0u${names.map((_, i) => ` | ${bit(i)}`).join('')};
+void restoreGlobals(uint state) { ${names.map((name, i) => `${name} = (state & ${bit(i)}) != 0u;`).join(' ')} }
 uint savedGlobals() { return 0u${names.map((name, i) => ` | (${name} ? ${bit(i)} : 0u)`).join('')}; }`;
 }
 
@@ -112,31 +113,27 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     const tileSize = Math.min(options.tileSize, Math.max(width, height));
     const samplesPerVisit = Math.min(options.samplesPerVisit ?? (mode === 'single' ? 1 : 8), samples);
     if (scene.fog || scene.textures) throw Error("The prototype doesn't do fog or textures");
-    const {common: scenery, pathTrace, render} = takeApart(makeShaders(scene, limits, {}, glslLibrary).pass.draw);
+    const {common: scenery, render} = takeApart(makeShaders(scene, limits, {}, glslLibrary).pass.draw);
     const define = (name: string, source: string) => source.replace('#version 300 es\n', `#version 300 es\n#define ${name}\n`);
     const common = mode === 'staged' && queueChecks ? define('QUEUES_CHECKS', scenery) : scenery;
-    // Anything defined after comments are gone counts, as in the assembler's own test.
-    if (mode === 'staged' && /^#define (CLOUDY_GLASS|FEATHERED_LIGHTS|DISPERSIVE_GLASS)$/m.test(common)) {
-        throw Error("The staged prototype doesn't do cloudy glass, dispersion or feathered lights");
-    }
 
     const before = performance.now();
-    const surface = `${paths}\n${saveGlobals(scene.surfaceMaterial)}\n${surfaceStage}`;
+    const state = `${paths}\n${mode === 'staged' ? saveGlobals(scene.surfaceMaterial) : ''}`;
     const deferWalks = (source: string) => {
         const start = 'rayOutgoing = -entry;'; // the first line of the walk in bsdf.glsl
         if (!source.includes(start)) throw Error("Can't find where the walk inside wax starts");
         return define('DEFERS_WALKS\nbool needsWalk = false;', source).replace(start, 'needsWalk = true;\n        return vec4(0.0);');
     };
     const kernels = await Promise.all(mode === 'single'
-        ? [makeKernel('single', `${common}\nvec4 fragCoord;\nint currentSample;\n${(pathTrace + '\n' + render).replaceAll('gl_FragCoord', 'fragCoord').replace(/\buSample\b/g, 'currentSample')}\n${singleShader}`, [8, 8])]
+        ? [makeKernel('single', `${common}\n${render}\n${singleShader}`, [8, 8])]
         : [
-            makeKernel('start', `${common}\n${paths}\n${startStage}`, [8, 8]),
+            makeKernel('start', `${common}\n${state}\n${startStage}`, [8, 8]),
             makeKernel('prepareMarch', define('PREPARES_MARCH', prepareStage), [1, 1]),
-            makeKernel('march', `${common.includes('beforeFace') ? define('ONE_READ_PER_WALL', common) : common}\n${paths}\n${marchStage}`),
+            makeKernel('march', `${common}\n${state}\n${marchStage}`),
             makeKernel('prepareRest', prepareStage, [1, 1]),
-            makeKernel('surface', `${walks ? deferWalks(common) : common}\n${surface}`),
-            ...walks ? [makeKernel('prepareWalk', define('PREPARES_WALK', prepareStage), [1, 1]), makeKernel('walk', `${define('RUNS_WALKS', common)}\n${surface}`)] : [],
-            makeKernel('end', `${common}\n${paths}\n${endStage}`),
+            makeKernel('surface', `${walks ? deferWalks(common) : common}\n${state}\n${surfaceStage}`),
+            ...walks ? [makeKernel('prepareWalk', define('PREPARES_WALK', prepareStage), [1, 1]), makeKernel('walk', `${define('RUNS_WALKS', common)}\n${state}\n${surfaceStage}`)] : [],
+            makeKernel('end', `${common}\n${state}\n${endStage}`),
         ]);
     const translated = performance.now();
 
@@ -149,7 +146,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     const slots = tileSize * tileSize;
     const buffers: Record<string, GPUBuffer> = {Average: buffer(width * height * 16)};
     if (mode === 'staged') Object.assign(buffers, {
-        PathFloats: buffer(slots * 16 * 11), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 6),
+        PathFloats: buffer(slots * 16 * 14), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 6),
         Counts: buffer(32), Arguments: buffer(48, GPUBufferUsage.INDIRECT),
     });
     const table = directionNumbers() as Uint32Array<ArrayBuffer>, sobol = device.createTexture({size: [32, table.length / 32], format: 'r32uint', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
@@ -284,6 +281,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
                         ...fixed, uvOffset: [x / width, y / height], uTileOrigin: [x, y],
                         uTileExtent: [Math.min(tileSize, width - x), Math.min(tileSize, height - y)],
                         uFirstSample: from, uLastSample: Math.min(from + samplesPerVisit - 1, samples),
+                        uSample: from, uSampleCount: Math.min(samplesPerVisit, samples - from + 1),
                     };
                     for (const stage of Object.values(stages)) stage.set(values);
                     if (mode === 'staged') await visitInStages();
