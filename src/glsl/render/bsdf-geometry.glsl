@@ -23,6 +23,15 @@ float visibilityGGXCorrelated(float NoV, float NoL, float slopeWidth) {
     return 0.5 / (NoL * viewRoot + NoV * lightRoot);
 }
 
+// Chance that light which reaches `view` off one bump leaves toward `light` without meeting another.
+// It is the Smith term that the one-bounce lobes already include. Both directions are in the surface frame.
+float escapeBetweenBumps(vec3 view, vec3 light, vec2 slopeWidth) {
+    if (light.z <= 0.0 || view.z <= 0.0) return 0.0;
+    float viewRoot = length(vec3(view.xy * slopeWidth, view.z));
+    float lightRoot = length(vec3(light.xy * slopeWidth, light.z));
+    return light.z * (viewRoot + view.z) / (light.z * viewRoot + view.z * lightRoot);
+}
+
 // Stretch both directions along the same tangent axes used to sample the half-vector.
 float visibilityGGXCorrelated(vec3 viewLocal, vec3 lightLocal, vec2 slopeWidth) {
     float viewRoot = length(vec3(viewLocal.xy * slopeWidth, viewLocal.z));

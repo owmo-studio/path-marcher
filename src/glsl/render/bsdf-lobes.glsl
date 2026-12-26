@@ -38,6 +38,7 @@ struct Lobes {
     float coatWidth;
     float baseShare;             // left for the base under the coat
     float coveredBase;           // left for the opaque base under the sheen
+    vec3 entersBase;             // light that gets inside the opaque base, instead of reflecting away
     float subsurfaceStrength;
     float diffuseW, sheenW, subsurfaceW, reflectW, clearcoatW, refractW; // chance of picking each lobe
 };
@@ -82,6 +83,12 @@ float reflectionChance(in Lobes s, float reflectance, vec3 F_dielectric) {
 float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
     float grazing = 1.0 - clamp(dot(view, facet), 0.0, 1.0);
     return grazing * G_Smith(n, view, light, width * width);
+}
+
+// Share of light that reflects off this facet and gets away. The rest runs into another bump, where
+// nearly all of it enters the material below. That keeps rough plastic and rough coats from losing it.
+float reflectsAway(in Lobes s, vec3 facet, vec2 slopeWidth) {
+    return escapeBetweenBumps(normalize(s.viewLocal), toLocal(s.t, s.b, s.n, reflect(-s.view, facet)), slopeWidth);
 }
 
 Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace) {
@@ -197,13 +204,15 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 #endif
     vec3 v = normalize(-rayIncoming);
     float reflectance = baseReflectance(s, clamp(abs(dot(v, h)), 0.0, 1.0), s.F_dielectric, s.F);
-    float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5) : 0.0;
+    float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5)
+                                            * reflectsAway(s, h_clearcoat, vec2(s.coatWidth)) : 0.0;
 
     // Lobe Weights
     float subsurface = clamp(mat.subsurface, 0.0, 1.0);
     // Sheen covers only the opaque dielectric endpoint of a metal/glass mixture.
     s.coveredBase = s.opaqueDielectric * (1.0 - s.sheenBaseLoss);
-    s.subsurfaceStrength = subsurface * (1.0 - s.F_dielectric.r);
+    s.entersBase = 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(mat.roughnessX, mat.roughnessY));
+    s.subsurfaceStrength = subsurface * s.entersBase.r;
     s.diffuseW = (1.0 - subsurface) * clamp(luma(mat.albedo), 0.0, 1.0);
     s.sheenW = sheen * sheenSelectionFactor;
     s.subsurfaceW = s.subsurfaceStrength;
@@ -245,7 +254,7 @@ bool litFromAbove(in Lobes s, vec3 light, out float NoL, out float NoV) {
 // Each reflecting lobe toward one direction above the surface. rgb is the light it returns, cosine
 // included. a is its density: the chance of picking the lobe times the chance of this direction.
 vec4 diffuseLobe(in Lobes s, vec3 light, float NoL, float NoV) {
-    vec3 share = s.baseShare * s.coveredBase * (1.0 - clamp(s.mat.subsurface, 0.0, 1.0)) * (1.0 - s.F_dielectric);
+    vec3 share = s.baseShare * s.coveredBase * (1.0 - clamp(s.mat.subsurface, 0.0, 1.0)) * s.entersBase;
     vec3 brdf = evaluateEON(s.mat.albedo, clamp(s.mat.roughness, 0.0, 1.0), NoV, NoL, dot(s.view, light));
     return vec4(share * brdf * NoL, s.diffuseW * (NoL / PI));
 }
@@ -275,10 +284,11 @@ vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, ve
     return vec4(s.baseShare * F * s.mat.specularTint * (D * visibility * NoL), chance * density);
 }
 
-vec4 clearcoatLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, float chance) {
+// The coat is picked as often as it reflects light away, so its light and its density are the same number.
+vec4 clearcoatLobe(in Lobes s, float NoL, float NoV, vec3 facet, float reflected) {
     float D = D_GGX_Isotropic(s.n, facet, s.coatWidth);
     float visibility = visibilityGGXCorrelated(NoL, NoV, s.coatWidth);
-    return vec4(vec3(chance * D * visibility * NoL), chance * pdfGGXVisibleReflection(NoV, s.coatWidth, D));
+    return vec4(reflected * D * visibility * NoL);
 }
 
 // Every reflecting lobe toward one direction, each divided by `share` of its own density plus
@@ -305,7 +315,7 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
         total += lobe / (share * lobe.a + other);
     }
     if (s.mat.clearcoat > 0.0) {
-        lobe = clearcoatLobe(s, light, NoL, NoV, halfway, s.mat.clearcoat * F_Dielectric(cosHalf, 1.0, 1.5));
+        lobe = clearcoatLobe(s, NoL, NoV, halfway, s.mat.clearcoat * F_Dielectric(cosHalf, 1.0, 1.5));
         total += lobe / (share * lobe.a + other);
     }
     return total;
