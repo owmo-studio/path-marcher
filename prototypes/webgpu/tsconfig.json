@@ -1,0 +1,11 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "rootDir": "../..",
+        "paths": {"@marcher/*": ["../../src/*"]},
+        "types": ["@webgpu/types", "vite/client", "vite-plugin-glsl/ext"],
+        "lib": ["ES2022", "DOM", "DOM.Iterable"]
+    },
+    "include": ["*.ts"]
+}
