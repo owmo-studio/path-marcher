@@ -68,7 +68,8 @@
     <figure><img src="assets/img/shape-first.webp" alt="An orange sphere and a teal block on a floor." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>SDF shape(vec3 p) {
     float ball = sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8);
-    float block = sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6));
+    vec3 halfSize = vec3(0.6, 0.7, 0.6);
+    float block = sdBox(p - vec3(1.0, 0.7, 0.0), halfSize);
     return opUnion(SDF(ball, vec3(1.0)), SDF(block, vec3(0.0)));
 }</pre></div>
     </div>
@@ -95,9 +96,11 @@
         <div class="controls"><label for="d-shape-blend">blend</label><input id="d-shape-blend" type="range" min="0" max="4" value="3" aria-valuetext="0.5"><output for="d-shape-blend">0.5</output></div>
     </figure>
     <div class="code" data-for="shape-blend"><pre>SDF shape(vec3 p) {
-    SDF sphere = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
-    vec3 q = p - vec3(0.4, 0.6, 0.0);
-    SDF box = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
+    vec3 halfSize = vec3(0.8, 0.6, 0.6);
+    float ball = sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62);
+    float block = sdBox(p - vec3(0.4, 0.6, 0.0), halfSize);
+    SDF sphere = SDF(ball, vec3(1.0));
+    SDF box = SDF(block, vec3(0.0));
     return opUnionSmooth(sphere, box, <b>0.5</b>);
 }</pre></div>
     </div>
@@ -118,7 +121,8 @@
     p.xz = rotate(p.xz, 0.6);
     float cube = sdBox(p, vec3(0.9));
     float d = max(cube, sdSphere(p, 1.2));     <i>// intersection</i>
-    float hole = min(length(p.xy), min(length(p.yz), length(p.xz))) - <b>0.35</b>;
+    float axes = min(length(p.yz), length(p.xz));
+    float hole = min(length(p.xy), axes) - <b>0.35</b>;
     d = max(d, -hole);                         <i>// subtraction</i>
     return SDF(d, vec3(0.0));
 }</pre></div>
@@ -160,10 +164,11 @@
     <div class="code" data-for="shape-repeat"><pre>SDF shape(vec3 p) {
     float spacing = <b>0.9</b>;
     vec2 cell = pMod2(p.xz, vec2(spacing));
-    float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
+    float wave = sin(cell.x * 1.7) * cos(cell.y * 1.3);
+    float height = 0.45 + 0.3 * wave;
     p.y -= height;
     float d = sdCappedCylinder(p, height, 0.13) - 0.05;
-    <i>// Shorter steps, because only the peg in the current cell is measured.</i>
+    <i>// Shorter steps, because only this cell's peg is measured.</i>
     return SDF(d * 0.6, vec3(0.0));
 }</pre></div>
     </div>

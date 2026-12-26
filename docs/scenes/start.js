@@ -4,18 +4,20 @@ import {dial, panel, run, still} from './tools.js';
 
 const firstMap = `SDF map(vec3 p) {
     SDF floor = SDF(p.y, vec3(0.0));
-    SDF sphere = SDF(sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0), vec3(1.0));
-    SDF box = SDF(sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6)), vec3(2.0));
+    float ball = sdSphere(p - vec3(-0.7, 1.0, 0.0), 1.0);
+    float block = sdBox(p - vec3(1.3, 0.6, 0.5), vec3(0.6));
+    SDF sphere = SDF(ball, vec3(1.0));
+    SDF box = SDF(block, vec3(2.0));
     return opUnion(floor, opUnion(sphere, box));
 }`;
 const firstMaterial = `Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    if (hit.matID.x == 1.0) {          // sphere: gold
+    if (hit.matID.x == 1.0) {   // sphere: gold
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
         mat.roughness = 0.2;
     }
-    if (hit.matID.x == 2.0) {          // box: glossy blue plastic
+    if (hit.matID.x == 2.0) {   // box: glossy blue plastic
         mat.albedo = vec3(0.05, 0.2, 0.45);
         mat.ior = 1.5;
         mat.roughness = 0.15;
@@ -23,12 +25,13 @@ const firstMaterial = `Material getMaterial(Hit hit) {
     return mat;
 }`;
 const firstSky = `vec3 environment(vec3 direction) {
-    vec3 horizon = vec3(0.9, 0.75, 0.6), above = vec3(0.3, 0.36, 0.45);
+    vec3 horizon = vec3(0.9, 0.75, 0.6);
+    vec3 above = vec3(0.3, 0.36, 0.45);
     return mix(horizon, above, max(direction.y, 0.0));
 }`;
 const cameraCode = `const camera = {
     position: [2.2, 1.0, 6.5],   // position of the camera
-    lookAt: [0.2, 0.8, 0],       // point it faces and focuses on
+    lookAt: [0.2, 0.8, 0],       // point to face and focus on
     focalLength: 40, sensorHeight: 24, fStop: 0,
 };`;
 const lightCode = `const lights = [

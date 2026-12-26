@@ -116,7 +116,8 @@
     <figure><img src="assets/img/trick-edge.webp" alt="A shader ball that is dark blue where it faces you and orange along its edges." width="1000" height="1000" loading="lazy"></figure>
     <div class="code"><pre>Material edgeTint(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    vec3 edge = vec3(0.9, 0.25, 0.1), middle = vec3(0.04, 0.1, 0.3);
+    vec3 edge = vec3(0.9, 0.25, 0.1);
+    vec3 middle = vec3(0.04, 0.1, 0.3);
     mat.albedo = mix(edge, middle, hit.facing);
     mat.ior = 1.5;
     mat.roughness = 0.35;
@@ -154,8 +155,10 @@
     <figure><img src="assets/img/trick-film.webp" alt="A dark metal shader ball with rainbow bands like oil on water." width="1000" height="1000" loading="lazy"></figure>
     <div class="code"><pre>Material oilFilm(Hit hit) {
     Material mat = newMaterial(hit.matID);
-    float film = 2.2 * (1.0 - hit.facing) + 0.35 * snoise(hit.point * 1.2);
-    vec3 rainbow = 0.5 + 0.5 * cos(TAU * (film + vec3(0.0, 0.33, 0.67)));
+    float film = 2.2 * (1.0 - hit.facing);
+    film += 0.35 * snoise(hit.point * 1.2);
+    vec3 bands = film + vec3(0.0, 0.33, 0.67);
+    vec3 rainbow = 0.5 + 0.5 * cos(TAU * bands);
     mat.metallic = 1.0;
     mat.albedo = mix(vec3(0.5), rainbow, 0.75);
     mat.roughness = 0.12;
@@ -217,7 +220,8 @@
     float marks = snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
     mat.roughness = 0.42 + 0.06 * marks;
     mat.anisotropy = 0.9;
-    mat.tangent = cross(vec3(1.0, 0.0, 0.0), hit.point - center);
+    vec3 axis = vec3(1.0, 0.0, 0.0);
+    mat.tangent = cross(axis, hit.point - center);
     return mat;
 }</pre></div>
     </div>

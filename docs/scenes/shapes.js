@@ -33,7 +33,8 @@ export const shapes = {
         alt: 'An orange sphere and a teal block on a floor.',
         code: `SDF shape(vec3 p) {
     float ball = sdSphere(p - vec3(-0.8, 0.8, 0.0), 0.8);
-    float block = sdBox(p - vec3(1.0, 0.7, 0.0), vec3(0.6, 0.7, 0.6));
+    vec3 halfSize = vec3(0.6, 0.7, 0.6);
+    float block = sdBox(p - vec3(1.0, 0.7, 0.0), halfSize);
     return opUnion(SDF(ball, vec3(1.0)), SDF(block, vec3(0.0)));
 }`,
         scene: code => studio(code, TWO),
@@ -41,9 +42,11 @@ export const shapes = {
     'shape-blend': dial({
         setting: 'blend', values: [0.01, 0.1, 0.25, 0.5, 0.9], start: 3, alt: 'An orange sphere joined to a teal box, with',
         code: v => `SDF shape(vec3 p) {
-    SDF sphere = SDF(sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62), vec3(1.0));
-    vec3 q = p - vec3(0.4, 0.6, 0.0);
-    SDF box = SDF(sdBox(q, vec3(0.8, 0.6, 0.6)), vec3(0.0));
+    vec3 halfSize = vec3(0.8, 0.6, 0.6);
+    float ball = sdSphere(p - vec3(-0.5, 1.2, 0.1), 0.62);
+    float block = sdBox(p - vec3(0.4, 0.6, 0.0), halfSize);
+    SDF sphere = SDF(ball, vec3(1.0));
+    SDF box = SDF(block, vec3(0.0));
     return opUnionSmooth(sphere, box, ${float(v)});
 }`,
         scene: code => studio(code, TWO),
@@ -55,7 +58,8 @@ export const shapes = {
     p.xz = rotate(p.xz, 0.6);
     float cube = sdBox(p, vec3(0.9));
     float d = max(cube, sdSphere(p, 1.2));     // intersection
-    float hole = min(length(p.xy), min(length(p.yz), length(p.xz))) - ${float(v)};
+    float axes = min(length(p.yz), length(p.xz));
+    float hole = min(length(p.xy), axes) - ${float(v)};
     d = max(d, -hole);                         // subtraction
     return SDF(d, vec3(0.0));
 }`,
@@ -77,10 +81,11 @@ export const shapes = {
         code: v => `SDF shape(vec3 p) {
     float spacing = ${float(v)};
     vec2 cell = pMod2(p.xz, vec2(spacing));
-    float height = 0.45 + 0.3 * sin(cell.x * 1.7) * cos(cell.y * 1.3);
+    float wave = sin(cell.x * 1.7) * cos(cell.y * 1.3);
+    float height = 0.45 + 0.3 * wave;
     p.y -= height;
     float d = sdCappedCylinder(p, height, 0.13) - 0.05;
-    // Shorter steps, because only the peg in the current cell is measured.
+    // Shorter steps, because only this cell's peg is measured.
     return SDF(d * 0.6, vec3(0.0));
 }`,
         scene: code => ({...studio(code, `

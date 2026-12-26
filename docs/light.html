@@ -89,9 +89,9 @@
     <figure><img src="assets/img/light-rect.webp" alt="Plaster shapes lit by a soft panel on the right." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const lights = [{
     type: 'rect',
-    center: [2.8, 1.5, 1.7],        <i>// the center of the panel</i>
-    u: [-0.35, 0, 0.65],            <i>// from there to its side edge</i>
-    v: [0, 0.9, 0],                 <i>// and to its top edge</i>
+    center: [2.8, 1.5, 1.7],     <i>// the center of the panel</i>
+    u: [-0.35, 0, 0.65],         <i>// from there to its side edge</i>
+    v: [0, 0.9, 0],              <i>// and to its top edge</i>
     radiance: [17, 16.5, 15.5],
     visible: true,
 }];</pre></div>
@@ -183,7 +183,7 @@
 const lights = [{
     type: 'sphere',
     position: [-2.2, 3.4, 2.4], radius: size,
-    <i>// A smaller light needs to be brighter to give the same light.</i>
+    <i>// A smaller light must be brighter to give the same light.</i>
     radiance: [11, 9.8, 8.2].map(c =&gt; c / size ** 2),
 }];</pre></div>
     </div>

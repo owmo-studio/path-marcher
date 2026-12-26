@@ -51,7 +51,8 @@ if (hit.bounce == 0) mat.emission = vec3(1.6, 0.6, 0.14);`),
         scene: mirror,
     }),
     'trick-edge': trick('edgeTint', `
-vec3 edge = vec3(0.9, 0.25, 0.1), middle = vec3(0.04, 0.1, 0.3);
+vec3 edge = vec3(0.9, 0.25, 0.1);
+vec3 middle = vec3(0.04, 0.1, 0.3);
 mat.albedo = mix(edge, middle, hit.facing);
 mat.ior = 1.5;
 mat.roughness = 0.35;`, 'A shader ball that is dark blue where it faces you and orange along its edges.'),
@@ -63,8 +64,10 @@ mat.metallic = 1.0;
 mat.albedo = 0.5 + 0.45 * cos(TAU * bands);
 mat.roughness = 0.3;`, 'A metal shader ball in shifting bands of color.'),
     'trick-film': trick('oilFilm', `
-float film = 2.2 * (1.0 - hit.facing) + 0.35 * snoise(hit.point * 1.2);
-vec3 rainbow = 0.5 + 0.5 * cos(TAU * (film + vec3(0.0, 0.33, 0.67)));
+float film = 2.2 * (1.0 - hit.facing);
+film += 0.35 * snoise(hit.point * 1.2);
+vec3 bands = film + vec3(0.0, 0.33, 0.67);
+vec3 rainbow = 0.5 + 0.5 * cos(TAU * bands);
 mat.metallic = 1.0;
 mat.albedo = mix(vec3(0.5), rainbow, 0.75);
 mat.roughness = 0.12;`, 'A dark metal shader ball with rainbow bands like oil on water.'),
@@ -87,7 +90,8 @@ mat.albedo = vec3(0.83, 0.66, 0.33);
 float marks = snoise(vec3(hit.point.y * 60.0, 0.0, 0.0));
 mat.roughness = 0.42 + 0.06 * marks;
 mat.anisotropy = 0.9;
-mat.tangent = cross(vec3(1.0, 0.0, 0.0), hit.point - center);`, 'A brass shader ball with highlights stretched across fine brush marks.'),
+vec3 axis = vec3(1.0, 0.0, 0.0);
+mat.tangent = cross(axis, hit.point - center);`, 'A brass shader ball with highlights stretched across fine brush marks.'),
     'trick-wet': trick('wetEdge', `
 float height = hit.point.y + 0.25 * layers(hit.point * 1.5);
 float wet = smoothstep(1.3, 1.2, height);

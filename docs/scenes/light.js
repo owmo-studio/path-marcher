@@ -42,9 +42,9 @@ export const light = {
 }];`, 'a small glowing ball'),
     'light-rect': type(`const lights = [{
     type: 'rect',
-    center: [2.8, 1.5, 1.7],        // the center of the panel
-    u: [-0.35, 0, 0.65],            // from there to its side edge
-    v: [0, 0.9, 0],                 // and to its top edge
+    center: [2.8, 1.5, 1.7],     // the center of the panel
+    u: [-0.35, 0, 0.65],         // from there to its side edge
+    v: [0, 0.9, 0],              // and to its top edge
     radiance: [17, 16.5, 15.5],
     visible: true,
 }];`, 'a soft panel on the right'),
@@ -74,7 +74,7 @@ export const light = {
 const lights = [{
     type: 'sphere',
     position: [-2.2, 3.4, 2.4], radius: size,
-    // A smaller light needs to be brighter to give the same light.
+    // A smaller light must be brighter to give the same light.
     radiance: [11, 9.8, 8.2].map(c => c / size ** 2),
 }];`,
         scene: lit,
