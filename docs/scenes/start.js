@@ -69,6 +69,37 @@ function draw() {
 draw();
 `;
 
+/** The same scene with @owmo/engine. */
+export const engineProgram = `import {Engine} from '@owmo/engine';
+import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
+
+${steps.map}
+
+${steps.material}
+
+${steps.light}
+
+${cameraCode}
+
+const engine = new Engine();
+await engine.init({
+    renderMethod: 'offline', samples: Infinity,
+    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
+    keepCanvasOnDestroy: true,
+});
+
+const createScene = () => ({map, camera, surfaceMaterial, environment, lights});
+attachToEngine(engine, createScene, {samples: 256});
+
+engine.export = async () => {
+    const link = document.createElement('a');
+    link.download = 'my-scene.png';
+    link.href = engine.canvas.toDataURL('image/png');
+    link.click();
+};
+await engine.run();
+`;
+
 // One small room, for how a picture settles and how far light bounces.
 const room = {
     map: `${ballShape}

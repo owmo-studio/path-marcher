@@ -31,24 +31,23 @@
             <li><a href="fog.html">Fog</a></li>
             <li><a href="camera.html">Camera</a></li>
         </ul>
-        <p class="label">Material studies</p>
+        <p class="label">Gallery</p>
         <ul>
-            <li><a href="studies.html">Shader ball gallery</a></li>
-        </ul>
-        <p class="label">Render</p>
-        <ul>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="speed.html">Performance</a></li>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
         <ul>
             <li><a href="settings.html">Settings</a></li>
-            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
 </nav>
@@ -238,28 +237,7 @@ function draw() {
     else requestAnimationFrame(draw);
 }
 draw();</pre></div>
-</section>
-
-<section id="engine">
-    <h2>With @owmo/engine</h2>
-    <p><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> can create the canvas, run the render and export the image. Install it with <code>npm install @owmo/engine</code>.</p>
-    <div class="code"><pre>import {Engine} from '@owmo/engine';
-import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
-
-const engine = new Engine();
-await engine.init({
-    renderMethod: 'offline', samples: Infinity,   <i>// Path Marcher counts them</i>
-    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
-});
-attachToEngine(engine, () =&gt; scene, {samples: 256});
-
-engine.export = async () =&gt; {
-    const link = document.createElement('a');
-    link.download = 'my-scene.png';
-    link.href = engine.canvas.toDataURL('image/png');
-    link.click();
-};
-await engine.run();</pre></div>
+    <p><a href="engine.html">@owmo/engine</a> shows how to build the same scene with an engine that creates the canvas and exports the image.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

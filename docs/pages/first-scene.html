@@ -73,28 +73,5 @@ draw();
     <h2>Complete code</h2>
     <p>This is <code>main.js</code> with all of the steps above.</p>
     <helper name="first-program">
-</section>
-
-<section id="engine">
-    <h2>With @owmo/engine</h2>
-    <p><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> can create the canvas, run the render and export the image. Install it with <code>npm install @owmo/engine</code>.</p>
-    <js>
-import {Engine} from '@owmo/engine';
-import {attachToEngine} from '@owmo/path-marcher/attach-to-engine';
-
-const engine = new Engine();
-await engine.init({
-    renderMethod: 'offline', samples: Infinity,   // Path Marcher counts them
-    fitMode: 'exact', width: 1080, height: 720, devicePixelRatio: 1,
-});
-attachToEngine(engine, () => scene, {samples: 256});
-
-engine.export = async () => {
-    const link = document.createElement('a');
-    link.download = 'my-scene.png';
-    link.href = engine.canvas.toDataURL('image/png');
-    link.click();
-};
-await engine.run();
-</js>
+    <p><a href="engine.html">@owmo/engine</a> shows how to build the same scene with an engine that creates the canvas and exports the image.</p>
 </section>

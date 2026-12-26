@@ -5,6 +5,7 @@ import {fog} from './fog.js';
 import {glass} from './glass.js';
 import {images as heroes, stones} from './heroes.js';
 import {light} from './light.js';
+import {images as setups} from './lighting.js';
 import {materials} from './materials.js';
 import {passes} from './passes.js';
 import {shapes} from './shapes.js';
@@ -29,7 +30,7 @@ export const demos = {...start, ...shapes, ...materials, ...textures, ...glass, 
 
 /** Every picture: {scene, width, height, alt, samples?, exact?, options?, show?}. `exact` pictures always use their own
  * `samples`. `show` turns the render's passes into the picture. A slider's pictures end in -0, -1, -2 … */
-export const images = {...heroes, 'textures-hero': texturesHero, ...studies};
+export const images = {...heroes, 'textures-hero': texturesHero, ...studies, ...setups};
 for (const [name, demo] of Object.entries(demos)) {
     if (demo.image) images[name] = demo.image;
     demo.images?.forEach((image, i) => { images[`${name}-${i}`] = image; });

@@ -64,9 +64,9 @@ export const softboxes = [
 
 /**
  * The shader ball with a material. `code` is a whole GLSL function, such as `Material gold(Hit hit) {...}`,
- * with any functions it needs above it.
+ * with any functions it needs above it. `floor` is the color of the floor and backdrop.
  */
-export function ball(code, scene = {}) {
+export function ball(code, scene = {}, floor = '0.5, 0.49, 0.475') {
     const name = code.match(/Material (\w+)\(Hit hit\)/)[1];
     return {
         map,
@@ -83,7 +83,7 @@ Material getMaterial(Hit hit) {
     }
     spread = true;
     Material mat = newMaterial(hit.matID);
-    mat.albedo = vec3(0.5, 0.49, 0.475);
+    mat.albedo = vec3(${floor});
     mat.roughness = 0.9;
     return mat;
 }`.replace(name === 'getMaterial' ? 'Material getMaterial(Hit hit)' : '\0', 'Material ballMaterial(Hit hit)'),

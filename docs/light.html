@@ -31,24 +31,23 @@
             <li><a href="fog.html">Fog</a></li>
             <li><a href="camera.html">Camera</a></li>
         </ul>
-        <p class="label">Material studies</p>
+        <p class="label">Gallery</p>
         <ul>
-            <li><a href="studies.html">Shader ball gallery</a></li>
-        </ul>
-        <p class="label">Render</p>
-        <ul>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="speed.html">Performance</a></li>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
         <ul>
             <li><a href="settings.html">Settings</a></li>
-            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
 </nav>
@@ -150,36 +149,9 @@
     </div>
 </section>
 
-<section class="split" id="light-studio-demo">
-    <div>
-        <h2>Studio setup</h2>
-        <p>These three panels light the material studies in this documentation. They are arranged around an object at the origin.</p>
-    </div>
-    <div>
-    <figure><img src="assets/img/light-studio.webp" alt="A white shader ball in a studio, softly lit from the left with a bright edge on the right." width="1080" height="720" loading="lazy"></figure>
-    <div class="code"><pre>const lights = [
-    <i>// Key light: large, high on the left.</i>
-    panel({
-        center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
-        width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10],
-    }),
-    <i>// Rim light: tall and narrow, behind on the right.</i>
-    panel({
-        center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
-        width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5],
-    }),
-    <i>// Fill light: dim, overhead.</i>
-    panel({
-        center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
-        width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4],
-    }),
-];</pre></div>
-    </div>
-</section>
-
 <section>
     <h2>Aim a panel</h2>
-    <p>This function calculates <code>u</code> and <code>v</code> for a panel that faces a given point.</p>
+    <p>This function calculates <code>u</code> and <code>v</code> for a panel that faces a given point. The <a href="setups.html">lighting setups</a> use it.</p>
     <div class="code"><pre>function panel({center, toward, width, height, ...light}) {
     const unit = a =&gt; a.map(c =&gt; c / Math.hypot(...a));
     const cross = ([a, b, c], [x, y, z]) =&gt; [b * z - c * y, c * x - a * z, a * y - b * x];

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Shader ball gallery · Path Marcher</title>
+    <title>Shader balls · Path Marcher</title>
     <meta name="description" content="Materials rendered on the same shader ball under the same lights, with their GLSL code.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -31,37 +31,36 @@
             <li><a href="fog.html">Fog</a></li>
             <li><a href="camera.html">Camera</a></li>
         </ul>
-        <p class="label">Material studies</p>
+        <p class="label">Gallery</p>
         <ul>
-            <li><a href="studies.html" aria-current="page">Shader ball gallery</a></li>
-        </ul>
-        <p class="label">Render</p>
-        <ul>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="speed.html">Performance</a></li>
+            <li><a href="studies.html" aria-current="page">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
         </ul>
         <p class="label">Advanced</p>
         <ul>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="speed.html">Performance</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
         </ul>
         <p class="label">Reference</p>
         <ul>
             <li><a href="settings.html">Settings</a></li>
-            <li><a href="glsl-helpers.html">GLSL helpers</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Material studies</h1>
+    <h1>Shader balls</h1>
     <p class="lead" style="margin-top:1.25rem">Materials rendered on the same shader ball under the same lights. Select one to enlarge it and copy its GLSL code.</p>
 </header>
 
 <section>
-    <h2>Using a study</h2>
-    <p>Each study is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
-    <div class="code"><pre><i>// the code of the study, such as gold</i>
+    <h2>Using a material</h2>
+    <p>Each material is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
+    <div class="code"><pre><i>// the code of the material, such as gold</i>
 
 Material getMaterial(Hit hit) {
     if (hit.matID.x == 1.0) return gold(hit);
@@ -563,7 +562,7 @@ Material lava(Hit hit) {
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="camera.html"><span class="label">Previous</span>Camera</a>
-    <a class="next" href="clean-images.html"><span class="label">Next</span>Reducing noise</a>
+    <a class="next" href="setups.html"><span class="label">Next</span>Lighting setups</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.4.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

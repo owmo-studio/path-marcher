@@ -38,18 +38,23 @@ SDF map(vec3 p) {
 
 <section>
     <h2>Path tracing</h2>
-    <p>At each surface, the ray continues in a random direction that depends on the material. The path collects the light it reaches, and ends when it leaves the scene, has lost most of its light or reaches the bounce limit. All paths in this diagram start from the same pixel.</p>
+    <p>At each surface, the ray continues in a random direction that depends on the material. The path collects the light it reaches, and ends when it leaves the scene, has lost most of its light or reaches the bounce limit.</p>
+    <p>In this diagram, every path starts from the same pixel and hits the same point on the ground. From there, each one bounces in a different random direction. Paths that hit the light source are orange, and all others are grey.</p>
     <figure class="drawing" id="paths">
-        <svg viewBox="0 0 960 400" role="img" aria-label="Paths leave the camera, hit the ground and bounce in different directions. The ones that reach the light turn orange."></svg>
+        <svg viewBox="0 0 960 400" role="img" aria-label="Paths leave the camera, hit the ground and bounce in different directions. The ones that hit the light source are orange. With light sampling, dotted lines connect each bounce to the light."></svg>
         <div class="bar">
             <button class="button main" type="button" data-send="1">Send a path</button>
             <button class="button" type="button" data-send="20">Send 20</button>
             <button class="button" type="button" data-clear>Clear</button>
-            <label class="check"><input type="checkbox"> Check the light at every bounce</label>
+            <label class="check"><input type="checkbox"> Sample the light at every bounce</label>
         </div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p>Few random paths reach a small light, which leaves noise in the image. When a scene lists its light sources in <code>lights</code>, the renderer also checks one of them directly at every bounce.</p>
+    <p>Few random paths hit a small light. With a limited number of paths, some pixels receive too much light and others none, which appears as noise.</p>
+    <h3>Light sampling</h3>
+    <p>Light sampling reduces this noise. At every surface a path hits, the renderer also tests whether a point on the light is visible from there. If nothing blocks it, the path receives light from it directly.</p>
+    <p>Turn on <strong>Sample the light at every bounce</strong> to see the difference. The paths stay the same, and a dotted line shows each test that reached the light. Nearly all of the paths now receive light, so the image needs far fewer samples.</p>
+    <p>The renderer samples the light sources listed in <code>lights</code>, one at each bounce. A shape with <code>emission</code> isn’t sampled, so its light is only found by random paths. See <a href="light.html#light-glow">Lights and emissive shapes</a>.</p>
 </section>
 
 <demo name="samples" title="Samples">

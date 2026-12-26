@@ -5,7 +5,7 @@ A WebGL 2 path tracer that uses ray marching to render scenes built from signed 
 ![A courtyard with a glass sphere, gold spheres and a flight of stairs, rendered with Path Marcher](docs/assets/img/home-hero.webp)
 
 The **[documentation](https://owmo-studio.github.io/path-marcher/)** covers how the renderer works, how to build a
-scene, a gallery of materials and a reference of all settings.
+scene, a gallery of materials and lighting setups, and a reference of all settings.
 
 ## Install
 

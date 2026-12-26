@@ -95,13 +95,14 @@ function pointer(root, move) {
     const {marks, status} = drawScene(figure, true);
     const check = figure.querySelector('input'), still = matchMedia('(prefers-reduced-motion: reduce)');
     const world = [...shapes, ['lamp', (x, y) => box(x, y, LAMP)]];
-    let seed = 3, sent = 0, found = 0;
-    const random = () => {
+    const numbers = seed => () => {
         seed = seed + 0x6D2B79F5 | 0;
         let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
         t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
+    // Points on the light have their own numbers, so the paths are the same with and without light sampling.
+    let random = numbers(3), randomOnLight = numbers(4), sent = 0, found = 0;
     const land = (x, y, dx, dy) => {
         for (let k = 0; k < 400 && x > -60 && x < 1020 && y > -60; k++) {
             const {name, d} = nearest(x, y, world);
@@ -115,7 +116,7 @@ function pointer(root, move) {
         const length = Math.hypot(nx, ny) || 1;
         return [nx / length, ny / length];
     };
-    const reset = () => { sent = found = 0; marks.replaceChildren(eye()); status.textContent = 'No paths yet'; };
+    const reset = () => { random = numbers(3); sent = found = 0; marks.replaceChildren(eye()); status.textContent = 'No paths yet'; };
     function send() {
         const aim = Math.atan2(GROUND - EYE.y, 260 - EYE.x);
         let x = EYE.x, y = EYE.y, dx = Math.cos(aim), dy = Math.sin(aim), d = `M${x} ${y}`, lit = false;
@@ -128,7 +129,7 @@ function pointer(root, move) {
             const [nx, ny] = normal(spot.x, spot.y);
             x = spot.x + nx * 1.5; y = spot.y + ny * 1.5;
             if (check.checked) {
-                const tx = LAMP.x + LAMP.w * (2 * random() - 1), ty = LAMP.y + LAMP.h, length = Math.hypot(tx - x, ty - y);
+                const tx = LAMP.x + LAMP.w * (2 * randomOnLight() - 1), ty = LAMP.y + LAMP.h, length = Math.hypot(tx - x, ty - y);
                 if (land(x, y, (tx - x) / length, (ty - y) / length).name === 'lamp') checks.push(`M${x.toFixed(1)} ${y.toFixed(1)}L${tx.toFixed(1)} ${ty}`);
             }
             // Bounce off a matte surface: more often straight out than along it.
@@ -149,7 +150,11 @@ function pointer(root, move) {
     }
     for (const button of figure.querySelectorAll('[data-send]')) button.addEventListener('click', () => { for (let k = 0; k < +button.dataset.send; k++) send(); });
     figure.querySelector('[data-clear]').addEventListener('click', reset);
-    check.addEventListener('change', reset);
+    check.addEventListener('change', () => {
+        const count = sent;
+        reset();
+        for (let k = 0; k < count; k++) send();
+    });
     reset();
     for (let k = 0; k < 6; k++) send();
 }

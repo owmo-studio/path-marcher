@@ -11,12 +11,13 @@
 //   <glsl>…</glsl>  <js>…</js>  <sh>…</sh>    code
 //   <scene-code name="first-map">             the code of one picture
 //   <helper name="panel">                     a whole helper or file from docs/scenes
-//   <studies>                                 the material gallery
+//   <studies>, <setups>                       the shader balls and the lighting setups
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {demos, images} from '../docs/scenes/index.js';
 import {film} from '../docs/scenes/film.js';
-import {firstProgram} from '../docs/scenes/start.js';
+import {setups} from '../docs/scenes/lighting.js';
+import {engineProgram, firstProgram} from '../docs/scenes/start.js';
 import {studies} from '../docs/scenes/studies.js';
 import {knotMap} from '../docs/scenes/textures.js';
 import {panel} from '../docs/scenes/tools.js';
@@ -28,10 +29,9 @@ const repository = 'https://github.com/owmo-studio/path-marcher';
 const sections = [
     ['Start', ['how-it-works', 'first-scene']],
     ['Build a scene', ['shapes', 'materials', 'textures', 'glass', 'light', 'fog', 'camera']],
-    ['Material studies', ['studies']],
-    ['Render', ['clean-images', 'speed']],
-    ['Advanced', ['tricks', 'passes']],
-    ['Reference', ['settings', 'glsl-helpers']],
+    ['Gallery', ['studies', 'setups']],
+    ['Advanced', ['clean-images', 'speed', 'tricks', 'passes']],
+    ['Reference', ['settings', 'glsl-helpers', 'engine']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
 
@@ -76,13 +76,13 @@ function demo(name) {
     };
 }
 
-const helpers = {panel: String(panel), film: film.trim(), 'first-program': firstProgram.trim(), 'knot-map': knotMap};
+const helpers = {panel: String(panel), film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
 
-const gallery = () => studies.map(({group, list}) => `<section>
+const gallery = groups => groups.map(({group, list}) => `<section>
     <h2>${group}</h2>
     <div class="studies">
 ${list.map(({image, title, code}) => {
-    const id = image.replace('study-', '');
+    const id = image.replace(/^(study|setup)-/, '');
     return `        <a class="study" id="${id}" href="#${id}">${picture(image)}<span>${title}</span><pre hidden>${highlight(code)}</pre></a>`;
 }).join('\n')}
     </div>
@@ -111,7 +111,8 @@ ${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}
         })
         .replace(/<(glsl|js)>([\s\S]*?)<\/\1>/g, (_, kind, text) => code(highlight(trim(text))))
         .replace(/<sh>([\s\S]*?)<\/sh>/g, (_, text) => code(escape(trim(text))))
-        .replace('<studies>', gallery)
+        .replace('<studies>', () => gallery(studies))
+        .replace('<setups>', () => gallery(setups))
         .replaceAll('{version}', version);
 }
 

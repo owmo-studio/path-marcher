@@ -1,6 +1,5 @@
 // Light: plaster shapes in front of a wall, lit one way at a time.
-import {ball} from './ball.js';
-import {dial, panel, run, still} from './tools.js';
+import {dial, run, still} from './tools.js';
 
 const plaster = {
     map: `
@@ -69,33 +68,6 @@ export const light = {
     angle: 1,
     radiance: [15000, 13400, 11200],
 }];`, 'the sun from the left'),
-    'light-studio': still({
-        alt: 'A white shader ball in a studio, softly lit from the left with a bright edge on the right.',
-        code: `const lights = [
-    // Key light: large, high on the left.
-    panel({
-        center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
-        width: 3.2, height: 3.2, feather: 0.15, radiance: [11, 10.6, 10],
-    }),
-    // Rim light: tall and narrow, behind on the right.
-    panel({
-        center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
-        width: 0.9, height: 3.6, feather: 0.2, radiance: [13, 13.5, 14.5],
-    }),
-    // Fill light: dim, overhead.
-    panel({
-        center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
-        width: 4, height: 1.6, feather: 0.3, radiance: [5, 5.1, 5.4],
-    }),
-];`,
-        scene: code => ball(`Material plaster(Hit hit) {
-    Material mat = newMaterial(hit.matID);
-    mat.albedo = vec3(0.8, 0.78, 0.74);
-    mat.ior = 1.45;
-    mat.roughness = 0.35;
-    return mat;
-}`, {lights: run(code, 'lights', {panel})}),
-    }),
     'light-size': dial({
         setting: 'size', values: [0.03, 0.1, 0.25, 0.5, 1], start: 1, alt: 'Plaster shapes and their shadows, lit by a sphere of light with',
         code: v => `const size = ${v};

@@ -1,17 +1,17 @@
 <!--
-title: Shader ball gallery
+title: Shader balls
 description: Materials rendered on the same shader ball under the same lights, with their GLSL code.
 -->
 <header>
-    <h1>Material studies</h1>
+    <h1>Shader balls</h1>
     <p class="lead" style="margin-top:1.25rem">Materials rendered on the same shader ball under the same lights. Select one to enlarge it and copy its GLSL code.</p>
 </header>
 
 <section>
-    <h2>Using a study</h2>
-    <p>Each study is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
+    <h2>Using a material</h2>
+    <p>Each material is a GLSL function that returns a material. Place it above <code>getMaterial</code>, and return its result for the shapes that use it.</p>
     <glsl>
-// the code of the study, such as gold
+// the code of the material, such as gold
 
 Material getMaterial(Hit hit) {
     if (hit.matID.x == 1.0) return gold(hit);
