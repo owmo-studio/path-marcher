@@ -4,7 +4,7 @@ import type {BounceLimits} from '@marcher/ts/bounce-limits';
 import type {MarchLimits} from '@marcher/ts/march-limits';
 import {makeShaders} from '@marcher/ts/shaders';
 import {directionNumbers} from '../../src/ts/sobol';
-import {makeKernel, takeApart, type Kernel} from './translate';
+import {makeKernel, withoutMain, type Kernel} from './translate';
 import paths from './glsl/paths.glsl';
 import startStage from './glsl/start.glsl';
 import prepareStage from './glsl/prepare.glsl';
@@ -113,7 +113,9 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
     const tileSize = Math.min(options.tileSize, Math.max(width, height));
     const samplesPerVisit = Math.min(options.samplesPerVisit ?? (mode === 'single' ? 1 : 8), samples);
     if (scene.fog || scene.textures) throw Error("The prototype doesn't do fog or textures");
-    const {common: scenery, render} = takeApart(makeShaders(scene, limits, {}, glslLibrary).pass.draw);
+    // The renderer defines this too when a draw takes several samples.
+    const defines: Record<string, number> = mode === 'single' && samplesPerVisit > 1 ? {MARCH_CHUNK: 64} : {};
+    const scenery = withoutMain(makeShaders(scene, limits, {}, glslLibrary, defines).pass.draw);
     const define = (name: string, source: string) => source.replace('#version 300 es\n', `#version 300 es\n#define ${name}\n`);
     const common = mode === 'staged' && queueChecks ? define('QUEUES_CHECKS', scenery) : scenery;
 
@@ -125,7 +127,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
         return define('DEFERS_WALKS\nbool needsWalk = false;', source).replace(start, 'needsWalk = true;\n        return vec4(0.0);');
     };
     const kernels = await Promise.all(mode === 'single'
-        ? [makeKernel('single', `${common}\n${render}\n${singleShader}`, [8, 8])]
+        ? [makeKernel('single', `${common}\n${singleShader}`, [8, 8])]
         : [
             makeKernel('start', `${common}\n${state}\n${startStage}`, [8, 8]),
             makeKernel('prepareMarch', define('PREPARES_MARCH', prepareStage), [1, 1]),

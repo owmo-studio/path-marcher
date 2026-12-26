@@ -22,8 +22,9 @@ while (words.length) {
 }
 
 // Every renderer to time, by name. The number is the samples in one draw or dispatch, or the steps before a
-// staged march collects its unfinished rays.
-const staged = options => ({renderer: 'staged', options: {marchBudget: 32, samplesPerVisit: 64, ...options}});
+// staged march collects its unfinished rays. --tile sets the tile size of the others. Take 256 for slow scenes, since
+// a draw that takes about a second can fail and disturb other programs.
+const staged = options => ({renderer: 'staged', tileSize: 512, options: {marchBudget: 32, samplesPerVisit: 64, ...options}});
 const variants = {
     ...flags.before && {'webgl-before': {renderer: 'webgl', source: 'before'}},
     'webgl-1': {renderer: 'webgl'},

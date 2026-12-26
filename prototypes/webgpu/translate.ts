@@ -19,19 +19,12 @@ const UNIFORMS = 0, SOBOL = 1;
 // std140, for the types that the renderer's uniforms use.
 const sizes: Record<string, [align: number, size: number]> = {float: [4, 4], int: [4, 4], uint: [4, 4], vec2: [8, 8], ivec2: [8, 8], vec3: [16, 12], vec4: [16, 16]};
 
-/** Cut a top-level function out of GLSL. It ends at the first closing brace in the first column, since #ifdef can unbalance the others. */
-function cutFunction(source: string, signature: string) {
-    const start = source.indexOf(signature), end = source.indexOf('\n}', start) + 2;
-    if (start < 0 || end < 2) throw Error(`No "${signature}" in the draw shader`);
-    return {rest: source.slice(0, start) + source.slice(end), body: source.slice(start, end)};
-}
-
-/** The draw shader without its entry point, for a compute shader that sets fragCoord. The render loop comes apart from it. */
-export function takeApart(draw: string) {
-    const main = cutFunction(draw, 'void main()');
-    const render = cutFunction(main.rest, 'vec4 render(in vec4 average)');
-    const common = render.rest.replace('#version 300 es\n', '#version 300 es\nvec4 fragCoord;\n').replaceAll('gl_FragCoord', 'fragCoord');
-    return {common, render: render.body};
+/** The draw shader without its entry point, for a compute shader that sets fragCoord. */
+export function withoutMain(draw: string) {
+    // #ifdef can unbalance braces, so look for the first closing one in the first column.
+    const start = draw.indexOf('void main()'), end = draw.indexOf('\n}', start) + 2;
+    if (start < 0 || end < 2) throw Error('No main() in the draw shader');
+    return (draw.slice(0, start) + draw.slice(end)).replace('#version 300 es\n', '#version 300 es\nvec4 fragCoord;\n').replaceAll('gl_FragCoord', 'fragCoord');
 }
 
 function toCompute(source: string, workgroup: [number, number]) {
