@@ -122,13 +122,16 @@ const pages = Object.fromEntries(order.map(name => {
     return [name, {...Object.fromEntries(head.split('\n').map(line => line.split(/: (.*)/).slice(0, 2))), body}];
 }));
 
+/** The pages before and after this one, at the bottom left and right. */
+const turn = (label, name) => name ? `\n    <a class="${label.toLowerCase()}" href="${name}.html"><span class="label">${label}</span>${pages[name].title}</a>` : '';
+
 const menu = here => sections.map(([title, names]) => `<p class="label">${title}</p>
         <ul>
 ${names.map(name => `            <li><a href="${name}.html"${name === here ? ' aria-current="page"' : ''}>${pages[name].title}</a></li>`).join('\n')}
         </ul>`).join('\n        ');
 
 for (const [i, name] of order.entries()) {
-    const {title, description, script, body} = pages[name], next = order[i + 1];
+    const {title, description, script, body} = pages[name];
     const home = name === 'index';
     fs.writeFileSync(`${docs}${name}.html`, `<!doctype html>
 <!-- Built from docs/pages/${name}.html by npm run docs:build. Edit that file instead. -->
@@ -153,7 +156,7 @@ for (const [i, name] of order.entries()) {
 </nav>
 <main>
 ${expand(body).trim()}
-${next && !home ? `\n<p class="next"><a href="${next}.html"><span class="label">Next</span>${pages[next].title}</a></p>\n` : ''}
+${home ? '' : `\n<nav class="turn" aria-label="Previous and next page">${turn('Previous', order[i - 1])}${turn('Next', order[i + 1])}\n</nav>\n`}
 <footer class="small"><span>Path Marcher ${version}</span><a href="${repository}">Code on GitHub</a><a href="${repository}/blob/main/CHANGELOG.md">What’s changed</a></footer>
 </main>
 </div>

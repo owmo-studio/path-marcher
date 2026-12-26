@@ -86,11 +86,12 @@ section h3 { margin: 2.25rem 0 .5rem; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 .pair figcaption, .strip figcaption { margin-top: .625rem; }
 figcaption { font-size: .9375rem; line-height: 1.45; color: var(--graphite); max-width: 38rem; }
-.next { margin-top: 6rem; padding-top: 1.5rem; border-top: 1px solid #d4d4d4; max-width: none; }
-.next a { display: inline-block; font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; line-height: 1.05; text-transform: lowercase; text-decoration: none; }
-.next .label { display: block; margin-bottom: .5rem; }
-.next a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
-.next + footer { margin-top: 4rem; }
+.turn { display: flex; justify-content: space-between; gap: 1.5rem; margin-top: 6rem; padding-top: 1.5rem; border-top: 1px solid #d4d4d4; }
+.turn a { font-size: clamp(1.375rem, 4vw, 1.75rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; text-transform: lowercase; text-decoration: none; }
+.turn .next { margin-left: auto; text-align: right; }
+.turn .label { display: block; margin-bottom: .5rem; }
+.turn a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.turn + footer { margin-top: 4rem; }
 
 /* The material gallery */
 .studies { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.75rem 1.25rem; margin-top: 1.5rem; }
