@@ -39,6 +39,9 @@ To add an image, add a scene to a file in `docs/scenes/` and place it on a page 
 `<demo name="…" title="…">` for one with a slider and code. Rendering all images takes most of a day on a
 laptop. Pass `--samples 32 --scale 0.5 --out drafts` for quick drafts.
 
+Keep the Performance and Troubleshooting sections general. Their advice should apply to any scene, not to one
+example or material on the page.
+
 ## How the renderer behaves
 
 These notes matter when you connect the renderer to another program.

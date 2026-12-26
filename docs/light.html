@@ -289,14 +289,8 @@ const lights = [{
 
 <section>
     <h2>Performance</h2>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Feature</th><th scope="col">Cost</th><th scope="col">Notes</th></tr></thead>
-        <tbody>
-            <tr><td>The first light</td><td>Up to twice the time per sample</td><td>It needs far fewer samples than an emissive shape, so the total time is shorter.</td></tr>
-            <tr><td>More lights</td><td>More noise, about the same time per sample</td><td>Each bounce samples one light, so the lights share the samples.</td></tr>
-            <tr><td>A narrow <code>spread</code></td><td>More noise</td><td>Use a value above 10 where possible.</td></tr>
-        </tbody>
-    </table></div>
+    <p>Sampling a light adds time to each sample, but the image needs far fewer samples than with an emissive shape, so the total time is usually shorter.</p>
+    <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
 </section>
 
 <section>
@@ -304,8 +298,8 @@ const lights = [{
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Swap <code>u</code> and <code>v</code>.</td></tr>
-            <tr><td><strong>The sun is too dim</strong></td><td>Raise <code>radiance</code> into the thousands, or use a larger <code>angle</code>.</td></tr>
-            <tr><td><strong>A light has no effect</strong></td><td>A shape blocks it, such as a closed lampshade around the light. Leave an opening.</td></tr>
+            <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>radiance</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
+            <tr><td><strong>A light has no effect</strong></td><td>A shape may enclose or block it. Move the light, or leave an opening in the shape.</td></tr>
             <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
         </tbody>
     </table></div>

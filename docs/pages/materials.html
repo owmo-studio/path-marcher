@@ -81,32 +81,20 @@ Material getMaterial(Hit hit) {
 
 <section>
     <h2>Performance</h2>
-    <p>These are render times relative to the default grey material, for the same noise level under the same lights.</p>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Material</th><th scope="col">Time</th><th scope="col">How to reduce it</th></tr></thead>
-        <tbody>
-            <tr><td>Matte, cloth, clay, rubber</td><td>About the same</td><td>These are the fastest materials.</td></tr>
-            <tr><td>Sheen</td><td>Up to 2 times</td><td>Lower <code>sheen</code>.</td></tr>
-            <tr><td>Glossy plastic</td><td>1 to 3 times</td><td>Lower <code>ior</code>. Stronger reflections take longer.</td></tr>
-            <tr><td>Clearcoat</td><td>1 to 3 times</td><td>Lower <code>clearcoat</code>.</td></tr>
-            <tr><td>Metal</td><td>1 to 9 times</td><td>Use a low or a high <code>roughness</code>. Values around 0.3 are the slowest.</td></tr>
-            <tr><td>Subsurface scattering</td><td>7 to 40 times</td><td>Use a larger radius, which takes fewer steps inside the material.</td></tr>
-            <tr><td>Emission</td><td>Depends on the scene</td><td>Use a <a href="light.html#light-glow">light</a> for small sources.</td></tr>
-            <tr><td>Glass</td><td>About 30 times or more</td><td>See <a href="glass.html">Glass</a>.</td></tr>
-        </tbody>
-    </table></div>
+    <p>Matte materials render fastest. Reflective materials, such as metal, glossy plastic and clearcoat, need more samples for the same noise level. Subsurface scattering and glass take the longest, because light also travels inside the shape.</p>
+    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares these with other features.</p>
 </section>
 
 <section>
     <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>Plastic has no reflections</strong></td><td>Set <code>ior</code> to about 1.5. The default of 1 doesn’t reflect.</td></tr>
+            <tr><td><strong>A non-metal has no reflections</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t reflect.</td></tr>
             <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
-            <tr><td><strong>Gold looks red in its gaps</strong></td><td>The red value is 1, so red light never fades between bounces. Use the gold in <a href="#real-colors">Realistic albedo values</a>.</td></tr>
+            <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
             <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>
             <tr><td><strong>A color doesn’t get brighter</strong></td><td>All colors except <code>emission</code> are limited to 1. Increase the light instead.</td></tr>
-            <tr><td><strong>Brushed metal has a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
+            <tr><td><strong>Stretched highlights have a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
         </tbody>
     </table></div>
     <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>

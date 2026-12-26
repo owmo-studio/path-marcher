@@ -74,17 +74,17 @@
 </section>
 
 <section>
-    <h2>Examples</h2>
-    <p>These are the sample counts for images in this documentation. Each count was chosen from a noise measurement, so that little visible noise remains.</p>
+    <h2>Typical sample counts</h2>
+    <p>The number of samples depends mostly on the materials and effects in the scene. These counts usually leave little visible noise. Stronger effects need the higher counts.</p>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">Scene</th><th scope="col">Samples</th></tr></thead>
+        <thead><tr><th scope="col">Scene contains</th><th scope="col">Samples</th></tr></thead>
         <tbody>
-            <tr><td>Velvet, felt, terracotta and concrete</td><td>256</td></tr>
-            <tr><td>Marble, terrazzo and lava</td><td>512</td></tr>
-            <tr><td>A foggy scene</td><td>1,024</td></tr>
-            <tr><td>Copper, porcelain and jade</td><td>2,048</td></tr>
-            <tr><td>Clear or frosted glass, gold, and a blurred background</td><td>4,096</td></tr>
-            <tr><td>Ice, honey and opal</td><td>8,192 or more</td></tr>
+            <tr><td>Matte materials only</td><td>256 to 512</td></tr>
+            <tr><td>Fog</td><td>256 to 4,096</td></tr>
+            <tr><td>Reflective materials</td><td>512 to 4,096</td></tr>
+            <tr><td>Subsurface scattering</td><td>1,024 to 4,096</td></tr>
+            <tr><td>Depth of field</td><td>1,024 to 4,096</td></tr>
+            <tr><td>Glass</td><td>2,048 to 8,192</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -98,10 +98,9 @@
             <tr><td><strong>In the whole image</strong></td><td>A small emissive shape lights the scene</td><td><a href="light.html#light-glow">Replace it with a light</a></td></tr>
             <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>Light focused into small areas</td><td>Use larger lights, or <a href="#clean-dots-demo">increase the roughness for bounced light</a></td></tr>
             <tr><td><strong>In glass</strong></td><td><code>roughness</code>, <code>cloudiness</code> or <code>dispersion</code></td><td>Use lower values, larger lights or more samples</td></tr>
-            <tr><td><strong>Colored, in glass</strong></td><td>With <code>dispersion</code>, each path carries a single wavelength</td><td>Use more samples</td></tr>
             <tr><td><strong>In fog</strong></td><td>Light scattered by the fog</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a></td></tr>
             <tr><td><strong>In out-of-focus areas</strong></td><td>Small, bright lights</td><td>Use larger, dimmer lights or a higher <code>fStop</code></td></tr>
-            <tr><td><strong>In the corners of a room</strong></td><td>Light only arrives after several bounces</td><td>Use lighter walls or add a large light inside</td></tr>
+            <tr><td><strong>In enclosed spaces</strong></td><td>Light only arrives after several bounces</td><td>Use lighter materials or add a large light inside</td></tr>
         </tbody>
     </table></div>
 </section>

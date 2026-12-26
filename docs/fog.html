@@ -160,15 +160,7 @@ const lights = [{
 <section>
     <h2>Performance</h2>
     <p>Fog increases render time considerably. Set up the scene without it, then add it.</p>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Fog</th><th scope="col">Time compared with no fog, for the same noise level</th></tr></thead>
-        <tbody>
-            <tr><td>Light haze</td><td>About 1.5 times</td></tr>
-            <tr><td>Thick fog</td><td>About 4 times</td></tr>
-            <tr><td>Thick fog with <code>maxScatters</code> at 8</td><td>About 7 times</td></tr>
-            <tr><td><code>forward</code> at 0.8</td><td>Up to 4 times more</td></tr>
-        </tbody>
-    </table></div>
+    <p>Higher values of <code>density</code>, <code>maxScatters</code> and <code>forward</code> add more noise. Use the lowest values that give the intended look. The <a href="speed.html#cost">Performance page</a> compares fog with other features.</p>
 </section>
 
 <section>
@@ -177,8 +169,8 @@ const lights = [{
         <tbody>
             <tr><td><strong>The sun and sky aren’t visible</strong></td><td>With a <code>falloff</code> of 0, the fog has no upper limit and blocks all sunlight. Set it to 0.1 or more. Use 0 only for interiors lit by <code>lights</code>.</td></tr>
             <tr><td><strong>Fog in daylight looks dark or grey</strong></td><td>Raise <a href="#fog-scatters"><code>maxScatters</code></a> to 4, or to 8 for very thick fog.</td></tr>
-            <tr><td><strong>Bright dots around a light or a beam</strong></td><td>Set <a href="#fog-scatters"><code>maxScatters</code></a> back to 1.</td></tr>
-            <tr><td><strong>Beams aren’t visible</strong></td><td>Increase the light, darken the rest of the scene, or raise <code>density</code>.</td></tr>
+            <tr><td><strong>Bright dots in the fog</strong></td><td>Lower <a href="#fog-scatters"><code>maxScatters</code></a>. The default of 1 causes the fewest.</td></tr>
+            <tr><td><strong>Light beams aren’t visible</strong></td><td>Increase the light, darken the rest of the scene, or raise <code>density</code>.</td></tr>
             <tr><td><strong>The fog is too thick near the ground</strong></td><td>Fog gets thicker below <code>ground</code>. Set <code>ground</code> to the lowest point of the scene.</td></tr>
         </tbody>
     </table></div>

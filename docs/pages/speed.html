@@ -9,7 +9,7 @@ description: What determines render time, and how to reduce it.
 
 <section>
     <h2>Previews</h2>
-    <p>A canvas with half the width and height renders about four times as fast. Use about 32 samples while setting up a scene, and add fog, depth of field and cloudy glass last.</p>
+    <p>A canvas with half the width and height renders about four times as fast. Use about 32 samples while setting up a scene, and add slow features, such as fog, depth of field and glass, last.</p>
 </section>
 
 <section>
@@ -33,7 +33,7 @@ description: What determines render time, and how to reduce it.
             <tr><td><strong>Move patterns to the material</strong></td><td><code>getMaterial</code> runs once per surface hit, while <code>map</code> runs at every step.</td></tr>
         </tbody>
     </table></div>
-    <p>The stones in the example above use this function:</p>
+    <p>This function evaluates noise only near the surface:</p>
     <glsl>
 float rock(vec3 p) {
     float d = sdBox(p, vec3(0.5, 1.6, 0.3)) - 0.05;
@@ -48,17 +48,18 @@ float rock(vec3 p) {
         <p>A limit of 5 is often enough for outdoor scenes. Glass needs 10 or more.</p>
 </demo>
 
-<section>
+<section id="cost">
     <h2>Cost of each feature</h2>
-    <p>These are approximate increases in render time for the same noise level.</p>
+    <p>This table compares each feature with a scene of matte materials, for the same noise level. Low is up to about 2 times the render time, medium is up to about 10 times, and high is more than that. The exact time depends on the scene, its lights and the settings.</p>
     <div class="scroll"><table>
-        <thead><tr><th scope="col">Feature</th><th scope="col">Time</th><th scope="col">Details</th></tr></thead>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Render time</th><th scope="col">Reason</th></tr></thead>
         <tbody>
-            <tr><td>A light in <code>lights</code></td><td>Up to 2 times per sample, but needs far fewer samples</td><td><a href="light.html">Light</a></td></tr>
-            <tr><td>Frosted glass</td><td>Up to 5 times</td><td><a href="glass.html">Glass</a></td></tr>
-            <tr><td>Dispersion</td><td>2 to 5 times</td><td><a href="glass.html">Glass</a></td></tr>
-            <tr><td>Cloudy glass</td><td>4 to 13 times</td><td><a href="glass.html">Glass</a></td></tr>
-            <tr><td>Fog</td><td>1.5 to 7 times</td><td><a href="fog.html">Fog</a></td></tr>
+            <tr><td><a href="light.html">Lights</a></td><td>Low</td><td>Each bounce also samples a light. The image then needs fewer samples.</td></tr>
+            <tr><td><a href="materials.html">Reflective materials</a></td><td>Medium</td><td>Reflections of small, bright areas cause noise.</td></tr>
+            <tr><td><a href="camera.html">Depth of field</a></td><td>Medium</td><td>Small, bright areas that are out of focus cause noise.</td></tr>
+            <tr><td><a href="fog.html">Fog</a></td><td>Medium</td><td>Light scatters at random positions in the air.</td></tr>
+            <tr><td><a href="materials.html#material-subsurface">Subsurface scattering</a></td><td>High</td><td>Each path takes many steps inside the shape.</td></tr>
+            <tr><td><a href="glass.html">Glass</a></td><td>High</td><td>Glass focuses light into small areas, and paths need more bounces.</td></tr>
         </tbody>
     </table></div>
 </section>

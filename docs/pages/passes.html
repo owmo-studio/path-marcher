@@ -98,7 +98,7 @@ const renderer = createRenderer(gl, {
 
 <section>
     <h2>Performance</h2>
-    <p>Passes add almost no render time, but they use GPU memory. There are four groups: <code>beauty</code>, <code>albedo</code>, <code>normal</code> with <code>averageDepth</code>, and all custom passes. Each group uses 16 bytes per pixel, which is about 130 MB at 4K and 560 MB at A2 and 300 dpi. <code>averageDepth</code> also requires the memory for <code>albedo</code>.</p>
+    <p>Passes add almost no render time, but they use GPU memory. There are four groups: <code>beauty</code>, <code>albedo</code>, <code>normal</code> with <code>averageDepth</code>, and all custom passes. Each group uses 16 bytes per pixel, which is about 130 MB at 4K. <code>averageDepth</code> also requires the memory for <code>albedo</code>.</p>
 </section>
 
 <section>

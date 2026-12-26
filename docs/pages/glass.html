@@ -45,14 +45,8 @@ Material getMaterial(Hit hit) {
 
 <section>
     <h2>Performance</h2>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Setting</th><th scope="col">Time compared with clear glass, for the same noise level</th><th scope="col">How to reduce it</th></tr></thead>
-        <tbody>
-            <tr><td><code>roughness</code></td><td>Up to 5 times</td><td>Lower <code>roughness</code>. Light frosting takes about half as long as heavy frosting.</td></tr>
-            <tr><td><code>cloudiness</code></td><td>4 to 13 times</td><td>Use large lights. Paths inside the glass rarely reach small ones.</td></tr>
-            <tr><td><code>dispersion</code></td><td>2 to 5 times</td><td>Use more samples. Each path carries a single wavelength, so the noise is colored.</td></tr>
-        </tbody>
-    </table></div>
+    <p>Glass is one of the slowest materials to render. <code>roughness</code>, <code>cloudiness</code> and <code>dispersion</code> each add more noise, so use the lowest values that give the intended look.</p>
+    <p>Larger lights reduce the noise, because paths inside glass rarely reach small ones. The <a href="speed.html#cost">Performance page</a> compares glass with other features.</p>
 </section>
 
 <section>
@@ -60,9 +54,9 @@ Material getMaterial(Hit hit) {
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
-            <tr><td><strong>Water in a glass isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
+            <tr><td><strong>One glass shape inside another isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
             <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
-            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit. If the object is twice as large, halve the value.</td></tr>
+            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit, so larger objects need a lower value.</td></tr>
         </tbody>
     </table></div>
 </section>

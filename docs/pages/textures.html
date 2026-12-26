@@ -49,7 +49,7 @@ const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};
 
 <section>
     <h2>Performance</h2>
-    <p>Color and masks have almost no effect on render time. Relief takes about 1.5 times as long, mostly because of the shorter steps. Stored shapes take about as long as simple primitives.</p>
+    <p>Color and masks have almost no effect on render time. Relief takes longer, because it needs shorter steps and <code>map</code> reads the image at every step. A stored shape takes about the same time per step however complex it is.</p>
 </section>
 
 <section>
@@ -60,8 +60,8 @@ const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};
             <tr><td><strong>The edge stretches into streaks</strong></td><td>The surface extends past the image. Set <code>wrap: 'repeat'</code>.</td></tr>
             <tr><td><strong>A line is visible at every repeat</strong></td><td>The image doesn’t tile. Its left and right edges must match, and so must its top and bottom edges.</td></tr>
             <tr><td><strong>The image is upside down or mirrored</strong></td><td>Negate the coordinate for that direction.</td></tr>
-            <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number, such as 0.4.</td></tr>
-            <tr><td><strong>Highlights ripple</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
+            <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number to shorten the steps.</td></tr>
+            <tr><td><strong>Reflections on a stored shape are uneven</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
         </tbody>
     </table></div>
     <p>All texture settings are listed in <a href="settings.html#textures">Settings</a>.</p>
