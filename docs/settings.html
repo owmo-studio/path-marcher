@@ -71,7 +71,7 @@
             <tr><td><code>presentation.displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
         </tbody>
     </table></div>
-    <p>Set the canvas size before you create the renderer, and always pass <code>CONTEXT_ATTRIBUTES</code> to the first <code>getContext</code>. Call <code>step()</code> until it returns <code>true</code>, then <code>dispose()</code>. To change the size, create a new renderer.</p>
+    <p>Set the canvas size before you create the renderer, and always pass <code>CONTEXT_ATTRIBUTES</code> to the first <code>getContext</code>. Call <code>step()</code> until it returns <code>true</code>, then <code>dispose()</code>. To change the size, create a new renderer. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error.</p>
 </section>
 
 <section id="scene">
