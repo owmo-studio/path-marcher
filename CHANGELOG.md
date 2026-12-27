@@ -32,8 +32,8 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
   almost along the floor ran out of steps just above it, and now they land on it. Mirror-like floors can still need
   more `maxSteps`.
 - **Fixed** materials with a `transmission` between 0 and 1 losing light and rendering with bright dots. A white polished
-  ball with a `transmission` of 0.2 returned 87% of its light, and now returns all of it with far less noise. Full
-  glass and materials without `transmission` render as before.
+  ball with a `transmission` of 0.2 returned 87% of its light, and now returns all of it with far less noise. Strong
+  colors get darker and richer. Full glass and materials without `transmission` render as before.
 - **Fixed** brushed metal rendering too dark. A white metal with a `roughness` of 0.35 and an `anisotropy` of 0.8 returned
   about 91% of its light seen head-on, and now returns 95%. Metals without `anisotropy` render as before.
 - **Fixed** metal going dark where a pattern pushes its `roughness` above 1. Values outside 0 to 1 now count as 0 or 1. It
