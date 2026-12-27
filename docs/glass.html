@@ -145,6 +145,7 @@ mat.dispersion = <b>1.0</b>;</pre></div>
         <tbody>
             <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
             <tr><td><strong>One glass shape inside another isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
+            <tr><td><strong>The glass is black where it touches something</strong></td><td>Leave a gap of about 0.01 units between glass and anything solid, including the floor it stands on. Where they touch, light passes into the solid as if it were glass and doesn’t come back.</td></tr>
             <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
             <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit, so larger objects need a lower value.</td></tr>
         </tbody>

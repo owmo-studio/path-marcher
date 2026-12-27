@@ -1,0 +1,17 @@
+<!doctype html><script type="module">
+// Which setting changes a pixel? Compares each one on its own with the usual render, sample for sample.
+import {render} from './measure.js';
+import {images} from './scenes.js';
+window.compare = async (name, scale, samples) => {
+    const {bounds, ...picture} = images[name], bounded = {...picture, scene: {...picture.scene, bounds}};
+    const {light} = await render(picture, samples, {scale}), rows = {};
+    for (const [label, what, more] of [['8 samples per draw', picture, {samplesPerDraw: 8}], ['bounds', bounded, {}], ['both', bounded, {samplesPerDraw: 8}]]) {
+        const other = (await render(what, samples, {scale, ...more})).light;
+        let changed = 0, sum = 0, total = 0;
+        for (let i = 0; i < light.length; i++) if (i % 4 < 3) { changed += Math.abs(other[i] - light[i]) > 0.01 * Math.max(0.1, light[i]); sum += other[i]; total += light[i]; }
+        rows[label] = {'changed %': 100 * changed / (light.length * 3 / 4), 'brighter %': 100 * (sum / total - 1)};
+    }
+    return rows;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stress test</title>
+<script type="module">
+import {build, lists, whiteLists} from './features.js';
+import {check, render} from './measure.js';
+import {images} from './scenes.js';
+
+/** One entry of the sweep. Returns the measurements and the picture. */
+window.pair = (name, settings) => check(build(lists[name]), {...settings, white: whiteLists[name] && build(lists[name], {white: true})});
+/** Whether both versions of an entry start, in a tiny picture. */
+window.starts = async name => {
+    for (const white of whiteLists[name] ? [false, true] : [false]) await render({...build(lists[name], {white}), width: 24, height: 24}, 1);
+};
+window.draft = async (name, samples, scale) => {
+    const {url, setup, seconds, light} = await render(images[name], samples, {scale});
+    return {url, setup, seconds, invalid: light.filter((value, i) => !(Number.isFinite(value) && (value >= 0 || i % 4 === 3))).length};
+};
+window.room = async (name, samples, scale) => {
+    const {light, frames, width, height} = await render(build(lists[name], {white: true}), samples, {at: [samples / 2], scale, bounceLimits: {maxSurfaceHits: 512}});
+    // Rows from the top, as a rough picture in numbers.
+    const rows = [];
+    for (let y = height - 4; y >= 0; y -= 4) { let row = ''; for (let x = 0; x < width; x += 4) { let sum = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) sum += light[((y + j) * width + x + i) * 4 + 1] / 16; row += String(Math.round(1000 * (sum - 1))).padStart(5); } rows.push(row); }
+    let sum = 0; for (let i = 0; i < light.length; i += 4) sum += light[i + 1]; return `${(sum / light.length * 4 - 1).toFixed(5)}\n${rows.join('\n')}`;
+};
+window.ready = true;
+</script>
