@@ -103,7 +103,7 @@ try {
         await save('results.json', JSON.stringify({name, samples, width, height, seconds: pictures.map(({seconds}) => seconds), needs: pictures.map(picture => samplesNeeded(picture, samples)), before: total[0], after: total[1], change}));
     } else if (seed === 'print') {
         // As an artwork would: the canvas itself, tiles handed over as they finish, and a changed picture shown at the end.
-        const samples = number('samples', 32), scale = number('scale', 1);
+        const samples = number('samples', 24), scale = number('scale', 1);
         canvas.width = Math.round(print.width * scale);
         canvas.height = Math.round(print.height * scale);
         const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), tiles = [], start = performance.now();
@@ -130,7 +130,8 @@ try {
     } else {
         const name = seed.replaceAll('_', '-');
         if (!Object.hasOwn(images, name)) throw Error(`There is no scene called "${name}"`);
-        const samples = number('samples', 1024), scale = number('scale', 0.75);
+        // Mist takes longer, so these two get fewer samples in the same time.
+        const samples = number('samples', ['market', 'land'].includes(name) ? 512 : 1024), scale = number('scale', 0.75);
         const result = await render(images[name], samples, {at: [samples / 4, samples / 2], scale, checks: address.get('checks') !== 'off'});
         canvas.width = result.width;
         canvas.height = result.height;
