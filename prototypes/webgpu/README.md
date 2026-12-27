@@ -2,7 +2,9 @@
 
 This is an experiment, not part of the package. It answers one question: how much faster could Path Marcher render on WebGPU than on WebGL 2?
 
-It builds on the WebGL 2 speedups in this branch. It takes the draw shader that Path Marcher assembles for a scene, translates it to WebGPU's language in the page, and renders with it in one of two ways:
+[FINDINGS.md](FINDINGS.md) has the answer and the timings.
+
+The prototype builds on the WebGL 2 speedups in this branch. It takes the draw shader that Path Marcher assembles for a scene, translates it to WebGPU's language in the page, and renders with it in one of two ways:
 
 - `single` runs the renderer's own loop, unchanged, in one compute shader.
 - `staged` splits the loop into stages: march, land on a surface, and finish the path. Each stage runs only for the paths that need it, and calls the renderer's own functions. A ray that needs many steps waits in a queue, so it doesn't hold up its neighbors, and a pixel starts its next sample as soon as its path ends.
@@ -27,4 +29,4 @@ To use scenes of your own, save each as `scenes/NAME.json` with `{scene, glslLib
 
 - Fog and textures.
 - Passes other than the beauty pass, and the live view.
-- Scene globals that change between bounces, unless they are `bool`. In stages, a global doesn't last from one bounce to the next by itself, so the renderer has to save it with the path. Nearly all scenes in the documentation keep one `bool` this way.
+- Scene globals that change between bounces, unless they are `bool`. In stages, a global doesn't last from one bounce to the next by itself, so the renderer has to save it with the path. More than half of the pictures in the documentation come from scenes that keep one `bool` this way.
