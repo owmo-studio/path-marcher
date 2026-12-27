@@ -74,15 +74,17 @@ const refused = [['ortho', 'print view'], ['depth of field', 'print view']];
 
 /**
  * The plain scene with a list of features. `white` makes a scene where nothing absorbs or adds light, under a sky of
- * brightness 1, so every pixel should come out as 1. Lights then have a brightness of 1 too.
+ * brightness 1, so every pixel should come out as 1. Lights then have a brightness of 1 too. `changes` holds GLSL lines
+ * that change the first and the second material.
  */
-export function build(list, {white = false} = {}) {
+export function build(list, {white = false, changes = ['', '']} = {}) {
     const has = name => list.includes(name), pick = kind => list.filter(name => features[name] === kind);
     const made = pick('material');
 
     // Two materials get an object each, and a third object has both at once.
     const plain = 'mat.albedo = vec3(0.55, 0.52, 0.48); mat.ior = 1.5; mat.roughness = 0.3;';
-    const first = made.length ? materials[made[0]] : plain, second = made.length > 1 ? materials[made[1]] : made.length ? first : plain.replace('0.3;', '0.9;');
+    const first = (made.length ? materials[made[0]] : plain) + changes[0];
+    const second = (made.length > 1 ? materials[made[1]] : made.length ? first : plain.replace('0.3;', '0.9;')) + changes[1];
     const both = made.length > 1 ? `${first} ${second}` : made.length ? `${first} mat.roughness = min(mat.roughness + 0.3, 1.0);` : plain.replace('0.3;', '0.05;');
 
     let kinds = pick('light').filter(name => lamps[name]);
@@ -177,5 +179,34 @@ names.forEach((a, i) => names.slice(i + 1).forEach(b => {
     if (!refused.some(pair => pair.includes(a) && pair.includes(b))) lists[`${a} + ${b}`] = [a, b];
 }));
 
+
+/**
+ * 144 mixtures of five to eight features at once, with random numbers in the materials. They are the same every time.
+ * Each has the arguments of build().
+ */
+export const mixes = Object.fromEntries(Array.from({length: 144}, (_, i) => {
+    let state = i + 1;
+    const random = () => {
+        state = state + 0x6D2B79F5 | 0;
+        let mixed = Math.imul(state ^ state >>> 15, 1 | state);
+        mixed = mixed + Math.imul(mixed ^ mixed >>> 7, 61 | mixed) ^ mixed;
+        return ((mixed ^ mixed >>> 14) >>> 0) / 2 ** 32;
+    };
+    const between = (low, high) => float(Number((low + (high - low) * random()).toFixed(3)));
+    const pick = (kinds, count) => names.filter(name => kinds.includes(features[name])).map(name => [random(), name]).sort(([a], [b]) => a - b).slice(0, count).map(([, name]) => name);
+    const list = [...pick(['material'], 2), ...pick(['light'], 1 + Math.floor(2 * random())), ...pick(['setting'], Math.floor(3 * random())), ...pick(['air', 'camera', 'data', 'shape'], 2)]
+        .filter((name, i, all) => !refused.some(pair => pair.includes(name) && all.slice(0, i).some(other => pair.includes(other))));
+    const changes = [0, 1].map(() => ` mat.roughness = ${between(0, 1)}; mat.ior = ${between(1.2, 2)};`
+        + (random() < 0.4 ? ` mat.clearcoat = ${between(0, 1)}; mat.clearcoatRoughness = ${between(0, 0.8)};` : '')
+        + (random() < 0.2 ? ` mat.sheen = ${between(0, 1)}; mat.sheenColor = vec3(0.6, 0.8, 0.9); mat.sheenRoughness = ${between(0.1, 1)};` : '')
+        + (random() < 0.2 ? ` mat.metallic = ${between(0, 1)};` : '')
+        + (random() < 0.2 ? ` mat.transmission = ${between(0, 1)};` : '')
+        + (random() < 0.2 ? ` mat.subsurface = ${between(0, 1)}; mat.subsurfaceColor = vec3(0.9, 0.7, 0.6); mat.subsurfaceRadius = vec3(${between(0.02, 0.2)});` : ''));
+    return [`${i + 1}: ${list.join(', ')}`, {list, changes}];
+}));
+
+/** The scene of a pair or mixture, by name. */
+export const pictureOf = (name, white = false) => build(mixes[name]?.list ?? lists[name], {white, changes: mixes[name]?.changes});
+
 /** Those that can be white. A glow adds light by design, and suns are brighter than the sky. */
-export const whiteLists = Object.fromEntries(Object.entries(lists).filter(([, list]) => !list.some(name => ['glow', 'sky sun', 'sun', 'aim only', 'spread', 'picture'].includes(name))));
+export const canBeWhite = name => !(mixes[name]?.list ?? lists[name]).some(feature => ['glow', 'sky sun', 'sun', 'aim only', 'spread', 'picture'].includes(feature));
