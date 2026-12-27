@@ -50,6 +50,7 @@ import {testRoughMetal} from './rough-metal';
 import {testRoughPlastic} from './rough-plastic';
 import {testShuffledPairs} from './shuffled-pairs';
 import {testRoughGlass} from './rough-glass';
+import {testTouchingGlass} from './touching-glass';
 import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testSunAiming} from './sun-aiming';
@@ -159,6 +160,7 @@ async function testMaterials() {
             ['rough-metal', () => testRoughMetal(gl)],
             ['rough-plastic', () => testRoughPlastic(gl)],
             ['rough-glass', () => testRoughGlass(gl)],
+            ['touching-glass', () => testTouchingGlass(gl)],
             ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
             ['sky-suns', () => testSkySuns(gl)],

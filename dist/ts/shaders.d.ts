@@ -48,6 +48,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
+    /** Whether glass shows what touches it. */
+    touchingGlass?: boolean;
     /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */
     defines?: ShaderDefines;
 }

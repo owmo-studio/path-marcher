@@ -115,7 +115,7 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
         float NoL, NoV;
         if (!litFromAbove(s, rayOutgoing, NoL, NoV)) return vec4(0.0);
         float cosHalf = clamp(dot(s.view, s.coatFacet), 0.0, 1.0);
-        return clearcoatLobe(s, NoL, NoV, s.coatFacet, s.mat.clearcoat * F_Dielectric(cosHalf, 1.0, 1.5));
+        return clearcoatLobe(s, NoL, NoV, s.coatFacet, s.mat.clearcoat * coatReflectance(trace, cosHalf));
 
     } else if (rnd < cdf[5]) // REFRACTION
     {
@@ -124,7 +124,7 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
         vec3 transmittance = s.transmittingDielectric * (1.0 - s.F_dielectric);
 #ifdef DISPERSIVE_GLASS
         // Reflections leave the path with all its colors. Only light that enters the glass gets one.
-        if (!trace.isRefracted && trace.wavelength == 0.0 && s.mat.dispersion > 0.0 && iorTransmitted != 1.0) {
+        if ((!trace.isRefracted || meetsNeighbor(trace)) && trace.wavelength == 0.0 && s.mat.dispersion > 0.0 && iorTransmitted != 1.0) {
             transmittance *= pickWavelength(shuffledPair(WAVELENGTH), trace.wavelength);
             iorTransmitted = iorAt(s.mat, trace.wavelength);
         }
@@ -167,7 +167,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 
 #ifdef GLASS
     // Light can leave rough glass toward a lamp in many ways, so check the lamps on the other side.
-    bool leaves = trace.isRefracted && s.roughGlass && ANY_DRAWN;
+    bool leaves = trace.isRefracted && !meetsNeighbor(trace) && s.roughGlass && ANY_DRAWN;
     if (leaves) {
         point = ray.point - ray.normal * (2.0 * surfaceEpsilon(ray.point));
         aim = aimThroughGlass(s, point);

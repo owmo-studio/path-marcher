@@ -91,6 +91,11 @@ float sheenKernel(vec3 n, vec3 view, vec3 light, vec3 facet, float width) {
     return grazing * G_Smith(n, view, light, width * width);
 }
 
+// Share of light that a smooth clear coat reflects. The coat has an ior of 1.5.
+float coatReflectance(in Trace trace, float cosIncident) {
+    return F_Dielectric(cosIncident, meetsNeighbor(trace) ? trace.lastIOR : 1.0, 1.5);
+}
+
 // Share of light that reflects off this facet and gets away. The rest runs into another bump, where
 // nearly all of it enters the material below. That keeps rough plastic and rough coats from losing it.
 float reflectsAway(in Lobes s, vec3 facet, vec2 slopeWidth) {
@@ -198,13 +203,15 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     float loss2 = s.metalLoss * s.metalLoss;
     s.metalSpread = s.metallic == 1.0 ? loss2 / (1.0 + loss2) : 0.0;
 
-    // Fresnel. The tracer tracks a single interior medium surrounded by air.
-    s.fromInside = trace.isRefracted;
+    // Fresnel. What touches glass comes after it directly, and otherwise air does.
+    s.fromInside = trace.isRefracted && !meetsNeighbor(trace);
     s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
-    s.iorTransmitted = trace.isRefracted ? 1.0 : mat.ior;
+    s.iorTransmitted = s.fromInside ? 1.0 : mat.ior;
 #ifdef DISPERSIVE_GLASS
-    if (!trace.isRefracted && trace.wavelength > 0.0) s.iorTransmitted = iorAt(mat, trace.wavelength);
+    if (!s.fromInside && trace.wavelength > 0.0) s.iorTransmitted = iorAt(mat, trace.wavelength);
 #endif
+    // Matte materials leave `ior` at 1, which stands for no reflection. Under glass it would make a mirror.
+    if (meetsNeighbor(trace) && transmission <= 0.0 && mat.ior <= 1.0) s.iorTransmitted = s.iorIncident;
 #ifdef GLASS
     s.roughGlass = s.transmittingDielectric > 0.0 && s.iorIncident != s.iorTransmitted
         && max(mat.roughnessX, mat.roughnessY) > 1e-4;
@@ -212,7 +219,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 #endif
     vec3 v = normalize(-rayIncoming);
     float reflectance = baseReflectance(s, clamp(abs(dot(v, h)), 0.0, 1.0), s.F_dielectric, s.F);
-    float F_clearcoat = mat.clearcoat > 0.0 ? F_Dielectric(clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0), 1.0, 1.5)
+    float F_clearcoat = mat.clearcoat > 0.0 ? coatReflectance(trace, clamp(abs(dot(v, h_clearcoat)), 0.0, 1.0))
                                             * reflectsAway(s, h_clearcoat, vec2(s.coatWidth)) : 0.0;
 
     // Lobe Weights

@@ -16,6 +16,9 @@ struct Trace {
     bool isRefracted;
     bool hasBeenRefracted;
     float lastIOR;
+#ifdef KEEPS_PIECES
+    bool touches; // whether the last hit was where another shape touches the glass around the path, without any air
+#endif
 #ifdef DISPERSIVE_GLASS
     float wavelength; // the one color that this path follows, or 0 while it carries all of them
 #endif
@@ -38,6 +41,9 @@ Trace newTrace() {
     Trace trace;
     trace.isRefracted = trace.hasBeenRefracted = false;
     trace.lastIOR = trace.facingWeight = 1.0;
+#ifdef KEEPS_PIECES
+    trace.touches = false;
+#endif
 #ifdef DISPERSIVE_GLASS
     trace.wavelength = 0.0;
 #endif
@@ -52,6 +58,15 @@ Trace newTrace() {
 #endif
 #endif
     return trace;
+}
+
+// Whether the path came through glass to another shape that touches it, so that what follows isn't air.
+bool meetsNeighbor(in Trace trace) {
+#ifdef KEEPS_PIECES
+    return trace.touches;
+#else
+    return false;
+#endif
 }
 
 #include <rayMarch>
@@ -129,6 +144,21 @@ const int EVEN_GLASS_EVENTS = 4;
 const float THINS_AFTER = 256.0, HALVES_EVERY = 128.0;
 #endif
 
+#ifdef KEEPS_PIECES
+// Light goes straight on between touching pieces of glass that bend it equally. A path can cross this many.
+const int MAX_GLASS_CROSSINGS = 1024;
+
+// Whether nothing happens to light that crosses into this material from the glass it's in.
+bool goesStraightInto(in Material mat, in Trace trace) {
+    float ior = mat.ior;
+#ifdef DISPERSIVE_GLASS
+    if (trace.wavelength > 0.0) ior = iorAt(mat, trace.wavelength);
+    else if (mat.dispersion > 0.0) return false;
+#endif
+    return ior == trace.lastIOR && mat.transmission >= 1.0 && mat.metallic <= 0.0 && mat.clearcoat <= 0.0 && mat.emission == vec3(0.0);
+}
+#endif
+
 #ifndef DISABLE_RUSSIAN_ROULETTE
 // End paths at random in proportion to the light they have lost. The others carry what those had.
 bool endsPath(inout vec3 throughput, inout Trace trace) {
@@ -160,6 +190,9 @@ struct Path {
     int bounce, steps;
     float facingRatio, facingAlpha;
     vec3 mediumAbsorption;
+#ifdef KEEPS_PIECES
+    int crossings;          // how often it went straight from one piece of glass into another
+#endif
 #ifdef LIGHT_COUNT
     float lampDist;         // the nearest lamp on this ray
     vec3 lampRadiance;
@@ -230,6 +263,9 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
 #endif
     path.bounce = path.steps = 0;
     path.facingRatio = path.facingAlpha = 0.0;
+#ifdef KEEPS_PIECES
+    path.crossings = 0;
+#endif
 #ifdef LIGHT_COUNT
     path.lampRadiance = path.checkWeight = vec3(0.0);
 #endif
@@ -247,6 +283,14 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
     path.marched = 0;
 #endif
     return path;
+}
+
+// Take on what the inside of a material does to light.
+void enterMedium(inout Path path, in Material mat) {
+    path.mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
+#ifdef CLOUDY_GLASS
+    path.mediumCloudiness = mat.cloudiness;
+#endif
 }
 
 // Collect the light at the end of a ray and turn the path there. Returns whether it goes on. The light check from
@@ -421,6 +465,30 @@ bool turnPath(inout Path path, Ray ray) {
     return false;
 #endif
 
+#ifdef KEEPS_PIECES
+    path.trace.touches = ray.touches;
+    if (ray.touches) {
+        if (ray.goesOn || goesStraightInto(mat, path.trace)) {
+            // This is no surface to the path, so it doesn't count as a hit.
+            path.facingRatio -= facing;
+            path.facingAlpha -= path.trace.facingWeight * facing;
+            path.steps += ray.steps;
+            path.origin = ray.point;
+            if (!ray.goesOn) {
+                path.origin -= ray.normal * (2.0 * surfaceEpsilon(ray.point));
+                enterMedium(path, mat);
+            }
+#ifdef CLOUDY_GLASS
+            path.glassEvents++; // the next scatter needs numbers of its own
+#endif
+            path.bounce--;
+            return ++path.crossings < MAX_GLASS_CROSSINGS;
+        }
+        // Light spreads less inside glass and is brighter there. What glows looks the same as with air between.
+        mat.emission *= path.trace.lastIOR * path.trace.lastIOR;
+    }
+#endif
+
     // BSDF
     vec3 outDirection;
 #ifdef SHARES_SKY
@@ -451,12 +519,9 @@ bool turnPath(inout Path path, Ray ray) {
     path.throughput *= bsdf.rgb / bsdf.a;
 
     // An entry sets the medium for subsequent segments, including internal reflections.
-    if (path.trace.isRefracted && !path.trace.hasBeenRefracted) {
-        path.mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
-#ifdef CLOUDY_GLASS
-        path.mediumCloudiness = mat.cloudiness;
-#endif
-    }
+    bool enters = path.trace.isRefracted && !path.trace.hasBeenRefracted;
+    if (meetsNeighbor(path.trace)) enters = dot(outDirection, ray.normal) < 0.0;
+    if (enters) enterMedium(path, mat);
 
     // Offset into the hemisphere of the outgoing ray, including internal reflections.
     path.direction = outDirection;
@@ -549,7 +614,7 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
     // This always ends long before the count does. The count shows graphics drivers that it ends.
     for (int turn = 0; turn < 0x7fffffff; ++turn) {
         aimPath(path);
-        bool goesOn = followPath(path, rayMarch(path.origin, path.direction, path.limit, true));
+        bool goesOn = followPath(path, rayMarch(path.origin, path.direction, path.limit, true, path.trace.isRefracted));
 #ifdef LIGHT_COUNT
         checkLights(path);
 #endif

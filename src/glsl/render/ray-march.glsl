@@ -6,6 +6,10 @@ struct Ray {
     float side;
     int steps;
     bool hit;
+#ifdef KEEPS_PIECES
+    bool touches; // the ray came through glass, and another shape touches the glass here
+    bool goesOn;  // that shape has the same material ID, so it's one piece with the glass
+#endif
 };
 
 Ray newRay() {
@@ -15,6 +19,9 @@ Ray newRay() {
     ray.point = vec3(0.0);
     ray.steps = 0;
     ray.hit = false;
+#ifdef KEEPS_PIECES
+    ray.touches = ray.goesOn = false;
+#endif
     return ray;
 }
 
@@ -85,6 +92,36 @@ vec2 crossBounds(vec3 rayOrigin, vec3 rayDirection) {
 }
 #endif
 
+#ifdef KEEPS_PIECES
+// Read the map with the same numbers for the same shapes every time.
+SDF pieceAt(vec3 p, bool insideGlass) {
+    pieceCount = 0;
+    inGlass = insideGlass;
+    SDF here = map(p);
+    inGlass = false;
+    return here;
+}
+
+SDF pieceAt(vec3 p) { return pieceAt(p, true); }
+
+// The direction out of a piece of glass, from what the map says at a point `p` just inside. Readings inside another
+// shape say nothing about this one, so an axis with one of them goes by its other side.
+vec3 glassNormal(vec3 p, SDF here, vec3 rayDirection) {
+    float e = 2.0 * surfaceEpsilon(p);
+    vec3 gradient = vec3(0.0), readings = vec3(0.0);
+    for (int i = 0; i < 6; i++) {
+        vec3 axis = vec3(i % 3 == 0, i % 3 == 1, i % 3 == 2) * (i < 3 ? 1.0 : -1.0);
+        SDF near = pieceAt(p + e * axis);
+        if (near.dist > 0.0 || near.piece == here.piece) {
+            gradient += (near.dist - here.dist) * axis;
+            readings += abs(axis);
+        }
+    }
+    gradient /= max(readings, vec3(1.0));
+    return dot(gradient, rayDirection) > 0.0 ? normalize(gradient) : rayDirection;
+}
+#endif
+
 // Rays cross a cell plane in one step if it lies within this share of the distance to the nearest shape.
 #define WALL_TRUST 0.5
 
@@ -98,6 +135,10 @@ struct March {
     float startSide; // the sign of the distance where it began, or 0 before the first step
     float lower, upper; // a surface lies between these, once upper isn't negative
     float lowerClearance, upperClearance;
+#ifdef KEEPS_PIECES
+    bool inside;     // whether it goes through glass
+    int piece;       // which shape that is
+#endif
 #ifdef LONGER_STEPS
     float slope;     // how fast the clearance has been changing along the ray, from -1 to 1
 #endif
@@ -108,13 +149,18 @@ struct March {
 #endif
 };
 
-March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit) {
+// `inside` says that the ray goes through glass.
+March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool inside) {
     March march;
     march.dist = march.startSide = march.lower = march.lowerClearance = march.upperClearance = 0.0;
     march.upper = -1.0;
     march.end = limit;
     march.over = march.hit = false;
     march.steps = 0;
+#ifdef KEEPS_PIECES
+    march.inside = inside;
+    march.piece = 0;
+#endif
 #ifdef LONGER_STEPS
     march.slope = -1.0;
 #endif
@@ -124,10 +170,10 @@ March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit) {
 #endif
 #ifdef SCENE_HAS_BOUNDS
     // There is nothing to find outside the box, so start where the ray enters it and stop where it leaves.
-    vec2 inside = crossBounds(rayOrigin, rayDirection);
-    march.end = min(inside.y, limit);
-    march.over = inside.x >= march.end;
-    march.dist = march.lower = march.over ? march.end : inside.x;
+    vec2 box = crossBounds(rayOrigin, rayDirection);
+    march.end = min(box.y, limit);
+    march.over = box.x >= march.end;
+    march.dist = march.lower = march.over ? march.end : box.x;
 #endif
     return march;
 }
@@ -138,7 +184,16 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     if (march.steps >= MAX_STEPS) return false;
     float dist = march.dist;
     vec3 point = rayOrigin + rayDirection * dist;
+#ifdef KEEPS_PIECES
+    SDF here = pieceAt(point, march.inside);
+    float field = here.dist;
+    if (march.startSide == 0.0) {
+        march.inside = march.inside && field < 0.0;
+        march.piece = here.piece;
+    }
+#else
     float field = map(point).dist;
+#endif
     if (march.startSide == 0.0) march.startSide = sign(field);
     if (field == 0.0) {
         march.hit = true;
@@ -148,6 +203,20 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     // A small positive clearance can persist along a ray that misses the surface.
     // Keep probing forward until the field reaches zero or changes sign.
     float clearance = march.startSide * field;
+#ifdef KEEPS_PIECES
+    if (march.inside && clearance > 0.0) {
+        // Another shape starts here, so this is as far beyond the glass as inside that. finishMarch() finds out what it is.
+        bool ends = here.piece != march.piece;
+#ifdef SCENE_HAS_CUT_FACES
+        // The next cell can hold another shape under the same number.
+        if (!ends && (march.beforeFace >= 0.0 || march.upper >= 0.0)) {
+            ends = !sameID(here.matID, pieceAt(rayOrigin + rayDirection * march.lower).matID);
+            if (!ends && march.upper < 0.0) march.beforeFace = -1.0;
+        }
+#endif
+        if (ends) clearance = -clearance;
+    }
+#endif
 #ifdef LONGER_STEPS
     if (march.upper < 0.0) {
         // Steps can be longer than the clearance. That is safe if the clear space around both ends covers the
@@ -251,6 +320,44 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     return true;
 }
 
+#ifdef KEEPS_PIECES
+// Find out what comes after the glass that a ray got to the end of.
+void leaveGlass(inout Ray ray, March march, vec3 rayOrigin, vec3 rayDirection) {
+    float e = 2.0 * surfaceEpsilon(ray.point);
+    vec3 within = rayOrigin + rayDirection * march.lower;
+    SDF here = pieceAt(within);
+    ray.hit = true;
+    ray.side = -1.0;
+    ray.matID = here.matID;
+
+    // A shape with the same material ID is part of this one. The path goes on along the ray, since there is no surface
+    // between them that has a normal.
+    vec3 ahead = rayOrigin + rayDirection * (march.upper < 0.0 ? march.dist + e : march.upper);
+    SDF next = pieceAt(ahead);
+    ray.touches = ray.goesOn = next.dist < 0.0 && sameID(here.matID, next.matID);
+    if (ray.goesOn) {
+        ray.point = ahead;
+        ray.normal = rayDirection;
+        return;
+    }
+
+#ifdef SCENE_HAS_CUT_FACES
+    ray.normal = march.cut.xyz;
+#endif
+    if (ray.normal == vec3(0.0)) ray.normal = glassNormal(within, here, rayDirection);
+    // Look where the path would go on. Shapes that touch can have a sliver of air between them from rounding. In a gap
+    // that thin, a path would start inside the next shape without having entered it.
+    next = pieceAt(ray.point + e * ray.normal);
+    ray.touches = next.dist < 0.0;
+    if (ray.touches) ray.matID = next.matID;
+#ifdef SCENE_HAS_SURFACE_NORMAL
+    // The scene's own normal can't tell which of two shapes is meant.
+    vec3 supplied;
+    if (!ray.touches && suppliedNormal(ray.point, rayDirection, -1.0, supplied)) ray.normal = supplied;
+#endif
+}
+#endif
+
 // What a march came to. Without `shade`, only whether a surface is in the way.
 Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
 #ifdef SCENE_HAS_BOUNDS
@@ -261,31 +368,54 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
     // A ray almost along a surface can run out of steps just short of it. Land it there if the gap is less than a
     // thousandth of the way, which is about a pixel. A far floor would otherwise end in a black line.
     bool lands = shade && !march.hit && march.steps >= MAX_STEPS && march.dist < march.end && march.lowerClearance < 1e-3 * march.dist;
-    if ((!march.hit && !lands) || !shade) return Ray(march.dist, vec3(-1.0), point, vec3(0.0), march.startSide, march.steps, march.hit);
+    Ray ray = newRay();
+    ray.dist = march.dist;
+    ray.point = point;
+    ray.normal = vec3(0.0);
+    ray.side = march.startSide;
+    ray.steps = march.steps;
+    ray.hit = march.hit;
+    if ((!march.hit && !lands) || !shade) return ray;
+#ifdef KEEPS_PIECES
+    if (march.inside) {
+        leaveGlass(ray, march, rayOrigin, rayDirection);
+        return ray;
+    }
+#endif
 #ifdef SCENE_HAS_CUT_FACES
     if (march.cut.xyz != vec3(0.0)) {
         SDF beyond = map(rayOrigin + rayDirection * march.cut.w);
-        return Ray(march.dist, beyond.matID, point, march.cut.xyz, sign(beyond.dist), march.steps, true);
-    }
+        ray.matID = beyond.matID;
+        ray.normal = march.cut.xyz;
+        ray.side = sign(beyond.dist);
+    } else
 #endif
-    SDF sdf = map(point);
-    vec3 normal = calcNormal(point, rayDirection, march.startSide);
-    if (lands) {
-        // One that is on its way out isn't about to land.
-        lands = march.startSide * dot(normal, rayDirection) < 0.0;
-        point -= sdf.dist * normal;
+    {
+        SDF sdf = map(point);
+        ray.matID = sdf.matID;
+        ray.normal = calcNormal(point, rayDirection, march.startSide);
+        ray.side = sign(sdf.dist);
+        if (lands) {
+            // One that is on its way out isn't about to land.
+            ray.hit = march.startSide * dot(ray.normal, rayDirection) < 0.0;
+            ray.point -= sdf.dist * ray.normal;
+        }
     }
-    return Ray(march.dist, sdf.matID, point, normal, sign(sdf.dist), march.steps, march.hit || lands);
+    return ray;
 }
 
 // March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.
-Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
-    March march = startMarch(rayOrigin, rayDirection, limit);
+Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade, bool inside) {
+    March march = startMarch(rayOrigin, rayDirection, limit, inside);
     // The fixed count shows graphics drivers that the loop ends. Some slow down loops they aren't sure about.
     if (!march.over) for (int i = 0; i < MAX_STEPS; ++i) {
         if (!marchStep(march, rayOrigin, rayDirection, shade)) break;
     }
     return finishMarch(march, rayOrigin, rayDirection, limit, shade);
+}
+
+Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
+    return rayMarch(rayOrigin, rayDirection, limit, shade, false);
 }
 
 Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) { return rayMarch(rayOrigin, rayDirection, float(MAX_DIST), true); }

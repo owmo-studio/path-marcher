@@ -71,6 +71,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
+    /** Whether glass shows what touches it. */
+    touchingGlass?: boolean;
     /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */
     defines?: ShaderDefines;
 }
@@ -161,7 +163,11 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
     if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT\n';
     if (longerSteps) bodies.sceneBounds += '\n#define LONGER_STEPS\n';
     if (bodies.surfaceNormal) bodies.materialForm += '#define SCENE_HAS_SURFACE_NORMAL\n';
-    bodies.materialForm += settingDefines([source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n'));
+    const sceneCode = [source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n');
+    const settings = settingDefines(sceneCode);
+    bodies.materialForm += settings;
+    // Shapes touch without air only where the scene joins them. Other scenes keep the simpler union.
+    const keepsPieces = (options.touchingGlass ?? true) && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
     if (options.library) parts.push(['library', options.library]);
     if (options.textures) parts.push(['textures', options.textures]);
@@ -169,7 +175,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
     // #version must stay first. Defines follow it so the header can test them.
     const versionEnd = shaderHeader.indexOf('\n');
     let assembled = literal(shaderHeader.slice(0, versionEnd + 1), 'header', 1);
-    const defines = defineLines(options.defines);
+    const defines = defineLines({...options.defines, ...keepsPieces && {KEEPS_PIECES: true}});
     if (defines) assembled = join(assembled, literal(`${defines}\n`, 'defines', 1));
     assembled = join(assembled, expand(shaderHeader.slice(versionEnd + 1), 'header', bodies, 0, 2));
     for (const [name, text] of parts) {
@@ -220,10 +226,10 @@ export function makeShaders(
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
 ): Shaders {
-    const {map, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
+    const {map, touchingGlass, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
-        ...limits, library, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures),
+        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures),
         modules: {
             map, surfaceMaterial, environment, cutFace, sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
