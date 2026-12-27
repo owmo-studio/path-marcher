@@ -23,8 +23,9 @@ for (const words = process.argv.slice(2); words.length;) {
 }
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
 if (!scenes.length) scenes.push('home-hero', 'glass-hero', 'light-hero', 'study-beeswax');
-// These only get checked: the first two glow, and the others have fog.
-const checked = [...scenes, 'study-lava', 'light-glow', 'fog-beams', 'fog-density-4'];
+// These only get checked, because they glow or have fog. Fog comes last, in small tiles and one sample a draw, since
+// larger draws of it have crashed an M1 Pro.
+const glowing = ['study-lava', 'light-glow'], foggy = ['fog-beams', 'fog-density-4'];
 
 const LIGHT = ['background', 'emission', 'volume', 'diffuse', 'specular', 'transmission'];
 const every = ['beauty', ...LIGHT, 'albedo', 'alpha', 'normal', 'averageDepth'];
@@ -106,11 +107,11 @@ const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
 const until = Date.now() + flags.minutes * 60_000;
 const skipped = [];
 try {
-    for (const scene of checked) {
-        // Small pictures first: do the passes add up, leave beauty alone, and match with several samples a draw?
+    // Small pictures first: do the passes add up, leave beauty alone, and match with several samples a draw?
+    const checkPasses = async (scene, fog) => {
         try {
-            const small = {size: Math.min(flags.size, 256), read: true};
-            const plain = await run(scene, 'no passes', small), all = await run(scene, 'all passes', small), eight = await run(scene, 'all passes, 8 a draw', small);
+            const small = {size: Math.min(flags.size, 256), read: true, ...fog && {tile: 64}};
+            const plain = await run(scene, 'no passes', small), all = await run(scene, 'all passes', small), eight = fog ? all : await run(scene, 'all passes, 8 a draw', small);
             const other = flags.against && await run(scene, 'other version', small);
             if (!results.gpu) say(`${results.gpu = all.gpu}, ${results.most = all.most} images at once`);
             const beauty = all.passes.beauty.filter((_, i) => i % 4 < 3);
@@ -126,13 +127,14 @@ try {
             };
             results.checks.push(check);
             const eightOff = Math.max(...Object.values(check.worstEight));
-            say(`${check.worstSum < 1e-3 && eightOff < 1e-2 && check.picture <= 1 && !(check.other > 1) ? 'pass' : 'LOOK'}  ${scene}: light adds up to within ${check.worstSum.toExponential(1)}. With 8 samples a draw (${check.draws.join(' to ')} draws), passes differ by up to ${eightOff.toExponential(1)}. Canvas levels off: ${check.picture} with passes${other ? `, ${check.other} from the other version` : ''}. Means: ${LIGHT.filter(name => name in check.means).map(name => `${name} ${check.means[name].toPrecision(3)}`).join(', ')}`);
+            say(`${check.worstSum < 1e-3 && eightOff < 1e-2 && check.picture <= 1 && !(check.other > 1) ? 'pass' : 'LOOK'}  ${scene}: light adds up to within ${check.worstSum.toExponential(1)}. ${fog ? '' : `With 8 samples a draw (${check.draws.join(' to ')} draws), passes differ by up to ${eightOff.toExponential(1)}. `}Canvas levels off: ${check.picture} with passes${other ? `, ${check.other} from the other version` : ''}. Means: ${LIGHT.filter(name => name in check.means).map(name => `${name} ${check.means[name].toPrecision(3)}`).join(', ')}`);
         } catch (error) {
             say(`FAIL  ${scene}: ${String(error).split('\n')[0]}`);
             results.checks.push({scene, error: String(error)});
         }
         save();
-    }
+    };
+    for (const scene of [...scenes, ...glowing]) await checkPasses(scene);
     // Take turns, so that anything else the computer does falls on every variant alike. Round 0 only compiles the shaders.
     for (let round = 0; round <= flags.rounds; round++) {
         for (const scene of scenes) for (const variant of round % 2 ? Object.keys(variants) : Object.keys(variants).reverse()) {
@@ -159,6 +161,8 @@ try {
         }
     }
     if (skipped.length) say(`Out of time, so ${skipped.length} jobs were left out.`);
+    say('');
+    for (const scene of foggy) await checkPasses(scene, true);
 } finally {
     save();
     await browser.close();
