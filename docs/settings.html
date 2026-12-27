@@ -223,7 +223,7 @@
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
-            <tr><td><code>bounceLimits.maxSurfaceHits</code></td><td>64</td><td>The maximum number of surface hits in a path, including the first.</td></tr>
+            <tr><td><code>bounceLimits.maxSurfaceHits</code></td><td>64</td><td>The maximum number of surface hits in a path, including the first. Raise it to 512 for closed rooms with walls lighter than about 0.9. At 0.95, 64 hits lose 4% of the light.</td></tr>
             <tr><td><code>bounceLimits.rouletteDepth</code></td><td>4</td><td>The number of hits after which dim paths may end early. This saves time without changing the average brightness.</td></tr>
             <tr><td><code>marchLimits.maxSteps</code></td><td>2048</td><td>The maximum number of steps per ray.</td></tr>
             <tr><td><code>marchLimits.maxDistance</code></td><td>128</td><td>The maximum length of a ray in scene units. Beyond it, the ray returns the sky.</td></tr>

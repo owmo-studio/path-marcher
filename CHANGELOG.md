@@ -31,6 +31,18 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
 - **Fixed** a black line at the horizon with the camera close to a large floor, or with a high `maxDistance`. Rays
   almost along the floor ran out of steps just above it, and now they land on it. Mirror-like floors can still need
   more `maxSteps`.
+- **Fixed** materials with a `transmission` between 0 and 1 losing light and rendering with bright dots. A white polished
+  ball with a `transmission` of 0.2 returned 87% of its light, and now returns all of it with far less noise. Strong
+  colors get darker and richer. Full glass and materials without `transmission` render as before.
+- **Fixed** brushed metal rendering too dark. A white metal with a `roughness` of 0.35 and an `anisotropy` of 0.8 returned
+  about 91% of its light seen head-on, and now returns 95%. Metals without `anisotropy` render as before.
+- **Fixed** metal going dark where a pattern pushes its `roughness` above 1. Values outside 0 to 1 now count as 0 or 1. It
+  returned about half its light at 1.3.
+- **Fixed** very milky glass rendering too dark. With a `cloudiness` of 60, a slab one unit thick lost 9% of its light, and
+  too little came through. Now it loses none. Glass that light scatters in less than about 250 times renders as before.
+- **Fixed** thin lines on surfaces that use `snoise`, most of all polished ones. The noise jumped slightly between two
+  cells, and now it's smooth. Its pattern keeps its size, strength and place, but shapes and textures made with it change
+  a little. To keep an old artwork exactly as it was, stay on the version it was made with.
 
 ## 1.5.0
 

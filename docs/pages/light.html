@@ -64,6 +64,7 @@ description: Sphere, panel, tube, spot and sun lights, their settings, and the s
     <h2>Visibility</h2>
     <p>Lights are invisible to the camera by default, so they can be placed inside the frame. They are always visible in reflections and through glass.</p>
     <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, panel and tube examples above.</p>
+    <p>A light also blocks the light of others, even when it is invisible. A sphere between the sun and the ground casts a shadow. A panel only blocks light that comes from behind it.</p>
 </section>
 
 <section id="light-glow">
@@ -109,6 +110,8 @@ vec3 environment(vec3 direction) {
             <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>radiance</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
             <tr><td><strong>A light has no effect</strong></td><td>A shape may enclose or block it. Move the light, or leave an opening in the shape.</td></tr>
             <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
+            <tr><td><strong>There is a shadow, but no shape that casts it</strong></td><td>An invisible light is in the way of another light. Move it out of the way.</td></tr>
+            <tr><td><strong>A visible light has stepped edges</strong></td><td>It is so much brighter than white that partly covered pixels also show as white. Render at twice the size and shrink the finished image.</td></tr>
         </tbody>
     </table></div>
     <p>All light settings are listed in <a href="settings.html#lights">Settings</a>.</p>

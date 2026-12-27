@@ -1,4 +1,5 @@
 import {testUnitSphere} from './unit-sphere';
+import {testSmoothNoise} from './smooth-noise';
 import {testCameraRegistration} from './camera-registration';
 import {testCameraLens} from './camera-lens';
 import {testSceneDefaults} from './scene-defaults';
@@ -27,6 +28,7 @@ import {testSheen} from './sheen';
 import {testClearcoat} from './clearcoat';
 import {readMaterialSamples} from './read-material-samples';
 import {testAnisotropicMetal} from './anisotropic-metal';
+import {testHalfGlass} from './half-glass';
 import {testIsotropicMetal} from './isotropic-metal';
 import {testEonGrazing} from './eon-grazing';
 import {testDielectricEntry} from './dielectric-entry';
@@ -128,6 +130,7 @@ async function testMaterials() {
             ['shuffled-pairs', () => testShuffledPairs(gl)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
+            ['smooth-noise', () => testSmoothNoise(gl)],
             ['march-budget', () => testMarchBudget(gl)],
             ['march-settings', () => testMarchSettings(gl)],
             ['longer-steps', () => testLongerSteps(gl)],
@@ -156,6 +159,7 @@ async function testMaterials() {
             ['rough-metal', () => testRoughMetal(gl)],
             ['rough-plastic', () => testRoughPlastic(gl)],
             ['rough-glass', () => testRoughGlass(gl)],
+            ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],

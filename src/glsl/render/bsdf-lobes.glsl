@@ -26,6 +26,7 @@ struct Lobes {
     float transmittingDielectric;
     float opaqueShare;           // opaqueDielectric, or 0 when that share has no color to return
     float iorIncident, iorTransmitted;
+    bool fromInside;             // whether light arrives through the material itself
     float metalLoss;             // light a white metal loses between its bumps, per unit it reflects
     float metalSpread;           // share of a metal's bounces sent evenly, instead of off a facet
 #ifdef GLASS
@@ -47,16 +48,20 @@ struct Lobes {
 // that bounces between them. Returns that lost light per unit reflected, (1 - E) / E, where E is
 // the share a white metal reflects toward this view. The formula was fitted to E by integration:
 // a white metal then reflects between 98.8% and 100.1% of its light at any angle and roughness.
-// With uneven widths the correction is trimmed so that brushed metal does not gain light.
+// Uneven widths, as on brushed metal, lose about as much as even ones a little narrower than their average. How much
+// narrower was fitted too: brushed metal returns 87% to 100.6% of its light, and mostly 97% or more.
 float lostBetweenBumps(vec3 view, vec2 widths) {
     widths = min(widths, vec2(1.0));
-    float a2 = 0.5 * dot(widths, widths), a = sqrt(a2);
     float z = clamp(view.z, 0.0, 1.0);
     float c = z / max(length(vec3(widths * view.xy, z)), 1e-6);
+    float uneven = abs(widths.x - widths.y) / (widths.x + widths.y);
+    float lean = widths.x > widths.y ? view.y * view.y : view.x * view.x; // toward the narrow side
+    float a = sqrt(0.5 * dot(widths, widths));
+    a *= 1.0 + uneven / (uneven + 0.1) * (0.215 * a * lean - 0.08) - 0.24 * uneven * c * lean;
+    float a2 = a * a;
     float lost = c * (1.0 - c * c) * (0.2065 + 0.417 * c * c * c)
                + a2 * c * (3.7154 + 1.7817 * a * c) + 7.3878 * a2 * a * z * z;
-    float even = 1.0 - 0.36 * abs(widths.x - widths.y) / (widths.x + widths.y);
-    return even * lost / (1.0 + 2.7003 * z * z + a * c * (5.4603 - 3.4162 * c));
+    return lost / (1.0 + 2.7003 * z * z + a * c * (5.4603 - 3.4162 * c));
 }
 
 // Fresnel reflectance of the base at one facet. A colored metal can reflect one channel almost
@@ -65,11 +70,12 @@ float baseReflectance(in Lobes s, float cosIncident, out vec3 F_dielectric, out 
     float cosTheta = max(1e-5, cosIncident);
     vec3 F_metal = s.metallic > 0.0 ? F_Schlick(cosTheta, s.mat.albedo) : vec3(0.0);
     F_dielectric = vec3(F_Dielectric(cosIncident, s.iorIncident, s.iorTransmitted));
-    F = mix(F_dielectric, F_metal, s.metallic);
+    // Seen through glass, the opaque share is the back of a coat of paint. Nothing lies in front of it that reflects.
+    F = mix(F_dielectric * (s.fromInside ? s.transmittingDielectric / max(1.0 - s.metallic, 1e-6) : 1.0), F_metal, s.metallic);
     float reflectance = clamp(max(F.r, max(F.g, F.b)), 0.0, 1.0);
     // Light that bounces between the bumps picks up the metal's color once more.
     F += s.metallic * s.metalLoss * F_metal * s.mat.albedo;
-    F -= s.opaqueDielectric * s.sheenBaseLoss * F_dielectric;
+    if (!s.fromInside) F -= s.opaqueDielectric * s.sheenBaseLoss * F_dielectric;
     return reflectance;
 }
 
@@ -95,13 +101,14 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     mat.albedo = boundedReflectance(mat.albedo);
 
     // Square both, as Blender and glTF do. Equal steps in roughness then look about equally far apart.
-    mat.roughness = max(mat.roughness, 0.0);
+    // A pattern can push them out of range, where metal would lose most of its light.
+    mat.roughness = clamp(mat.roughness, 0.0, 1.0);
     mat.roughness *= mat.roughness;
-    mat.clearcoatRoughness = max(mat.clearcoatRoughness, 0.0);
+    mat.clearcoatRoughness = clamp(mat.clearcoatRoughness, 0.0, 1.0);
     mat.clearcoatRoughness *= mat.clearcoatRoughness;
 
     if (mat.anisotropy != 0.0) {
-        float ani = abs(mat.anisotropy);
+        float ani = min(abs(mat.anisotropy), 1.0);
         if (mat.anisotropy > 0.0) {
             mat.roughnessX = mix(mat.roughness, 1.0, ani);
             mat.roughnessY = mat.roughness;
@@ -192,6 +199,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     s.metalSpread = s.metallic == 1.0 ? loss2 / (1.0 + loss2) : 0.0;
 
     // Fresnel. The tracer tracks a single interior medium surrounded by air.
+    s.fromInside = trace.isRefracted;
     s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
     s.iorTransmitted = trace.isRefracted ? 1.0 : mat.ior;
 #ifdef DISPERSIVE_GLASS
@@ -211,7 +219,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     float subsurface = clamp(mat.subsurface, 0.0, 1.0);
     // Sheen covers only the opaque dielectric endpoint of a metal/glass mixture.
     s.coveredBase = s.opaqueDielectric * (1.0 - s.sheenBaseLoss);
-    s.entersBase = 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(mat.roughnessX, mat.roughnessY));
+    s.entersBase = s.fromInside ? vec3(1.0) : 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(mat.roughnessX, mat.roughnessY));
     s.subsurfaceStrength = subsurface * s.entersBase.r;
     s.diffuseW = (1.0 - subsurface) * clamp(luma(mat.albedo), 0.0, 1.0);
     s.sheenW = sheen * sheenSelectionFactor;

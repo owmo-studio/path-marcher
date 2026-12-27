@@ -98,6 +98,12 @@
             <tr><td><code>pModMirror2(p.xz, size)</code></td><td>Alternate cells are mirrored, so the edges of neighboring cells match.</td></tr>
         </tbody>
     </table></div>
+    <p>To vary each copy, turn its cell number into a random value from 0 to 1. This function returns the same values on every computer. The common <code>fract(sin(…))</code> does not, so the same artwork can look different on another GPU.</p>
+    <div class="code"><pre>float random(vec2 cell) {
+    uvec2 q = uvec2(ivec2(cell)) * uvec2(1597334673u, 3812015801u);
+    uint n = (q.x ^ q.y) * 1597334673u;
+    return float(n &gt;&gt; 8) / 16777216.0;
+}</pre></div>
 </section>
 
 <section id="turning">
