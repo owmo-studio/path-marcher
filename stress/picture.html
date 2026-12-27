@@ -8,6 +8,7 @@
        compare_plastic one scene twice: with the version in stress/before on top, and with this one below
        print           the poster at A2, handed over tile by tile
      In the address: ?samples=1024, &scale=0.75, and &only=fog,wax for pairs and scenes with one of these in their name.
+     &exact=spot,wax + sun for just these pairs or scenes, whichever part is asked for.
      &white=off leaves out the white room.
      Orchestrator saves the first canvas as a PNG, and the files that the page downloads as a zip beside it. -->
 <style>body { margin: 0 } canvas { display: block }</style>
@@ -80,7 +81,7 @@ async function sheet(names, picture, white, settings) {
     await save('results.json', JSON.stringify(results));
 }
 
-const share = (names, part, parts) => names.filter(name => !address.get('only') || address.get('only').split(',').some(word => name.includes(word))).filter((_, i) => i % parts === part - 1);
+const share = (names, part, parts) => address.has('exact') ? address.get('exact').split(',') : names.filter(name => !address.get('only') || address.get('only').split(',').some(word => name.includes(word))).filter((_, i) => i % parts === part - 1);
 
 try {
     const some = seed.match(/^(sweep|checks)_(\d+)_of_(\d+)$/);
