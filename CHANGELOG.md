@@ -34,6 +34,9 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
 - **Fixed** materials with a `transmission` between 0 and 1 losing light and rendering with bright dots. A white polished
   ball with a `transmission` of 0.2 returned 87% of its light, and now returns all of it with far less noise. Full
   glass and materials without `transmission` render as before.
+- **Fixed** thin lines on surfaces that use `snoise`, most of all polished ones. The noise jumped slightly between two
+  cells, and now it's smooth. Its pattern keeps its size, strength and place, but shapes and textures made with it change
+  a little. To keep an old artwork exactly as it was, stay on the version it was made with.
 
 ## 1.5.0
 

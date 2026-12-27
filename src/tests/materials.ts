@@ -1,4 +1,5 @@
 import {testUnitSphere} from './unit-sphere';
+import {testSmoothNoise} from './smooth-noise';
 import {testCameraRegistration} from './camera-registration';
 import {testCameraLens} from './camera-lens';
 import {testSceneDefaults} from './scene-defaults';
@@ -129,6 +130,7 @@ async function testMaterials() {
             ['shuffled-pairs', () => testShuffledPairs(gl)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
             ['unit-sphere', () => testUnitSphere(gl)],
+            ['smooth-noise', () => testSmoothNoise(gl)],
             ['march-budget', () => testMarchBudget(gl)],
             ['march-settings', () => testMarchSettings(gl)],
             ['longer-steps', () => testLongerSteps(gl)],
