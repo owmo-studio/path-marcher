@@ -2,15 +2,15 @@
 <meta charset="utf-8">
 <title>Stress test</title>
 <script type="module">
-import {build, lists, whiteLists} from './features.js';
+import {build, canBeWhite, lists, pictureOf} from './features.js';
 import {check, render} from './measure.js';
 import {images} from './scenes.js';
 
 /** One entry of the sweep. Returns the measurements and the picture. */
-window.pair = (name, settings) => check(build(lists[name]), {...settings, white: whiteLists[name] && build(lists[name], {white: true})});
+window.pair = (name, settings) => check(pictureOf(name), {...settings, white: canBeWhite(name) && pictureOf(name, true)});
 /** Whether both versions of an entry start, in a tiny picture. */
 window.starts = async name => {
-    for (const white of whiteLists[name] ? [false, true] : [false]) await render({...build(lists[name], {white}), width: 24, height: 24}, 1);
+    for (const white of canBeWhite(name) ? [false, true] : [false]) await render({...pictureOf(name, white), width: 24, height: 24}, 1);
 };
 window.draft = async (name, samples, scale) => {
     const {url, setup, seconds, light} = await render(images[name], samples, {scale});

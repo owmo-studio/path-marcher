@@ -258,7 +258,10 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
     if (!march.hit && march.dist >= march.end) march.dist = limit;
 #endif
     vec3 point = rayOrigin + rayDirection * march.dist;
-    if (!march.hit || !shade) return Ray(march.dist, vec3(-1.0), point, vec3(0.0), march.startSide, march.steps, march.hit);
+    // A ray almost along a surface can run out of steps just short of it. Land it there if the gap is less than a
+    // thousandth of the way, which is about a pixel. A far floor would otherwise end in a black line.
+    bool lands = shade && !march.hit && march.steps >= MAX_STEPS && march.dist < march.end && march.lowerClearance < 1e-3 * march.dist;
+    if ((!march.hit && !lands) || !shade) return Ray(march.dist, vec3(-1.0), point, vec3(0.0), march.startSide, march.steps, march.hit);
 #ifdef SCENE_HAS_CUT_FACES
     if (march.cut.xyz != vec3(0.0)) {
         SDF beyond = map(rayOrigin + rayDirection * march.cut.w);
@@ -266,7 +269,13 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
     }
 #endif
     SDF sdf = map(point);
-    return Ray(march.dist, sdf.matID, point, calcNormal(point, rayDirection, march.startSide), sign(sdf.dist), march.steps, true);
+    vec3 normal = calcNormal(point, rayDirection, march.startSide);
+    if (lands) {
+        // One that is on its way out isn't about to land.
+        lands = march.startSide * dot(normal, rayDirection) < 0.0;
+        point -= sdf.dist * normal;
+    }
+    return Ray(march.dist, sdf.matID, point, normal, sign(sdf.dist), march.steps, march.hit || lands);
 }
 
 // March to the first surface, or up to `limit`. Without `shade`, only find out whether one is in the way.

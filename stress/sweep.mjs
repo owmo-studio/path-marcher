@@ -1,4 +1,4 @@
-// Run the pair sweep on this computer's GPU: every feature alone and with every other feature.
+// Run the pair sweep on this computer's GPU: every feature alone and with every other feature, then random mixtures.
 //
 //   node stress/sweep.mjs --out DIR                      every pair without a result yet
 //   node stress/sweep.mjs --out DIR "fog + wax" glass    only names that contain one of these
@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {openPage} from './browser.mjs';
-import {lists} from './features.js';
+import {lists, mixes} from './features.js';
 
 const flags = {samples: 256, scale: 1}, wanted = [];
 for (let args = process.argv.slice(2); args.length;) {
@@ -21,12 +21,12 @@ for (let args = process.argv.slice(2); args.length;) {
 if (!flags.out) throw Error('Say where the results go, such as --out results');
 fs.mkdirSync(flags.out, {recursive: true});
 const [part, parts] = (flags.part ?? '1/1').split('/').map(Number);
-const names = Object.keys(lists).filter(name => !wanted.length || wanted.some(word => name.includes(word))).filter((_, i) => i % parts === part - 1);
+const names = Object.keys({...lists, ...mixes}).filter(name => !wanted.length || wanted.some(word => name.includes(word))).filter((_, i) => i % parts === part - 1);
 
 const {inPage, close} = await openPage('stress/page.html');
 try {
     for (const name of names) {
-        const file = path.join(flags.out, name.replaceAll(' ', '-'));
+        const file = path.join(flags.out, name.replaceAll(/[ :,]+/g, '-'));
         if (fs.existsSync(`${file}.json`) && !flags.again) continue;
         try {
             const {url, white, ...result} = await inPage(page => page.evaluate(([name, settings]) => window.pair(name, settings), [name, {samples: Number(flags.samples), scale: Number(flags.scale)}]));
