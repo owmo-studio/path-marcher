@@ -8,7 +8,7 @@
        compare_plastic one scene twice: with the version in stress/before on top, and with this one below
        clean_hall_2_of_8  the second eighth of the samples for a realistic scene, or for one of the documentation's pictures.
                        stress/combine.mjs puts the parts together
-       print           the poster at A2, handed over tile by tile
+       print           the poster at A2, handed over tile by tile. It tests the size, so it only takes a few samples
      In the address: ?samples=1024, &scale=0.75, and &only=fog,wax for pairs and scenes with one of these in their name.
      &exact=spot,wax + sun for just these pairs or scenes, whichever part is asked for.
      &white=off leaves out the white room.
@@ -112,7 +112,8 @@ try {
         const {artworks} = await import('./artworks.js'), {images: documented} = await import('../docs/scenes/index.js');
         const picture = artworks[name] ?? documented[name];
         if (!picture) throw Error(`There is no scene called "${name}"`);
-        const samples = number('samples', 512);
+        // Fog takes longer.
+        const samples = number('samples', name === 'fog-hero' ? 256 : 512);
         const result = await render(picture, samples, {scale: number('scale', artworks[name] ? 1 : 2 / 3), skip: (part - 1) * samples, tileSize: 512, samplesPerDraw: 8});
         const {width, height, seconds, setup} = result;
         canvas.width = width;
@@ -122,7 +123,7 @@ try {
         await save('results.json', JSON.stringify({name, part: Number(part), parts: Number(parts), samples, width, height, seconds, setup, invalid: invalid(result.light)}));
     } else if (seed === 'print') {
         // As an artwork would: the canvas itself, tiles handed over as they finish, and a changed picture shown at the end.
-        const samples = number('samples', 24), scale = number('scale', 1);
+        const samples = number('samples', 4), scale = number('scale', 1);
         canvas.width = Math.round(print.width * scale);
         canvas.height = Math.round(print.height * scale);
         const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), tiles = [], start = performance.now();
@@ -150,7 +151,7 @@ try {
         const name = seed.replaceAll('_', '-');
         if (!Object.hasOwn(images, name)) throw Error(`There is no scene called "${name}"`);
         // Mist takes longer, so these two get fewer samples in the same time.
-        const samples = number('samples', ['market', 'land'].includes(name) ? 512 : 1024), scale = number('scale', 0.75);
+        const samples = number('samples', {market: 512, land: 512, poster: 256}[name] ?? 1024), scale = number('scale', 0.75);
         const result = await render(images[name], samples, {at: [samples / 4, samples / 2], scale, checks: address.get('checks') !== 'off'});
         canvas.width = result.width;
         canvas.height = result.height;
