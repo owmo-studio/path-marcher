@@ -5,7 +5,7 @@ Renders scenes with known answers, so that faults show up as numbers as well as 
 | File | What it checks |
 | --- | --- |
 | `sweep.mjs` | Every feature alone and with every other one, 434 pairs. Each is rendered normally and with the light checks switched off, and both must be equally bright. |
-| `picture.html` | One part of the test for each seed, for a render queue: the pairs, 14 larger scenes, or a picture at finished quality. The comment at its top lists the seeds. |
+| `picture.html` | One part of the test for each seed, for a render queue: the pairs, 15 larger scenes, or a picture at finished quality. The comment at its top lists the seeds. |
 | `combine.mjs` | Puts the parts of a finished-quality picture together, and lists its grain, its hot spots and which of them don't fade. |
 | `materials.html` | Thousands of random mixtures of all material settings under a white sky. None may return more light than it gets. |
 | `helpers.html` | Every shape and helper of the GLSL library at random points. |
