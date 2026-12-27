@@ -3,13 +3,14 @@ import {readMaterialSamples} from './read-material-samples';
 
 // Share of light that crosses a slab which scatters evenly and absorbs nothing, seen face on. Computed
 // apart from the renderer by counting 24 million photons per case (error 0.0001). At an ior of 1 the
-// integral equation for the slab gives the same numbers: 0.88829, 0.65867 and 0.30907. The last slab is so
-// milky that light scatters about 100 times on average, with 4 million photons (error 0.0002).
-const cloudiness = [2, 2, 2, 10];
-const thickness = [0.125, 0.5, 2, 2];
+// integral equation for the slab gives the same numbers: 0.88829, 0.65867 and 0.30907. In the fourth slab
+// light scatters about 100 times on average, with 4 million photons (error 0.0002). The last one is like milk. Some
+// light would scatter more often there than the renderer follows it, with 1.2 million photons (error 0.0002).
+const cloudiness = [2, 2, 2, 10, 30];
+const thickness = [0.125, 0.5, 2, 2, 2];
 const reference = [
-    {ior: 1, crosses: [0.88831, 0.65851, 0.30889, 0.07832]},
-    {ior: 1.5, crosses: [0.82765, 0.64085, 0.38186, 0.13254]},
+    {ior: 1, crosses: [0.88831, 0.65851, 0.30889, 0.07832, 0.02733]},
+    {ior: 1.5, crosses: [0.82765, 0.64085, 0.38186, 0.13254, 0.0511]},
 ];
 
 const fragment = assembleShader(`

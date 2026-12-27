@@ -36,6 +36,8 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
   glass and materials without `transmission` render as before.
 - **Fixed** brushed metal rendering too dark. A white metal with a `roughness` of 0.35 and an `anisotropy` of 0.8 returned
   about 91% of its light seen head-on, and now returns 95%. Metals without `anisotropy` render as before.
+- **Fixed** very milky glass rendering too dark. With a `cloudiness` of 60, a slab one unit thick lost 9% of its light, and
+  too little came through. Now it loses none. Glass that light scatters in less than about 250 times renders as before.
 - **Fixed** thin lines on surfaces that use `snoise`, most of all polished ones. The noise jumped slightly between two
   cells, and now it's smooth. Its pattern keeps its size, strength and place, but shapes and textures made with it change
   a little. To keep an old artwork exactly as it was, stay on the version it was made with.

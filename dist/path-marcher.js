@@ -4960,6 +4960,8 @@ vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
 const int MAX_GLASS_EVENTS = 1024;
 
 const int EVEN_GLASS_EVENTS = 4;
+
+const float THINS_AFTER = 256.0, HALVES_EVERY = 128.0;
 #endif
 
 #ifndef DISABLE_RUSSIAN_ROULETTE
@@ -5036,7 +5038,8 @@ void aimPath(inout Path path) {
     
     path.scatterDist = 1e30;
     if (path.trace.isRefracted && path.mediumCloudiness > 0.0)
-        path.scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / path.mediumCloudiness;
+        path.scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / path.mediumCloudiness
+            * exp2(max(float(path.glassEvents) - THINS_AFTER, 0.0) / HALVES_EVERY);
     path.limit = min(path.limit, path.scatterDist);
 #endif
 #ifdef FOG
