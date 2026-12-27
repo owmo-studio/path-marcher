@@ -94,10 +94,15 @@ vec2 crossBounds(vec3 rayOrigin, vec3 rayDirection) {
 
 #ifdef KEEPS_PIECES
 // Read the map with the same numbers for the same shapes every time.
-SDF pieceAt(vec3 p) {
+SDF pieceAt(vec3 p, bool insideGlass) {
     pieceCount = 0;
-    return map(p);
+    inGlass = insideGlass;
+    SDF here = map(p);
+    inGlass = false;
+    return here;
 }
+
+SDF pieceAt(vec3 p) { return pieceAt(p, true); }
 
 // The direction out of a piece of glass, from what the map says at a point `p` just inside. Readings inside another
 // shape say nothing about this one, so an axis with one of them goes by its other side.
@@ -180,7 +185,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     float dist = march.dist;
     vec3 point = rayOrigin + rayDirection * dist;
 #ifdef KEEPS_PIECES
-    SDF here = pieceAt(point);
+    SDF here = pieceAt(point, march.inside);
     float field = here.dist;
     if (march.startSide == 0.0) {
         march.inside = march.inside && field < 0.0;

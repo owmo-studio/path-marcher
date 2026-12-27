@@ -145,6 +145,22 @@ async function testCut(gl: WebGL2RenderingContext) {
     return `Cut glass kept its light (${change(cut, whole)}), and so did two shapes with one ID (${change(joined, single)}).`;
 }
 
+// Only light inside glass sees where one shape takes the place of another. Two shapes that are hollowed out together
+// would get a wall between them otherwise.
+async function testHollow(gl: WebGL2RenderingContext) {
+    const scene = join([['p.y', WHITE], ['0.0', 'mat.albedo = vec3(0.1, 0.2, 0.7);'], ['0.0', 'mat.albedo = vec3(0.7, 0.2, 0.1);'], ['0.0', CLEAR]], {
+        map: `SDF map(vec3 p) {
+            vec3 q = p - vec3(-0.3, 0.7, 0.0);
+            SDF scene = opUnion(SDF(sdSphere(q, 0.6), vec3(1)), SDF(sdSphere(q - vec3(0.7, 0.0, 0.0), 0.5), vec3(2)));
+            scene.dist = max(abs(scene.dist) - 0.05, q.z - 0.3);
+            scene = opUnion(scene, SDF(p.y, vec3(0)));
+            return opUnion(scene, SDF(sdBox(p - vec3(0.0, 0.5, 9.0), vec3(0.4)), vec3(3)));
+        }`,
+    });
+    const on = (await render(gl, scene)).beauty!, off = (await render(gl, {...scene, touchingGlass: false})).beauty!;
+    on.forEach((value, i) => expectNear(`Light on hollow shapes at value ${i}`, value, off[i], 1e-6));
+}
+
 // Scenes that can't have glass touching anything keep the simpler union.
 function testWhereUsed() {
     const uses = (scene: Partial<Scene>) => makeShaders(scene).pass.draw.includes('#define KEEPS_PIECES');
@@ -162,6 +178,7 @@ function testWhereUsed() {
 export async function testTouchingGlass(gl: WebGL2RenderingContext) {
     testWhereUsed();
     const reports = [await testEvenLight(gl), await testSheets(gl), await testCut(gl)];
+    await testHollow(gl);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Touching glass raised a WebGL error');
     return reports.join('\n');
 }

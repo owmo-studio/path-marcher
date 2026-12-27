@@ -12,6 +12,7 @@ struct SDF {
 };
 
 int pieceCount = 0;
+bool inGlass = false; // whether the map is read for light inside glass
 
 // Scenes write SDF(dist, matID), as ever.
 SDF newSDF(float dist, vec3 matID) { return SDF(dist, matID, 0); }
@@ -137,8 +138,9 @@ SDF opUnion(SDF a, SDF b) {
 #ifdef KEEPS_PIECES
     if (a.piece == 0) a.piece = ++pieceCount;
     if (b.piece == 0) b.piece = ++pieceCount;
-    // Where both overlap, b takes the place of a. So inside a, the distance is to where a ends or b starts.
-    if (a.dist < 0.0 && !sameID(a.matID, b.matID)) a.dist = max(a.dist, -abs(b.dist));
+    // Where both overlap, b takes the place of a. So inside a, the distance is to where a ends or b starts. Shapes that
+    // are one piece have no such border, but leaveGlass() sees to that, since comparing material IDs here is slow.
+    if (inGlass && a.dist < 0.0) a.dist = max(a.dist, -abs(b.dist));
 #endif
     if (a.dist < b.dist) b = a;
     return b;

@@ -2755,6 +2755,7 @@ struct SDF {
 };
 
 int pieceCount = 0;
+bool inGlass = false; 
 
 SDF newSDF(float dist, vec3 matID) { return SDF(dist, matID, 0); }
 #define SDF(dist, matID) newSDF(dist, matID)
@@ -2872,7 +2873,8 @@ SDF opUnion(SDF a, SDF b) {
     if (a.piece == 0) a.piece = ++pieceCount;
     if (b.piece == 0) b.piece = ++pieceCount;
     
-    if (a.dist < 0.0 && !sameID(a.matID, b.matID)) a.dist = max(a.dist, -abs(b.dist));
+    
+    if (inGlass && a.dist < 0.0) a.dist = max(a.dist, -abs(b.dist));
 #endif
     if (a.dist < b.dist) b = a;
     return b;
@@ -4586,10 +4588,15 @@ vec2 crossBounds(vec3 rayOrigin, vec3 rayDirection) {
 
 #ifdef KEEPS_PIECES
 
-SDF pieceAt(vec3 p) {
+SDF pieceAt(vec3 p, bool insideGlass) {
     pieceCount = 0;
-    return map(p);
+    inGlass = insideGlass;
+    SDF here = map(p);
+    inGlass = false;
+    return here;
 }
+
+SDF pieceAt(vec3 p) { return pieceAt(p, true); }
 
 vec3 glassNormal(vec3 p, SDF here, vec3 rayDirection) {
     float e = 2.0 * surfaceEpsilon(p);
@@ -4665,7 +4672,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     float dist = march.dist;
     vec3 point = rayOrigin + rayDirection * dist;
 #ifdef KEEPS_PIECES
-    SDF here = pieceAt(point);
+    SDF here = pieceAt(point, march.inside);
     float field = here.dist;
     if (march.startSide == 0.0) {
         march.inside = march.inside && field < 0.0;
