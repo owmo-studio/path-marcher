@@ -95,17 +95,19 @@ const through = (reflectances: number[]) => reflectances.reduce(({t, r}, next) =
     return {t: t * (1 - next) * back, r: r + t * t * next * back};
 }, {t: 1, r: 0}).t;
 
-// Glass on water, seen at an angle, over a bright sky. The light that gets through can be worked out.
+// Glass on water, seen at an angle, over a small light straight ahead. Flat sheets don't turn light that gets through, so
+// how much of it arrives can be worked out. They lie at a slant to every axis, where badly measured normals would show.
 async function testSheets(gl: WebGL2RenderingContext) {
-    const found: string[] = [];
+    const found: string[] = [], up = [1, 4, 8], side = [4, 7, -4], height = `dot(p, vec3(${up})) / 9.0`;
     for (const [degrees, overlap, ior] of [[40, 0, 1.33], [40, 0.3, 1.33], [70, 0.01, 1.33], [40, 0, 1.5]]) {
         const angle = degrees * Math.PI / 180, inGlass = Math.asin(Math.sin(angle) / 1.5), inWater = Math.asin(Math.sin(angle) / ior);
         const expected = through([fresnelReflectance(Math.cos(angle), 1.5), fresnelReflectance(Math.cos(inGlass), ior / 1.5), fresnelReflectance(Math.cos(inWater), 1 / ior)]);
+        const [x, y, z] = up.map((value, i) => (value * Math.cos(angle) + side[i] * Math.sin(angle)) / 9);
         const [actual] = mean(await render(gl, join([
-            [`max(p.y - ${(overlap - 1).toFixed(2)}, -2.0 - p.y)`, `${CLEAR} mat.ior = ${ior.toFixed(2)};`], ['abs(p.y + 0.5) - 0.5', CLEAR],
+            [`max(${height} - ${(overlap - 1).toFixed(2)}, -2.0 - ${height})`, `${CLEAR} mat.ior = ${ior.toFixed(2)};`], [`abs(${height} + 0.5) - 0.5`, CLEAR],
         ], {
-            environment: 'vec3 environment(vec3 direction) { return vec3(direction.y < 0.0 ? 1.0 : 0.0); }',
-            camera: {position: [0, 4 * Math.cos(angle), 4 * Math.sin(angle)], lookAt: [0, 0, 0], orthoScale: 1, focalLength: 50, sensorHeight: 24, fStop: 0},
+            environment: `vec3 environment(vec3 direction) { return vec3(length(direction + vec3(${x}, ${y}, ${z})) < 0.01 ? 1.0 : 0.0); }`,
+            camera: {position: [4 * x, 4 * y, 4 * z], lookAt: [0, 0, 0], orthoScale: 1, focalLength: 50, sensorHeight: 24, fStop: 0},
         }), {samples: 64}));
         expectNear(`Light through sheets at ${degrees} degrees, ${overlap} into each other,`, actual, expected, 0.004);
         found.push(`${actual.toFixed(4)} of ${expected.toFixed(4)}`);

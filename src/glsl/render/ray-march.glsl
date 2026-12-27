@@ -99,17 +99,21 @@ SDF pieceAt(vec3 p) {
 }
 
 // The direction out of a piece of glass where another shape touches it. `p` is just inside. Readings inside the other
-// shape say nothing about this one, so they count as no change. The scene's surfaceNormal() isn't asked here, because
-// measureNormal() would mix both shapes.
+// shape say nothing about this one, so an axis with one of them goes by its other side. The scene's surfaceNormal()
+// isn't asked here, because measureNormal() would mix both shapes.
 vec3 touchingNormal(vec3 p, vec3 rayDirection) {
-    float e = surfaceEpsilon(p);
+    float e = 2.0 * surfaceEpsilon(p);
     SDF here = pieceAt(p);
-    vec3 gradient = vec3(0.0);
+    vec3 gradient = vec3(0.0), readings = vec3(0.0);
     for (int i = 0; i < 6; i++) {
         vec3 axis = vec3(i % 3 == 0, i % 3 == 1, i % 3 == 2) * (i < 3 ? 1.0 : -1.0);
         SDF near = pieceAt(p + e * axis);
-        if (near.dist > 0.0 || near.piece == here.piece) gradient += (near.dist - here.dist) * axis;
+        if (near.dist > 0.0 || near.piece == here.piece) {
+            gradient += (near.dist - here.dist) * axis;
+            readings += abs(axis);
+        }
     }
+    gradient /= max(readings, vec3(1.0));
     return dot(gradient, rayDirection) > 0.0 ? normalize(gradient) : rayDirection;
 }
 #endif
