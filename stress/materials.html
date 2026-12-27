@@ -1,0 +1,72 @@
+<!doctype html><script type="module">
+// Thousands of random mixtures of every material setting, one per pixel, under a white sky. Nothing absorbs light,
+// so each should return exactly the light that reaches it, and none may return more.
+import {CONTEXT_ATTRIBUTES} from '/src/path-marcher.ts';
+import {makeShaders} from '/src/ts/shaders.ts';
+import {readMaterialSamples} from '/src/tests/read-material-samples.ts';
+
+const SETTINGS = ['metallic', 'transmission', 'subsurface', 'clearcoat', 'sheen', 'ior', 'roughness', 'clearcoatRoughness', 'sheenRoughness', 'anisotropy', 'angle', 'inside'];
+// With `only`, every pixel shows that one mixture instead.
+window.mixtures = ({seed, size, samples, subsurface, only}) => {
+    const canvas = Object.assign(document.createElement('canvas'), {width: size, height: size});
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    gl.getExtension('EXT_color_buffer_float');
+    const {vert: {quad}, pass: {draw}} = makeShaders({
+        map: 'SDF map(vec3 p) { return SDF(p.z, vec3(0)); }',
+        surfaceMaterial: `
+uint mixSeed;
+float number(uint k) { uint x = mixSeed * 747796405u + k * 2891336453u; x = (x ^ (x >> 16u)) * 73244475u; x = (x ^ (x >> 16u)) * 73244475u; x ^= x >> 16u; return float(x >> 8u) / 16777216.0; }
+// Often off, often full, and otherwise anything between.
+float mixed(uint k, float off, float full) { float a = number(k); return a < off ? 0.0 : a < off + full ? 1.0 : number(k + 100u); }
+Material getMaterial(Hit hit) {
+    Material m = newMaterial();
+    m.albedo = vec3(1.0); m.sheenColor = vec3(1.0); m.subsurfaceColor = vec3(1.0); m.subsurfaceRadius = vec3(0.2);
+    m.metallic = mixed(1u, 0.6, 0.1);
+    m.transmission = mixed(2u, 0.5, 0.25);
+    m.subsurface = ${subsurface ? 'mixed(3u, 0.3, 0.3)' : '0.0'};
+    m.clearcoat = mixed(4u, 0.5, 0.25);
+    m.sheen = mixed(5u, 0.5, 0.25);
+    m.ior = number(6u) < 0.2 ? 1.0 : 1.0 + 1.8 * number(7u);
+    m.roughness = number(8u) < 0.15 ? 0.0 : number(9u);
+    m.clearcoatRoughness = number(10u) < 0.15 ? 0.0 : number(11u);
+    m.sheenRoughness = number(12u);
+    m.anisotropy = number(13u) < 0.7 ? 0.0 : 2.0 * number(14u) - 1.0;
+    return m;
+}`,
+    });
+    const main = body => draw.replace('void main()', 'void originalMain()') + `
+void main() {
+    uvec2 pixel = uvec2(gl_FragCoord.xy);
+    mixSeed = ${only === undefined ? `pixel.x + pixel.y * ${size}u` : `${only}u`} + ${seed}u;
+    float angle = number(20u) < 0.2 ? 1.55 * number(21u) : acos(1.0 - 0.999 * number(21u)), turn = 6.28318 * number(22u);
+    vec3 view = vec3(sin(angle) * vec2(cos(turn), sin(turn)), cos(angle));
+    Material m = getMaterial(Hit(vec3(0), vec3(0), vec3(0, 0, 1), -view, view.z, 0.0, 0, 0, false));
+    bool inside = m.transmission > 0.0 && number(23u) < 0.4;
+    ${body}
+}`;
+    const values = [0, 4, 8].map(first => readMaterialSamples(gl, quad, main(`float all[12] = float[](m.metallic, m.transmission, m.subsurface, m.clearcoat, m.sheen, m.ior, m.roughness, m.clearcoatRoughness, m.sheenRoughness, m.anisotropy, angle * 57.29578, float(inside)); out_rgba = vec4(all[${first}], all[${first + 1}], all[${first + 2}], all[${first + 3}]);`), 1));
+    const pixels = readMaterialSamples(gl, quad, main(`
+    startSobol(pixel, uint(uSample));
+    Ray ray = newRay(); ray.normal = vec3(0, 0, 1);
+    Trace trace = newTrace();
+    if (inside) { trace.isRefracted = true; trace.lastIOR = m.ior; }
+    vec3 outgoing;
+    vec4 s = BSDF(view, outgoing, ray, m, trace);
+    float worth = trace.isRefracted == inside ? 1.0 : inside ? 1.0 / (m.ior * m.ior) : m.ior * m.ior;
+    out_rgba = vec4(s.a > 0.0 ? s.rgb / s.a * worth : vec3(0.0), s.a > 0.0 && outgoing != vec3(0.0) ? abs(length(outgoing) - 1.0) : 0.0);`), samples);
+    const count = size * size, out = [];
+    for (let i = 0; i < count; i++) {
+        let sum = 0, squares = 0, wrong = 0, top = 0, example;
+        for (let s = 0; s < samples; s++) {
+            const at = (s * count + i) * 4, value = pixels[at + 1];
+            if (!(Number.isFinite(value) && value >= 0) || !(pixels[at + 3] < 1e-3)) { wrong++; example ??= [value, pixels[at + 3]].map(String).join(' / '); }
+            sum += value; squares += value * value; top = Math.max(top, value);
+        }
+        const mean = sum / samples, error = Math.sqrt(Math.max(squares / samples - mean * mean, 0) / samples);
+        const material = Object.fromEntries(SETTINGS.map((name, k) => [name, Number(values[k >> 2][i * 4 + k % 4].toFixed(3))]));
+        out.push({mean, error, wrong, top, ...material, example});
+    }
+    return out;
+};
+window.ready = true;
+</script>

@@ -246,6 +246,7 @@ const lights = [{
     <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>radiance</code>. The renderer then directs some bounces toward it:</p>
     <div class="code"><pre>const lights = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];</pre></div>
     <p>If <code>map</code> repeats the shape, each copy needs its own entry. For more than a few copies, use larger, dimmer shapes.</p>
+    <p>A light inside frosted glass causes a lot of noise, because its light only gets out by chance. For a glowing lantern, make the lantern itself a visible light. In a test scene with four lanterns in fog, that took about 15 times fewer samples.</p>
 </section>
 
 <section>

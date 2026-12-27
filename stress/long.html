@@ -1,0 +1,24 @@
+<!doctype html><script type="module">
+// A few pixels of a scene with a great many samples. Each time the samples grow four times, the noise should at least halve.
+import {CONTEXT_ATTRIBUTES, createRenderer} from '../dist/path-marcher.js';
+import {images} from './scenes.js';
+
+window.long = async (name, {width, height, samples}) => {
+    const {scene, options = {}} = images[name], canvas = Object.assign(document.createElement('canvas'), {width, height});
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), frames = {};
+    const wanted = new Set();
+    for (let n = samples; n >= 64; n /= 4) wanted.add(n);
+    const renderer = createRenderer(gl, {scene, samples, ...options, passes: ['beauty'], tileSize: Math.max(width, height),
+        onProgress: ({sample}) => { if (wanted.delete(sample)) frames[sample] = renderer.readPasses().beauty; }});
+    const channel = new MessageChannel(), start = performance.now();
+    while (!renderer.step()) await new Promise(resolve => { channel.port1.onmessage = resolve; channel.port2.postMessage(0); });
+    const last = renderer.readPasses().beauty, rows = [];
+    for (const [n, light] of Object.entries(frames)) {
+        let square = 0, sum = 0, invalid = 0;
+        for (let i = 0; i < light.length; i++) if (i % 4 < 3) { square += (light[i] - last[i]) ** 2; sum += light[i]; invalid += !Number.isFinite(light[i]) || light[i] < 0; }
+        rows.push({samples: Number(n), brightness: sum / (width * height * 3), 'off from the last': Math.sqrt(square / (width * height * 3)), invalid});
+    }
+    return {rows, seconds: (performance.now() - start) / 1000};
+};
+window.ready = true;
+</script>

@@ -1,0 +1,6 @@
+<!doctype html><script type="module">
+import {render} from './measure.js';
+import {artworks} from './artworks.js';
+window.draw = async (name, samples, scale) => { const {url, seconds} = await render(artworks[name], samples, {scale}); return {url, seconds}; };
+window.ready = true;
+</script>

@@ -1,0 +1,30 @@
+<!doctype html><script type="module">
+import {CONTEXT_ATTRIBUTES} from '/src/path-marcher.ts';
+import {makeShaders} from '/src/ts/shaders.ts';
+import {readMaterialSamples} from '/src/tests/read-material-samples.ts';
+// Share of light one hit returns under a white sky, by roughness (across) and angle (down).
+window.returned = (material, rough, angles, samples = 64) => {
+    const canvas = Object.assign(document.createElement('canvas'), {width: rough.length * 16, height: angles.length * 16});
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    gl.getExtension('EXT_color_buffer_float');
+    const {vert: {quad}, pass: {draw}} = makeShaders({surfaceMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(hit.matID); float r = hit.point.x; ${material} return m; }`});
+    const list = values => `float[](${values.map(v => v.toFixed(5)).join(',')})`;
+    const pixels = readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
+        void main() {
+            uvec2 pixel = uvec2(gl_FragCoord.xy);
+            startSobol(pixel, uint(uSample));
+            float widths[${rough.length}] = ${list(rough)}, angles[${angles.length}] = ${list(angles.map(a => a * Math.PI / 180))};
+            float angle = angles[pixel.y % ${angles.length}u];
+            vec3 view = vec3(sin(angle) * vec2(0.8, 0.6), cos(angle));
+            Material m = getMaterial(Hit(vec3(0), vec3(widths[pixel.x % ${rough.length}u]), vec3(0, 0, 1), -view, cos(angle), 0.0, 0, 0, false));
+            Ray ray = newRay(); ray.normal = vec3(0, 0, 1);
+            Trace trace = newTrace(); vec3 outgoing;
+            vec4 s = BSDF(view, outgoing, ray, m, trace);
+            out_rgba = vec4(s.a > 0.0 ? s.rgb / s.a : vec3(0.0), 1.0);
+        }`, samples);
+    const sums = angles.map(() => rough.map(() => [0, 0]));
+    for (let i = 0; i < pixels.length; i += 4) { const x = i / 4 % canvas.width, y = Math.floor(i / 4 / canvas.width), c = sums[y % angles.length][x % rough.length]; c[0] += pixels[i]; c[1]++; }
+    return sums.map(row => row.map(([sum, n]) => sum / n));
+};
+window.ready = true;
+</script>
