@@ -18,6 +18,16 @@ export interface RenderOptions {
     scene?: Partial<Scene>;
     samples: number;
     tileSize?: number;
+    /**
+     * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
+     * sample as soon as a path ends, instead of waiting for its neighbors. 8 can render detailed shapes and glass up to
+     * about 1.4 times as fast. A room with many lamps, or a very simple scene, gets slower, so compare a short render
+     * first. The picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
+     * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
+     * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
+     * them again at bounce 0. Default: 1.
+     */
+    samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
     bounceLimits?: BounceLimits;

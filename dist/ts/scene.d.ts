@@ -1,3 +1,4 @@
+import type { Bounds } from './bounds.js';
 import type { CameraSettings } from './camera.js';
 import type { Fog } from './fog.js';
 import type { Light } from './lights.js';
@@ -13,6 +14,13 @@ export interface Scene {
     surfaceMaterial: string;
     /** vec3 environment(vec3 direction) returns linear RGB radiance on a miss. */
     environment: string;
+    /**
+     * A box that holds every shape, from its lowest corner to its highest. Rays cross the space outside it in one
+     * step, which can save a lot of time under an open sky. Leave out a corner, or set a side to Infinity, where the
+     * shapes have no end, such as `{max: [Infinity, 2, Infinity]}` for a floor with things up to 2 units tall.
+     * Shapes outside the box are cut off.
+     */
+    bounds?: Bounds;
     /** Optional vec4 nextCutFace(vec3 point, vec3 direction) returns a world normal and forward distance. */
     nextCutFace?: string;
     /**
@@ -45,4 +53,4 @@ export interface Scene {
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
-export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, surfaceNormal, aovs, textures, lights, fog, camera, }?: Partial<Scene>): Scene;
+export declare function defineScene({ map, surfaceMaterial, environment, nextCutFace, surfaceNormal, aovs, textures, lights, fog, bounds, camera, }?: Partial<Scene>): Scene;
