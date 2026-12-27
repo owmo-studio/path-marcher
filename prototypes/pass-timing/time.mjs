@@ -3,6 +3,8 @@
 //
 //   node prototypes/pass-timing/time.mjs [scene ...] [--size 1024] [--samples 16] [--rounds 4] [--tile 256] [--minutes 17]
 //
+// --rounds -1 only checks the passes, and times nothing.
+//
 // Scenes are pictures from docs/scenes. It opens the installed Chrome by itself, starts no new job after --minutes, and
 // keeps everything it measured in results.json. SOFTWARE=1 tries the script without a GPU.
 import fs from 'node:fs';
@@ -100,7 +102,7 @@ try {
             const percent = (a, b) => 100 * (mean(a) / mean(b) - 1);
             const check = {
                 scene, renders: [all.renders, split.renders],
-                worstSum: Math.max(...sums.map((value, i) => Math.abs(value - beauty[i]) / Math.max(1, beauty[i]))),
+                worstSum: sums.reduce((worst, value, i) => Math.max(worst, Math.abs(value - beauty[i]) / Math.max(1, beauty[i])), 0),
                 beautyBias: percent(beauty, alone.passes.beauty.filter(color)),
                 splitBias: Object.fromEntries(Object.keys(all.passes).filter(name => mean(all.passes[name].map(Math.abs)) > 1e-6).map(name => [name, percent(split.passes[name].map(Math.abs), all.passes[name].map(Math.abs))])),
             };
