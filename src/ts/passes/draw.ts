@@ -24,7 +24,9 @@ interface Params {
 
 interface DrawSample {
     bucket: RenderTile;
+    /** The last sample that this draw takes, and how many it takes. */
     sample: number;
+    count?: number;
     restoreHistory: boolean;
     saveHistory: boolean;
 }
@@ -36,7 +38,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         resources,
         SHADERS.vert.quad,
         SHADERS.pass.draw,
-        ['uSobolDirections', 'uSample', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
+        ['uSobolDirections', 'uSample', 'uSampleCount', 'uResolution', 'uTexture', 'uCanvasResolution', 'uvOffset', 'uvScale',
             'uSurfaceHistory', 'uAngleHistory', 'uAovsHistory', 'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
         images.map((_, i) => GL.COLOR_ATTACHMENT0 + i),
         frameBuffer,
@@ -120,7 +122,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         /** Read the tile that was drawn last, from its lower left corner. */
         readTile: (image: ImageName, width: number, height: number) =>
             readTexture(histories[images.indexOf(image)].input, {x: 0, y: 0, width, height}),
-        execute: ({bucket, sample, restoreHistory, saveHistory}: DrawSample) => {
+        execute: ({bucket, sample, count = 1, restoreHistory, saveHistory}: DrawSample) => {
             const {x: xmin, y: ymin} = bucket;
             const width = Math.min(tileSize, resolution.width - xmin);
             const height = Math.min(tileSize, resolution.height - ymin);
@@ -146,7 +148,8 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform2fv(program.uvOffset, bucket.uvOffset);
             GL.uniform2fv(program.uvScale, bucket.uvScale);
 
-            GL.uniform1i(program.uSample, sample);
+            GL.uniform1i(program.uSample, sample - count + 1);
+            GL.uniform1i(program.uSampleCount, count);
             GL.uniform2fv(program.uResolution, [bucket.size, bucket.size]);
             GL.uniform2fv(program.uCanvasResolution, [resolution.width, resolution.height]);
 
