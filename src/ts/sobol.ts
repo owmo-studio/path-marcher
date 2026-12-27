@@ -8,7 +8,7 @@ const columns = 32;
 export const SOBOL_ROWS = sobolParameters.split('\n').length;
 let directions: Uint32Array | undefined;
 
-export function directionNumbers() {
+function directionNumbers() {
     if (directions) return directions;
     const parameters = sobolParameters.split('\n');
     const table = new Uint32Array(parameters.length * columns);

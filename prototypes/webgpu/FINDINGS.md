@@ -51,4 +51,4 @@ The prototype isn't tuned, so a finished version could be faster than these numb
 - A stage loses GLSL variables that a scene keeps from one bounce to the next, as the scenes behind more than half of the documentation's pictures do. Until the prototype saved them with the path, 22% of the values in `home-hero` were different.
 - Marching light checks in the same queue as other rays, instead of inside the surface stage, took about a fifth off the time of `home-hero`.
 - A march that stops after 32 steps to regroup was faster than one that stops after 16 or 64.
-- The prototype is built on commit 1a0cb02 and hasn't been checked with later ones.
+- The first table was measured at commit 3bf2365 and the second at d057b9f. Later commits here only follow the WebGL 2 branch, and the pictures still match.

@@ -3,7 +3,7 @@ import type {Scene} from '@marcher/ts/scene';
 import type {BounceLimits} from '@marcher/ts/bounce-limits';
 import type {MarchLimits} from '@marcher/ts/march-limits';
 import {makeShaders} from '@marcher/ts/shaders';
-import {directionNumbers} from '../../src/ts/sobol';
+import {directionNumbers} from './sobol';
 import {makeKernel, withoutMain, type Kernel} from './translate';
 import paths from './glsl/paths.glsl';
 import startStage from './glsl/start.glsl';
@@ -151,7 +151,7 @@ export async function createPrototype(device: GPUDevice, options: PrototypeOptio
         PathFloats: buffer(slots * 16 * 14), PathInts: buffer(slots * 16), Queues: buffer(slots * 4 * 6),
         Counts: buffer(32), Arguments: buffer(48, GPUBufferUsage.INDIRECT),
     });
-    const table = directionNumbers() as Uint32Array<ArrayBuffer>, sobol = device.createTexture({size: [32, table.length / 32], format: 'r32uint', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
+    const table = directionNumbers(), sobol = device.createTexture({size: [32, table.length / 32], format: 'r32uint', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
     made.push(sobol);
     device.queue.writeTexture({texture: sobol}, table, {bytesPerRow: 128}, [32, table.length / 32]);
 
