@@ -129,10 +129,7 @@ struct March {
     float lowerClearance, upperClearance;
 #ifdef KEEPS_PIECES
     bool inside;     // whether it goes through glass
-    int piece;       // which shape that is, and its material ID
-    vec3 matID;
-    bool touches;    // whether the glass ends at another shape
-    vec3 nextID;     // and the material ID of that
+    int piece;       // which shape that is
 #endif
 #ifdef LONGER_STEPS
     float slope;     // how fast the clearance has been changing along the ray, from -1 to 1
@@ -154,9 +151,7 @@ March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool inside) {
     march.steps = 0;
 #ifdef KEEPS_PIECES
     march.inside = inside;
-    march.touches = false;
     march.piece = 0;
-    march.matID = march.nextID = vec3(0.0);
 #endif
 #ifdef LONGER_STEPS
     march.slope = -1.0;
@@ -187,7 +182,6 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     if (march.startSide == 0.0) {
         march.inside = march.inside && field < 0.0;
         march.piece = here.piece;
-        march.matID = here.matID;
     }
 #else
     float field = map(point).dist;
@@ -208,18 +202,13 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
         // The next cell can hold another shape under the same number.
         other = other || march.beforeFace >= 0.0 || march.upper >= 0.0;
 #endif
-        if (clearance < 0.0) march.touches = false;
-        else if (other && !sameID(here.matID, march.matID)) {
-            // Another shape starts here, so this is as far beyond the glass as it is inside that shape.
-            clearance = -clearance;
-            march.nextID = here.matID;
-            march.touches = true;
-        } else {
-            march.piece = here.piece;
-            march.matID = here.matID;
+        if (other && clearance > 0.0) {
+            if (sameID(here.matID, pieceAt(rayOrigin + rayDirection * march.lower).matID)) {
+                march.piece = here.piece;
 #ifdef SCENE_HAS_CUT_FACES
-            if (march.upper < 0.0) march.beforeFace = -1.0;
+                if (march.upper < 0.0) march.beforeFace = -1.0;
 #endif
+            } else clearance = -clearance; // another shape starts here, so this is as far beyond the glass as inside that
         }
     }
 #endif
@@ -329,23 +318,23 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
 #ifdef KEEPS_PIECES
 // Find out what is on the other side where a ray gets to the end of the glass it's in.
 void meetNeighbor(inout Ray ray, March march, vec3 rayOrigin, vec3 rayDirection) {
-    vec3 inside = rayOrigin + rayDirection * march.lower;
     bool cut = false;
 #ifdef SCENE_HAS_CUT_FACES
     cut = march.cut.xyz != vec3(0.0);
 #endif
-    if (march.touches && !cut) ray.normal = touchingNormal(inside, rayDirection);
-    // Look where the path would go on. Shapes that touch can have a sliver of air between them from rounding, and in
-    // a gap this thin a path would start inside the next shape without having entered it.
-    SDF beyond = pieceAt(ray.point + ray.normal * (2.0 * surfaceEpsilon(ray.point)));
-    if (beyond.dist < 0.0) {
-        if (!march.touches && !cut) ray.normal = touchingNormal(inside, rayDirection);
-        ray.matID = beyond.matID;
-        ray.touches = true;
-    } else if (march.touches) {
-        ray.matID = march.nextID;
-        ray.touches = true;
+    float e = 2.0 * surfaceEpsilon(ray.point);
+    SDF next = pieceAt(rayOrigin + rayDirection * march.upper);
+    // Shapes that touch can have a sliver of air between them from rounding, and in a gap this thin a path would start
+    // inside the next shape without having entered it. So look where the path would go on, too.
+    if (march.upper < 0.0 || next.dist >= 0.0) next = pieceAt(ray.point + e * ray.normal);
+    ray.touches = next.dist < 0.0;
+    if (!ray.touches) return;
+    if (!cut) {
+        ray.normal = touchingNormal(rayOrigin + rayDirection * march.lower, rayDirection);
+        SDF beyond = pieceAt(ray.point + e * ray.normal);
+        if (beyond.dist < 0.0) next = beyond;
     }
+    ray.matID = next.matID;
 }
 #endif
 
