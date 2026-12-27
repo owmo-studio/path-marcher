@@ -179,6 +179,8 @@ description: All settings and defaults for the renderer, scene, textures, camera
             <tr><td><code>marchLimits.maxDistance</code></td><td>128</td><td>The maximum length of a ray in scene units. Beyond it, the ray returns the sky.</td></tr>
             <tr><td><code>marchLimits.stepScale</code></td><td>1</td><td>Multiplies the length of every step. Lower it if deformed shapes have holes or torn edges.</td></tr>
             <tr><td><code>marchLimits.cutFaceReach</code></td><td>15</td><td>For scenes with <code>nextCutFace</code>. The distance from a surface within which rays stop at every cell wall.</td></tr>
+            <tr><td><code>marchLimits.longerSteps</code></td><td>false</td><td>Lets rays try steps longer than the distance to the nearest shape. This can be faster, but deformed shapes can lose thin parts and edges.</td></tr>
+            <tr><td><code>samplesPerDraw</code></td><td>1</td><td>The most samples per pixel in one draw of a tile. A value of 8 can be <a href="speed.html#samples-per-draw">faster</a> with detailed shapes or glass.</td></tr>
             <tr><td><code>presentation.postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
             <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
@@ -195,6 +197,7 @@ description: All settings and defaults for the renderer, scene, textures, camera
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
         <tbody>
+            <tr><td><code>bounds</code></td><td><code>{min, max}</code>, a box that contains every shape. Rays <a href="speed.html#bounds">skip the space outside it</a>. Leave out a corner, or use <code>Infinity</code> for a side, where the scene has no end.</td></tr>
             <tr><td><code>surfaceNormal</code></td><td>GLSL. <code>vec3 surfaceNormal(vec3 point)</code> returns the direction a surface faces. It smooths the <a href="textures.html#clean-highlights">normals of shapes stored as 3D textures</a>. It isn’t intended for adding bumps.</td></tr>
             <tr><td><code>aovs</code></td><td>GLSL functions by name, such as <code>{wall}</code>. Each one defines a <a href="passes.html">custom render pass</a>.</td></tr>
             <tr><td><code>nextCutFace</code></td><td>GLSL, for grids whose neighboring cells don’t align. <code>vec4 nextCutFace(vec3 point, vec3 direction)</code> returns the direction and distance of the next cell wall, so that rays don’t skip a cell.</td></tr>

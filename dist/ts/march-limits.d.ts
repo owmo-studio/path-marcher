@@ -18,6 +18,12 @@ export interface MarchLimits {
      * Scenes without nextCutFace ignore it.
      */
     cutFaceReach?: number;
+    /**
+     * Let rays take steps longer than the distance to the nearest shape, and go back when a step was too long. This is
+     * faster where rays pass close to surfaces. It needs a map that never overestimates the distance. Bent or
+     * stretched shapes can lose thin parts and edges. Default: false.
+     */
+    longerSteps?: boolean;
 }
 /** Apply defaults and reject values that would not compile or would march nowhere. */
 export declare function resolveMarchLimits(limits?: MarchLimits): Required<MarchLimits>;

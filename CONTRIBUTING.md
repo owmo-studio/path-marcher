@@ -51,13 +51,19 @@ floating-point color buffers. `CONTEXT_ATTRIBUTES` keeps the finished image for 
 fast GPU, and turns off antialiasing, depth and stencil. The renderer never uses those, and they can cost
 several times the canvas memory at print sizes. Whoever calls `getContext` first decides the attributes.
 
-**Steps.** Each `step()` draws at most one tile sample and returns `true` once the image is ready to
-capture. Dispose the renderer when it finishes, stops early or fails. If the canvas changes size, `step()`
-releases everything and throws, so create a new renderer.
+**Steps.** Each `step()` draws at most one tile, with one sample per pixel or up to `samplesPerDraw`, and
+returns `true` once the image is ready to capture. Dispose the renderer when it finishes, stops early or
+fails. If the canvas changes size, `step()` releases everything and throws, so create a new renderer.
 
 **Order.** Tiles are 512 pixels wide by default. Progressive rendering reaches 1, 2, 4 and 8 samples per
-pixel, then adds up to 8 at a time. Two tile samples stay queued so that the GPU doesn't wait between
+pixel, then adds up to 8 at a time. Two draws stay queued so that the GPU doesn't wait between
 frames, and `onProgress` reports a sample when it's queued, not when it's done.
+
+**Several samples per draw.** With `samplesPerDraw` above 1, rays march 64 steps at a time and a pixel starts its
+next sample as soon as a path ends. GLSL variables that a scene keeps outside its functions then carry over from one
+sample to the next, so set them again at bounce 0. The renderer times its draws and keeps each one under about a
+quarter of a second. Scenes with fog always take one sample per draw. More than one lost the WebGL context there on
+an M1 Pro, even with 128 pixel tiles, and nobody knows why yet.
 
 **Random numbers.** Each pixel uses its own scrambled Sobol sequence, and each event in a path has a fixed
 place in it. The pixel and the sample number decide every value, so tile size and order never change the
@@ -73,7 +79,8 @@ and other samples fill in the pixel. Surfaces lose accuracy far from the origin:
 **Cell walls.** `nextCutFace` is for grids whose neighbors don't line up. Within `cutFaceReach` of a
 surface, rays stop at every cell wall. A lower value is faster, but too low a value tears shapes. Tune it
 by testing: render a spread of scenes at 15 and at lower values, and keep the lowest that matches, plus
-some margin. OrthoMaps uses 8, which matched on all 46 artworks tested.
+some margin. OrthoMaps uses 8, which matched on all 46 artworks tested. `bounds` saves the
+stops in the empty space around the shapes.
 
 **Limits inside materials.** A walk through wax ends after 1,024 scatters or 8,192 distance checks, and one
 through cloudy glass after 1,024 scatters. Only large, nearly white objects reach that, and they come out
