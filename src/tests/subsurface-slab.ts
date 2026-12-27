@@ -9,7 +9,8 @@ const vec3 = (v: Vec3) => `vec3(${v.map(x => x.toFixed(6)).join(', ')})`;
 // One channel at a time, in double precision, with absorption as the only way to end a path.
 // Only depth and the direction's z component affect the next boundary of an infinite slab.
 function referenceSlab(color: number, radius: number, thickness: number) {
-    const albedo = -Math.expm1(-5.09406 * color + 2.61188 * color ** 2 - 4.31805 * color ** 3);
+    const linear = 1.139 + 1.17 * color, s = 2 * (1 - color) / (linear + Math.sqrt(linear ** 2 - 0.556 * (1 - color)));
+    const albedo = 1 - s ** 2;
     const sigma = 1 / (radius * (1.9 - color + 3.5 * (color - 0.8) ** 2));
     let state = 91357, near = 0, far = 0;
     const uniform = () => {
@@ -93,6 +94,17 @@ export function testSubsurfaceSlab(gl: WebGL2RenderingContext, vertex: string) {
                 if (Math.abs(mean - expected) > 5 * error + 0.0005) failures.push(`${label} ${'rgb'[c]} ${name}`);
                 lines.push(`${label} ${'rgb'[c]} ${name}: ${mean.toFixed(5)}, reference ${expected.toFixed(5)} (SE ${error.toFixed(5)}).`);
             }
+        }
+    }
+    // A body too thick to see through returns the color that was asked for.
+    for (const color of [[0.2, 0.5, 0.7], [0.8, 0.9, 0.95]] as const) {
+        const pixels = readMaterialSamples(gl, vertex, slabFragment(color, [0.1, 0.1, 0.1], 100), 128);
+        for (let c = 0; c < 3; c++) {
+            let sum = 0;
+            for (let i = 0; i < pixels.length; i += 4) sum += pixels[i + c];
+            const mean = sum / (pixels.length / 4);
+            if (Math.abs(mean - color[c]) > 0.01) failures.push(`thick body of color ${color[c]}`);
+            lines.push(`A thick body of color ${color[c]} returned ${mean.toFixed(4)}.`);
         }
     }
     // A white body far denser than any visible scattering must stop at its limits, not stall.

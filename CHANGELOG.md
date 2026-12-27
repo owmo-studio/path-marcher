@@ -5,7 +5,7 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 ## Unreleased
 
 Detailed scenes render faster, most of all grids with `nextCutFace`, and a render can be split into its light and
-saved as one EXR file. Pictures stay the same, apart from the rough materials under **Fixed**.
+saved as one EXR file. Pictures stay the same, apart from the materials under **Fixed**.
 
 - **Added** light passes: `background`, `emission`, `volume`, `diffuse`, `specular` and `transmission`. They add up to
   `beauty`.
@@ -26,6 +26,8 @@ saved as one EXR file. Pictures stay the same, apart from the rough materials un
   returned 98% of its light at `roughness` 0.6 and 92% at 1.0, and less at a higher `ior`. Now it returns all of
   it, so these materials look slightly brighter, by up to 8% at an `ior` of 1.5. Smooth materials, bare metals,
   glass, and materials without an `ior` or `clearcoat` render as before.
+- **Fixed** light wax rendering darker than its `subsurfaceColor`. A thick body with a color of 0.9 returned 87% of its
+  light, and pure white 93%. Now they return 90% and 96%. Colors up to 0.8 change by less than 1%.
 
 ## 1.5.0
 

@@ -3561,7 +3561,9 @@ bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direct
     , out KeptPoint kept
 #endif
 ) {
-    vec3 albedo = 1.0 - exp(color * (-5.09406 + color * (2.61188 - 4.31805 * color)));
+    vec3 linear = 1.139 + 1.17 * color;
+    vec3 s = 2.0 * (1.0 - color) / (linear + sqrt(linear * linear - 0.556 * (1.0 - color)));
+    vec3 albedo = 1.0 - s * s;
     vec3 fit = 1.9 - color + 3.5 * (color - 0.8) * (color - 0.8);
     
     vec3 sigma = 1.0 / (max(radius, vec3(10.0 * EPSILON)) * fit);
