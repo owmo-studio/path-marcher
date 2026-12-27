@@ -8,6 +8,11 @@ type Scene = NonNullable<RenderOptions['scene']>;
 const CLEAR = 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.albedo = vec3(1.0);';
 const WHITE = 'mat.albedo = vec3(1.0);';
 const box = (size: number, y = 0.49) => `sdBox(p - vec3(0.0, ${y}, 0.0), vec3(${size.toFixed(2)}))`;
+const halfUnitCells = `vec4 nextCutFace(vec3 point, vec3 direction) {
+    vec2 cell = point.xz / 0.5, along = mix(direction.xz, vec2(1e-7), lessThan(abs(direction.xz), vec2(1e-7)));
+    vec2 far = max((mix(floor(cell), ceil(cell), step(0.0, along)) * 0.5 - point.xz) / along, 0.0);
+    return far.x < far.y ? vec4(1, 0, 0, far.x) : vec4(0, 0, 1, far.y);
+}`;
 const half = 'dot(p - vec3(0.0, 0.5, 0.0), vec3(0.6, 0.64, 0.48))';
 
 /** Shapes from the bottom up, each with its material. Every shape is joined to those before it. */
@@ -72,11 +77,7 @@ async function testEvenLight(gl: WebGL2RenderingContext) {
                 if (kind < 0.5) block = max(block, length(q) - 0.2);
                 return opUnion(SDF(max(p.y, -0.4 - p.y), vec3(0)), SDF(block, vec3(1.0, kind, 0.0)));
             }`,
-            nextCutFace: `vec4 nextCutFace(vec3 point, vec3 direction) {
-                vec2 cell = point.xz / 0.5, along = mix(direction.xz, vec2(1e-7), lessThan(abs(direction.xz), vec2(1e-7)));
-                vec2 far = max((mix(floor(cell), ceil(cell), step(0.0, along)) * 0.5 - point.xz) / along, 0.0);
-                return far.x < far.y ? vec4(1, 0, 0, far.x) : vec4(0, 0, 1, far.y);
-            }`,
+            nextCutFace: halfUnitCells,
         }),
     };
     const found: string[] = [];
@@ -146,6 +147,50 @@ async function testCut(gl: WebGL2RenderingContext) {
     return `Cut glass kept its light (${change(cut, whole)}), and so did two shapes with one ID (${change(joined, single)}).`;
 }
 
+// A checkerboard of clear and tinted glass that doesn't bend light, so how much gets through can be worked out. Its material
+// IDs can also change gradually. Then every cell wall is still a contact, but nothing between the walls is.
+async function testCheckerboard(gl: WebGL2RenderingContext) {
+    const from = [4.0, 1.7, 5.0], length = Math.hypot(...from), [x, y, z] = from.map(value => value / length), across = Math.hypot(x, z);
+    const board = (drift: string, seen: string) => join([['p.z + 6.0', `mat.albedo = vec3(0.0); mat.emission = vec3(${seen});`], ['0.0', '']], {
+        map: `SDF map(vec3 p) {
+            vec2 cell = floor(p.xz / 0.5);
+            vec3 id = vec3(1.0, mod(cell.x + cell.y + 40.0, 2.0), ${drift});
+            return opUnion(SDF(p.z + 6.0, vec3(0)), SDF(sdBox(p, vec3(1.9, 0.5, 1.9)), id));
+        }`,
+        surfaceMaterial: `Material getMaterial(Hit hit) {
+            Material mat = newMaterial(hit.matID);
+            if (hit.matID.x > 0.5) { mat.transmission = 1.0; mat.albedo = vec3(1.0 - hit.matID.y); mat.absorptionCoefficient = 1.0; }
+            else { mat.albedo = vec3(0.0); mat.emission = vec3(${seen}); }
+            return mat;
+        }`,
+        environment: 'vec3 environment(vec3 direction) { return vec3(0.0); }',
+        nextCutFace: halfUnitCells,
+        camera: {position: [6 * x, 6 * y, 6 * z], lookAt: [0, 0, 0], orthoScale: 1, focalLength: 50, sensorHeight: 24, fStop: 0},
+    });
+    // Walk along straight lines through the board and add up the way through tinted cells.
+    const size = 64, steps = 2000, aspect = gl.drawingBufferWidth / gl.drawingBufferHeight;
+    let expected = 0;
+    for (let row = 0; row < size; row++) for (let column = 0; column < size; column++) {
+        const u = ((column + 0.5) / size - 0.5) * aspect, v = (row + 0.5) / size - 0.5;
+        const start = [u * z / across - v * x * y / across, v * across, -u * x / across - v * z * y / across];
+        let tinted = 0;
+        for (let step = 0; step < steps; step++) {
+            const way = 8 * ((step + 0.5) / steps - 0.5), [px, py, pz] = [start[0] + way * x, start[1] + way * y, start[2] + way * z];
+            if (Math.max(Math.abs(px), Math.abs(pz)) < 1.9 && Math.abs(py) < 0.5) tinted += (Math.floor(px / 0.5) + Math.floor(pz / 0.5) + 40) % 2 * 8 / steps;
+        }
+        expected += Math.exp(-tinted) / size ** 2;
+    }
+    const options = {samples: 32}, gradual = '0.3 * p.x + 0.2 * p.y', found: string[] = [];
+    for (const drift of ['0.0', gradual]) {
+        const [light] = mean(await render(gl, board(drift, '1.0'), options));
+        expectNear(`Light through a checkerboard of glass with IDs of ${drift}`, light, expected, 0.001);
+        found.push(light.toFixed(4));
+    }
+    const [even, uneven] = [mean(await render(gl, board('0.0', 'float(hit.steps)'), options))[0], mean(await render(gl, board(gradual, 'float(hit.steps)'), options))[0]];
+    if (!(uneven < 1.1 * even)) throw Error(`Rays take ${uneven} steps through glass whose ID changes gradually, and ${even} steps otherwise`);
+    return `Light through a checkerboard: ${found.join(' and ')} of ${expected.toFixed(4)}, after ${even.toFixed(0)} and ${uneven.toFixed(0)} steps.`;
+}
+
 // Only light inside glass sees where one shape takes the place of another. Two shapes that are hollowed out together
 // would get a wall between them otherwise.
 async function testHollow(gl: WebGL2RenderingContext) {
@@ -178,7 +223,7 @@ function testWhereUsed() {
 /** Glass that touches a floor, a drink or other glass. */
 export async function testTouchingGlass(gl: WebGL2RenderingContext) {
     testWhereUsed();
-    const reports = [await testEvenLight(gl), await testSheets(gl), await testCut(gl)];
+    const reports = [await testEvenLight(gl), await testSheets(gl), await testCut(gl), await testCheckerboard(gl)];
     await testHollow(gl);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Touching glass raised a WebGL error');
     return reports.join('\n');
