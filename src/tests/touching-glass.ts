@@ -58,6 +58,7 @@ async function testEvenLight(gl: WebGL2RenderingContext) {
         'a block in the floor': join(block),
         'a block on the floor': join([block[0], [box(0.5, 0.5), CLEAR]]),
         'a floor over a ball': join([['sdSphere(p - vec3(0.0, 0.5, 0.0), 0.6)', CLEAR], block[0]]),
+        'a floor that is partly glass': join([['max(p.y, -0.4 - p.y)', `${WHITE} mat.transmission = 0.5; mat.ior = 1.4; mat.roughness = 0.3;`], block[1]]),
         'a glowing floor': join([['p.y', 'mat.albedo = vec3(0.0); mat.emission = vec3(1.0);'], block[1]]),
         'ice in a drink': join([...block, [box(0.4), 'mat = newMaterial(); mat.transmission = 1.0; mat.albedo = vec3(1.0); mat.ior = 1.33; mat.cloudiness = 2.0;'],
             [`sdBox(p - vec3(0.1, 0.7, 0.1), vec3(0.15))`, `${CLEAR} mat.ior = 1.31; mat.roughness = 0.3;`], ['sdSphere(p - vec3(-0.15, 0.4, 0.1), 0.12)', WHITE]], {bounds: {max: [Infinity, 1.1, Infinity]}}),
@@ -86,7 +87,7 @@ async function testEvenLight(gl: WebGL2RenderingContext) {
     }
     const [without] = mean(await render(gl, {...scenes['a block in the floor'], touchingGlass: false}));
     if (!(without < 0.95)) throw Error(`Without touchingGlass, the block should be dark. Its light is ${without}`);
-    return `Light on seven scenes that should come out at 1: ${found.join(', ')} (without touchingGlass, the first is ${without.toFixed(3)}).`;
+    return `Light on eight scenes that should come out at 1: ${found.join(', ')} (without touchingGlass, the first is ${without.toFixed(3)}).`;
 }
 
 /** Share of light that gets through surfaces with these reflectances, one behind another. */

@@ -48,6 +48,7 @@ description: Sample counts, common causes of noise, and how to reduce it.
 <demo name="clean-dots" title="Bright dots (fireflies)">
         <p>Clear glass and polished metal focus light into small areas. When the light source is small, few paths reach it, and each path that does adds a very bright value to its pixel. Both images use 1,024 samples.</p>
         <p>To reduce these dots, use a higher roughness for paths that have already hit a matte surface. The glass still looks clear to the camera. In this example, the variable <code>spread</code> records that a path has hit a matte surface.</p>
+        <p>Metal with a <code>roughness</code> of about 0.3 or more can set <code>spread</code> too. This removes the dots that appear on it when a small light shines on something polished nearby.</p>
         <p>The focused light becomes softer than in reality. Blender’s Filter Glossy setting works in a similar way. Most images with glass or metal in this documentation use this method.</p>
 </demo>
 

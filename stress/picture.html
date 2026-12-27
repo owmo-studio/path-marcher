@@ -6,7 +6,8 @@
        mixes_1_of_8    the first eighth of the random mixtures of many features at once, in the same way
        checks_1_of_3   the first third of the scenes, small, with the same checks as the pairs
        wall_ortho      one scene, by its name with _ for each dash
-       compare_plastic one scene twice: with the version in stress/before on top, and with this one below
+       compare_plastic one scene, realistic scene or documentation picture twice: with the version in stress/before on top,
+                       and with this one below
        clean_hall_2_of_8  the second eighth of the samples for a realistic scene, or for one of the documentation's pictures.
                        stress/combine.mjs puts the parts together
        print           the poster at A2, handed over tile by tile. It tests the size, so it only takes a few samples
@@ -99,8 +100,10 @@ try {
     } else if (seed.startsWith('compare_')) {
         const name = seed.slice(8).replaceAll('_', '-'), samples = number('samples', 512), scale = number('scale', 0.75);
         const {createRenderer: before} = await import('./before/path-marcher.js');
-        const pictures = [];
-        for (const more of [{createRenderer: before}, {}]) pictures.push(await render(images[name], samples, {at: [samples / 2], scale, ...more}));
+        const {artworks} = await import('./artworks.js'), {images: documented} = await import('../docs/scenes/index.js');
+        const picture = images[name] ?? artworks[name] ?? documented[name], pictures = [];
+        if (!picture) throw Error(`There is no scene called "${name}"`);
+        for (const more of [{createRenderer: before}, {}]) pictures.push(await render(picture, samples, {at: [samples / 2], scale, ...more}));
         const [{width, height}] = pictures, blocks = pictures.map(picture => average(picture, samples / 2));
         canvas.width = width;
         canvas.height = 2 * height;

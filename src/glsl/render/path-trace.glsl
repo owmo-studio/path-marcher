@@ -139,6 +139,9 @@ vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
 const int MAX_GLASS_EVENTS = 1024;
 // The first few use evenly spread numbers, which cuts grain in thin haze. Later ones are quicker without.
 const int EVEN_GLASS_EVENTS = 4;
+// In glass like milk, some light would wander far longer than that and get lost. So let it scatter more and more
+// rarely after a while, which sends it out not far from where it would have come out.
+const float THINS_AFTER = 256.0, HALVES_EVERY = 128.0;
 #endif
 
 #ifdef KEEPS_PIECES
@@ -235,7 +238,8 @@ void aimPath(inout Path path) {
     // In cloudy glass, pick how far light gets before it scatters, and march no further.
     path.scatterDist = 1e30;
     if (path.trace.isRefracted && path.mediumCloudiness > 0.0)
-        path.scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / path.mediumCloudiness;
+        path.scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / path.mediumCloudiness
+            * exp2(max(float(path.glassEvents) - THINS_AFTER, 0.0) / HALVES_EVERY);
     path.limit = min(path.limit, path.scatterDist);
 #endif
 #ifdef FOG

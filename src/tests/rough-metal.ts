@@ -21,7 +21,9 @@ function reflected(gl: WebGL2RenderingContext) {
             Material m = newMaterial();
             m.metallic = 1.0;
             m.albedo = kind == 3u ? vec3(1.0, 0.77, 0.34) : vec3(1.0);
-            m.roughness = sqrt(widths[pixel.x % ${roughness.length}u]);
+            float width = widths[pixel.x % ${roughness.length}u];
+            // A pattern can push it above 1, which counts as 1.
+            m.roughness = width < 1.0 ? sqrt(width) : 1.3;
             m.anisotropy = kind == 1u ? 1.0 : kind == 2u ? -0.5 : 0.0;
             Ray ray = newRay();
             ray.normal = vec3(0, 0, 1);
@@ -51,21 +53,25 @@ function reflected(gl: WebGL2RenderingContext) {
 export function testRoughMetal(gl: WebGL2RenderingContext) {
     const results = reflected(gl);
     const failures: string[] = [], lines: string[] = [];
-    // The formula is within 1.2% for round metal. Brushed metal may stay darker, but never gains light.
-    const darkest = [0.988, 0.7, 0.9, 0.988];
+    // The formula is within 1.2% for round metal. Brushed metal can stay darker, but gains no light.
+    const darkest = [0.988, 0.85, 0.92, 0.988];
+    // On average over all views and widths, it loses little.
+    const average = [0.99, 0.975, 0.97, 0.99];
     for (const [kind, name] of metals.entries()) {
-        let low = Infinity, high = 0;
+        let low = Infinity, high = 0, sum = 0;
         for (const [row, angle] of angles.entries()) {
             for (const [column, width] of roughness.entries()) {
                 const {mean: [red], error} = results[kind][row][column];
                 const noise = 4 * error + 1e-4;
                 low = Math.min(low, red);
                 high = Math.max(high, red);
+                sum += red / (angles.length * roughness.length);
                 if (red - noise > 1.002 || red + noise < darkest[kind])
                     failures.push(`${name} at ${angle}°, roughness ${width}: reflects ${red.toFixed(4)} ± ${noise.toFixed(4)}`);
             }
         }
-        lines.push(`${name}: ${low.toFixed(3)} to ${high.toFixed(3)}`);
+        if (sum < average[kind]) failures.push(`${name} reflects ${sum.toFixed(4)} on average`);
+        lines.push(`${name}: ${low.toFixed(3)} to ${high.toFixed(3)}, ${sum.toFixed(3)} on average`);
     }
     const tint = (column: number) => results[3][0][column].mean[1] / results[3][0][column].mean[0];
     const smooth = tint(0), rough = tint(roughness.length - 1);
