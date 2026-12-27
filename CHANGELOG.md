@@ -2,10 +2,10 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.6.0
 
 Detailed scenes render faster, most of all grids with `nextCutFace`, and a render can be split into its light and
-saved as one EXR file. Pictures stay the same, apart from the materials under **Fixed**.
+saved as one EXR file. Pictures stay the same, apart from the changes under **Fixed**.
 
 - **Added** light passes: `background`, `emission`, `volume`, `diffuse`, `specular` and `transmission`. They add up to
   `beauty`.
