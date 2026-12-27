@@ -19,9 +19,25 @@ void recordLanding(in Ray ray, in Material mat, in Hit hit) {
 #endif
 }
 
-// Add a sample to an average. As with light, a NaN or infinite number would stay for the rest of the render.
-vec4 averageLanding(vec4 average, vec4 value) {
-    if (uSample == 1) average = vec4(0.0);
+// Averages over the samples so far.
+vec4 averageSurface, averageAngle;
+#ifdef AOVS_IMAGE
+vec4 averageAovs;
+#endif
+
+// As with light, a NaN or infinite number would stay for the rest of the render.
+void averageLanding(inout vec4 average, inout vec4 value) {
+    if (CURRENT_SAMPLE == 1) average = vec4(0.0);
     value = mix(vec4(0.0), value, lessThan(floatBitsToUint(value) & 0x7f800000u, uvec4(0x7f800000u)));
-    return average + (value - average) / float(uSample);
+    average += (value - average) / float(CURRENT_SAMPLE);
+    value = vec4(0.0);
+}
+
+// Add the current sample to the averages, and clear it for the next one.
+void averageLanded() {
+    averageLanding(averageSurface, landedSurface);
+    averageLanding(averageAngle, landedAngle);
+#ifdef AOVS_IMAGE
+    averageLanding(averageAovs, landedAovs);
+#endif
 }

@@ -4,6 +4,17 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+Detailed scenes render faster, most of all grids with `nextCutFace`. Pictures stay the same, apart from the rough
+materials under **Fixed**.
+
+- **Added** `bounds` to the scene, a box that contains every shape. Rays skip the space outside it, which makes
+  grids with `nextCutFace` up to about 1.4 times as fast.
+- **Added** `samplesPerDraw`. With 8, detailed shapes render up to about 1.3 times as fast, and glass gains less. Very
+  simple scenes and rooms with many lamps get slower, so it's 1 by default. Scenes with fog always use 1.
+- **Added** `marchLimits.longerSteps`, which lets rays try longer steps. It's off by default, because deformed shapes
+  can lose thin parts and edges.
+- **Faster** scenes with `nextCutFace`, by about 1.4 to 1.5 times without changing anything. Rays read `map` once at
+  most cell walls instead of twice.
 - **Fixed** rough plastics and rough clear coats losing light. Seen head-on, a white surface with an `ior` of 1.5
   returned 98% of its light at `roughness` 0.6 and 92% at 1.0, and less at a higher `ior`. Now it returns all of
   it, so these materials look slightly brighter, by up to 8% at an `ior` of 1.5. Smooth materials, bare metals,

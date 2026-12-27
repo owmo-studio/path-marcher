@@ -32,6 +32,7 @@ declare const modules: {
     map: string;
     surfaceMaterial: string;
     cutFace: string;
+    sceneBounds: string;
     surfaceNormal: string;
     aovs: string;
     materialForm: string;

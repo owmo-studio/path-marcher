@@ -20,7 +20,9 @@ interface Params {
 }
 interface DrawSample {
     bucket: RenderTile;
+    /** The last sample that this draw takes, and how many it takes. */
     sample: number;
+    count?: number;
     restoreHistory: boolean;
     saveHistory: boolean;
 }
@@ -30,6 +32,6 @@ export declare const makeDrawPass: ({ resources, SHADERS, resolution, tileSize, 
     readKept: (image: ImageName, region: PassRegion) => Float32Array<ArrayBuffer>;
     /** Read the tile that was drawn last, from its lower left corner. */
     readTile: (image: ImageName, width: number, height: number) => Float32Array<ArrayBuffer>;
-    execute: ({ bucket, sample, restoreHistory, saveHistory }: DrawSample) => WebGLTexture;
+    execute: ({ bucket, sample, count, restoreHistory, saveHistory }: DrawSample) => WebGLTexture;
 };
 export {};

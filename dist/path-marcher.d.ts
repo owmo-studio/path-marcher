@@ -6,6 +6,7 @@ export { DEFAULT_MAX_STEPS, DEFAULT_MAX_DISTANCE, DEFAULT_STEP_SCALE, DEFAULT_CU
 export type { SceneTexture, SceneTextures, TextureFormat } from './ts/textures.js';
 export type { Fog } from './ts/fog.js';
 export type { Light, RectLight, SphereLight, SpotLight, SunLight, TubeLight } from './ts/lights.js';
+export type { Bounds } from './ts/bounds.js';
 export type { CameraSettings, PrintView } from './ts/camera.js';
 export type { PresentationOptions, ShaderDefines } from './ts/shaders.js';
 export { CONTEXT_ATTRIBUTES } from './ts/context.js';

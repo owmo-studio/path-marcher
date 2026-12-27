@@ -43,6 +43,21 @@ float rock(vec3 p) {
 </glsl>
 </section>
 
+<section id="bounds">
+    <h2>Scene bounds</h2>
+    <p>Rays also take steps through empty space, such as the air above a grid of shapes. <code>bounds</code> is a box that contains every shape, and rays skip the space outside it.</p>
+    <js>const scene = {map, bounds: {max: [Infinity, 2, Infinity]}};   // nothing is taller than 2 units</js>
+    <p>This helps most in scenes with <code>nextCutFace</code>. The box cuts off any shape that extends past it, so leave some room.</p>
+</section>
+
+<section id="samples-per-draw">
+    <h2>Samples per draw</h2>
+    <p>By default, each draw takes one sample for every pixel of a tile, and pixels that finish early wait for the others. With <code>samplesPerDraw</code>, they start their next sample instead. The image stays the same.</p>
+    <js>const renderer = createRenderer(gl, {scene, samples: 1024, samplesPerDraw: 8});</js>
+    <p>Detailed shapes can render up to about 1.3 times as fast, and glass gains less. Very simple scenes and scenes with many lights get slower, so compare both settings with 32 samples first. Scenes with fog always take one sample per draw.</p>
+    <p>GLSL variables outside your functions keep their value from one sample to the next. If a scene uses them, set them again where <code>hit.bounce</code> is 0.</p>
+</section>
+
 <demo name="bounces" title="Bounce limit">
         <p>A path can hit up to 64 surfaces, but most of its light is usually absorbed after a few. A lower limit renders faster and makes the image darker, mostly in interiors and glass.</p>
         <p>A limit of 5 is often enough for outdoor scenes. Glass needs 10 or more.</p>

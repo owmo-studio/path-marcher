@@ -7,7 +7,12 @@ import {renderBuckets} from '../ts/render-buckets';
 // Read generated camera rays for a camera looking down -Z from z = 10.
 function readRays(gl: WebGL2RenderingContext, camera: CameraSettings, probe: string, size: number) {
     const shaders = makeShaders();
-    shaders.pass.draw = shaders.pass.draw.replace('vec4 result = pathTrace(rayOrigin, rayDirection);', probe);
+    shaders.pass.draw = shaders.pass.draw.replace('out_rgba = render(history);', `
+        vec2 uv;
+        vec3 rayOrigin, rayDirection;
+        startSample(uv, rayOrigin, rayDirection);
+        ${probe}
+        out_rgba = result;`);
     const resolution = {width: size, height: size, aspectRatio: 1, devicePixelRatio: 1};
     const [bucket] = renderBuckets(resolution, size);
     const resources = new GLResources(gl);
