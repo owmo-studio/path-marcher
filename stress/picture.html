@@ -113,7 +113,7 @@ try {
         const picture = artworks[name] ?? documented[name];
         if (!picture) throw Error(`There is no scene called "${name}"`);
         const samples = number('samples', 512);
-        const result = await render(picture, samples, {scale: number('scale', 1), skip: (part - 1) * samples, tileSize: 512, samplesPerDraw: 8});
+        const result = await render(picture, samples, {scale: number('scale', artworks[name] ? 1 : 2 / 3), skip: (part - 1) * samples, tileSize: 512, samplesPerDraw: 8});
         const {width, height, seconds, setup} = result;
         canvas.width = width;
         canvas.height = height;

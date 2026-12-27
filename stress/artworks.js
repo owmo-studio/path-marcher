@@ -2,7 +2,7 @@
 // documentation's pictures show on their own.
 import {FRESH, panel, SOFTEN, SPREAD} from '../docs/scenes/tools.js';
 
-const LARGE = {width: 1500, height: 1000};
+const LARGE = {width: 1200, height: 800};
 const HASH = 'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }';
 const SPREADS = 'if (mat.metallic < 0.5 && mat.transmission < 0.5) spread = true;';
 
