@@ -77,7 +77,7 @@
     <p>Functions that start with <code>op</code> take <code>SDF</code> values and keep the material ID of the resulting surface. The smooth versions interpolate the ID.</p>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><code>opUnion(a, b)</code></td><td>Union: the volume of both shapes.</td></tr>
+            <tr><td><code>opUnion(a, b)</code></td><td>Union: the volume of both shapes. Where they overlap, <code>b</code> replaces <code>a</code>, which <a href="glass.html#glass-touch-demo">shows through glass</a>.</td></tr>
             <tr><td><code>opUnionSmooth(a, b, blend)</code></td><td>Union with a rounded seam.</td></tr>
             <tr><td><code>opUnionStairs(a, b, size, steps, blend)</code></td><td>Union with a stepped seam.</td></tr>
             <tr><td><code>opIntersection(a, b)</code></td><td>Intersection: the volume where both shapes overlap.</td></tr>

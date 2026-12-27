@@ -249,6 +249,7 @@
         <tbody>
             <tr><td><code>bounds</code></td><td><code>{min, max}</code>, a box that contains every shape. Rays <a href="speed.html#bounds">skip the space outside it</a>. Leave out a corner, or use <code>Infinity</code> for a side, where the scene has no end.</td></tr>
             <tr><td><code>surfaceNormal</code></td><td>GLSL. <code>vec3 surfaceNormal(vec3 point)</code> returns the direction a surface faces. It smooths the <a href="textures.html#clean-highlights">normals of shapes stored as 3D textures</a>. It isn’t intended for adding bumps.</td></tr>
+            <tr><td><code>touchingGlass</code></td><td>Whether glass shows <a href="glass.html#glass-touch-demo">the shapes that touch it</a>. The default is <code>true</code>. <code>false</code> renders scenes with glass about 1.1 to 1.3 times as fast, but shapes that touch it look black or disappear.</td></tr>
             <tr><td><code>aovs</code></td><td>GLSL functions by name, such as <code>{wall}</code>. Each one defines a <a href="passes.html">custom render pass</a>.</td></tr>
             <tr><td><code>nextCutFace</code></td><td>GLSL, for grids whose neighboring cells don’t align. <code>vec4 nextCutFace(vec3 point, vec3 direction)</code> returns the direction and distance of the next cell wall, so that rays don’t skip a cell.</td></tr>
         </tbody>

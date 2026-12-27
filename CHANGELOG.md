@@ -20,6 +20,10 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
   simple scenes and rooms with many lamps get slower, so it's 1 by default. Scenes with fog always use 1.
 - **Added** `marchLimits.longerSteps`, which lets rays try longer steps. It's off by default, because deformed shapes
   can lose thin parts and edges.
+- **Added** glass that shows what touches it: a floor it stands on, a drink inside it, an object set in it, or a cell
+  wall that cuts it. This used to need a gap of 0.01, or it came out black. It works for shapes that `opUnion` joins,
+  without changing the scene. Where two shapes overlap, the second one now replaces the first. Pictures where nothing
+  touches glass stay the same, but take about 1.1 to 1.3 times as long. `touchingGlass: false` in the scene turns it off.
 - **Faster** scenes with `nextCutFace`, by about 1.4 to 1.5 times without changing anything. Rays read `map` once at
   most cell walls instead of twice.
 - **Fixed** rough plastics and rough clear coats losing light. Seen head-on, a white surface with an `ior` of 1.5

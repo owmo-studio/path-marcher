@@ -1,5 +1,5 @@
 // Glass: a block and a ball in front of colored rods, one setting at a time.
-import {dial, float, FRESH, material, panel, SOFTEN, SPREAD} from './tools.js';
+import {dial, float, FRESH, material, panel, SOFTEN, SPREAD, still} from './tools.js';
 
 const table = (code, striped) => ({
     map: `
@@ -44,6 +44,30 @@ Material getMaterial(Hit hit) {
     ],
     camera: {position: [0, 1.55, 6.2], lookAt: [0, 0.86, 0], focalLength: 50, sensorHeight: 24, fStop: 0},
 });
+// A drink with ice, and a ball set in a block. Everything touches, and both stand on the table.
+const touching = `SDF map(vec3 p) {
+    SDF scene = SDF(min(p.y, p.z + 3.4), vec3(0.0));
+
+    // The drink reaches a little into the glass. The glass comes later, so it wins there.
+    vec3 q = p - vec3(-0.95, 0.75, 0.1);
+    float r = length(q.xz);
+    float drink = max(r - 0.57, abs(q.y + 0.14) - 0.52);
+    float cup = max(max(r - 0.62, abs(q.y) - 0.75), -max(r - 0.55, -0.62 - q.y));
+    scene = opUnion(scene, SDF(drink, vec3(1.0)));
+    scene = opUnion(scene, SDF(cup, vec3(2.0)));
+
+    // The ice takes the place of the drink around it.
+    vec3 ice = q - vec3(0.12, 0.34, 0.1);
+    ice.xy = rotate(ice.xy, 0.35);
+    ice.xz = rotate(ice.xz, 0.5);
+    scene = opUnion(scene, SDF(sdBox(ice, vec3(0.17)) - 0.04, vec3(3.0)));
+
+    // A ball in a block of glass. The block needs no hole.
+    q = p - vec3(0.95, 0.73, 0.0);
+    q.xz = rotate(q.xz, -0.35);
+    scene = opUnion(scene, SDF(sdBox(q, vec3(0.67, 0.67, 0.5)) - 0.06, vec3(2.0)));
+    return opUnion(scene, SDF(sdSphere(q, 0.36), vec3(4.0)));
+}`;
 const setting = (name, values, start, lines, alt, striped) =>
     dial({setting: name, values, start, alt, code: value => lines(float(value)), scene: code => table(code, striped)});
 
@@ -53,4 +77,28 @@ export const glass = {
     'glass-frost': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 3, v => `mat.roughness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
     'glass-cloud': setting('cloudiness', [0, 0.25, 0.5, 1, 2, 5, 20], 3, v => `mat.cloudiness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
     'glass-split': setting('dispersion', [0, 0.31, 0.55, 0.78, 1, 2], 4, v => `mat.ior = 1.62;\nmat.dispersion = ${v};`, 'A glass prism and sphere in front of black and white stripes, with', true),
+    'glass-touch': still({
+        alt: 'A tumbler of orange drink with ice in it, and a red ball inside a glass block, on a table.', code: touching,
+        scene: map => ({...table('', false), map, surfaceMaterial: `${SPREAD}
+Material getMaterial(Hit hit) {
+    ${FRESH}
+    float id = hit.matID.x;
+    Material mat = newMaterial(hit.matID);
+    mat.roughness = 0.0;
+    mat.ior = 1.5;
+    if (id < 0.5 || id > 3.5) {
+        spread = true;
+        mat.albedo = id < 0.5 ? vec3(0.55, 0.54, 0.52) : vec3(0.75, 0.07, 0.04);
+        mat.ior = 1.0;
+        mat.roughness = 0.9;
+        return mat;
+    }
+    mat.transmission = 1.0;
+    mat.albedo = vec3(1.0);
+    if (id < 1.5) { mat.ior = 1.35; mat.albedo = vec3(0.95, 0.45, 0.05); mat.absorptionCoefficient = 1.6; }
+    if (id > 2.5) mat.ior = 1.31;
+    ${SOFTEN}
+    return mat;
+}`}),
+    }),
 };
