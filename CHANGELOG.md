@@ -2,7 +2,7 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.6.1
 
 - **Fixed** slow renders of glass in grids with `nextCutFace`, up to about 16 times slower than with `touchingGlass: false`.
   It happened where a material ID changes gradually within a glass shape, such as with height. Every cell wall then

@@ -286,11 +286,51 @@ Material getMaterial(Hit hit) {
     camera: {position: [-3.4, 4.1, 12], lookAt: [0.6, 1.9, -12], focalLength: 38, sensorHeight: 24, fStop: 0},
 };
 
+// 7. A drink in a tumbler with thick walls and a heavy base. The drink touches the glass, and the glass stands on the table.
+const tumbler = {
+    map: `
+float smoothMax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }
+SDF map(vec3 p) {
+    SDF scene = SDF(min(p.y, p.z + 5.0), vec3(p.z < -4.9 ? 1.0 : 0.0));
+    // Half of the outline, turned around the middle. The hollow is a little narrower at the bottom.
+    vec2 q = vec2(length(p.xz), p.y);
+    vec2 outer = abs(q - vec2(0.0, 0.95)) - vec2(0.72, 0.87);
+    float outside = length(max(outer, 0.0)) + min(max(outer.x, outer.y), 0.0) - 0.08;
+    vec2 inner = abs(q - vec2(0.0, 1.62)) - vec2(0.31 + 0.05 * (q.y - 0.42) / 1.5, 1.05);
+    float hollow = length(max(inner, 0.0)) + min(max(inner.x, inner.y), 0.0) - 0.15;
+    // The drink climbs a little at the wall. It reaches into the glass, which comes later and wins there.
+    float level = 1.26 + 0.035 * exp(min((q.x - 0.49) / 0.045, 0.0));
+    scene = opUnion(scene, SDF(max(hollow - 0.02, (q.y - level) * 0.75), vec3(2.0)));
+    return opUnion(scene, SDF(smoothMax(outside, -hollow, 0.09) * 0.95, vec3(3.0)));
+}`,
+    surfaceMaterial: `
+${SPREAD}
+Material getMaterial(Hit hit) {
+    ${FRESH}
+    Material mat = newMaterial(hit.matID);
+    int id = int(hit.matID.x + 0.5);
+    mat.roughness = 0.9;
+    if (id == 0) mat.albedo = vec3(0.5, 0.46, 0.41);
+    if (id == 1) mat.albedo = vec3(0.42, 0.43, 0.42);
+    if (id > 1) { mat.transmission = 1.0; mat.roughness = 0.0; mat.ior = id == 2 ? 1.36 : 1.52; mat.albedo = id == 2 ? vec3(0.9, 0.42, 0.08) : vec3(0.8, 0.95, 0.9); mat.absorptionCoefficient = id == 2 ? 2.4 : 0.12; }
+    ${SOFTEN}
+    ${SPREADS}
+    return mat;
+}`,
+    environment: 'vec3 environment(vec3 direction) { return vec3(0.32, 0.34, 0.37); }',
+    lights: [
+        panel({center: [-3.4, 3.2, -2.6], toward: [0, 0.7, 0], width: 2.4, height: 2.8, feather: 0.2, radiance: [19, 17.6, 15.5]}),
+        panel({center: [4.2, 3.6, 3.2], toward: [0, 0.8, 0], width: 2.2, height: 2.8, feather: 0.3, radiance: [4, 4.3, 4.8]}),
+    ],
+    camera: {position: [0.3, 2.7, 6.8], lookAt: [0.05, 0.92, 0], focalLength: 62, sensorHeight: 24, fStop: 0},
+};
+
 export const artworks = {
     towers: {scene: towers, ...LARGE, options: {samplesPerDraw: 8}},
     hall: {scene: hall, ...LARGE},
     table: {scene: table, ...LARGE},
     glass: {scene: glass, ...LARGE, options: {samplesPerDraw: 8}},
     street: {scene: street, ...LARGE},
+    tumbler: {scene: tumbler, ...LARGE},
     valley: {scene: valley, ...LARGE, options: {marchLimits: {maxDistance: 400}}},
 };
