@@ -1,3 +1,4 @@
+import {boundsConstants} from './bounds.js';
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
 import {fogConstants} from './fog.js';
 import {lightConstants} from './lights.js';
@@ -59,7 +60,7 @@ const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, surfaceMaterial, cutFace: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', materialForm: '', displayTransform: defaultDisplay,
+    map, surfaceMaterial, cutFace: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends BounceLimits, MarchLimits {
@@ -147,7 +148,7 @@ export function absentLight({map, surfaceMaterial, surfaceNormal, nextCutFace, f
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
     const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
-    const {maxSteps, maxDistance, stepScale, cutFaceReach} = resolveMarchLimits(options);
+    const {maxSteps, maxDistance, stepScale, cutFaceReach, longerSteps} = resolveMarchLimits(options);
     const shaderHeader = header
         .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
         .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits))
@@ -158,6 +159,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
         .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
     const bodies = {...modules, ...options.modules};
     if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT\n';
+    if (longerSteps) bodies.sceneBounds += '\n#define LONGER_STEPS\n';
     if (bodies.surfaceNormal) bodies.materialForm += '#define SCENE_HAS_SURFACE_NORMAL\n';
     bodies.materialForm += settingDefines([source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n'));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
@@ -218,12 +220,12 @@ export function makeShaders(
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
 ): Shaders {
-    const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
+    const {map, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
         ...limits, library, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures),
         modules: {
-            map, surfaceMaterial, environment, cutFace, surfaceNormal, splitImages: splitImageCode(images),
+            map, surfaceMaterial, environment, cutFace, sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
             lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog),
         },

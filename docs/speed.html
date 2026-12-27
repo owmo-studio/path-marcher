@@ -94,6 +94,20 @@
 }</pre></div>
 </section>
 
+<section id="bounds">
+    <h2>Scene bounds</h2>
+    <p>Rays also take steps through empty space, such as the air above a grid of shapes. <code>bounds</code> is a box that contains every shape, and rays skip the space outside it.</p>
+    <div class="code"><pre>const scene = {map, bounds: {max: [Infinity, 2, Infinity]}};   <i>// nothing is taller than 2 units</i></pre></div>
+    <p>This helps most in scenes with <code>nextCutFace</code>. The box cuts off any shape that extends past it, so leave some room.</p>
+</section>
+
+<section id="samples-per-draw">
+    <h2>Samples per draw</h2>
+    <p>By default, each draw takes one sample for every pixel of a tile, and pixels that finish early wait for the others. With <code>samplesPerDraw</code>, they start their next sample instead. The image stays the same.</p>
+    <div class="code"><pre>const renderer = createRenderer(gl, {scene, samples: 1024, samplesPerDraw: 8});</pre></div>
+    <p>Detailed shapes and glass can render up to about 1.4 times as fast. Very simple scenes and scenes with many lights get slower, so compare both settings with 32 samples first. Scenes with fog always take one sample per draw.</p>
+</section>
+
 <section class="split" id="bounces-demo">
     <div>
         <h2>Bounce limit</h2>

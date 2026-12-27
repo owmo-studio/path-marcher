@@ -166,13 +166,20 @@ export function imageDefines(images: readonly ImageName[]): ShaderDefines {
     return defines;
 }
 
-/** GLSL that declares the light passes of a draw and adds a sample to each. */
+/** GLSL that declares the light passes of a draw, reads their averages, adds a sample to each and writes them. */
 export function splitImageCode(images: readonly ImageName[]) {
     const light = images.flatMap((name, i) => isLight(name) ? [{name, i, history: historyUniform(name)}] : []);
     if (!light.length) return '';
-    return `${light.map(({name, i, history}) => `layout(location = ${i}) out vec4 out_${name};\nuniform sampler2D ${history};`).join('\n')}
-void writeSplitLight() {
-${light.map(({name, history}) => `    out_${name} = averageSplit(texture(${history}, vTexcoord), lightSplit.${name});`).join('\n')}
+    const each = (line: (image: typeof light[number]) => string) => light.map(line).join('\n');
+    return `${each(({name, i, history}) => `layout(location = ${i}) out vec4 out_${name};\nuniform sampler2D ${history};\nvec4 average_${name};`)}
+void readSplit() {
+${each(({name, history}) => `    average_${name} = texture(${history}, vTexcoord);`)}
+}
+void averageSplit() {
+${each(({name}) => `    averageLight(average_${name}, lightSplit.${name});`)}
+}
+void writeSplit() {
+${each(({name}) => `    out_${name} = average_${name};`)}
 }`;
 }
 

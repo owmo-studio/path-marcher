@@ -4,6 +4,22 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+Detailed scenes render faster, most of all grids with `nextCutFace`, and a render can be split into its light and
+saved as one EXR file. Pictures stay the same, apart from the rough materials under **Fixed**.
+
+- **Added** light passes: `background`, `emission`, `volume`, `diffuse`, `specular` and `transmission`. They add up to
+  `beauty`.
+- **Added** the pass `alpha`, the share of a pixel that a surface covers.
+- **Added** `@owmo/path-marcher/save-passes`, which writes all passes of a render to one OpenEXR file, also tile by
+  tile for large prints.
+- **Added** `renderer.renders`, the number of renders that the passes take. It's more than 1 where the GPU can't write
+  all the light at once.
+- **Added** `bounds` to the scene, a box that contains every shape. Rays skip the space outside it.
+- **Added** `samplesPerDraw`. With 8, detailed shapes and glass render up to about 1.4 times as fast. Very simple
+  scenes and rooms with many lamps get slower, so it's 1 by default. Scenes with fog always use 1.
+- **Added** `marchLimits.longerSteps`, which lets rays try longer steps. It's off by default, because deformed shapes
+  can lose thin parts and edges.
+- **Faster** scenes with `nextCutFace`, because rays read `map` once at most cell walls instead of twice.
 - **Fixed** rough plastics and rough clear coats losing light. Seen head-on, a white surface with an `ior` of 1.5
   returned 98% of its light at `roughness` 0.6 and 92% at 1.0, and less at a higher `ior`. Now it returns all of
   it, so these materials look slightly brighter, by up to 8% at an `ior` of 1.5. Smooth materials, bare metals,

@@ -24,9 +24,19 @@ uniform sampler2D uAovsHistory;
 
 #include <render>
 
-#include <splitImages>
-
 void main() {
+#ifdef SURFACE_IMAGE
+    averageSurface = texture(uSurfaceHistory, vTexcoord);
+#endif
+#ifdef ANGLE_IMAGE
+    averageAngle = texture(uAngleHistory, vTexcoord);
+#endif
+#ifdef AOVS_IMAGE
+    averageAovs = texture(uAovsHistory, vTexcoord);
+#endif
+#ifdef SPLITS_LIGHT
+    readSplit();
+#endif
 #ifdef SKIPS_BEAUTY
     render(vec4(0.0));
 #else
@@ -34,15 +44,15 @@ void main() {
     out_rgba = render(history);
 #endif
 #ifdef SURFACE_IMAGE
-    out_surface = averageLanding(texture(uSurfaceHistory, vTexcoord), landedSurface);
+    out_surface = averageSurface;
 #endif
 #ifdef ANGLE_IMAGE
-    out_angle = averageLanding(texture(uAngleHistory, vTexcoord), landedAngle);
+    out_angle = averageAngle;
 #endif
 #ifdef AOVS_IMAGE
-    out_aovs = averageLanding(texture(uAovsHistory, vTexcoord), landedAovs);
+    out_aovs = averageAovs;
 #endif
 #ifdef SPLITS_LIGHT
-    writeSplitLight();
+    writeSplit();
 #endif
 }

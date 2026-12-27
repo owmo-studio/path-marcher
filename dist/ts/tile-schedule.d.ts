@@ -1,9 +1,14 @@
 import type { RenderTile } from './render-buckets.js';
 /** The first sweep whose end reaches samplesPerTile. */
 export declare function countSweeps(samplesPerTile: number, progressive: boolean): number;
-export declare function tileSamples(buckets: RenderTile[], samplesPerTile: number, progressive: boolean): Generator<{
+/**
+ * The draws of a render. `sample` is the last of the `count` samples that a draw takes. samplesPerDraw picks how many
+ * a tile takes next, just before that draw.
+ */
+export declare function tileSamples(buckets: RenderTile[], samplesPerTile: number, progressive: boolean, samplesPerDraw?: (_tileIndex: number) => number): Generator<{
     bucket: RenderTile;
     sample: number;
+    count: number;
     present: boolean;
     tileIndex: number;
     sweep: number;
@@ -13,3 +18,14 @@ export declare function tileSamples(buckets: RenderTile[], samplesPerTile: numbe
     restoreHistory: boolean;
     saveHistory: boolean;
 }, void, unknown>;
+/** Picks how many samples each tile can take in one draw, up to a limit, from the time that its last draw took. */
+export declare function makeDrawPacer(limit: number): {
+    /** Samples for a tile's next draw. A tile that hasn't been timed yet takes one. */
+    next: (tileIndex: number) => number;
+    /** Note draws that were found finished at the same moment, oldest first. */
+    finished(draws: {
+        tileIndex: number;
+        count: number;
+        queued: number;
+    }[], now: number): void;
+};

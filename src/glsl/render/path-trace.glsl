@@ -61,34 +61,55 @@ Trace newTrace() {
 #include <splitLight>
 
 #ifdef LIGHT_COUNT
-// Light that the renderer's own lamps and suns send to a point, if nothing is in the way. Optionally
-// include the sky that the scene draws.
-vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
-    vec3 radiance;
-    float lampDist = nearestLamp(point, toward, false, radiance);
-    if (lampDist == NO_LAMP) radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
-    float limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
+// A look from a point toward the renderer's own lamps and suns, to see whether anything is in the way.
+struct LightCheck {
+    vec3 point, toward;
+    float limit;    // how far to march
+    vec3 radiance;  // what arrives if the way is clear
 #ifdef FEATHERED_LIGHTS
-    FeatheredLamps lamps = featheredLamps(point, toward, limit, false, vec3(0.0), true);
-    if (radiance == vec3(0.0)) limit = lamps.farthest;
-    if (limit <= 0.0) return radiance;
-#else
-    if (radiance == vec3(0.0)) return radiance;
+    FeatheredLamps lamps;
 #endif
-    Ray ray = rayMarch(point, toward, limit, false);
-    bool blocked = ray.hit || (ray.steps >= MAX_STEPS && ray.dist < limit);
+};
+
+// Prepare a check. It can include the sky that the scene draws. Returns whether it takes a march to find out.
+bool startCheck(out LightCheck check, vec3 point, vec3 toward, bool sky) {
+    check.point = point;
+    check.toward = toward;
+    float lampDist = nearestLamp(point, toward, false, check.radiance);
+    if (lampDist == NO_LAMP) check.radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
+    check.limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
 #ifdef FEATHERED_LIGHTS
-    if (blocked) return featheredLamps(point, toward, ray.dist + 2.0 * EPSILON, false, vec3(0.0), true).radiance;
+    check.lamps = featheredLamps(point, toward, check.limit, false, vec3(0.0), true);
+    if (check.radiance == vec3(0.0)) check.limit = check.lamps.farthest;
+    return check.limit > 0.0;
+#else
+    return check.radiance != vec3(0.0);
+#endif
+}
+
+// Light that arrives, given what the march came to.
+vec3 finishCheck(LightCheck check, Ray ray) {
+    bool blocked = ray.hit || (ray.steps >= MAX_STEPS && ray.dist < check.limit);
+#ifdef FEATHERED_LIGHTS
+    if (blocked) return featheredLamps(check.point, check.toward, ray.dist + 2.0 * EPSILON, false, vec3(0.0), true).radiance;
 #else
     if (blocked) return vec3(0.0);
 #endif
+    vec3 radiance = check.radiance;
 #ifdef FOG
-    radiance *= fogTransmittance(point, toward, limit);
+    radiance *= fogTransmittance(check.point, check.toward, check.limit);
 #endif
 #ifdef FEATHERED_LIGHTS
-    radiance = lamps.radiance + lamps.through * radiance;
+    radiance = check.lamps.radiance + check.lamps.through * radiance;
 #endif
     return radiance;
+}
+
+// Do a whole check at once.
+vec3 checkedLight(vec3 point, vec3 toward, bool sky) {
+    LightCheck check;
+    if (!startCheck(check, point, toward, sky)) return check.radiance;
+    return finishCheck(check, rayMarch(point, toward, check.limit, false));
 }
 #endif
 
@@ -126,330 +147,412 @@ bool endsPath(inout vec3 throughput, inout Trace trace) {
 }
 #endif
 
-vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
-
-    Trace trace = newTrace();
-#ifdef SPLITS_LIGHT
-    clearSplit();
-    cameraSees = SEES_BACKGROUND;
-    matteShare = lampMatteShare = vec3(0.0);
+// A path on its way through the scene, with everything it needs to go on after a march.
+struct Path {
+    vec3 origin, direction; // the ray to march next
+    float limit;            // and how far
+    vec3 light;             // what the path has collected
+    vec3 throughput;        // and the share of further light that it brings back
+    Trace trace;
+    int bounce, steps;
+    float facingRatio, facingAlpha;
+    vec3 mediumAbsorption;
+#ifdef LIGHT_COUNT
+    float lampDist;         // the nearest lamp on this ray
+    vec3 lampRadiance;
+    vec3 checkWeight;       // how much a light check from the last hit counts, or 0 if there is none left to do
 #endif
-
-    int steps = 0;
-#ifdef DEBUG_DRAW_STEPS
-    int marched = 0;
-#endif
-    float facingRatio = 0.0;
-    float facingAlpha = 0.0;
-    vec3 accumulate = vec3(0.0);
-    vec3 throughput = vec3(1.0);
-
-    vec3 mediumAbsorption = vec3(0.0);
 #ifdef CLOUDY_GLASS
-    float mediumCloudiness = 0.0;
-    int glassEvents = 0;
+    float mediumCloudiness, scatterDist;
+    int glassEvents;
 #endif
-    int bounce = 0;
 #ifdef FOG
     // Follow what the camera ray sees through the fog, dimmed. Then follow the light from the mist in
     // front of it too. Choosing one of the two instead would skip surface samples at random, and their
     // even spread is what keeps surfaces clean.
-    bool meetsMist = false;
+    bool meetsMist, fromMist;
     vec3 mistPoint, mistDirection;
-    float mistThrough = 1.0; // how much the mist's light counts, and shows past feathered lamps
-    int scatters = 0;
-    for (int part = 0; part < 2; part++) {
-    if (part == 1) {
-        if (!meetsMist) break;
-#if defined(DEBUG_DRAW_NORMALS) || defined(DEBUG_DRAW_FACING) || defined(DEBUG_DRAW_MATIDS)
-        break; // these views show what the camera ray lands on
+    float mistDist;
+    float mistThrough;      // how much the mist's light counts, and shows past feathered lamps
+    int scatters;
 #endif
-        trace = newTrace();
-        trace.facingWeight = 0.0; // facing describes the surfaces, as if the air were clear
-        facingRatio = 0.0;
-        steps = 0;
-        sobolBounce = MIST_PATH;
-        rayOrigin = mistPoint;
-        rayDirection = mistDirection;
-        vec3 found = mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
-        accumulate += found;
+#ifdef DEBUG_DRAW_STEPS
+    int marched;
+#endif
+};
+
+// Prepare the next ray: pick its random numbers and how far it can go.
+void aimPath(inout Path path) {
+    sobolBounce = uint(path.bounce);
+#ifdef FOG
+    if (path.fromMist) sobolBounce += MIST_PATH;
+#endif
+#ifdef CLOUDY_GLASS
+    sobolBounce += uint(path.glassEvents);
+    bool even = path.glassEvents < EVEN_GLASS_EVENTS;
+#endif
+#ifdef LIGHT_COUNT
+    // Lamps are not part of the scene's shapes. March only as far as the nearest one.
+    path.lampDist = ANY_DRAWN ? nearestLamp(path.origin, path.direction, path.bounce == 0, path.lampRadiance) : NO_LAMP;
+    path.limit = min(path.lampDist, float(MAX_DIST));
+#else
+    path.limit = float(MAX_DIST);
+#endif
+#ifdef CLOUDY_GLASS
+    // In cloudy glass, pick how far light gets before it scatters, and march no further.
+    path.scatterDist = 1e30;
+    if (path.trace.isRefracted && path.mediumCloudiness > 0.0)
+        path.scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / path.mediumCloudiness;
+    path.limit = min(path.limit, path.scatterDist);
+#endif
+#ifdef FOG
+    // Mist is one more thing in the way. Pick where this ray meets it, and march no further.
+    // The camera ray marches on, since it follows both the mist and what is behind it.
+    path.mistDist = path.bounce == 0 || path.trace.isRefracted ? 1e30
+        : fogDistance(path.origin, path.direction, shuffledPair(SCATTER_DISTANCE).x);
+    path.limit = min(path.limit, path.mistDist);
+#endif
+}
+
+Path startPath(vec3 rayOrigin, vec3 rayDirection) {
+    Path path;
+    path.origin = rayOrigin;
+    path.direction = rayDirection;
+    path.light = path.mediumAbsorption = vec3(0.0);
+    path.throughput = vec3(1.0);
+    path.trace = newTrace();
 #ifdef SPLITS_LIGHT
-        cameraSees = SEES_MIST;
-        lightSplit.volume += found;
+    startSplit();
 #endif
-        throughput = mistThrough * FOG_COLOR;
-        scatters = 1;
-    }
-    for (bounce = part; bounce < MAX_SURFACE_HITS; bounce++) {
-        sobolBounce = uint(bounce) + uint(part) * MIST_PATH;
-#else
-    for (bounce = 0; bounce < MAX_SURFACE_HITS; bounce++) {
-        sobolBounce = uint(bounce);
+    path.bounce = path.steps = 0;
+    path.facingRatio = path.facingAlpha = 0.0;
+#ifdef LIGHT_COUNT
+    path.lampRadiance = path.checkWeight = vec3(0.0);
 #endif
 #ifdef CLOUDY_GLASS
-        sobolBounce += uint(glassEvents);
-        bool even = glassEvents < EVEN_GLASS_EVENTS;
+    path.mediumCloudiness = 0.0;
+    path.glassEvents = 0;
 #endif
-#ifdef LIGHT_COUNT
-        // Lamps are not part of the scene's shapes. March only as far as the nearest one.
-        vec3 lampRadiance;
-        float lampDist = ANY_DRAWN ? nearestLamp(rayOrigin, rayDirection, bounce == 0, lampRadiance) : NO_LAMP;
-        float limit = min(lampDist, float(MAX_DIST));
-#else
-        float limit = float(MAX_DIST);
+#ifdef FOG
+    path.meetsMist = path.fromMist = false;
+    path.mistPoint = path.mistDirection = vec3(0.0);
+    path.mistThrough = 1.0;
+    path.scatters = 0;
 #endif
+#ifdef DEBUG_DRAW_STEPS
+    path.marched = 0;
+#endif
+    return path;
+}
+
+// Collect the light at the end of a ray and turn the path there. Returns whether it goes on. The light check from
+// there is left to do.
+bool turnPath(inout Path path, Ray ray) {
 #ifdef CLOUDY_GLASS
-        // In cloudy glass, pick how far light gets before it scatters, and march no further.
-        float scatterDist = 1e30;
-        if (trace.isRefracted && mediumCloudiness > 0.0)
-            scatterDist = -log(1.0 - (even ? shuffledPair(SCATTER_DISTANCE) : randomPair(DEEP_DISTANCE)).x) / mediumCloudiness;
-        limit = min(limit, scatterDist);
+    bool even = path.glassEvents < EVEN_GLASS_EVENTS;
 #endif
-#ifdef FOG
-        // Mist is one more thing in the way. Pick where this ray meets it, and march no further.
-        // The camera ray marches on, since it follows both the mist and what is behind it.
-        bool cameraRay = bounce == 0;
-        float mistDist = cameraRay || trace.isRefracted ? 1e30
-            : fogDistance(rayOrigin, rayDirection, shuffledPair(SCATTER_DISTANCE).x);
-        limit = min(limit, mistDist);
-#endif
-        Ray ray = rayMarch(rayOrigin, rayDirection, limit, true);
 #ifdef LIGHT_COUNT
-        // A lamp that touches a surface is in front of it.
-        if (ray.dist > lampDist - 2.0 * EPSILON) ray.hit = false;
+    // A lamp that touches a surface is in front of it.
+    if (ray.dist > path.lampDist - 2.0 * EPSILON) ray.hit = false;
 #endif
 #ifdef FOG
-        if (cameraRay) {
-            // Follow the mist in front of the surface more often than the ray meets it, and count it for less.
-            // Mist then looks even instead of hit or miss. In the thinnest haze that would take longer than
-            // it saves, so those rays follow it less often.
-            float mist = 1.0 - fogTransmittance(rayOrigin, rayDirection, ray.dist);
-            float chance = min(1.0, 2.0 * sqrt(mist)), random = shuffledPair(SCATTER_DISTANCE).x;
-            meetsMist = random < chance;
-            if (meetsMist) {
-                mistDist = min(ray.dist, fogDistance(rayOrigin, rayDirection, random / chance * mist));
-                mistThrough = mist / chance;
-            }
+    bool cameraRay = path.bounce == 0;
+    if (cameraRay) {
+        // Follow the mist in front of the surface more often than the ray meets it, and count it for less.
+        // Mist then looks even instead of hit or miss. In the thinnest haze that would take longer than
+        // it saves, so those rays follow it less often.
+        float mist = 1.0 - fogTransmittance(path.origin, path.direction, ray.dist);
+        float chance = min(1.0, 2.0 * sqrt(mist)), random = shuffledPair(SCATTER_DISTANCE).x;
+        path.meetsMist = random < chance;
+        if (path.meetsMist) {
+            path.mistDist = min(ray.dist, fogDistance(path.origin, path.direction, random / chance * mist));
+            path.mistThrough = mist / chance;
         }
+    }
 #endif
 #ifdef FEATHERED_LIGHTS
 #ifdef FOG
-        // The path from the mist also starts behind these lamps.
-        if (cameraRay) mistThrough *= featheredLamps(rayOrigin, rayDirection, mistDist, true, vec3(0.0), false).through;
+    // The path from the mist also starts behind these lamps.
+    if (cameraRay) path.mistThrough *= featheredLamps(path.origin, path.direction, path.mistDist, true, vec3(0.0), false).through;
 #else
-        const bool cameraRay = false;
+    const bool cameraRay = false;
 #endif
-        FeatheredLamps lamps = featheredLamps(rayOrigin, rayDirection, ray.dist + 2.0 * EPSILON, bounce == 0,
-            trace.isRefracted ? mediumAbsorption : vec3(0.0), cameraRay);
-        vec3 lampLight = throughput * trace.lampShare * lamps.radiance;
-        accumulate += lampLight;
+    FeatheredLamps lamps = featheredLamps(path.origin, path.direction, ray.dist + 2.0 * EPSILON, path.bounce == 0,
+        path.trace.isRefracted ? path.mediumAbsorption : vec3(0.0), cameraRay);
+    vec3 lampLight = path.throughput * path.trace.lampShare * lamps.radiance;
+    path.light += lampLight;
 #ifdef SPLITS_LIGHT
-        splitPath(lampLight, lampMatteShare);
+    splitPath(lampLight, lampMatteShare);
 #endif
-        throughput *= lamps.through;
+    path.throughput *= lamps.through;
 #endif
 #ifdef DEBUG_DRAW_STEPS
-        marched += ray.steps;
+    path.marched += ray.steps;
 #endif
 
-        // Attenuate the segment before collecting light at its endpoint.
-        if (trace.isRefracted)
-            throughput *= exp(-ray.dist * mediumAbsorption);
+    // Attenuate the segment before collecting light at its endpoint.
+    if (path.trace.isRefracted)
+        path.throughput *= exp(-ray.dist * path.mediumAbsorption);
 
 #ifdef CLOUDY_GLASS
-        if (!ray.hit && ray.dist >= scatterDist) {
-            // Scatter evenly in every direction. This adds nothing to facing.
-            steps += ray.steps;
-            rayOrigin += rayDirection * scatterDist;
-            rayDirection = uniformSphere(even ? surfacePair(DIFFUSE_DIRECTION, 4u) : randomPair(DEEP_DIRECTION));
+    if (!ray.hit && ray.dist >= path.scatterDist) {
+        // Scatter evenly in every direction. This adds nothing to facing.
+        path.steps += ray.steps;
+        path.origin += path.direction * path.scatterDist;
+        path.direction = uniformSphere(even ? surfacePair(DIFFUSE_DIRECTION, 4u) : randomPair(DEEP_DIRECTION));
 #ifdef LIGHT_COUNT
-            trace.lampShare = vec3(1.0);
+        path.trace.lampShare = vec3(1.0);
 #endif
-            if (++glassEvents >= MAX_GLASS_EVENTS) break;
+        if (++path.glassEvents >= MAX_GLASS_EVENTS) return false;
 #ifndef DISABLE_RUSSIAN_ROULETTE
-            if (!even && endsPath(throughput, trace)) break;
+        if (!even && endsPath(path.throughput, path.trace)) return false;
 #endif
-            bounce--;
-            continue;
-        }
+        path.bounce--;
+        return true;
+    }
 #endif
 
 #ifdef FOG
-        // A march that ran out of steps before the mist counts as absorbed below.
-        if (cameraRay) {
-            mistPoint = rayOrigin + rayDirection * mistDist;
-            mistDirection = rayDirection;
-            throughput *= fogTransmittance(rayOrigin, rayDirection, ray.dist);
-        } else if (!ray.hit && mistDist <= limit && ray.dist >= limit) {
-            // Light that has scattered as often as the scene allows is lost in the mist.
-            if (scatters >= FOG_MAX_SCATTERS) break;
-            steps += ray.steps;
-            rayOrigin += rayDirection * mistDist;
-            vec3 found = throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
-            accumulate += found;
+    // A march that ran out of steps before the mist counts as absorbed below.
+    if (cameraRay) {
+        path.mistPoint = path.origin + path.direction * path.mistDist;
+        path.mistDirection = path.direction;
+        path.throughput *= fogTransmittance(path.origin, path.direction, ray.dist);
+    } else if (!ray.hit && path.mistDist <= path.limit && ray.dist >= path.limit) {
+        // Light that has scattered as often as the scene allows is lost in the mist.
+        if (path.scatters >= FOG_MAX_SCATTERS) return false;
+        path.steps += ray.steps;
+        path.origin += path.direction * path.mistDist;
+        vec3 found = path.throughput * scatterInMist(path.origin, path.bounce, path.trace, path.direction);
+        path.light += found;
 #ifdef SPLITS_LIGHT
-            splitPath(found, matteShare);
-            lampMatteShare = matteShare;
+        splitPath(found, matteShare);
+        lampMatteShare = matteShare;
 #endif
-            // Dark mist absorbs some paths, and the rest carry its color.
-            float brightest = max(FOG_COLOR.r, max(FOG_COLOR.g, FOG_COLOR.b));
-            if (surfaceSample(PATH_ROULETTE, 2u) >= brightest) break;
-            float weight;
-            if (stopsScattering(++scatters, weight)) break;
-            throughput *= FOG_COLOR / brightest * weight;
-            trace.facingWeight *= weight;
-            continue;
-        }
+        // Dark mist absorbs some paths, and the rest carry its color.
+        float brightest = max(FOG_COLOR.r, max(FOG_COLOR.g, FOG_COLOR.b));
+        if (surfaceSample(PATH_ROULETTE, 2u) >= brightest) return false;
+        float weight;
+        if (stopsScattering(++path.scatters, weight)) return false;
+        path.throughput *= FOG_COLOR / brightest * weight;
+        path.trace.facingWeight *= weight;
+        return true;
+    }
 #endif
 
 #ifdef STOPS_AT_LANDING
-        if (!ray.hit) return vec4(0.0);
+    if (!ray.hit) return false;
 #endif
-        if (!ray.hit) {
-            // A march that used its whole step budget short of its limit never resolved.
-            // Treat the path as absorbed rather than escaped. Other samples fill the pixel in.
-            bool exhausted = ray.steps >= MAX_STEPS && ray.dist < limit;
+    if (!ray.hit) {
+        // A march that used its whole step budget short of its limit never resolved.
+        // Treat the path as absorbed rather than escaped. Other samples fill the pixel in.
+        bool exhausted = ray.steps >= MAX_STEPS && ray.dist < path.limit;
 #ifdef DEBUG_DRAW_EXHAUSTED
-            if (exhausted) accumulate = vec3(1.0, 0.0, 1.0);
+        if (exhausted) path.light = vec3(1.0, 0.0, 1.0);
 #endif
 #ifdef LIGHT_COUNT
 #ifdef SHARES_SKY
-            float skyShare = trace.skyShare;
+        float skyShare = path.trace.skyShare;
 #else
-            const float skyShare = 1.0;
+        const float skyShare = 1.0;
 #endif
-            if (!exhausted) {
-                vec3 sky = vec3(0.0), lamp;
-                if (lampDist < NO_LAMP) lamp = trace.lampShare * lampRadiance;
-                else {
-                    sky = skyShare * environment(rayDirection);
-                    lamp = ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0);
-                }
-                accumulate += throughput * (sky + lamp);
-#ifdef SPLITS_LIGHT
-                splitPath(throughput * sky, matteShare);
-                splitPath(throughput * lamp, lampMatteShare);
-#endif
+        if (!exhausted) {
+            vec3 sky = vec3(0.0), lamp;
+            if (path.lampDist < NO_LAMP) lamp = path.trace.lampShare * path.lampRadiance;
+            else {
+                sky = skyShare * environment(path.direction);
+                lamp = ANY_DRAWN ? path.trace.lampShare * sunDiscs(path.direction, path.bounce == 0) : vec3(0.0);
             }
-#else
-            if (!exhausted) {
-                vec3 sky = environment(rayDirection) * throughput;
-                accumulate += sky;
+            path.light += path.throughput * (sky + lamp);
 #ifdef SPLITS_LIGHT
-                splitPath(sky, matteShare);
+            splitPath(path.throughput * sky, matteShare);
+            splitPath(path.throughput * lamp, lampMatteShare);
 #endif
-            }
-#endif
-            break;
         }
+#else
+        if (!exhausted) {
+            vec3 sky = environment(path.direction) * path.throughput;
+            path.light += sky;
+#ifdef SPLITS_LIGHT
+            splitPath(sky, matteShare);
+#endif
+        }
+#endif
+        return false;
+    }
 
-        float facing = dot(-rayDirection, ray.normal);
-        facingRatio += facing;
-        facingAlpha += trace.facingWeight * facing;
+    float facing = dot(-path.direction, ray.normal);
+    path.facingRatio += facing;
+    path.facingAlpha += path.trace.facingWeight * facing;
 
 #ifdef DEBUG_DRAW_NORMALS
-        accumulate = pow((ray.normal + 1.0) * 0.5, vec3(2.2));
-        break;
+    path.light = pow((ray.normal + 1.0) * 0.5, vec3(2.2));
+    return false;
 #endif
 
 #ifdef DEBUG_DRAW_FACING
-        accumulate = vec3(facingRatio);
-        break;
+    path.light = vec3(path.facingRatio);
+    return false;
 #endif
 
-        if (trace.isRefracted)
-            ray.normal = -ray.normal;
+    if (path.trace.isRefracted)
+        ray.normal = -ray.normal;
 
 #ifdef MATERIAL_TAKES_HIT
-        Material mat = getMaterial(Hit(ray.matID, ray.point, ray.normal, rayDirection,
-            clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
+    Material mat = getMaterial(Hit(ray.matID, ray.point, ray.normal, path.direction,
+        clamp(dot(-path.direction, ray.normal), 0.0, 1.0), path.facingRatio, path.bounce, path.steps + ray.steps, path.trace.isRefracted));
 #else
-        Material mat = getMaterial(ray.matID, steps, facingRatio, ray.point, ray.normal);
+    Material mat = getMaterial(ray.matID, path.steps, path.facingRatio, ray.point, ray.normal);
 #endif
 #ifdef RECORDS_LANDING
-        if (bounce == 0) recordLanding(ray, mat, Hit(ray.matID, ray.point, ray.normal, rayDirection,
-            clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
+    if (path.bounce == 0) recordLanding(ray, mat, Hit(ray.matID, ray.point, ray.normal, path.direction,
+        clamp(dot(-path.direction, ray.normal), 0.0, 1.0), path.facingRatio, path.bounce, path.steps + ray.steps, path.trace.isRefracted));
 #endif
 #ifdef STOPS_AT_LANDING
-        return vec4(0.0); // this draw only fills passes that describe the surface here
+    return false; // this draw only fills passes that describe the surface here
 #endif
 
 #ifdef DEBUG_DRAW_MATIDS
-        accumulate = mat.matID;
-        break;
+    path.light = mat.matID;
+    return false;
 #endif
 
-        // BSDF
-        vec3 outDirection;
+    // BSDF
+    vec3 outDirection;
 #ifdef SHARES_SKY
-        trace.skyShare = 1.0;
+    path.trace.skyShare = 1.0;
 #endif
-        vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
+    vec4 bsdf = BSDF(-path.direction, outDirection, ray, mat, path.trace);
 
-        // Emission
-        vec3 emitted = mat.emission * throughput, checked = vec3(0.0), walked = vec3(0.0);
-        accumulate += emitted;
+    // Emission
+    vec3 emitted = mat.emission * path.throughput, walked = vec3(0.0);
+    path.light += emitted;
 
 #ifdef LIGHT_COUNT
-        // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
-        if (ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0)) {
-            checked = throughput * trace.checkLight * checkedLight(trace.checkFrom, trace.checkToward, false);
-            accumulate += checked;
-        }
+    // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
+    if (ANY_DRAWN && path.bounce + 1 < MAX_SURFACE_HITS) path.checkWeight = path.throughput * path.trace.checkLight;
 #ifdef CHECKS_SUBSURFACE
-        if (bounce + 1 < MAX_SURFACE_HITS) {
-            walked = throughput * trace.walkLight;
-            accumulate += walked;
-        }
+    if (path.bounce + 1 < MAX_SURFACE_HITS) {
+        walked = path.throughput * path.trace.walkLight;
+        path.light += walked;
+    }
 #endif
 #endif
 #ifdef SPLITS_LIGHT
-        splitHit(emitted, checked, walked, trace.isRefracted);
+    splitHit(emitted, walked, path.trace.isRefracted);
 #endif
 
-        // A rejected BSDF sample ends the path after any emission at this hit.
-        if (!(bsdf.a > 0.0)) break;
-        throughput *= bsdf.rgb / bsdf.a;
+    // A rejected BSDF sample ends the path after any emission at this hit.
+    if (!(bsdf.a > 0.0)) return false;
+    path.throughput *= bsdf.rgb / bsdf.a;
 
-        // An entry sets the medium for subsequent segments, including internal reflections.
-        if (trace.isRefracted && !trace.hasBeenRefracted) {
-            mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
+    // An entry sets the medium for subsequent segments, including internal reflections.
+    if (path.trace.isRefracted && !path.trace.hasBeenRefracted) {
+        path.mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
 #ifdef CLOUDY_GLASS
-            mediumCloudiness = mat.cloudiness;
+        path.mediumCloudiness = mat.cloudiness;
 #endif
-        }
+    }
 
-        // Offset into the hemisphere of the outgoing ray, including internal reflections.
-        rayDirection = outDirection;
-        vec3 offsetNormal = dot(rayDirection, ray.normal) >= 0.0 ? ray.normal : -ray.normal;
-        rayOrigin = ray.point + offsetNormal * (2.0 * surfaceEpsilon(ray.point));
+    // Offset into the hemisphere of the outgoing ray, including internal reflections.
+    path.direction = outDirection;
+    vec3 offsetNormal = dot(path.direction, ray.normal) >= 0.0 ? ray.normal : -ray.normal;
+    path.origin = ray.point + offsetNormal * (2.0 * surfaceEpsilon(ray.point));
 
-        steps += ray.steps;
+    path.steps += ray.steps;
 
 #ifndef DISABLE_RUSSIAN_ROULETTE
-        float peak = max(throughput.r, max(throughput.g, throughput.b));
-        if (!(peak > 0.0)) break;
-        int surfaceHits = bounce + 1;
-        if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS && endsPath(throughput, trace)) break;
+    float peak = max(path.throughput.r, max(path.throughput.g, path.throughput.b));
+    if (!(peak > 0.0)) return false;
+    int surfaceHits = path.bounce + 1;
+    if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS && endsPath(path.throughput, path.trace)) return false;
 #endif
 
 #ifdef CLOUDY_GLASS
-        // Reflections inside cloudy glass count as its events.
-        if (mediumCloudiness > 0.0 && trace.isRefracted && trace.hasBeenRefracted) {
-            if (++glassEvents >= MAX_GLASS_EVENTS) break;
-            bounce--;
-        }
+    // Reflections inside cloudy glass count as its events.
+    if (path.mediumCloudiness > 0.0 && path.trace.isRefracted && path.trace.hasBeenRefracted) {
+        if (++path.glassEvents >= MAX_GLASS_EVENTS) return false;
+        path.bounce--;
+    }
 #endif
-    }
+    return true;
+}
+
 #ifdef FOG
-    }
+// Once the camera's own path has ended, go back to the mist in front of it. Returns whether there is any to follow.
+bool startMist(inout Path path) {
+#if defined(DEBUG_DRAW_NORMALS) || defined(DEBUG_DRAW_FACING) || defined(DEBUG_DRAW_MATIDS) || defined(STOPS_AT_LANDING)
+    return false; // these show what the camera ray lands on
+#endif
+    if (path.fromMist || !path.meetsMist) return false;
+    path.fromMist = true;
+    path.trace = newTrace();
+    path.trace.facingWeight = 0.0; // facing describes the surfaces, as if the air were clear
+    path.facingRatio = 0.0;
+    path.steps = 0;
+    path.bounce = 1;
+    sobolBounce = MIST_PATH;
+    path.origin = path.mistPoint;
+    path.direction = path.mistDirection;
+    vec3 found = path.mistThrough * scatterInMist(path.origin, 0, path.trace, path.direction);
+    path.light += found;
+#ifdef SPLITS_LIGHT
+    cameraSees = SEES_MIST;
+    lightSplit.volume += found;
+#endif
+    path.throughput = path.mistThrough * FOG_COLOR;
+    path.scatters = 1;
+    return path.bounce < MAX_SURFACE_HITS;
+}
 #endif
 
+// Handle what a march came to. Returns whether the path goes on.
+bool followPath(inout Path path, Ray ray) {
+    return turnPath(path, ray) && ++path.bounce < MAX_SURFACE_HITS;
+}
+
+// Light in RGB, and how much the surfaces along the path face it in alpha.
+vec4 pathResult(Path path) {
 #ifdef DEBUG_DRAW_STEPS
     // The macro's number is the step count drawn at full brightness. It is empty when set to true.
     int fullScale = DEBUG_DRAW_STEPS + 0;
-    accumulate = vec3(min(float(marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
+    path.light = vec3(min(float(path.marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
+#endif
+    return vec4(path.light, path.facingAlpha);
+}
+
+#ifdef LIGHT_COUNT
+// Add what the light check from the last hit found.
+void addChecked(inout Path path, vec3 radiance) {
+    vec3 checked = path.checkWeight * radiance;
+    path.light += checked;
+#ifdef SPLITS_LIGHT
+    splitCheck(checked);
+#endif
+    path.checkWeight = vec3(0.0);
+}
+
+// Do the light check that a hit left, if any.
+void checkLights(inout Path path) {
+    if (!ANY_DRAWN || path.checkWeight == vec3(0.0)) return;
+    addChecked(path, checkedLight(path.trace.checkFrom, path.trace.checkToward, false));
+}
 #endif
 
-    return vec4(accumulate, facingAlpha);
+// Follow one path from start to end.
+vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
+    Path path = startPath(rayOrigin, rayDirection);
+    // This always ends long before the count does. The count shows graphics drivers that it ends.
+    for (int turn = 0; turn < 0x7fffffff; ++turn) {
+        aimPath(path);
+        bool goesOn = followPath(path, rayMarch(path.origin, path.direction, path.limit, true));
+#ifdef LIGHT_COUNT
+        checkLights(path);
+#endif
+#ifdef FOG
+        if (!goesOn) goesOn = startMist(path);
+#endif
+        if (!goesOn) break;
+    }
+    return pathResult(path);
 }
