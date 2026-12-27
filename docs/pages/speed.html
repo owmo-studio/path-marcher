@@ -50,6 +50,13 @@ float rock(vec3 p) {
     <p>This helps most in scenes with <code>nextCutFace</code>. The box cuts off any shape that extends past it, so leave some room.</p>
 </section>
 
+<section id="touching-glass">
+    <h2>Touching glass</h2>
+    <p>Glass shows <a href="glass.html#glass-touch-demo">the shapes that touch it</a>, such as the table it stands on or a drink inside it. Checking for them takes time in every scene with glass. If nothing touches it, set <code>touchingGlass</code> to <code>false</code>.</p>
+    <js>const scene = {map, surfaceMaterial, touchingGlass: false};</js>
+    <p>The image stays the same and renders about 1.1 to 1.3 times as fast. If something does touch the glass, that part looks black or disappears.</p>
+</section>
+
 <section id="samples-per-draw">
     <h2>Samples per draw</h2>
     <p>By default, each draw takes one sample for every pixel of a tile, and pixels that finish early wait for the others. With <code>samplesPerDraw</code>, they start their next sample instead. The image stays the same.</p>
