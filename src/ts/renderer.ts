@@ -10,7 +10,7 @@ import {defineScene, type Scene} from './scene.js';
 import {makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
 import {findSkySuns} from './sky-suns.js';
 import {FIRST_FREE_UNIT, loadTextures} from './textures.js';
-import {countSweeps, tileSamples} from './tile-schedule';
+import {countSweeps, makeDrawPacer, tileSamples} from './tile-schedule';
 
 // Tile samples queued on the GPU at once. The second starts while the page waits for its next
 // frame. More gains nothing on real scenes and makes the computer less responsive.
@@ -34,11 +34,11 @@ export interface RenderOptions {
     samples: number;
     tileSize?: number;
     /**
-     * Samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next sample as soon
-     * as a path ends, instead of waiting for its neighbors. 8 can halve the time under an open sky with detailed
-     * shapes. Fog, or a room with many lamps, gets slower, so compare a short render first. The picture stays the same.
-     * Each draw takes longer, so the computer reacts more slowly, and draws over about a second can fail. A smaller
-     * tileSize makes up for that.
+     * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
+     * sample as soon as a path ends, instead of waiting for its neighbors. 8 can halve the time under an open sky with
+     * detailed shapes. A room with many lamps, or a very simple scene, gets slower, so compare a short render first. The
+     * picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
+     * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
      * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
      * them again at bounce 0. Default: 1.
      */
@@ -87,17 +87,19 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, samplesPerDraw = 1, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
         throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
     }
-    if (!Number.isSafeInteger(samplesPerDraw) || samplesPerDraw < 1) throw Error(`samplesPerDraw must be a positive integer, received ${samplesPerDraw}`);
+    const {samplesPerDraw: requested = 1} = options;
+    if (!Number.isSafeInteger(requested) || requested < 1) throw Error(`samplesPerDraw must be a positive integer, received ${requested}`);
     const samplesPerTile = samples;
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
 
     const scene = defineScene(options.scene);
+    const samplesPerDraw = scene.fog ? 1 : requested;
     const plan = planPasses(passes, scene.aovs);
     const {images} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
@@ -136,11 +138,12 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         throw error;
     }
 
-    const schedule = tileSamples(buckets, samplesPerTile, progressive, samplesPerDraw);
+    const pacer = makeDrawPacer(samplesPerDraw);
+    const schedule = tileSamples(buckets, samplesPerTile, progressive, pacer.next);
     const totalSweeps = countSweeps(samplesPerTile, progressive);
     // Each tile sample fences its GPU work. Once STEPS_IN_FLIGHT fences are pending, the next sample
     // waits for the oldest without blocking the page. The final fence marks the canvas ready.
-    const pending: {fence: WebGLSync; final: boolean}[] = [];
+    const pending: {fence: WebGLSync; final: boolean; tileIndex: number; count: number; queued: number}[] = [];
     // Samples per pixel in each tile's last finished sweep.
     const finished = buckets.map(() => 0);
     let submittedFinal = false;
@@ -165,7 +168,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     function submit() {
         const step = schedule.next();
         if (step.done) throw Error('Render schedule ended without a completed GPU fence');
-        const {bucket, present, sample, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
+        const {bucket, present, sample, count, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
         const tileTexture = draw.execute({...step.value, saveHistory: step.value.saveHistory || (keep.length > 0 && present)});
         if (present) {
             finished[tileIndex] = sample;
@@ -177,7 +180,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         }
         const fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (!fence) throw Error('Could not fence tile draw');
-        pending.push({fence, final});
+        pending.push({fence, final, tileIndex, count, queued: performance.now()});
         submittedFinal = final;
         GL.flush();
         onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
@@ -236,6 +239,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         step(): boolean {
             assertUsable();
             if (captureReady) return true;
+            const finishedDraws: typeof pending = [];
             while (pending.length) {
                 const {fence, final} = pending[0];
                 const status = GL.clientWaitSync(fence, 0, 0);
@@ -244,12 +248,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                     throw Error(final ? 'Could not verify final canvas draw' : 'Could not verify tile draw');
                 }
                 GL.deleteSync(fence);
-                pending.shift();
+                finishedDraws.push(pending.shift()!);
                 if (final) {
                     captureReady = true;
                     return true;
                 }
             }
+            pacer.finished(finishedDraws, performance.now());
             // A callback may dispose the renderer.
             while (!disposed && !submittedFinal && pending.length < STEPS_IN_FLIGHT) submit();
             return false;

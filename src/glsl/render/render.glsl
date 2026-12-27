@@ -53,13 +53,11 @@ vec4 render(in vec4 average) {
     return average;
 }
 #else
-#if defined(LIGHT_COUNT) && !defined(WHOLE_MARCHES)
-#define PAUSES_CHECKS
-#endif
 // A GPU works on neighboring pixels together, and each step takes as long as the slowest of them. If every pixel
 // finished its march before any could go on, many would wait most of the time. So march a few steps at a time, let
 // the rays that are done bounce, and start the next sample as soon as a path ends. The neighbors then wait for every
-// bounce instead, which costs more than it saves where bounces are slow, such as between many lamps or in fog.
+// bounce instead, which costs more than it saves where bounces are slow, such as between many lamps. Fog never gets
+// here, because the renderer gives those scenes one sample per draw.
 vec4 render(in vec4 average) {
     Path path;
     bool goesOn = false;
@@ -67,7 +65,7 @@ vec4 render(in vec4 average) {
     vec3 from, toward;
     float limit;
     march.over = true;
-#ifdef PAUSES_CHECKS
+#ifdef LIGHT_COUNT
     LightCheck check;
     bool checking = false; // whether this march is a light check rather than the path's own ray
 #else
@@ -76,7 +74,7 @@ vec4 render(in vec4 average) {
     // This always ends long before the count does. The count shows graphics drivers that it ends.
     for (int turn = 0; turn < 0x7fffffff; ++turn) {
         if (march.over) {
-#ifdef PAUSES_CHECKS
+#ifdef LIGHT_COUNT
             if (checking) {
                 from = check.point;
                 toward = check.toward;
@@ -103,7 +101,7 @@ vec4 render(in vec4 average) {
         if (!march.over) continue;
 
         Ray ray = finishMarch(march, from, toward, limit, !checking);
-#ifdef PAUSES_CHECKS
+#ifdef LIGHT_COUNT
         if (checking) {
             path.light += path.checkWeight * finishCheck(check, ray);
             path.checkWeight = vec3(0.0);
@@ -119,12 +117,6 @@ vec4 render(in vec4 average) {
         }
 #else
         goesOn = followPath(path, ray);
-#ifdef LIGHT_COUNT
-        checkLights(path);
-#endif
-#endif
-#ifdef FOG
-        if (!goesOn) goesOn = startMist(path);
 #endif
         if (!goesOn) {
             finishSample(pathResult(path), average);

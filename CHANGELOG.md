@@ -2,6 +2,13 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Fixed** rough plastics and rough clear coats losing light. Seen head-on, a white surface with an `ior` of 1.5
+  returned 98% of its light at `roughness` 0.6 and 92% at 1.0, and less at a higher `ior`. Now it returns all of
+  it, so these materials look slightly brighter, by up to 8% at an `ior` of 1.5. Smooth materials, bare metals,
+  glass, and materials without an `ior` or `clearcoat` render as before.
+
 ## 1.5.0
 
 **Scenes with fog render darker.** Light now scatters once in fog by default. To keep the previous result, set

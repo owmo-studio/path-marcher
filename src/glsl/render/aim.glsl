@@ -45,7 +45,7 @@ Aim aimAtLights(in Lobes s, vec3 point) {
             vec3 halfway = normalize(s.view + view.toward);
             float own = reflectionLobe(s, view.toward, NoL, NoV, halfway, vec3(1.0), 1.0).a;
             if (s.mat.clearcoat > 0.0 && light.drawn)
-                own = max(own, clearcoatLobe(s, view.toward, NoL, NoV, halfway, 1.0).a);
+                own = max(own, clearcoatLobe(s, NoL, NoV, halfway, 1.0).a);
             reach = own / (own + 0.5 / PI) / (1.0 + own * view.solidAngle);
         }
         if (light.drawn) {
