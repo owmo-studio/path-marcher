@@ -26,6 +26,10 @@
         "./load-textures": {
             "types": "./dist/load-textures.d.ts",
             "import": "./dist/load-textures.js"
+        },
+        "./save-passes": {
+            "types": "./dist/save-passes.d.ts",
+            "import": "./dist/save-passes.js"
         }
     },
     "scripts": {

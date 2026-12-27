@@ -17,6 +17,11 @@ vec4 sampleLobe(in Lobes s, float rnd, vec2 diffuseUV, out vec3 rayOutgoing, ino
     cdf[4] = cdf[3] + s.clearcoatW;
     cdf[5] = cdf[4] + s.refractW;
 
+#ifdef SPLITS_LIGHT
+    // Light from below the surface counts as matte.
+    bounceMatte = lampMatte = vec3(rnd < cdf[0] || (rnd >= cdf[1] && rnd < cdf[2]));
+#endif
+
     if (rnd < cdf[0]) // DIFFUSE
     {
         rayOutgoing = cosineSampleHemisphere(n, diffuseUV);
@@ -189,6 +194,9 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 #endif
         if (density > 0.0) trace.checkLight = evaluateLobes(s, trace.checkToward, 1.0 - aim.share,
             density + (ANY_UNDRAWN ? aim.share * lightsPdf(aim, UNDRAWN, point, trace.checkToward) : 0.0)).rgb;
+#ifdef SPLITS_LIGHT
+        checkMatte = shareOf(matteLobe, trace.checkLight);
+#endif
     }
 
     // Aimed bounces carry every reflecting lobe at once, so a highlight is found as often as matte
@@ -213,9 +221,16 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
     if (aimed) {
         if (aimedDensity <= 0.0) return vec4(0.0);
         vec4 all = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity);
-        if (ANY_DRAWN && checkDensity > 0.0)
-            trace.lampShare = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity + checkDensity).rgb / max(all.rgb, 1e-20);
-        else trace.lampShare = vec3(1.0);
+#ifdef SPLITS_LIGHT
+        bounceMatte = lampMatte = shareOf(matteLobe, all.rgb);
+#endif
+        if (ANY_DRAWN && checkDensity > 0.0) {
+            vec3 fromLamp = evaluateLobes(s, rayOutgoing, 1.0 - aim.share, aimedDensity + checkDensity).rgb;
+            trace.lampShare = fromLamp / max(all.rgb, 1e-20);
+#ifdef SPLITS_LIGHT
+            lampMatte = shareOf(matteLobe, fromLamp);
+#endif
+        } else trace.lampShare = vec3(1.0);
         trace.facingWeight *= all.a;
         return vec4(all.rgb, all.a > 0.0 ? 1.0 : 0.0);
     }

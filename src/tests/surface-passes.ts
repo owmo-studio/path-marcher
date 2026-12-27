@@ -145,7 +145,7 @@ export async function testSurfacePasses(gl: WebGL2RenderingContext) {
     expectError(() => createRenderer(gl, {...settings, passes: undefined, onTile: () => {}}), /onTile needs passes/);
     const withLabels = (aovs: Record<string, string>, passes: string[] = []) => () => createRenderer(gl, {...settings, passes, scene: {...scene, aovs}}).dispose();
     const float = (name: string) => `float ${name}(Hit hit) { return 1.0; }`;
-    expectError(withLabels({}, ['place']), /"place" is not available. Choose from beauty, albedo, normal, averageDepth$/);
+    expectError(withLabels({}, ['place']), /"place" is not available. Choose from beauty, albedo, alpha, normal, averageDepth, .*, transmission$/);
     expectError(withLabels({dust: float('dust')}, ['dusk']), /"dusk" is not available. Choose from .*, dust$/);
     expectError(withLabels({dust: float('grit')}), /aovs.dust: expected a function such as float dust\(Hit hit\)/);
     expectError(withLabels({'my-dust': float('dust')}), /"my-dust" is not a valid GLSL name/);

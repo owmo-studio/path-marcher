@@ -14,6 +14,7 @@ export default defineConfig({
                 'path-marcher': source('path-marcher'),
                 'attach-to-engine': source('attach-to-engine'),
                 'load-textures': source('load-textures'),
+                'save-passes': source('save-passes'),
             },
             formats: ['es'],
             fileName: (_format, name) => `${name}.js`,

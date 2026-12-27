@@ -6,6 +6,8 @@ import {sobolParameters} from './sobol-parameters';
 const columns = 32;
 /** Rows in the direction table. Shaders check their highest coordinate against it. */
 export const SOBOL_ROWS = sobolParameters.split('\n').length;
+/** The texture unit of the table. */
+export const SOBOL_UNIT = 1;
 let directions: Uint32Array | undefined;
 
 function directionNumbers() {
@@ -34,12 +36,12 @@ function directionNumbers() {
     return table;
 }
 
-/** Bind the read-only direction table on unit one. Draw history and presentation use unit zero. */
+/** Bind the read-only direction table on a unit of its own. Draw history and presentation use unit zero. */
 export function bindSobolDirections(resources: GLResources, uniform: WebGLUniformLocation | null) {
     if (uniform === null) return;
     const gl = resources.gl;
     const texture = resources.texture();
-    gl.activeTexture(gl.TEXTURE1);
+    gl.activeTexture(gl.TEXTURE0 + SOBOL_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     const data = directionNumbers();
     const height = data.length / columns;
@@ -47,6 +49,6 @@ export function bindSobolDirections(resources: GLResources, uniform: WebGLUnifor
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, height, gl.RED_INTEGER, gl.UNSIGNED_INT, data);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.uniform1i(uniform, 1);
+    gl.uniform1i(uniform, SOBOL_UNIT);
     gl.activeTexture(gl.TEXTURE0);
 }

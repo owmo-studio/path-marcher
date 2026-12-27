@@ -1,10 +1,10 @@
 <!--
 title: Render passes
-description: Linear light, albedo, normals, depth and custom masks from a render, for compositing and denoising.
+description: Light passes, albedo, normals, depth and custom masks from a render, and one EXR file with all of them.
 -->
 <header>
     <h1>Render passes</h1>
-    <p class="lead" style="margin-top:1.25rem">Render passes are additional images from the same render, such as albedo, normals and depth. They can be used for color changes, denoising and depth effects without rendering again.</p>
+    <p class="lead" style="margin-top:1.25rem">Render passes are additional images from the same render, such as reflections, albedo, normals and depth. They can be used for color changes, denoising and depth effects without rendering again.</p>
 </header>
 
 <section>
@@ -37,11 +37,45 @@ const {beauty, albedo, normal, averageDepth} = renderer.readPasses();
         <tbody>
             <tr><td><code>beauty</code></td><td>Red, green and blue, with no upper limit. The fourth value is <code>facingTotal</code>, not transparency. Leave it unchanged, because some display curves use it.</td></tr>
             <tr><td><code>albedo</code></td><td>Red, green and blue. The fourth value is the fraction of the pixel that is covered by a surface.</td></tr>
+            <tr><td><code>alpha</code></td><td>One value: the fraction of the pixel that is covered by a surface, the same as the fourth value of <code>albedo</code>.</td></tr>
             <tr><td><code>normal</code></td><td>x, y and z, from -1 to 1. The fourth value is always 0.</td></tr>
             <tr><td><code>averageDepth</code></td><td>One value: the distance in front of the camera, in scene units. It is <code>Infinity</code> where there is only sky.</td></tr>
         </tbody>
     </table></div>
-    <p>Each pass is a flat array of numbers that starts with the bottom row of pixels. All passes except <code>beauty</code> describe the first surface that the camera sees. They don’t include fog, and glass is white in <code>albedo</code>.</p>
+    <p>Each pass is a flat array of numbers that starts with the bottom row of pixels. All passes in this table except <code>beauty</code> describe the first surface that the camera sees. They don’t include fog, and glass is white in <code>albedo</code>.</p>
+</section>
+
+<section id="light-passes">
+    <h2>Light passes</h2>
+    <p>Six passes divide <code>beauty</code> by what the camera sees first. Added together, they give <code>beauty</code> again. Use them to make reflections darker or fog brighter, for example, without rendering again.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Pass</th><th scope="col">What it contains</th></tr></thead>
+        <tbody>
+            <tr><td><code>background</code></td><td>The sky, and lights seen directly.</td></tr>
+            <tr><td><code>emission</code></td><td>Glowing surfaces seen directly.</td></tr>
+            <tr><td><code>volume</code></td><td>Light scattered by fog.</td></tr>
+            <tr><td><code>diffuse</code></td><td>Matte light, including light from below the surface of wax.</td></tr>
+            <tr><td><code>specular</code></td><td>Reflections, including those of clear coats and sheen.</td></tr>
+            <tr><td><code>transmission</code></td><td>Everything seen through glass.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Each one has red, green and blue, with no upper limit, and a fourth value that is always 0. A pass that the scene can’t have is left out, such as <code>volume</code> in a scene without fog.</p>
+    <p>All light belongs to the pass of the first thing the camera sees. A lamp reflected in a mirror is in <code>specular</code>, and a red wall behind glass is in <code>transmission</code>.</p>
+</section>
+
+<section id="exr">
+    <h2>Save an EXR file</h2>
+    <p><code>createPassFile</code> writes all passes to one OpenEXR file, which compositing programs such as Blender and Nuke can open. <code>beauty</code> is the main image, <code>alpha</code> is its alpha channel, and every other pass is a layer with its own name.</p>
+    <js>
+import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
+
+// When the render is complete:
+const file = createPassFile({width: canvas.width, height: canvas.height});
+file.add(renderer.readPasses());
+downloadFile(await file.finish(), 'render.exr');
+</js>
+    <p>For <a href="#large-prints">large prints</a>, pass each tile to <code>file.add</code> in <code>onTile</code>. Set <code>colorBits: 16</code> to make the color passes about half as large. They are then exact to about 0.05%.</p>
+    <p>To see the passes in Blender, open the Compositing workspace and add an Image node with the file. Each pass is one output of the node, and <code>beauty</code> is called Combined.</p>
 </section>
 
 <section>
@@ -77,7 +111,7 @@ const {beauty, aovs} = renderer.readPasses();   // the mask is aovs.wall
 
 <section id="other-programs">
     <h2>Use in other programs</h2>
-    <p><strong>Color:</strong> <code>beauty</code> and <code>albedo</code> are linear, with Rec. 709 primaries, the same as sRGB. They have no display curve or gamma, so import them as linear Rec. 709.</p>
+    <p><strong>Color:</strong> <code>beauty</code>, the light passes and <code>albedo</code> are linear, with Rec. 709 primaries, the same as sRGB. They have no display curve or gamma, so import them as linear Rec. 709. Add the light passes before the display curve.</p>
     <p><strong>Depth:</strong> <code>averageDepth</code> is averaged over each pixel. At an edge, the value lies between the near and the far surface, which can cause halos in depth-based blur, such as Nuke’s ZDefocus. The <a href="camera.html#camera-fstop-demo">camera’s depth of field</a> doesn’t have this limitation.</p>
 </section>
 
@@ -98,7 +132,8 @@ const renderer = createRenderer(gl, {
 
 <section>
     <h2>Performance</h2>
-    <p>Passes add almost no render time, but they use GPU memory. There are four groups: <code>beauty</code>, <code>albedo</code>, <code>normal</code> with <code>averageDepth</code>, and all custom passes. Each group uses 16 bytes per pixel, which is about 130 MB at 4K. <code>averageDepth</code> also requires the memory for <code>albedo</code>.</p>
+    <p>Passes add almost no render time, but they use GPU memory. They are stored as images of 16 bytes per pixel, which is about 130 MB at 4K. <code>beauty</code> and each light pass have their own image. <code>albedo</code> shares one with <code>alpha</code>, <code>normal</code> with <code>averageDepth</code>, and the custom passes with each other. <code>averageDepth</code> also requires the image of <code>albedo</code>.</p>
+    <p>A GPU can write a limited number of images at once, often eight. If the light passes don’t fit, the renderer repeats the same samples for the rest, which takes about twice as long. <code>renderer.renders</code> gives the number of renders before the first step.</p>
 </section>
 
 <section>
@@ -109,7 +144,7 @@ const renderer = createRenderer(gl, {
             <tr><td><strong>The image looks dark in another program</strong></td><td>The program is showing linear values without a display curve. Import the pass as linear Rec. 709.</td></tr>
             <tr><td><strong>Colors have dark edges against the sky</strong></td><td>The sky is black in <code>albedo</code>. Divide the color by the fourth value.</td></tr>
             <tr><td><strong>“Nothing to read”</strong></td><td>List the pass in <code>passes</code>. If the renderer uses <code>onTile</code>, <code>readPasses()</code> isn’t available.</td></tr>
-            <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>alpha</code>, are reserved. Use a different name for the custom pass.</td></tr>
+            <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>diffuse</code>, are reserved. Use a different name for the custom pass.</td></tr>
         </tbody>
     </table></div>
     <p>With @owmo/engine, <a href="engine.html#passes">read the passes in <code>engine.export</code></a>.</p>

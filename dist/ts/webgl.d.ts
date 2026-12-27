@@ -1,4 +1,4 @@
-import type { GLResources } from './gl-resources.js';
+import { GLResources } from './gl-resources.js';
 export interface Size {
     width: number;
     height: number;
@@ -21,6 +21,11 @@ export type Program<U extends string> = {
     readonly [name in U]: WebGLUniformLocation | null;
 };
 export declare function makeFloatTexture(resources: GLResources, resolution: Size): WebGLTexture;
+/**
+ * Whether this GPU can write a number of float images at once. Its own limits aren't enough to tell: iPhones and
+ * iPads allow eight images, but only 64 bytes a pixel in total, which is four of these.
+ */
+export declare function canWriteImages(gl: WebGL2RenderingContext, count: number): boolean;
 /** A framebuffer with each texture attached to consecutive color attachments. */
 export declare function makeFrameBuffer(resources: GLResources, textures: WebGLTexture[]): WebGLFramebuffer;
 /**
