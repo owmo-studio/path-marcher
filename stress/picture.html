@@ -8,6 +8,7 @@
        compare_plastic one scene twice: with the version in stress/before on top, and with this one below
        print           the poster at A2, handed over tile by tile
      In the address: ?samples=1024, &scale=0.75, and &only=fog,wax for pairs and scenes with one of these in their name.
+     &white=off leaves out the white room.
      Orchestrator saves the first canvas as a PNG, and the files that the page downloads as a zip beside it. -->
 <style>body { margin: 0 } canvas { display: block }</style>
 <script type="module">
@@ -84,7 +85,7 @@ try {
     const some = seed.match(/^(sweep|checks)_(\d+)_of_(\d+)$/);
     if (some?.[1] === 'sweep') {
         const names = share(Object.keys(lists), Number(some[2]), Number(some[3]));
-        await sheet(names, name => build(lists[name]), name => whiteLists[name] && build(lists[name], {white: true}), {samples: number('samples', 256), scale: number('scale', 1)});
+        await sheet(names, name => build(lists[name]), name => address.get('white') !== 'off' && whiteLists[name] && build(lists[name], {white: true}), {samples: number('samples', 256), scale: number('scale', 1)});
     } else if (some) {
         const names = share(Object.keys(images).filter(name => name !== 'poster'), Number(some[2]), Number(some[3]));
         await sheet(names, name => images[name], () => undefined, {samples: number('samples', 512), scale: number('scale', 0.4)});
