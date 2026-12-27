@@ -127,6 +127,12 @@ async function testCut(gl: WebGL2RenderingContext) {
     const cut = mean(await render(gl, join([floor, [box(0.5, 0.52), glass], [`max(${box(0.5, 0.52)}, ${half})`, glass]], lamp), options));
     cut.forEach((value, c) => expectNear(`Light on cut glass, channel ${c},`, value, whole[c], 0.02 * whole[c]));
 
+    // Two shapes with one material ID are one piece. Another ID would put a coat between them.
+    const coated = `${glass} mat.clearcoat = 1.0;`, halves = join([floor, [box(0.5, 0.52), coated], [`max(${box(0.5, 0.52)}, ${half})`, coated]], lamp);
+    const single = mean(await render(gl, join([floor, [box(0.5, 0.52), coated]], lamp), options));
+    const joined = mean(await render(gl, {...halves, map: halves.map!.replace('vec3(2)', 'vec3(1)')}, options));
+    joined.forEach((value, c) => expectNear(`Light on two shapes with one ID, channel ${c},`, value, single[c], 0.002 * single[c]));
+
     // Several samples in one draw march in another loop, and the light passes split what the paths find.
     const wet = join([floor, [box(0.5), glass], [box(0.4), `${CLEAR} mat.ior = 1.33;`]], lamp), light = ['background', 'diffuse', 'specular', 'transmission'] as const;
     const one = await render(gl, wet, {samples: 8, passes: ['beauty', ...light]}), many = await render(gl, wet, {samples: 8, samplesPerDraw: 8});
@@ -135,7 +141,8 @@ async function testCut(gl: WebGL2RenderingContext) {
         expectNear(`Sum of the light passes at value ${i}`, light.reduce((sum, name) => sum + one[name]![i], 0), value, 1e-4 * Math.max(1, value));
         expectNear(`Light with several samples per draw at value ${i}`, many.beauty![i], value, 1e-3 * Math.max(1, value));
     });
-    return `Cut glass kept its light (${cut.map((value, c) => `${((value / whole[c] - 1) * 100).toFixed(2)}%`).join(', ')}).`;
+    const change = (light: number[], from: number[]) => light.map((value, c) => `${((value / from[c] - 1) * 100).toFixed(2)}%`).join(', ');
+    return `Cut glass kept its light (${change(cut, whole)}), and so did two shapes with one ID (${change(joined, single)}).`;
 }
 
 // Scenes that can't have glass touching anything keep the simpler union.

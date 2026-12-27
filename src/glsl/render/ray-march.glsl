@@ -8,6 +8,7 @@ struct Ray {
     bool hit;
 #ifdef KEEPS_PIECES
     bool touches; // the ray came through glass, and another shape touches the glass here
+    bool goesOn;  // that shape has the same material ID, so it's one piece with the glass
 #endif
 };
 
@@ -19,7 +20,7 @@ Ray newRay() {
     ray.steps = 0;
     ray.hit = false;
 #ifdef KEEPS_PIECES
-    ray.touches = false;
+    ray.touches = ray.goesOn = false;
 #endif
     return ray;
 }
@@ -98,12 +99,10 @@ SDF pieceAt(vec3 p) {
     return map(p);
 }
 
-// The direction out of a piece of glass where another shape touches it. `p` is just inside. Readings inside the other
-// shape say nothing about this one, so an axis with one of them goes by its other side. The scene's surfaceNormal()
-// isn't asked here, because measureNormal() would mix both shapes.
-vec3 touchingNormal(vec3 p, vec3 rayDirection) {
+// The direction out of a piece of glass, from what the map says at a point `p` just inside. Readings inside another
+// shape say nothing about this one, so an axis with one of them goes by its other side.
+vec3 glassNormal(vec3 p, SDF here, vec3 rayDirection) {
     float e = 2.0 * surfaceEpsilon(p);
-    SDF here = pieceAt(p);
     vec3 gradient = vec3(0.0), readings = vec3(0.0);
     for (int i = 0; i < 6; i++) {
         vec3 axis = vec3(i % 3 == 0, i % 3 == 1, i % 3 == 2) * (i < 3 ? 1.0 : -1.0);
@@ -200,20 +199,17 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     // Keep probing forward until the field reaches zero or changes sign.
     float clearance = march.startSide * field;
 #ifdef KEEPS_PIECES
-    if (march.inside) {
-        bool other = here.piece != march.piece;
+    if (march.inside && clearance > 0.0) {
+        // Another shape starts here, so this is as far beyond the glass as inside that. finishMarch() finds out what it is.
+        bool ends = here.piece != march.piece;
 #ifdef SCENE_HAS_CUT_FACES
         // The next cell can hold another shape under the same number.
-        other = other || march.beforeFace >= 0.0 || march.upper >= 0.0;
-#endif
-        if (other && clearance > 0.0) {
-            if (sameID(here.matID, pieceAt(rayOrigin + rayDirection * march.lower).matID)) {
-                march.piece = here.piece;
-#ifdef SCENE_HAS_CUT_FACES
-                if (march.upper < 0.0) march.beforeFace = -1.0;
-#endif
-            } else clearance = -clearance; // another shape starts here, so this is as far beyond the glass as inside that
+        if (!ends && (march.beforeFace >= 0.0 || march.upper >= 0.0)) {
+            ends = !sameID(here.matID, pieceAt(rayOrigin + rayDirection * march.lower).matID);
+            if (!ends && march.upper < 0.0) march.beforeFace = -1.0;
         }
+#endif
+        if (ends) clearance = -clearance;
     }
 #endif
 #ifdef LONGER_STEPS
@@ -320,25 +316,40 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
 }
 
 #ifdef KEEPS_PIECES
-// Find out what is on the other side where a ray gets to the end of the glass it's in.
-void meetNeighbor(inout Ray ray, March march, vec3 rayOrigin, vec3 rayDirection) {
-    bool cut = false;
-#ifdef SCENE_HAS_CUT_FACES
-    cut = march.cut.xyz != vec3(0.0);
-#endif
+// Find out what comes after the glass that a ray got to the end of.
+void leaveGlass(inout Ray ray, March march, vec3 rayOrigin, vec3 rayDirection) {
     float e = 2.0 * surfaceEpsilon(ray.point);
-    SDF next = pieceAt(rayOrigin + rayDirection * march.upper);
-    // Shapes that touch can have a sliver of air between them from rounding, and in a gap this thin a path would start
-    // inside the next shape without having entered it. So look where the path would go on, too.
-    if (march.upper < 0.0 || next.dist >= 0.0) next = pieceAt(ray.point + e * ray.normal);
-    ray.touches = next.dist < 0.0;
-    if (!ray.touches) return;
-    if (!cut) {
-        ray.normal = touchingNormal(rayOrigin + rayDirection * march.lower, rayDirection);
-        SDF beyond = pieceAt(ray.point + e * ray.normal);
-        if (beyond.dist < 0.0) next = beyond;
+    vec3 within = rayOrigin + rayDirection * march.lower;
+    SDF here = pieceAt(within);
+    ray.hit = true;
+    ray.side = -1.0;
+    ray.matID = here.matID;
+
+    // A shape with the same material ID is part of this one. The path goes on along the ray, since there is no surface
+    // between them that has a normal.
+    vec3 ahead = rayOrigin + rayDirection * (march.upper < 0.0 ? march.dist + e : march.upper);
+    SDF next = pieceAt(ahead);
+    ray.touches = ray.goesOn = next.dist < 0.0 && sameID(here.matID, next.matID);
+    if (ray.goesOn) {
+        ray.point = ahead;
+        ray.normal = rayDirection;
+        return;
     }
-    ray.matID = next.matID;
+
+#ifdef SCENE_HAS_CUT_FACES
+    ray.normal = march.cut.xyz;
+#endif
+    if (ray.normal == vec3(0.0)) ray.normal = glassNormal(within, here, rayDirection);
+    // Look where the path would go on. Shapes that touch can have a sliver of air between them from rounding. In a gap
+    // that thin, a path would start inside the next shape without having entered it.
+    next = pieceAt(ray.point + e * ray.normal);
+    ray.touches = next.dist < 0.0;
+    if (ray.touches) ray.matID = next.matID;
+#ifdef SCENE_HAS_SURFACE_NORMAL
+    // The scene's own normal can't tell which of two shapes is meant.
+    vec3 supplied;
+    if (!ray.touches && suppliedNormal(ray.point, rayDirection, -1.0, supplied)) ray.normal = supplied;
+#endif
 }
 #endif
 
@@ -360,6 +371,12 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
     ray.steps = march.steps;
     ray.hit = march.hit;
     if ((!march.hit && !lands) || !shade) return ray;
+#ifdef KEEPS_PIECES
+    if (march.inside) {
+        leaveGlass(ray, march, rayOrigin, rayDirection);
+        return ray;
+    }
+#endif
 #ifdef SCENE_HAS_CUT_FACES
     if (march.cut.xyz != vec3(0.0)) {
         SDF beyond = map(rayOrigin + rayDirection * march.cut.w);
@@ -379,9 +396,6 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
             ray.point -= sdf.dist * ray.normal;
         }
     }
-#ifdef KEEPS_PIECES
-    if (march.inside && ray.hit) meetNeighbor(ray, march, rayOrigin, rayDirection);
-#endif
     return ray;
 }
 

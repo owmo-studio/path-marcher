@@ -464,13 +464,16 @@ bool turnPath(inout Path path, Ray ray) {
 #ifdef KEEPS_PIECES
     path.trace.touches = ray.touches;
     if (ray.touches) {
-        if (goesStraightInto(mat, path.trace)) {
+        if (ray.goesOn || goesStraightInto(mat, path.trace)) {
             // This is no surface to the path, so it doesn't count as a hit.
             path.facingRatio -= facing;
             path.facingAlpha -= path.trace.facingWeight * facing;
             path.steps += ray.steps;
-            path.origin = ray.point - ray.normal * (2.0 * surfaceEpsilon(ray.point));
-            enterMedium(path, mat);
+            path.origin = ray.point;
+            if (!ray.goesOn) {
+                path.origin -= ray.normal * (2.0 * surfaceEpsilon(ray.point));
+                enterMedium(path, mat);
+            }
 #ifdef CLOUDY_GLASS
             path.glassEvents++; // the next scatter needs numbers of its own
 #endif
