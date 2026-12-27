@@ -38,6 +38,11 @@ void startSample(out vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
 
 // Add the current sample to the running averages.
 void finishSample(vec4 result, inout vec4 average) {
+#ifdef SPLITS_LIGHT
+    // Beauty drops a whole sample that isn't finite, so its parts go too.
+    if (any(equal(floatBitsToUint(result.rgb) & 0x7f800000u, uvec3(0x7f800000u)))) clearSplit();
+    averageSplit();
+#endif
     average += (finiteSample(result) - average) / float(CURRENT_SAMPLE);
 #ifdef RECORDS_LANDING
     averageLanded();
@@ -103,16 +108,14 @@ vec4 render(in vec4 average) {
         Ray ray = finishMarch(march, from, toward, limit, !checking);
 #ifdef LIGHT_COUNT
         if (checking) {
-            path.light += path.checkWeight * finishCheck(check, ray);
-            path.checkWeight = vec3(0.0);
+            addChecked(path, finishCheck(check, ray));
             checking = false;
         } else {
             goesOn = followPath(path, ray);
             if (ANY_DRAWN && path.checkWeight != vec3(0.0)) {
                 checking = startCheck(check, path.trace.checkFrom, path.trace.checkToward, false);
                 if (checking) continue;
-                path.light += path.checkWeight * check.radiance;
-                path.checkWeight = vec3(0.0);
+                addChecked(path, check.radiance);
             }
         }
 #else

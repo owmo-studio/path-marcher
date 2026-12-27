@@ -4,7 +4,9 @@ uniform vec2 uvScale;
 
 in vec2 vTexcoord;
 
+#ifndef SKIPS_BEAUTY
 layout(location = 0) out vec4 out_rgba;
+#endif
 #ifdef SURFACE_IMAGE
 layout(location = SURFACE_IMAGE) out vec4 out_surface;
 uniform sampler2D uSurfaceHistory;
@@ -23,7 +25,6 @@ uniform sampler2D uAovsHistory;
 #include <render>
 
 void main() {
-    vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
 #ifdef SURFACE_IMAGE
     averageSurface = texture(uSurfaceHistory, vTexcoord);
 #endif
@@ -33,7 +34,15 @@ void main() {
 #ifdef AOVS_IMAGE
     averageAovs = texture(uAovsHistory, vTexcoord);
 #endif
+#ifdef SPLITS_LIGHT
+    readSplit();
+#endif
+#ifdef SKIPS_BEAUTY
+    render(vec4(0.0));
+#else
+    vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
     out_rgba = render(history);
+#endif
 #ifdef SURFACE_IMAGE
     out_surface = averageSurface;
 #endif
@@ -42,5 +51,8 @@ void main() {
 #endif
 #ifdef AOVS_IMAGE
     out_aovs = averageAovs;
+#endif
+#ifdef SPLITS_LIGHT
+    writeSplit();
 #endif
 }

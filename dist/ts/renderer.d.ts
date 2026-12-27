@@ -39,10 +39,12 @@ export interface RenderOptions {
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'normal', 'averageDepth', and labels from
-     * the scene's `aovs`. Left out, nothing extra is kept. They come from one render, in images of 16 bytes a
-     * pixel. A progressive render with several tiles already keeps `beauty`. `normal` and `averageDepth` share
-     * an image, `averageDepth` also needs the one that holds `albedo`, and the scene's own passes share one.
+     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'alpha', 'normal', 'averageDepth', the light
+     * passes 'background', 'emission', 'volume', 'diffuse', 'specular' and 'transmission', and labels from
+     * the scene's `aovs`. Left out, nothing extra is kept. They are kept in images of 16 bytes a
+     * pixel. A progressive render with several tiles already keeps `beauty`. `albedo` and `alpha` share an image,
+     * and so do `normal` and `averageDepth`, which also needs the first. The scene's own passes share one, and each
+     * light pass has its own. Where the GPU can't write them all at once, see `renders`.
      */
     passes?: PassName[];
     /**
@@ -53,6 +55,11 @@ export interface RenderOptions {
     onTile?: (tile: RenderPasses) => void;
 }
 export interface Renderer {
+    /**
+     * How many renders the passes take on this GPU: 1 if it can write them all at once. Each repeats the same samples, so
+     * the passes line up, and 2 take about twice as long as 1. The canvas and readPasses() work as with one.
+     */
+    readonly renders: number;
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     /**

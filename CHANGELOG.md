@@ -4,9 +4,16 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-Detailed scenes render faster, most of all grids with `nextCutFace`. Pictures stay the same, apart from the rough
-materials under **Fixed**.
+Detailed scenes render faster, most of all grids with `nextCutFace`, and a render can be split into its light and
+saved as one EXR file. Pictures stay the same, apart from the rough materials under **Fixed**.
 
+- **Added** light passes: `background`, `emission`, `volume`, `diffuse`, `specular` and `transmission`. They add up to
+  `beauty`.
+- **Added** the pass `alpha`, the share of a pixel that a surface covers.
+- **Added** `@owmo/path-marcher/save-passes`, which writes all passes of a render to one OpenEXR file, also tile by
+  tile for large prints.
+- **Added** `renderer.renders`, the number of renders that the passes take. It's more than 1 where the GPU can't write
+  all the light at once.
 - **Added** `bounds` to the scene, a box that contains every shape. Rays skip the space outside it, which makes
   grids with `nextCutFace` up to about 1.4 times as fast.
 - **Added** `samplesPerDraw`. With 8, detailed shapes render up to about 1.3 times as fast, and glass gains less. Very

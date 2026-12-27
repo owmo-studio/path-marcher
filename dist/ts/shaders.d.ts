@@ -35,6 +35,8 @@ declare const modules: {
     sceneBounds: string;
     surfaceNormal: string;
     aovs: string;
+    splitLight: string;
+    splitImages: string;
     materialForm: string;
     displayTransform: string;
 };
@@ -52,6 +54,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
 export type ShaderDefines = Record<string, boolean | number | string>;
 /** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
 export declare function takesHit(surfaceMaterial: string): boolean;
+/** The light passes that a scene can't have, so that they take no memory or time. */
+export declare function absentLight({ map, surfaceMaterial, surfaceNormal, nextCutFace, fog }: Scene, library?: string): string[];
 export declare function assembleShader(source: string, options?: ShaderOptions): string;
 export interface Shaders {
     vert: {
@@ -59,6 +63,8 @@ export interface Shaders {
     };
     pass: {
         draw: string;
+        /** Draws of the same samples for the passes that didn't fit in the first. */
+        moreDraws: string[];
         view: string;
         post: string;
     };

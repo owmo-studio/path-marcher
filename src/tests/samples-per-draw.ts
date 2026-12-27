@@ -1,6 +1,8 @@
-import {createRenderer} from '../path-marcher.js';
+import {createRenderer, type PassName} from '../path-marcher.js';
 import {makeDrawPacer} from '../ts/tile-schedule';
 import {completeRender} from './complete-render';
+
+const PASSES: PassName[] = ['beauty', 'normal', 'albedo', 'background', 'diffuse', 'specular', 'transmission'];
 
 // A lamp and glass, so that paths have very different lengths.
 const scene = {
@@ -49,14 +51,14 @@ async function comparePictures(gl: WebGL2RenderingContext) {
     const read = async (samplesPerDraw: number, tileSize: number, progressive: boolean) => {
         let samples = 0, draws = 0, last = 0;
         const renderer = createRenderer(gl, {
-            scene, samples: 11, samplesPerDraw, tileSize, progressive, passes: ['beauty', 'normal', 'albedo'],
+            scene, samples: 11, samplesPerDraw, tileSize, progressive, passes: PASSES,
             onProgress: ({sample, tileIndex}) => { draws++; if (tileIndex === 0) { samples += sample - last; last = sample; } },
         });
         try {
             await completeRender(renderer);
             if (samples !== 11) throw Error(`The first tile took ${samples} of 11 samples`);
-            const {beauty, normal, albedo} = renderer.readPasses();
-            return {images: [beauty!, normal!, albedo!], draws};
+            const {aovs: _, tiles, ...passes} = renderer.readPasses();
+            return {images: PASSES.map(name => passes[name as keyof typeof passes] as Float32Array), draws};
         } finally {
             renderer.dispose();
         }
@@ -67,7 +69,7 @@ async function comparePictures(gl: WebGL2RenderingContext) {
         counts.push(several.draws);
         one.images.forEach((image, i) => image.forEach((value, k) => {
             if (!(Math.abs(value - several.images[i][k]) <= 1e-4 * Math.max(1, Math.abs(value)))) {
-                throw Error(`${perDraw} samples per draw changed pass ${i} at ${k}: ${value} became ${several.images[i][k]}`);
+                throw Error(`${perDraw} samples per draw changed ${PASSES[i]} at ${k}: ${value} became ${several.images[i][k]}`);
             }
         }));
     }
