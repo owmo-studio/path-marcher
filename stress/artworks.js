@@ -254,7 +254,7 @@ Material getMaterial(Hit hit) {
         {type: 'tube', from: [-4.3, 1.2, -1.2], to: [-4.3, 3.9, -1.2], radius: 0.07, rounded: 1, visible: true, radiance: [16, 1.6, 6]},
         {type: 'tube', from: [4.3, 2.4, -4.6], to: [4.3, 2.4, -2.0], radius: 0.07, rounded: 1, visible: true, radiance: [1.5, 9, 16]},
         ...[[-2.6, 3.4, -9], [2.4, 3.6, -12], [-1.6, 3.3, -15], [1.2, 3.5, -18]].map((position, i) => ({type: 'sphere', position, radius: 0.22, visible: true, feather: 0.3, radiance: i % 2 ? [26, 17, 8] : [22, 18, 12]})),
-        panel({center: [0, 6, 5], toward: [0, 0.5, 1], width: 5, height: 2, feather: 0.6, radiance: [2.4, 2.6, 3.6]}),
+        panel({center: [0, 6, 5], toward: [0, 0.5, 1], width: 5, height: 2, feather: 0.6, radiance: [8, 7, 5.5]}),
     ],
     camera: {position: [0.1, 1.35, 7.2], lookAt: [0.05, 1.05, 1.5], focalLength: 45, sensorHeight: 24, fStop: 1.4, sceneUnit: 0.18},
 };

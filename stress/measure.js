@@ -21,14 +21,24 @@ function withoutChecks(gl) {
     };
 }
 
+/** Leave out the first samples, so that several renders can share the work on one picture. */
+function startAfter(gl, skip) {
+    const original = gl.shaderSource.bind(gl), first = 'uint(CURRENT_SAMPLE - 1)';
+    gl.shaderSource = (shader, source) => {
+        if (source.includes('sampleCameraPixel(') && !source.includes(first)) throw Error(`The sample numbers have changed: "${first}" is gone`);
+        original(shader, source.replace(first, `uint(CURRENT_SAMPLE - 1 + ${skip})`));
+    };
+}
+
 /** Render, and hand over the light after each number of samples in `at` and at the end. */
-export async function render({scene, width, height, options = {}}, samples, {at = [], checks = true, scale = 1, createRenderer = current, ...more} = {}) {
+export async function render({scene, width, height, options = {}}, samples, {at = [], checks = true, scale = 1, skip = 0, createRenderer = current, ...more} = {}) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
     if (!gl) throw Error('WebGL context lost');
     if (!checks) withoutChecks(gl);
+    if (skip) startAfter(gl, skip);
     const wanted = new Set(at), frames = {};
     const before = performance.now();
     const renderer = createRenderer(gl, {
@@ -118,48 +128,6 @@ export function dots({light, frames, width, height}, samples) {
         if (over > 10 && over > around[6] - around[0] && above(before, i) <= over / 2) count++;
     }
     return count * 4 / 3 / (width * height) * 1e6;
-}
-
-/**
- * Isolated bright pixels per million after a sixteenth, a quarter and all of the samples. Those of a grainy picture fade.
- * `steady` lists the ones that don't: a real sparkle, or a fault. Look at those in the picture.
- */
-export function bright({light, frames, width, height}, samples) {
-    const steps = [-width - 1, -width, -width + 1, -1, 1, width - 1, width, width + 1], around = new Float32Array(8);
-    const stages = [frames[samples / 16], frames[samples / 4], light].map(light => {
-        const values = new Float32Array(width * height).map((_, i) => shown(mean3(light, i * 4))), over = new Float32Array(width * height);
-        for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
-            const i = y * width + x;
-            steps.forEach((step, k) => { around[k] = values[i + step]; });
-            around.sort();
-            const above = values[i] - around[6];
-            if (above > 10 && above > around[6] - around[0]) over[i] = above;
-        }
-        return over;
-    });
-    const million = 1e6 / (width * height), steady = [];
-    stages[2].forEach((over, i) => {
-        if (over > 0 && stages[1][i] > 0 && over > 0.7 * stages[1][i]) steady.push({x: i % width, y: height - 1 - Math.floor(i / width), over: Math.round(over)});
-    });
-    steady.sort((a, b) => b.over - a.over);
-    return {fading: stages.map(over => over.reduce((count, value) => count + (value > 0), 0) * million), steady: steady.length * million, brightest: steady.slice(0, 60)};
-}
-
-/** How much more the picture changes from one side of a tile's edge to the other than from any other pixel to the next. */
-export function seams({light, width, height}, tile) {
-    const step = (at, along, count) => {
-        let sum = 0;
-        for (let k = 0; k < count; k++) sum += shown(mean3(light, 4 * (at + k * along))) - shown(mean3(light, 4 * (at - (along === 1 ? width : 1) + k * along)));
-        return Math.abs(sum / count);
-    };
-    const across = [], down = [];
-    for (let x = 1; x < width; x++) across.push(step(x, width, height));
-    for (let y = 1; y < height; y++) down.push(step(y * width, 1, width));
-    const compare = list => {
-        const usual = [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)], worst = Math.max(...list.filter((_, i) => (i + 1) % tile === 0), 0);
-        return {usual, worst};
-    };
-    return {across: compare(across), down: compare(down)};
 }
 
 /** Values that are not a number, infinite or negative. The fourth is the facing total, which goes below zero in glass. */

@@ -6,7 +6,8 @@
        checks_1_of_3   the first third of the scenes, small, with the same checks as the pairs
        wall_ortho      one scene, by its name with _ for each dash
        compare_plastic one scene twice: with the version in stress/before on top, and with this one below
-       clean_hall      one realistic scene, or one of the documentation's pictures, with enough samples to come out clean
+       clean_hall_2_of_8  the second eighth of the samples for a realistic scene, or for one of the documentation's pictures.
+                       stress/combine.mjs puts the parts together
        print           the poster at A2, handed over tile by tile
      In the address: ?samples=1024, &scale=0.75, and &only=fog,wax for pairs and scenes with one of these in their name.
      &exact=spot,wax + sun for just these pairs or scenes, whichever part is asked for.
@@ -19,7 +20,7 @@
 // Orchestrator waits for one of these messages.
 const tell = status => window.postMessage({type: 'status', ...status}, window.origin);
 const {build, lists, whiteLists} = await import('./features.js');
-const {average, bright, check, dots, invalid, render, samplesNeeded, seams} = await import('./measure.js');
+const {average, check, dots, invalid, render, samplesNeeded} = await import('./measure.js');
 const {images, print} = await import('./scenes.js');
 const {CONTEXT_ATTRIBUTES, createRenderer} = await import('../dist/path-marcher.js');
 const {film} = await import('../docs/scenes/film.js');
@@ -107,20 +108,18 @@ try {
         const change = blocks[0].map(({mean, left, top}, i) => ({left, top, before: mean, after: blocks[1][i].mean}));
         await save('results.json', JSON.stringify({name, samples, width, height, seconds: pictures.map(({seconds}) => seconds), needs: pictures.map(picture => samplesNeeded(picture, samples)), before: total[0], after: total[1], change}));
     } else if (seed.startsWith('clean_')) {
-        const name = seed.slice(6).replaceAll('_', '-'), {artworks} = await import('./artworks.js'), {images: documented} = await import('../docs/scenes/index.js');
-        const picture = artworks[name] ?? documented[name], scale = number('scale', 1);
+        const [, words, part, parts] = seed.match(/^clean_(.+)_(\d+)_of_(\d+)$/), name = words.replaceAll('_', '-');
+        const {artworks} = await import('./artworks.js'), {images: documented} = await import('../docs/scenes/index.js');
+        const picture = artworks[name] ?? documented[name];
         if (!picture) throw Error(`There is no scene called "${name}"`);
-        // A small test says how many samples it needs, and how many fit in the time.
-        const trial = await render(picture, 64, {at: [32], scale: 0.5 * scale}), needed = samplesNeeded(trial, 64);
-        const fits = 64 * number('minutes', 25) * 60 / (4 * trial.seconds), power = value => 2 ** Math.round(Math.log2(value));
-        const samples = number('samples', Math.max(256, Math.min(4096, power(1.5 * needed), 2 ** Math.floor(Math.log2(fits)))));
-        const result = await render(picture, samples, {at: [samples / 16, samples / 4, samples / 2], scale, tileSize: 512});
-        canvas.width = result.width;
-        canvas.height = result.height;
-        canvas.getContext('2d').drawImage(await load(result.url), 0, 0);
+        const samples = number('samples', 512);
+        const result = await render(picture, samples, {scale: number('scale', 1), skip: (part - 1) * samples, tileSize: 512, samplesPerDraw: 8});
         const {width, height, seconds, setup} = result;
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(await load(result.url), 0, 0);
         await save('light.bin', halves(result));
-        await save('results.json', JSON.stringify({name, samples, trial: needed, width, height, seconds, setup, needs: samplesNeeded(result, samples), dots: dots(result, samples), invalid: invalid(result.light), ...bright(result, samples), seams: seams(result, 512)}));
+        await save('results.json', JSON.stringify({name, part: Number(part), parts: Number(parts), samples, width, height, seconds, setup, invalid: invalid(result.light)}));
     } else if (seed === 'print') {
         // As an artwork would: the canvas itself, tiles handed over as they finish, and a changed picture shown at the end.
         const samples = number('samples', 24), scale = number('scale', 1);
