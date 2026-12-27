@@ -101,13 +101,14 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     mat.albedo = boundedReflectance(mat.albedo);
 
     // Square both, as Blender and glTF do. Equal steps in roughness then look about equally far apart.
-    mat.roughness = max(mat.roughness, 0.0);
+    // A pattern can push them out of range, where metal would lose most of its light.
+    mat.roughness = clamp(mat.roughness, 0.0, 1.0);
     mat.roughness *= mat.roughness;
-    mat.clearcoatRoughness = max(mat.clearcoatRoughness, 0.0);
+    mat.clearcoatRoughness = clamp(mat.clearcoatRoughness, 0.0, 1.0);
     mat.clearcoatRoughness *= mat.clearcoatRoughness;
 
     if (mat.anisotropy != 0.0) {
-        float ani = abs(mat.anisotropy);
+        float ani = min(abs(mat.anisotropy), 1.0);
         if (mat.anisotropy > 0.0) {
             mat.roughnessX = mix(mat.roughness, 1.0, ani);
             mat.roughnessY = mat.roughness;
