@@ -82,7 +82,7 @@ export async function testSavePasses() {
         for (const area of areas) file.add(make(area));
         const blob = await file.finish(), read = await readFile(blob);
         sizes.push(blob.size);
-        if (read.width !== width || read.height !== height || read.channels.length !== 3 + 1 + 7 * 3 + 3 + 1 + 1 + 2 + 3) throw Error(`${label}: wrong size or channels`);
+        if (read.width !== width || read.height !== height || read.channels.length !== 3 + 1 + 7 * 3 + 3 + 1 + 1 + 3 + 3) throw Error(`${label}: wrong size or channels`);
         const names = read.channels.map(({name}) => name);
         if (names.join() !== [...names].sort().join()) throw Error(`${label}: channels are out of order`);
         for (const {name, half, pixels} of read.channels) {
@@ -93,7 +93,7 @@ export async function testSavePasses() {
             const seed = (name === 'A' ? 40 : layer ? seeds[layer] : 0) + index;
             pixels.forEach((value, i) => {
                 const x = i % width, y = height - 1 - Math.floor(i / width);
-                let expected = layer === 'averageDepth' && x === 149 && y === 0 ? Infinity : Math.fround(number(x, y, seed));
+                let expected = layer === 'averageDepth' && x === 149 && y === 0 ? Infinity : name === 'pair.Z' ? 0 : Math.fround(number(x, y, seed));
                 if (half) expected = Math.max(-65504, Math.min(65504, expected));
                 const tolerance = half ? Math.max(Math.abs(expected) / 2048, 2 ** -25) : 0;
                 if (value !== expected && !(Math.abs(value - expected) <= tolerance)) throw Error(`${label}: ${name} at ${x}, ${y} is ${value}, expected ${expected}`);

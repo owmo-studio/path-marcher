@@ -30,12 +30,13 @@ interface Channel {
     name: string;
     half: boolean;
     values: (passes: RenderPasses) => Float32Array | undefined;
-    /** Numbers a pixel in the array, and which of them this is. */
+    /** Numbers a pixel in the array, and which of them this is. Past the last, the channel holds 0. */
     stride: number;
     offset: number;
 }
 
-const COMPONENTS: Record<number, string[]> = {1: ['Y'], 2: ['X', 'Y'], 3: ['R', 'G', 'B'], 4: ['R', 'G', 'B', 'A']};
+// Blender 5.3 reads a layer of two channels as zero, so those get a third, which stays 0.
+const COMPONENTS: Record<number, string[]> = {1: ['Y'], 2: ['X', 'Y', 'Z'], 3: ['R', 'G', 'B'], 4: ['R', 'G', 'B', 'A']};
 
 /** Every channel that these passes hold, in the order that the format asks for. */
 function listChannels(passes: RenderPasses, half: boolean): Channel[] {
@@ -172,7 +173,7 @@ export function createPassFile({width, height, colorBits = 32}: PassFileOptions)
                         let to = (line - start) * blockWidth * pixelBytes;
                         for (const {half, values, stride, offset} of channels) {
                             const source = values(passes)!, size = half ? 2 : 4;
-                            for (let column = x0; column < x1; column++) {
+                            for (let column = x0; offset < stride && column < x1; column++) {
                                 const value = source[(from + column) * stride + offset], at = to + (column - left) * size;
                                 if (half) view.setUint16(at, toHalf(value), true);
                                 else view.setFloat32(at, value, true);
