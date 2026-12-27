@@ -8,6 +8,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   It happened where a material ID changes gradually within a glass shape, such as with height. Every cell wall then
   counted as the start of a new shape. Glass in such shapes could also miss a real contact at a cell wall and take on the
   wrong tint. Shapes with one ID per cell render as before.
+- **Fixed** pictures with the wrong size and proportions from a canvas larger than the browser allows. `createRenderer` now
+  throws an error that names both sizes.
 
 ## 1.6.0
 

@@ -1,5 +1,5 @@
-var $1 = Object.defineProperty;
-var q1 = (e, t, n) => t in e ? $1(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
+var X1 = Object.defineProperty;
+var q1 = (e, t, n) => t in e ? X1(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var D1 = (e, t, n) => q1(e, typeof t != "symbol" ? t + "" : t, n);
 class E1 {
   constructor(t) {
@@ -34,10 +34,10 @@ class E1 {
     this.releases.length = 0;
   }
 }
-const K1 = 4, Y1 = 64, $ = 2147483647;
+const K1 = 4, Y1 = 64, X = 2147483647;
 function d1(e, t) {
-  if (!Number.isSafeInteger(t) || t < 1 || t > $)
-    throw Error(`${e} must be an integer from 1 to ${$}, received ${t}`);
+  if (!Number.isSafeInteger(t) || t < 1 || t > X)
+    throw Error(`${e} must be an integer from 1 to ${X}, received ${t}`);
   return t;
 }
 function j1(e = {}) {
@@ -2442,8 +2442,8 @@ function I3(e = {}) {
     cutFaceReach: r = D3,
     longerSteps: s = !1
   } = e;
-  if (!Number.isSafeInteger(t) || t < 1 || t > $)
-    throw Error(`marchLimits.maxSteps must be an integer from 1 to ${$}, received ${t}`);
+  if (!Number.isSafeInteger(t) || t < 1 || t > X)
+    throw Error(`marchLimits.maxSteps must be an integer from 1 to ${X}, received ${t}`);
   if (!(Number.isFinite(n) && n > 0 && n <= 34e37))
     throw Error(`marchLimits.maxDistance must be a positive finite number, received ${n}`);
   if (!(Number.isFinite(a) && a >= 1e-3 && a <= 1))
@@ -4322,7 +4322,7 @@ float walkShare(vec3 point, vec3 inward, vec3 direction) {
     return share / (share + lightsPdf(aimFromWithin(point, vec3(0.0), false), EITHER, point, direction));
 }
 #endif
-#endif`, X3 = `#ifdef FOG
+#endif`, $3 = `#ifdef FOG
 
 float fogDensity(float height) { return FOG_DENSITY * exp(clamp(-FOG_FALLOFF * height, -60.0, 40.0)); }
 
@@ -4350,7 +4350,7 @@ float mistShare(float turn) {
     float side = 1.0 + FOG_FORWARD * FOG_FORWARD - 2.0 * FOG_FORWARD * turn;
     return 0.25 / PI * (1.0 - FOG_FORWARD * FOG_FORWARD) / (side * sqrt(side));
 }
-#endif`, $3 = `#ifdef FOG
+#endif`, X3 = `#ifdef FOG
 
 vec3 scatterFrom(vec3 direction, vec2 random) {
     if (FOG_FORWARD == 0.0) return uniformSphere(random);
@@ -5997,8 +5997,8 @@ const { map: ce, surfaceMaterial: le, environment: fe } = y1(), he = {
   lights: W3,
   aim: V3,
   lightConstants: "",
-  fog: X3,
-  fogLight: $3,
+  fog: $3,
+  fogLight: X3,
   fogConstants: "",
   diffuse: ee,
   reflectance: ne,
@@ -6028,7 +6028,7 @@ function de(e = {}) {
   return t.join(`
 `);
 }
-function X(e, t, n) {
+function $(e, t, n) {
   const a = e.split(`
 `).length;
   return { text: e, origins: Array.from({ length: a }, (r, s) => ({ module: t, line: n + s })) };
@@ -6040,15 +6040,15 @@ function B(e, t) {
 }
 function g1(e, t, n, a = 0, r = 1) {
   if (a > 32) throw Error(`Shader includes nest too deeply at ${t}`);
-  let s = X("", t, r), o = r, l = 0;
+  let s = $("", t, r), o = r, l = 0;
   for (const f of e.matchAll(/#include <(\w+)>/g)) {
     const h = f[1];
     if (!Object.prototype.hasOwnProperty.call(n, h)) continue;
     const i = e.slice(l, f.index);
-    s = B(s, X(i, t, o)), o += i.split(`
+    s = B(s, $(i, t, o)), o += i.split(`
 `).length - 1, s = B(s, g1(n[h], h, n, a + 1)), l = f.index + f[0].length;
   }
-  return B(s, X(e.slice(l), t, o));
+  return B(s, $(e.slice(l), t, o));
 }
 const r1 = (e) => e.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ");
 function ue(e) {
@@ -6080,12 +6080,12 @@ function W(e, t = {}) {
   t.library && p.push(["library", t.library]), t.textures && p.push(["textures", t.textures]), p.push([t.name ?? "shader", e]);
   const g = h.indexOf(`
 `);
-  let S = X(h.slice(0, g + 1), "header", 1);
+  let S = $(h.slice(0, g + 1), "header", 1);
   const E = de({ ...t.defines, ...m && { KEEPS_PIECES: !0 } });
-  E && (S = B(S, X(`${E}
+  E && (S = B(S, $(`${E}
 `, "defines", 1))), S = B(S, g1(h.slice(g + 1), "header", i, 0, 2));
   for (const [d, v] of p)
-    S = B(S, X(`
+    S = B(S, $(`
 
 `, d, 0)), S = B(S, g1(v, d, i));
   const _ = S.text.replaceAll("_SOBOL_ROWS_", String(i3));
@@ -6272,13 +6272,16 @@ const De = 2, Ie = 64;
 function Fe(e, t) {
   const { samples: n, tileSize: a = 512, progressive: r = !0, printView: s, bounceLimits: o, marchLimits: l, onProgress: f, passes: h = [], onTile: i } = t;
   if (!e.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
-  if (!Number.isSafeInteger(n) || n < 1 || n > $)
-    throw Error(`samples must be an integer from 1 to ${$}, received ${n}`);
+  if (!Number.isSafeInteger(n) || n < 1 || n > X)
+    throw Error(`samples must be an integer from 1 to ${X}, received ${n}`);
   const { samplesPerDraw: c = 1 } = t;
   if (!Number.isSafeInteger(c) || c < 1) throw Error(`samplesPerDraw must be a positive integer, received ${c}`);
   const u = n;
   if (i && !h.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
-  const m = y1(t.scene), p = m.fog ? 1 : c, g = G1(h, m.aovs, { absent: ve(m, t.glslLibrary), fits: (b) => d3(e, b) }), { images: S, draws: E } = g, _ = i ? [] : S.filter((b) => b !== "beauty" || h.includes("beauty")), d = { width: e.drawingBufferWidth, height: e.drawingBufferHeight }, v = v3(d, a);
+  const m = y1(t.scene), p = m.fog ? 1 : c, g = G1(h, m.aovs, { absent: ve(m, t.glslLibrary), fits: (b) => d3(e, b) }), { images: S, draws: E } = g, _ = i ? [] : S.filter((b) => b !== "beauty" || h.includes("beauty")), d = { width: e.drawingBufferWidth, height: e.drawingBufferHeight };
+  if (d.width < e.canvas.width || d.height < e.canvas.height)
+    throw Error(`The canvas is ${e.canvas.width}×${e.canvas.height} pixels, but the browser only gave it a drawing buffer of ${d.width}×${d.height}. Use a smaller canvas.`);
+  const v = v3(d, a);
   if (!v.length) throw Error("Invalid tile count");
   const w = new E1(e);
   let x, C;
@@ -6333,7 +6336,7 @@ function Fe(e, t) {
     const x1 = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!x1) throw Error("Could not fence tile draw");
     if (I.push({ fence: x1, final: Y, tileIndex: k, count: N, queued: performance.now() }), F = Y, e.flush(), f == null || f({ sample: A, samplesPerTile: u, tileIndex: k, tileCount: v.length, sweep: K, totalSweeps: O, sweepStart: Z, sweepEnd: J }), i && !G && A === u) {
-      const { x: A1, y: L1, size: R1 } = y, e1 = { x: A1, y: L1, width: Math.min(R1, d.width - A1), height: Math.min(R1, d.height - L1) }, V1 = N1(g, (X1) => x.readTile(X1, e1.width, e1.height));
+      const { x: A1, y: L1, size: R1 } = y, e1 = { x: A1, y: L1, width: Math.min(R1, d.width - A1), height: Math.min(R1, d.height - L1) }, V1 = N1(g, ($1) => x.readTile($1, e1.width, e1.height));
       c1("read a tile"), i({ ...e1, samples: A, tiles: [{ ...e1, samples: A }], ...V1 });
     }
   }

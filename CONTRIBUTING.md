@@ -50,6 +50,8 @@ These notes matter when you connect the renderer to another program.
 floating-point color buffers. `CONTEXT_ATTRIBUTES` keeps the finished image for capture, asks for the
 fast GPU, and turns off antialiasing, depth and stencil. The renderer never uses those, and they can cost
 several times the canvas memory at print sizes. Whoever calls `getContext` first decides the attributes.
+Above its size limit, the browser quietly makes the drawing buffer smaller than the canvas, so `createRenderer`
+compares the two and throws if it is smaller.
 
 **Steps.** Each `step()` draws at most one tile, with one sample per pixel or up to `samplesPerDraw`, and
 returns `true` once the image is ready to capture. Dispose the renderer when it finishes, stops early or

@@ -168,6 +168,19 @@ export async function testLifecycle(createRenderer, attributes) {
         assertReleased(stage);
     }
 
+    // Above the browser's limit, the drawing buffer is smaller than the canvas. That must not become a picture with other proportions.
+    function checkOversized(axis) {
+        const initial = canvas[axis];
+        canvas[axis] = gl.getParameter(gl.MAX_TEXTURE_SIZE) + 1;
+        try {
+            const buffer = `${gl.drawingBufferWidth}×${gl.drawingBufferHeight}`, size = `${canvas.width}×${canvas.height}`;
+            if (buffer === size) throw Error('The browser allowed a canvas above its limit: ' + size);
+            expectSetupFailure('oversized ' + axis, {}, RegExp(`canvas is ${size} pixels.* drawing buffer of ${buffer}`));
+        } finally {
+            canvas[axis] = initial;
+        }
+    }
+
     try {
         for (let session = 0; session < 3; session++) {
             await render('progressive completion', true, draws, true);
@@ -178,6 +191,8 @@ export async function testLifecycle(createRenderer, attributes) {
         }
         checkResize('width', 1);
         checkResize('height', draws);
+        checkOversized('width');
+        checkOversized('height');
         expectSetupFailure('invalid sample count', {samples: Infinity}, /samples must be an integer/);
         expectSetupFailure('invalid camera', {printView: {offset: 0, distance: 0}}, /Print views require/);
         expectSetupFailure('fragment compilation', {presentation: {postShader: 'invalid shader'}}, /createShader/);

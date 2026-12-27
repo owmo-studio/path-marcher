@@ -112,6 +112,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const {images, draws} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
+    // Above its size limit, the browser quietly makes the drawing buffer smaller than the canvas, often with other proportions.
+    if (resolution.width < GL.canvas.width || resolution.height < GL.canvas.height) {
+        throw Error(`The canvas is ${GL.canvas.width}×${GL.canvas.height} pixels, but the browser only gave it a drawing buffer of ${resolution.width}×${resolution.height}. Use a smaller canvas.`);
+    }
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
 
