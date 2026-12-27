@@ -32,6 +32,9 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
   glass, and materials without an `ior` or `clearcoat` render as before.
 - **Fixed** light wax rendering darker than its `subsurfaceColor`. A thick body with a color of 0.9 returned 87% of its
   light, and pure white 93%. Now they return 90% and 96%. Colors up to 0.8 change by less than 1%.
+- **Fixed** a black line at the horizon with the camera close to a large floor, or with a high `maxDistance`. Rays
+  almost along the floor ran out of steps just above it, and now they land on it. Mirror-like floors can still need
+  more `maxSteps`.
 
 ## 1.5.0
 

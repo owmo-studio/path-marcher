@@ -3,6 +3,7 @@
 <title>One picture of the stress test, for Orchestrator</title>
 <!-- Renders one part of the stress test with the built files in dist. The seed says which:
        sweep_3_of_12   the third twelfth of the pair sweep, as a contact sheet
+       mixes_1_of_8    the first eighth of the random mixtures of many features at once, in the same way
        checks_1_of_3   the first third of the scenes, small, with the same checks as the pairs
        wall_ortho      one scene, by its name with _ for each dash
        compare_plastic one scene twice: with the version in stress/before on top, and with this one below
@@ -19,7 +20,7 @@
 <script type="module">
 // Orchestrator waits for one of these messages.
 const tell = status => window.postMessage({type: 'status', ...status}, window.origin);
-const {build, lists, whiteLists} = await import('./features.js');
+const {canBeWhite, lists, mixes, pictureOf} = await import('./features.js');
 const {average, check, dots, invalid, render, samplesNeeded} = await import('./measure.js');
 const {images, print} = await import('./scenes.js');
 const {CONTEXT_ATTRIBUTES, createRenderer} = await import('../dist/path-marcher.js');
@@ -88,10 +89,10 @@ async function sheet(names, picture, white, settings) {
 const share = (names, part, parts) => address.has('exact') ? address.get('exact').split(',') : names.filter(name => !address.get('only') || address.get('only').split(',').some(word => name.includes(word))).filter((_, i) => i % parts === part - 1);
 
 try {
-    const some = seed.match(/^(sweep|checks)_(\d+)_of_(\d+)$/);
-    if (some?.[1] === 'sweep') {
-        const names = share(Object.keys(lists), Number(some[2]), Number(some[3]));
-        await sheet(names, name => build(lists[name]), name => address.get('white') !== 'off' && whiteLists[name] && build(lists[name], {white: true}), {samples: number('samples', 256), scale: number('scale', 1)});
+    const some = seed.match(/^(sweep|mixes|checks)_(\d+)_of_(\d+)$/);
+    if (some && some[1] !== 'checks') {
+        const names = share(Object.keys(some[1] === 'sweep' ? lists : mixes), Number(some[2]), Number(some[3]));
+        await sheet(names, name => pictureOf(name), name => address.get('white') !== 'off' && canBeWhite(name) && pictureOf(name, true), {samples: number('samples', 256), scale: number('scale', 1)});
     } else if (some) {
         const names = share(Object.keys(images).filter(name => name !== 'poster'), Number(some[2]), Number(some[3]));
         await sheet(names, name => images[name], () => undefined, {samples: number('samples', 512), scale: number('scale', 0.4)});
