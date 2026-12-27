@@ -131,22 +131,16 @@ float fOpUnionStairs(float a, float b, float r, float n) {
     return min(min(a, b), 0.5 * (u + a + abs((mod(u - a + s, 2.0 * s)) - s)));
 }
 
-// Boolean
+// Boolean. Each function returns at its end only. With an early return, the software renderer of Chrome 160 takes
+// minutes to compile a scene that joins a few shapes.
 SDF opUnion(SDF a, SDF b) {
 #ifdef KEEPS_PIECES
     if (a.piece == 0) a.piece = ++pieceCount;
     if (b.piece == 0) b.piece = ++pieceCount;
-    // Where both overlap, b takes the place of a. The distance inside a shape then goes to where it ends or b starts.
-    if (!sameID(a.matID, b.matID)) {
-        if (b.dist < 0.0) return b;
-        if (a.dist < 0.0) {
-            a.dist = max(a.dist, -b.dist);
-            return a;
-        }
-    }
+    // Where both overlap, b takes the place of a. So inside a, the distance is to where a ends or b starts.
+    if (a.dist < 0.0 && !sameID(a.matID, b.matID)) a.dist = max(a.dist, -abs(b.dist));
 #endif
-    if (a.dist < b.dist)
-        return a;
+    if (a.dist < b.dist) b = a;
     return b;
 }
 
@@ -169,8 +163,7 @@ SDF opIntersection(SDF a, SDF b) {
     // Cutting a shape leaves it the same piece.
     a.piece = b.piece = a.piece != 0 ? a.piece : b.piece;
 #endif
-    if (a.dist > b.dist)
-        return a;
+    if (a.dist > b.dist) b = a;
     return b;
 }
 
