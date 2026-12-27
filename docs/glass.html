@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Glass · Path Marcher</title>
-    <meta name="description" content="Clear, tinted, frosted and cloudy glass, and dispersion.">
+    <meta name="description" content="Clear, tinted, frosted and cloudy glass, dispersion, and glass that touches other shapes.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -133,6 +133,41 @@ mat.dispersion = <b>1.0</b>;</pre></div>
     </div>
 </section>
 
+<section class="split" id="glass-touch-demo">
+    <div>
+        <h2>Touching shapes</h2>
+        <p>Glass shows what touches it, such as the table it stands on, a drink inside it or an object set in it. Join the shapes with <code>opUnion</code>, which keeps track of where one ends and the next starts.</p>
+        <p>Where two shapes overlap, the second one replaces the first. A drink can therefore reach a little into its glass, and an object can sit in a block without cutting a hole for it.</p>
+        <p>Shapes with the same material ID count as one piece, with no boundary between them. Shapes joined with <code>opUnionSmooth</code> do too, so glass can melt into other glass, but not into something solid.</p>
+    </div>
+    <div>
+    <figure><img src="assets/img/glass-touch.webp" alt="A tumbler of orange drink with ice in it, and a red ball inside a glass block, on a table." width="1080" height="720" loading="lazy"></figure>
+    <div class="code"><pre>SDF map(vec3 p) {
+    SDF scene = SDF(min(p.y, p.z + 3.4), vec3(0.0));
+
+    <i>// The drink reaches a little into the glass. The glass comes later, so it wins there.</i>
+    vec3 q = p - vec3(-0.95, 0.75, 0.1);
+    float r = length(q.xz);
+    float drink = max(r - 0.57, abs(q.y + 0.14) - 0.52);
+    float cup = max(max(r - 0.62, abs(q.y) - 0.75), -max(r - 0.55, -0.62 - q.y));
+    scene = opUnion(scene, SDF(drink, vec3(1.0)));
+    scene = opUnion(scene, SDF(cup, vec3(2.0)));
+
+    <i>// The ice takes the place of the drink around it.</i>
+    vec3 ice = q - vec3(0.12, 0.34, 0.1);
+    ice.xy = rotate(ice.xy, 0.35);
+    ice.xz = rotate(ice.xz, 0.5);
+    scene = opUnion(scene, SDF(sdBox(ice, vec3(0.17)) - 0.04, vec3(3.0)));
+
+    <i>// A ball in a block of glass. The block needs no hole.</i>
+    q = p - vec3(0.95, 0.73, 0.0);
+    q.xz = rotate(q.xz, -0.35);
+    scene = opUnion(scene, SDF(sdBox(q, vec3(0.67, 0.67, 0.5)) - 0.06, vec3(2.0)));
+    return opUnion(scene, SDF(sdSphere(q, 0.36), vec3(4.0)));
+}</pre></div>
+    </div>
+</section>
+
 <section>
     <h2>Performance</h2>
     <p>Glass is one of the slowest materials to render. <code>roughness</code>, <code>cloudiness</code> and <code>dispersion</code> each add more noise, so use the lowest values that give the intended look.</p>
@@ -144,7 +179,7 @@ mat.dispersion = <b>1.0</b>;</pre></div>
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
-            <tr><td><strong>One glass shape inside another isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
+            <tr><td><strong>A shape that touches glass is black or invisible</strong></td><td>Join the shapes with <code>opUnion</code> instead of <code>min</code>, and give them different material IDs. If one is inside the other, join the inner one last.</td></tr>
             <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
             <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit, so larger objects need a lower value.</td></tr>
         </tbody>

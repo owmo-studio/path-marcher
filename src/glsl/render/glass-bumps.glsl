@@ -1,5 +1,5 @@
 void crossSurface(inout Trace trace, float iorTransmitted) {
-    trace.isRefracted = !trace.isRefracted;
+    trace.isRefracted = !trace.isRefracted || meetsNeighbor(trace);
     trace.lastIOR = iorTransmitted;
 }
 

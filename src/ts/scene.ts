@@ -12,6 +12,13 @@ export interface Scene {
     /** SDF map(vec3 point) returns signed distance and material ID. */
     map: string;
     /**
+     * Whether glass shows what touches it, such as a floor it stands on or a drink inside it. This works for shapes
+     * that opUnion() joins. The second of two shapes wins where they overlap. With false, light inside glass goes on
+     * into what touches it as if that were glass too, which mostly leaves black areas but renders glass a bit
+     * faster. Default: true.
+     */
+    touchingGlass?: boolean;
+    /**
      * Material getMaterial(Hit hit). The older form, getMaterial(vec3 id, int steps, float facingRatio,
      * vec3 point, vec3 normal), also works.
      */
@@ -60,6 +67,7 @@ export interface Scene {
 
 export function defineScene({
     map = sphere,
+    touchingGlass = true,
     surfaceMaterial = greyMaterial,
     environment = sky,
     nextCutFace,
@@ -71,5 +79,5 @@ export function defineScene({
     bounds,
     camera = {position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0},
 }: Partial<Scene> = {}): Scene {
-    return {map, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal, aovs, textures, camera, lights, fog};
+    return {map, touchingGlass, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal, aovs, textures, camera, lights, fog};
 }

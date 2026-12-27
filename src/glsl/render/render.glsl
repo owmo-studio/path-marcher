@@ -97,7 +97,7 @@ vec4 render(in vec4 average) {
                 toward = path.direction;
                 limit = path.limit;
             }
-            march = startMarch(from, toward, limit);
+            march = startMarch(from, toward, limit, !checking && path.trace.isRefracted);
         }
         if (!march.over) for (int i = 0; i < MARCH_CHUNK; ++i) {
             march.over = !marchStep(march, from, toward, !checking);

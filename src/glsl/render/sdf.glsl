@@ -2,10 +2,29 @@
 #ifndef PATH_MARCHER_SDF
 #define PATH_MARCHER_SDF
 
+#ifdef KEEPS_PIECES
+// Light inside glass has to notice when it reaches another shape without any air between. A plain union loses
+// that, because its distance stays negative from one shape into the next. So opUnion() numbers what it joins.
+struct SDF {
+    float dist;
+    vec3 matID;
+    int piece; // 0 until it's joined
+};
+
+int pieceCount = 0;
+
+// Scenes write SDF(dist, matID), as ever.
+SDF newSDF(float dist, vec3 matID) { return SDF(dist, matID, 0); }
+#define SDF(dist, matID) newSDF(dist, matID)
+
+// Whether two material IDs are the same, apart from rounding.
+bool sameID(vec3 a, vec3 b) { return all(lessThan(abs(a - b), vec3(1e-3))); }
+#else
 struct SDF {
     float dist;
     vec3 matID;
 };
+#endif
 
 float sdPlane(vec3 p, vec3 n, float h) { return dot(p, n) + h; }
 
@@ -114,6 +133,18 @@ float fOpUnionStairs(float a, float b, float r, float n) {
 
 // Boolean
 SDF opUnion(SDF a, SDF b) {
+#ifdef KEEPS_PIECES
+    if (a.piece == 0) a.piece = ++pieceCount;
+    if (b.piece == 0) b.piece = ++pieceCount;
+    // Where both overlap, b takes the place of a. The distance inside a shape then goes to where it ends or b starts.
+    if (!sameID(a.matID, b.matID)) {
+        if (b.dist < 0.0) return b;
+        if (a.dist < 0.0) {
+            a.dist = max(a.dist, -b.dist);
+            return a;
+        }
+    }
+#endif
     if (a.dist < b.dist)
         return a;
     return b;
@@ -134,6 +165,10 @@ SDF opUnionStairs(SDF a, SDF b, float r, float n, float k) {
 }
 
 SDF opIntersection(SDF a, SDF b) {
+#ifdef KEEPS_PIECES
+    // Cutting a shape leaves it the same piece.
+    a.piece = b.piece = a.piece != 0 ? a.piece : b.piece;
+#endif
     if (a.dist > b.dist)
         return a;
     return b;

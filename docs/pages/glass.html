@@ -1,6 +1,6 @@
 <!--
 title: Glass
-description: Clear, tinted, frosted and cloudy glass, and dispersion.
+description: Clear, tinted, frosted and cloudy glass, dispersion, and glass that touches other shapes.
 -->
 <header>
     <h1>Glass</h1>
@@ -43,6 +43,12 @@ Material getMaterial(Hit hit) {
         <div class="scroll"><table><thead><tr><th scope="col">Glass</th><th scope="col">ior</th><th scope="col">dispersion</th></tr></thead><tbody><tr><td>Window (BK7)</td><td>1.52</td><td>0.31</td></tr><tr><td>Prism (F2)</td><td>1.62</td><td>0.55</td></tr><tr><td>Strong prism (N-SF11)</td><td>1.785</td><td>0.78</td></tr><tr><td>Diamond</td><td>2.417</td><td>0.36</td></tr></tbody></table></div>
 </demo>
 
+<demo name="glass-touch" title="Touching shapes">
+        <p>Glass shows what touches it, such as the table it stands on, a drink inside it or an object set in it. Join the shapes with <code>opUnion</code>, which keeps track of where one ends and the next starts.</p>
+        <p>Where two shapes overlap, the second one replaces the first. A drink can therefore reach a little into its glass, and an object can sit in a block without cutting a hole for it.</p>
+        <p>Shapes with the same material ID count as one piece, with no boundary between them. Shapes joined with <code>opUnionSmooth</code> do too, so glass can melt into other glass, but not into something solid.</p>
+</demo>
+
 <section>
     <h2>Performance</h2>
     <p>Glass is one of the slowest materials to render. <code>roughness</code>, <code>cloudiness</code> and <code>dispersion</code> each add more noise, so use the lowest values that give the intended look.</p>
@@ -54,7 +60,7 @@ Material getMaterial(Hit hit) {
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
-            <tr><td><strong>One glass shape inside another isn’t visible</strong></td><td>Leave a gap of about 0.01 units between them. Glass shapes that touch are treated as one piece.</td></tr>
+            <tr><td><strong>A shape that touches glass is black or invisible</strong></td><td>Join the shapes with <code>opUnion</code> instead of <code>min</code>, and give them different material IDs. If one is inside the other, join the inner one last.</td></tr>
             <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
             <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit, so larger objects need a lower value.</td></tr>
         </tbody>
