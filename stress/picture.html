@@ -46,7 +46,7 @@ function halves({light, width, height}) {
 /** A picture and its numbers for each name, on one sheet. Odd blocks get a red frame. */
 async function sheet(names, picture, white, settings) {
     const {width, height} = picture(names[0]), wide = Math.round(width * settings.scale), high = Math.round(height * settings.scale);
-    const cell = Math.max(wide, 256), across = Math.min(names.length, Math.max(1, Math.floor(2200 / cell))), text = 62;
+    const cell = Math.max(wide, 256), across = Math.min(names.length, Math.max(1, Math.floor(2200 / cell))), text = 76;
     canvas.width = across * cell;
     canvas.height = Math.ceil(names.length / across) * (high + text);
     const context = canvas.getContext('2d'), results = [];
@@ -64,6 +64,7 @@ async function sheet(names, picture, white, settings) {
             results.push({name, ...result, ...room && {white: {...room, url: undefined}}});
             lines = [`light ${(100 * result.brighter).toFixed(2)}% (${result.unlikely.toFixed(1)} errors), ${result.odd.length} odd`,
                 `needs ${Math.round(result.needs)}, ${Math.round(result.dots)} dots, ${result.invalid} invalid, ${(100 * result.exhausted).toFixed(2)}% out`,
+                `settings ${(100 * result.settings.brighter).toFixed(2)}%, ${(100 * result.settings.changed).toFixed(2)}% changed, ${result.settings.odd.length} odd, passes ${result.settings.apart.toExponential(0)}, ${result.settings.invalid} invalid`,
                 `tiles ${result.tiles.handed.toExponential(0)} / ${result.tiles.screen}${room ? `, white ${(100 * room.brighter).toFixed(2)}% (${room.unlikely.toFixed(1)}), ${room.odd.length} odd` : ''}`];
         } catch (error) {
             results.push({name, error: String(error?.message ?? error)});
@@ -74,7 +75,7 @@ async function sheet(names, picture, white, settings) {
         context.fillStyle = '#fff';
         context.fillText(name, left + 4, top + high + 13);
         context.fillStyle = color;
-        lines.slice(0, 3).forEach((line, k) => context.fillText(line, left + 4, top + high + 27 + 14 * k, cell - 6));
+        lines.slice(0, 4).forEach((line, k) => context.fillText(line, left + 4, top + high + 27 + 14 * k, cell - 6));
     }
     await save('results.json', JSON.stringify(results));
 }

@@ -546,21 +546,23 @@ void main() {
 
 const away = 8;
 /** Every picture of the second part, by name: {scene, width, height, options?}. */
+// `bounds` is for the check of that setting, and leaves the picture as it is. The others have walls or hills that go on.
+const high = y => ({bounds: {max: [Infinity, y, Infinity]}}), front = z => ({bounds: {max: [Infinity, Infinity, z]}});
 export const images = {
     market: {scene: market, ...FRAME},
-    plastic: {scene: plastic, ...FRAME},
-    still: {scene: still, ...FRAME},
-    gems: {scene: gems, ...FRAME},
-    wall: {scene: wall, ...FRAME},
-    'wall-reach-8': {scene: wall, ...FRAME, options: {marchLimits: {cutFaceReach: 8}}},
-    'wall-ortho': {scene: straight, ...FRAME},
-    'wall-left': {scene: wall, ...FRAME, options: {printView: {offset: -0.3, distance: away}}},
-    'wall-right': {scene: wall, ...FRAME, options: {printView: {offset: 0.3, distance: away}}},
-    relic: {scene: withData(relic), ...FRAME},
+    plastic: {scene: plastic, ...FRAME, ...high(0.95)},
+    still: {scene: still, ...FRAME, ...high(1.9)},
+    gems: {scene: gems, ...FRAME, ...high(1.4)},
+    wall: {scene: wall, ...FRAME, ...front(0.75)},
+    'wall-reach-8': {scene: wall, ...FRAME, ...front(0.75), options: {marchLimits: {cutFaceReach: 8}}},
+    'wall-ortho': {scene: straight, ...FRAME, ...front(0.75)},
+    'wall-left': {scene: wall, ...FRAME, ...front(0.75), options: {printView: {offset: -0.3, distance: away}}},
+    'wall-right': {scene: wall, ...FRAME, ...front(0.75), options: {printView: {offset: 0.3, distance: away}}},
+    relic: {scene: withData(relic), ...FRAME, ...high(2.45)},
     land: {scene: land, ...FRAME, options: landOptions},
-    lamps: {scene: lampWall, ...FRAME},
-    extremes: {scene: extremes(1), ...FRAME},
-    'extremes-large': {scene: extremes(10), ...FRAME, options: {marchLimits: {maxDistance: 1280}}},
-    poster: {scene: withData(poster), ...PORTRAIT, options: {presentation: {postShader: dark}}},
+    lamps: {scene: lampWall, ...FRAME, ...front(0.65)},
+    extremes: {scene: extremes(1), ...FRAME, ...high(0.85)},
+    'extremes-large': {scene: extremes(10), ...FRAME, ...high(8.5), options: {marchLimits: {maxDistance: 1280}}},
+    poster: {scene: withData(poster), ...PORTRAIT, ...front(1.9), options: {presentation: {postShader: dark}}},
 };
 export const print = {...images.poster, width: 4961, height: 7016};

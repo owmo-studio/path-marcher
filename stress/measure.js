@@ -154,6 +154,23 @@ export async function sameInTiles(picture, samples = 8) {
     return {handed, tilt, screen, tiles: parts.length};
 }
 
+const LIGHT_PASSES = ['background', 'emission', 'volume', 'diffuse', 'specular', 'transmission'];
+
+/** Several samples per draw, the scene's bounds and all passes must leave the picture as it is, and the light passes must add up to it. */
+export async function sameWithSettings({bounds, ...picture}, usual, samples) {
+    const {scene} = picture;
+    const other = await render({...picture, scene: {...scene, ...bounds && {bounds}}}, samples, {at: [samples / 2], samplesPerDraw: 8, passes: ['beauty', 'albedo', 'alpha', 'normal', 'averageDepth', ...LIGHT_PASSES]});
+    const {light, passes} = other, parts = LIGHT_PASSES.filter(name => passes[name]);
+    let apart = 0, changed = 0, wrong = 0;
+    for (let i = 0; i < light.length; i++) if (i % 4 < 3) {
+        apart = Math.max(apart, Math.abs(parts.reduce((sum, name) => sum + passes[name][i], 0) - light[i]) / Math.max(1, light[i]));
+        changed += Math.abs(light[i] - usual.light[i]) > 0.01 * Math.max(0.1, usual.light[i]);
+    }
+    for (const name of ['beauty', ...parts]) wrong += invalid(passes[name]);
+    const {brighter, odd} = compare(average(other, samples / 2), average(usual, samples / 2));
+    return {brighter, odd, changed: changed / (light.length * 3 / 4), apart, invalid: wrong, parts, seconds: other.seconds, usual: usual.seconds};
+}
+
 async function readImage(url) {
     const image = new Image();
     image.src = url;
@@ -164,17 +181,19 @@ async function readImage(url) {
 }
 
 /** Everything the sweep checks for one scene. */
-export async function check(picture, {samples = 256, scale = 1, white} = {}) {
+export async function check({bounds, ...picture}, {samples = 256, scale = 1, white} = {}) {
     const at = [samples / 4, samples / 2];
     const usual = await render(picture, samples, {at, scale});
     const plain = await render(picture, samples, {at: [samples / 2], checks: false, scale});
+    const small = {...picture, width: picture.width * scale, height: picture.height * scale}, few = 32;
     const result = {
         samples, seconds: usual.seconds, setup: usual.setup, url: usual.url,
         ...compare(average(usual, samples / 2), average(plain, samples / 2)),
         needs: samplesNeeded(usual, samples), needsWithoutChecks: samplesNeeded(plain, samples), dots: dots(usual, samples),
         invalid: invalid(usual.light) + invalid(plain.light),
-        exhausted: await exhausted({...picture, width: picture.width * scale, height: picture.height * scale}),
-        tiles: await sameInTiles({...picture, width: picture.width * scale, height: picture.height * scale}),
+        exhausted: await exhausted(small),
+        tiles: await sameInTiles(small),
+        settings: await sameWithSettings({...small, bounds}, await render(small, few, {at: [few / 2]}), few),
     };
     if (white) {
         const room = await render(white, samples / 2, {at: [samples / 4], scale, bounceLimits: {maxSurfaceHits: 512}});
