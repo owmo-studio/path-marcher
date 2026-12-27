@@ -38,6 +38,10 @@ vec4 render(in vec4 accumulatedAverage) {
     cameraRayProjection(uv, rayOrigin, rayDirection);
 
     vec4 result = pathTrace(rayOrigin, rayDirection);
+#ifdef SPLITS_LIGHT
+    // Beauty drops a whole sample that isn't finite, so its parts go too.
+    if (any(equal(floatBitsToUint(result.rgb) & 0x7f800000u, uvec3(0x7f800000u)))) clearSplit();
+#endif
     result = finiteSample(result);
     return accumulatedAverage + (result - accumulatedAverage) / float(uSample);
 }

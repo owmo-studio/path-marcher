@@ -135,7 +135,7 @@ export async function testPasses(gl: WebGL2RenderingContext) {
         renderer.present(light);
         expectSame('presented without passes', canvas(), image);
     });
-    expectError(() => createRenderer(gl, {...settings, passes: ['noise']}), /passes: "noise" is not available. Choose from beauty, albedo, normal, averageDepth$/);
+    expectError(() => createRenderer(gl, {...settings, passes: ['noise']}), /passes: "noise" is not available. Choose from beauty, albedo, alpha, normal, averageDepth, .*, transmission$/);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Passes raised a WebGL error');
     return 'The light matches the canvas, keeps values above 1 and the facing total, reads whole, in regions and partway, and comes back to the same picture.';
 }

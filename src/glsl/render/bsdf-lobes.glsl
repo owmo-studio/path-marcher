@@ -301,6 +301,9 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
 
     vec4 lobe = diffuseLobe(s, light, NoL, NoV);
     vec4 total = lobe / (share * lobe.a + other);
+#ifdef SPLITS_LIGHT
+    matteLobe = total.rgb;
+#endif
     if (s.sheenW > 0.0) {
         lobe = sheenLobe(s, light, NoL, NoV);
         total += lobe / (share * lobe.a + other);

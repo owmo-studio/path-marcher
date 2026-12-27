@@ -4,7 +4,9 @@ uniform vec2 uvScale;
 
 in vec2 vTexcoord;
 
+#ifndef SKIPS_BEAUTY
 layout(location = 0) out vec4 out_rgba;
+#endif
 #ifdef SURFACE_IMAGE
 layout(location = SURFACE_IMAGE) out vec4 out_surface;
 uniform sampler2D uSurfaceHistory;
@@ -22,9 +24,15 @@ uniform sampler2D uAovsHistory;
 
 #include <render>
 
+#include <splitImages>
+
 void main() {
+#ifdef SKIPS_BEAUTY
+    render(vec4(0.0));
+#else
     vec4 history = uSample == 1 ? vec4(0.0) : texture(uTexture, vTexcoord);
     out_rgba = render(history);
+#endif
 #ifdef SURFACE_IMAGE
     out_surface = averageLanding(texture(uSurfaceHistory, vTexcoord), landedSurface);
 #endif
@@ -33,5 +41,8 @@ void main() {
 #endif
 #ifdef AOVS_IMAGE
     out_aovs = averageLanding(texture(uAovsHistory, vTexcoord), landedAovs);
+#endif
+#ifdef SPLITS_LIGHT
+    writeSplitLight();
 #endif
 }

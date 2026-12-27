@@ -12,6 +12,8 @@ import {testTextures} from './textures';
 import {testLoadTextures} from './load-textures';
 import {testPasses} from './passes';
 import {testSurfacePasses} from './surface-passes';
+import {testSavePasses} from './save-passes';
+import {testLightPasses, testSpecularPass, testSplitRenders} from './light-passes';
 import {testSubsurfaceBody} from './subsurface-body';
 import {testMaterialColors} from './material-colors';
 import {testSheenFurnace} from './sheen-furnace';
@@ -108,6 +110,11 @@ async function testMaterials() {
             ['presentation', () => testPresentation(gl)],
             ['passes', () => testPasses(gl)],
             ['surface-passes', () => testSurfacePasses(gl)],
+            ['light-passes', () => testLightPasses(gl, false)],
+            ['light-passes-fog', () => testLightPasses(gl, true)],
+            ['save-passes', () => testSavePasses()],
+            ['split-renders', () => testSplitRenders(gl)],
+            ['specular-pass', () => testSpecularPass(gl)],
             ['glsl-library', () => testGlslLibrary(gl)],
             ['shader-defines', () => testShaderDefines(gl)],
             ['debug-steps', () => testDebugSteps(gl)],

@@ -1,4 +1,4 @@
-import type {GLResources} from './gl-resources.js';
+import {GLResources} from './gl-resources.js';
 import {explainCompileLog} from './shader-sources.js';
 
 export interface Size {
@@ -42,6 +42,22 @@ export function makeFloatTexture(resources: GLResources, resolution: Size) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.bindTexture(gl.TEXTURE_2D, null);
     return texture;
+}
+
+/**
+ * Whether this GPU can write a number of float images at once. Its own limits aren't enough to tell: iPhones and
+ * iPads allow eight images, but only 64 bytes a pixel in total, which is four of these.
+ */
+export function canWriteImages(gl: WebGL2RenderingContext, count: number) {
+    if (count > Math.min(gl.getParameter(gl.MAX_DRAW_BUFFERS), gl.getParameter(gl.MAX_COLOR_ATTACHMENTS))) return false;
+    const resources = new GLResources(gl);
+    try {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, makeFrameBuffer(resources, Array.from({length: count}, () => makeFloatTexture(resources, {width: 1, height: 1}))));
+        return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        resources.dispose();
+    }
 }
 
 /** A framebuffer with each texture attached to consecutive color attachments. */

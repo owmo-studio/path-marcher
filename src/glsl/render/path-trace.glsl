@@ -58,6 +58,7 @@ Trace newTrace() {
 #ifdef RECORDS_LANDING
 #include <landing>
 #endif
+#include <splitLight>
 
 #ifdef LIGHT_COUNT
 // Light that the renderer's own lamps and suns send to a point, if nothing is in the way. Optionally
@@ -128,6 +129,11 @@ bool endsPath(inout vec3 throughput, inout Trace trace) {
 vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 
     Trace trace = newTrace();
+#ifdef SPLITS_LIGHT
+    clearSplit();
+    cameraSees = SEES_BACKGROUND;
+    matteShare = lampMatteShare = vec3(0.0);
+#endif
 
     int steps = 0;
 #ifdef DEBUG_DRAW_STEPS
@@ -165,7 +171,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         sobolBounce = MIST_PATH;
         rayOrigin = mistPoint;
         rayDirection = mistDirection;
-        accumulate += mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
+        vec3 found = mistThrough * scatterInMist(rayOrigin, 0, trace, rayDirection);
+        accumulate += found;
+#ifdef SPLITS_LIGHT
+        cameraSees = SEES_MIST;
+        lightSplit.volume += found;
+#endif
         throughput = mistThrough * FOG_COLOR;
         scatters = 1;
     }
@@ -230,7 +241,11 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #endif
         FeatheredLamps lamps = featheredLamps(rayOrigin, rayDirection, ray.dist + 2.0 * EPSILON, bounce == 0,
             trace.isRefracted ? mediumAbsorption : vec3(0.0), cameraRay);
-        accumulate += throughput * trace.lampShare * lamps.radiance;
+        vec3 lampLight = throughput * trace.lampShare * lamps.radiance;
+        accumulate += lampLight;
+#ifdef SPLITS_LIGHT
+        splitPath(lampLight, lampMatteShare);
+#endif
         throughput *= lamps.through;
 #endif
 #ifdef DEBUG_DRAW_STEPS
@@ -270,7 +285,12 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
             if (scatters >= FOG_MAX_SCATTERS) break;
             steps += ray.steps;
             rayOrigin += rayDirection * mistDist;
-            accumulate += throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
+            vec3 found = throughput * scatterInMist(rayOrigin, bounce, trace, rayDirection);
+            accumulate += found;
+#ifdef SPLITS_LIGHT
+            splitPath(found, matteShare);
+            lampMatteShare = matteShare;
+#endif
             // Dark mist absorbs some paths, and the rest carry its color.
             float brightest = max(FOG_COLOR.r, max(FOG_COLOR.g, FOG_COLOR.b));
             if (surfaceSample(PATH_ROULETTE, 2u) >= brightest) break;
@@ -282,6 +302,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         }
 #endif
 
+#ifdef STOPS_AT_LANDING
+        if (!ray.hit) return vec4(0.0);
+#endif
         if (!ray.hit) {
             // A march that used its whole step budget short of its limit never resolved.
             // Treat the path as absorbed rather than escaped. Other samples fill the pixel in.
@@ -295,10 +318,27 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
 #else
             const float skyShare = 1.0;
 #endif
-            if (!exhausted) accumulate += throughput * (lampDist < NO_LAMP ? trace.lampShare * lampRadiance
-                : skyShare * environment(rayDirection) + (ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0)));
+            if (!exhausted) {
+                vec3 sky = vec3(0.0), lamp;
+                if (lampDist < NO_LAMP) lamp = trace.lampShare * lampRadiance;
+                else {
+                    sky = skyShare * environment(rayDirection);
+                    lamp = ANY_DRAWN ? trace.lampShare * sunDiscs(rayDirection, bounce == 0) : vec3(0.0);
+                }
+                accumulate += throughput * (sky + lamp);
+#ifdef SPLITS_LIGHT
+                splitPath(throughput * sky, matteShare);
+                splitPath(throughput * lamp, lampMatteShare);
+#endif
+            }
 #else
-            if (!exhausted) accumulate += environment(rayDirection) * throughput;
+            if (!exhausted) {
+                vec3 sky = environment(rayDirection) * throughput;
+                accumulate += sky;
+#ifdef SPLITS_LIGHT
+                splitPath(sky, matteShare);
+#endif
+            }
 #endif
             break;
         }
@@ -330,6 +370,9 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         if (bounce == 0) recordLanding(ray, mat, Hit(ray.matID, ray.point, ray.normal, rayDirection,
             clamp(dot(-rayDirection, ray.normal), 0.0, 1.0), facingRatio, bounce, steps + ray.steps, trace.isRefracted));
 #endif
+#ifdef STOPS_AT_LANDING
+        return vec4(0.0); // this draw only fills passes that describe the surface here
+#endif
 
 #ifdef DEBUG_DRAW_MATIDS
         accumulate = mat.matID;
@@ -344,15 +387,24 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         vec4 bsdf = BSDF(-rayDirection, outDirection, ray, mat, trace);
 
         // Emission
-        accumulate += mat.emission * throughput;
+        vec3 emitted = mat.emission * throughput, checked = vec3(0.0), walked = vec3(0.0);
+        accumulate += emitted;
 
 #ifdef LIGHT_COUNT
         // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
-        if (ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0))
-            accumulate += throughput * trace.checkLight * checkedLight(trace.checkFrom, trace.checkToward, false);
+        if (ANY_DRAWN && bounce + 1 < MAX_SURFACE_HITS && trace.checkLight != vec3(0.0)) {
+            checked = throughput * trace.checkLight * checkedLight(trace.checkFrom, trace.checkToward, false);
+            accumulate += checked;
+        }
 #ifdef CHECKS_SUBSURFACE
-        if (bounce + 1 < MAX_SURFACE_HITS) accumulate += throughput * trace.walkLight;
+        if (bounce + 1 < MAX_SURFACE_HITS) {
+            walked = throughput * trace.walkLight;
+            accumulate += walked;
+        }
 #endif
+#endif
+#ifdef SPLITS_LIGHT
+        splitHit(emitted, checked, walked, trace.isRefracted);
 #endif
 
         // A rejected BSDF sample ends the path after any emission at this hit.

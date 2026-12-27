@@ -2,12 +2,13 @@ import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import type {MarchLimits} from './march-limits.js';
-import {collectPasses, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
+import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
+import {canWriteImages} from './webgl.js';
 import {renderBuckets} from './render-buckets';
 import {defineScene, type Scene} from './scene.js';
-import {makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
+import {absentLight, makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
 import {findSkySuns} from './sky-suns.js';
 import {FIRST_FREE_UNIT, loadTextures} from './textures.js';
 import {countSweeps, tileSamples} from './tile-schedule';
@@ -42,10 +43,12 @@ export interface RenderOptions {
     defines?: ShaderDefines;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'normal', 'averageDepth', and labels from
-     * the scene's `aovs`. Left out, nothing extra is kept. They come from one render, in images of 16 bytes a
-     * pixel. A progressive render with several tiles already keeps `beauty`. `normal` and `averageDepth` share
-     * an image, `averageDepth` also needs the one that holds `albedo`, and the scene's own passes share one.
+     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'alpha', 'normal', 'averageDepth', the light
+     * passes 'background', 'emission', 'volume', 'diffuse', 'specular' and 'transmission', and labels from
+     * the scene's `aovs`. Left out, nothing extra is kept. They are kept in images of 16 bytes a
+     * pixel. A progressive render with several tiles already keeps `beauty`. `albedo` and `alpha` share an image,
+     * and so do `normal` and `averageDepth`, which also needs the first. The scene's own passes share one, and each
+     * light pass has its own. Where the GPU can't write them all at once, see `renders`.
      */
     passes?: PassName[];
     /**
@@ -57,6 +60,11 @@ export interface RenderOptions {
 }
 
 export interface Renderer {
+    /**
+     * How many renders the passes take on this GPU: 1 if it can write them all at once. Each repeats the same samples, so
+     * the passes line up, and 2 take about twice as long as 1. The canvas and readPasses() work as with one.
+     */
+    readonly renders: number;
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     /**
@@ -85,8 +93,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
 
     const scene = defineScene(options.scene);
-    const plan = planPasses(passes, scene.aovs);
-    const {images} = plan;
+    const plan = planPasses(passes, scene.aovs, {absent: absentLight(scene, options.glslLibrary), fits: count => canWriteImages(GL, count)});
+    const {images, draws} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const buckets = renderBuckets(resolution, tileSize);
@@ -97,12 +105,12 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let view: ReturnType<typeof makeViewPass>;
     try {
         // The sky may read textures, so they come first.
-        const textures = loadTextures(resources, scene.textures, FIRST_FREE_UNIT + images.length - 1);
+        const textures = loadTextures(resources, scene.textures, FIRST_FREE_UNIT + draws[0].length - 1);
         const lights = [...scene.lights ?? [], ...findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
         const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, options.defines, plan);
         draw = makeDrawPass({
             textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, images, keep,
+            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, draws, keep,
         });
         view = makeViewPass({resources, SHADERS});
         const error = GL.getError();
@@ -194,6 +202,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     }
 
     return {
+        renders: countRenders(plan),
         readPasses(region) {
             assertUsable();
             if (onTile) throw Error('Nothing to read. onTile takes the passes as each tile finishes, so none are kept');

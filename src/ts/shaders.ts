@@ -1,7 +1,7 @@
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
 import {fogConstants} from './fog.js';
 import {lightConstants} from './lights.js';
-import {aovCode, imageDefines, planPasses, type PassPlan} from './render-passes.js';
+import {aovCode, imageDefines, planPasses, splitImageCode, type PassPlan} from './render-passes.js';
 import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
 import {rememberOrigins, type LineOrigin} from './shader-sources.js';
@@ -35,6 +35,7 @@ import fogLight from '../glsl/render/fog-light.glsl';
 import materials from '../glsl/render/materials.glsl';
 import landing from '../glsl/render/landing.glsl';
 import rayMarch from '../glsl/render/ray-march.glsl';
+import splitLight from '../glsl/render/split-light.glsl';
 import pathTrace from '../glsl/render/path-trace.glsl';
 import render from '../glsl/render/render.glsl';
 import utils from '../glsl/render/utils.glsl';
@@ -58,7 +59,7 @@ const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, surfaceMaterial, cutFace: '', surfaceNormal: '', aovs: '', materialForm: '', displayTransform: defaultDisplay,
+    map, surfaceMaterial, cutFace: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends BounceLimits, MarchLimits {
@@ -136,6 +137,14 @@ function settingDefines(sceneCode: string) {
         .map(([, macro]) => `#define ${macro}\n`).join('');
 }
 
+/** The light passes that a scene can't have, so that they take no memory or time. */
+export function absentLight({map, surfaceMaterial, surfaceNormal, nextCutFace, fog}: Scene, library = '') {
+    const code = withoutComments([map, surfaceMaterial, surfaceNormal, nextCutFace, library].join('\n'));
+    // A material that is built in one go sets everything without naming it.
+    const sets = (setting: string) => new RegExp(`\\b${setting}\\b|\\bMaterial\\s*\\(`).test(code);
+    return [...fog?.density ? [] : ['volume'], ...['emission', 'transmission'].filter(setting => !sets(setting))];
+}
+
 export function assembleShader(source: string, options: ShaderOptions = {}) {
     const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
     const {maxSteps, maxDistance, stepScale, cutFaceReach} = resolveMarchLimits(options);
@@ -176,6 +185,8 @@ export interface Shaders {
     };
     pass: {
         draw: string;
+        /** Draws of the same samples for the passes that didn't fit in the first. */
+        moreDraws: string[];
         view: string;
         post: string;
     };
@@ -209,12 +220,21 @@ export function makeShaders(
 ): Shaders {
     const {map, surfaceMaterial, environment, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
+    const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
+        ...limits, library, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures),
+        modules: {
+            map, surfaceMaterial, environment, cutFace, surfaceNormal, splitImages: splitImageCode(images),
+            ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
+            lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog),
+        },
+    }));
     return {
         vert: {
             quad: assembleShader(quad, {name: 'quad', defines}),
         },
         pass: {
-            draw: assembleShader(pass_draw, {...limits, library, defines: {...defines, ...imageDefines(plan.images)}, name: 'draw', textures: declareTextures(textures), modules: {map, surfaceMaterial, environment, cutFace, surfaceNormal, ...plan.labels.length && {aovs: aovCode(plan, aovs)}, lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog)}}),
+            draw,
+            moreDraws,
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
         },
