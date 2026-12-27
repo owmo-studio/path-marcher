@@ -208,9 +208,11 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
         // Another shape starts here, so this is as far beyond the glass as inside that. finishMarch() finds out what it is.
         bool ends = here.piece != march.piece;
 #ifdef SCENE_HAS_CUT_FACES
-        // The next cell can hold another shape under the same number.
-        if (!ends && (march.beforeFace >= 0.0 || march.upper >= 0.0)) {
-            ends = !sameID(here.matID, pieceAt(rayOrigin + rayDirection * march.lower).matID);
+        // The next cell can hold another shape under the same number. Only compare points on both sides of the cell plane
+        // that are close together, since an ID can also change gradually within a shape.
+        if (!ends && (march.upper < 0.0 ? march.beforeFace >= 0.0 : dist - march.lower < 4.0 * surfaceEpsilon(point))) {
+            float before = march.upper < 0.0 ? march.beforeFace : march.lower;
+            ends = !sameID(here.matID, pieceAt(rayOrigin + rayDirection * before).matID);
             if (!ends && march.upper < 0.0) march.beforeFace = -1.0;
         }
 #endif
