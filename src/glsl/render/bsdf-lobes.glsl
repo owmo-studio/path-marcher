@@ -48,16 +48,20 @@ struct Lobes {
 // that bounces between them. Returns that lost light per unit reflected, (1 - E) / E, where E is
 // the share a white metal reflects toward this view. The formula was fitted to E by integration:
 // a white metal then reflects between 98.8% and 100.1% of its light at any angle and roughness.
-// With uneven widths the correction is trimmed so that brushed metal does not gain light.
+// Uneven widths, as on brushed metal, lose about as much as even ones a little narrower than their average. How much
+// narrower was fitted too: brushed metal returns 87% to 100.6% of its light, and mostly 97% or more.
 float lostBetweenBumps(vec3 view, vec2 widths) {
     widths = min(widths, vec2(1.0));
-    float a2 = 0.5 * dot(widths, widths), a = sqrt(a2);
     float z = clamp(view.z, 0.0, 1.0);
     float c = z / max(length(vec3(widths * view.xy, z)), 1e-6);
+    float uneven = abs(widths.x - widths.y) / (widths.x + widths.y);
+    float lean = widths.x > widths.y ? view.y * view.y : view.x * view.x; // toward the narrow side
+    float a = sqrt(0.5 * dot(widths, widths));
+    a *= 1.0 + uneven / (uneven + 0.1) * (0.215 * a * lean - 0.08) - 0.24 * uneven * c * lean;
+    float a2 = a * a;
     float lost = c * (1.0 - c * c) * (0.2065 + 0.417 * c * c * c)
                + a2 * c * (3.7154 + 1.7817 * a * c) + 7.3878 * a2 * a * z * z;
-    float even = 1.0 - 0.36 * abs(widths.x - widths.y) / (widths.x + widths.y);
-    return even * lost / (1.0 + 2.7003 * z * z + a * c * (5.4603 - 3.4162 * c));
+    return lost / (1.0 + 2.7003 * z * z + a * c * (5.4603 - 3.4162 * c));
 }
 
 // Fresnel reflectance of the base at one facet. A colored metal can reflect one channel almost
