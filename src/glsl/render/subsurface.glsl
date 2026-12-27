@@ -9,15 +9,18 @@ struct KeptPoint {
 #endif
 
 // Random walk through a scattering medium below the surface, one mean free path per channel.
-// Color-to-albedo inversion and radius scaling: Chiang, Kutz and Burley 2016,
-// "Practical and Controllable Subsurface Scattering for Production Path Tracing".
+// Radius scaling: Chiang, Kutz and Burley 2016, "Practical and Controllable Subsurface Scattering for Production
+// Path Tracing". Their fit for the albedo returns too little light for colors above 0.8, so solve van de Hulst's
+// reflectance of a thick body instead: color = (1 - s) (1 - 0.139 s) / (1 + 1.17 s), where s² = 1 - albedo.
 // Returns false when the path is absorbed. Otherwise point and direction leave the body.
 bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direction, float clearance, out vec3 throughput
 #ifdef CHECKS_SUBSURFACE
     , out KeptPoint kept
 #endif
 ) {
-    vec3 albedo = 1.0 - exp(color * (-5.09406 + color * (2.61188 - 4.31805 * color)));
+    vec3 linear = 1.139 + 1.17 * color;
+    vec3 s = 2.0 * (1.0 - color) / (linear + sqrt(linear * linear - 0.556 * (1.0 - color)));
+    vec3 albedo = 1.0 - s * s;
     vec3 fit = 1.9 - color + 3.5 * (color - 0.8) * (color - 0.8);
     // A flight much shorter than the surface offset cannot be resolved.
     vec3 sigma = 1.0 / (max(radius, vec3(10.0 * EPSILON)) * fit);
