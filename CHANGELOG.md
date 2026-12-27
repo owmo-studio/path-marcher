@@ -2,10 +2,11 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.6.0
 
-Detailed scenes render faster, most of all grids with `nextCutFace`, and a render can be split into its light and
-saved as one EXR file. Pictures stay the same, apart from the materials under **Fixed**.
+Glass shows what touches it, without a gap. Detailed scenes render faster, most of all grids with `nextCutFace`, and a
+render can be split into its light and saved as one EXR file. Pictures stay the same, apart from glass that touches
+something and the changes under **Fixed**.
 
 - **Added** light passes: `background`, `emission`, `volume`, `diffuse`, `specular` and `transmission`. They add up to
   `beauty`.
@@ -22,8 +23,9 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
   can lose thin parts and edges.
 - **Added** glass that shows what touches it: a floor it stands on, a drink inside it, an object set in it, or a cell
   wall that cuts it. This used to need a gap of 0.01, or it came out black. It works for shapes that `opUnion` joins,
-  without changing the scene. Where two shapes overlap, the second one now replaces the first. Pictures where nothing
-  touches glass stay the same, but take about 1.1 to 1.3 times as long. `touchingGlass: false` in the scene turns it off.
+  without changing the scene. Where two shapes overlap, the second one now replaces the first. Scenes with glass take
+  about 1.1 to 1.3 times as long, and look the same where nothing touches the glass. `touchingGlass: false` in the scene
+  turns it off.
 - **Faster** scenes with `nextCutFace`, by about 1.4 to 1.5 times without changing anything. Rays read `map` once at
   most cell walls instead of twice.
 - **Fixed** rough plastics and rough clear coats losing light. Seen head-on, a white surface with an `ior` of 1.5
