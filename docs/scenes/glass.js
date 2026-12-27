@@ -68,18 +68,7 @@ const touching = `SDF map(vec3 p) {
     scene = opUnion(scene, SDF(sdBox(q, vec3(0.67, 0.67, 0.5)) - 0.06, vec3(2.0)));
     return opUnion(scene, SDF(sdSphere(q, 0.36), vec3(4.0)));
 }`;
-const setting = (name, values, start, lines, alt, striped) =>
-    dial({setting: name, values, start, alt, code: value => lines(float(value)), scene: code => table(code, striped)});
-
-export const glass = {
-    'glass-tint': setting('absorptionCoefficient', [0, 0.25, 0.5, 1, 2, 4], 3, v =>
-        `mat.albedo = vec3(0.25, 0.8, 0.62);\nmat.absorptionCoefficient = ${v};`, 'A tinted glass block and sphere in front of colored rods, with'),
-    'glass-frost': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 3, v => `mat.roughness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
-    'glass-cloud': setting('cloudiness', [0, 0.25, 0.5, 1, 2, 5, 20], 3, v => `mat.cloudiness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
-    'glass-split': setting('dispersion', [0, 0.31, 0.55, 0.78, 1, 2], 4, v => `mat.ior = 1.62;\nmat.dispersion = ${v};`, 'A glass prism and sphere in front of black and white stripes, with', true),
-    'glass-touch': still({
-        alt: 'A tumbler of orange drink with ice in it, and a red ball inside a glass block, on a table.', code: touching,
-        scene: map => ({...table('', false), map, surfaceMaterial: `${SPREAD}
+const touchingScene = map => ({...table('', false), map, surfaceMaterial: `${SPREAD}
 Material getMaterial(Hit hit) {
     ${FRESH}
     float id = hit.matID.x;
@@ -99,6 +88,22 @@ Material getMaterial(Hit hit) {
     if (id > 2.5) mat.ior = 1.31;
     ${SOFTEN}
     return mat;
-}`}),
+}`});
+const setting = (name, values, start, lines, alt, striped) =>
+    dial({setting: name, values, start, alt, code: value => lines(float(value)), scene: code => table(code, striped)});
+
+export const glass = {
+    'glass-tint': setting('absorptionCoefficient', [0, 0.25, 0.5, 1, 2, 4], 3, v =>
+        `mat.albedo = vec3(0.25, 0.8, 0.62);\nmat.absorptionCoefficient = ${v};`, 'A tinted glass block and sphere in front of colored rods, with'),
+    'glass-frost': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 3, v => `mat.roughness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
+    'glass-cloud': setting('cloudiness', [0, 0.25, 0.5, 1, 2, 5, 20], 3, v => `mat.cloudiness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
+    'glass-split': setting('dispersion', [0, 0.31, 0.55, 0.78, 1, 2], 4, v => `mat.ior = 1.62;\nmat.dispersion = ${v};`, 'A glass prism and sphere in front of black and white stripes, with', true),
+    'glass-touch': still({
+        alt: 'A tumbler of orange drink with ice in it, and a red ball inside a glass block, on a table.', code: touching,
+        scene: map => touchingScene(map),
+    }),
+    'glass-touch-off': still({
+        alt: 'The same tumbler and block with touchingGlass off. The drink looks clear, the ball is gone, and the bottom of the glass is dark.',
+        code: 'const scene = {map, surfaceMaterial, touchingGlass: false};', scene: () => ({...touchingScene(touching), touchingGlass: false}),
     }),
 };
