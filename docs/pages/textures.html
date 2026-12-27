@@ -62,6 +62,7 @@ const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};
             <tr><td><strong>The image is upside down or mirrored</strong></td><td>Negate the coordinate for that direction.</td></tr>
             <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number to shorten the steps.</td></tr>
             <tr><td><strong>Reflections on a stored shape are uneven</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
+            <tr><td><strong>A narrow gap in a stored shape looks like a dashed line</strong></td><td>The gap is narrower than a cell. Store the shape with more cells, or make the gap wider.</td></tr>
         </tbody>
     </table></div>
     <p>All texture settings are listed in <a href="settings.html#textures">Settings</a>.</p>
