@@ -27,6 +27,7 @@ import {testSheen} from './sheen';
 import {testClearcoat} from './clearcoat';
 import {readMaterialSamples} from './read-material-samples';
 import {testAnisotropicMetal} from './anisotropic-metal';
+import {testHalfGlass} from './half-glass';
 import {testIsotropicMetal} from './isotropic-metal';
 import {testEonGrazing} from './eon-grazing';
 import {testDielectricEntry} from './dielectric-entry';
@@ -156,6 +157,7 @@ async function testMaterials() {
             ['rough-metal', () => testRoughMetal(gl)],
             ['rough-plastic', () => testRoughPlastic(gl)],
             ['rough-glass', () => testRoughGlass(gl)],
+            ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],

@@ -3187,6 +3187,7 @@ struct Lobes {
     float transmittingDielectric;
     float opaqueShare;           
     float iorIncident, iorTransmitted;
+    bool fromInside;             
     float metalLoss;             
     float metalSpread;           
 #ifdef GLASS
@@ -3219,11 +3220,12 @@ float baseReflectance(in Lobes s, float cosIncident, out vec3 F_dielectric, out 
     float cosTheta = max(1e-5, cosIncident);
     vec3 F_metal = s.metallic > 0.0 ? F_Schlick(cosTheta, s.mat.albedo) : vec3(0.0);
     F_dielectric = vec3(F_Dielectric(cosIncident, s.iorIncident, s.iorTransmitted));
-    F = mix(F_dielectric, F_metal, s.metallic);
+    
+    F = mix(F_dielectric * (s.fromInside ? s.transmittingDielectric / max(1.0 - s.metallic, 1e-6) : 1.0), F_metal, s.metallic);
     float reflectance = clamp(max(F.r, max(F.g, F.b)), 0.0, 1.0);
     
     F += s.metallic * s.metalLoss * F_metal * s.mat.albedo;
-    F -= s.opaqueDielectric * s.sheenBaseLoss * F_dielectric;
+    if (!s.fromInside) F -= s.opaqueDielectric * s.sheenBaseLoss * F_dielectric;
     return reflectance;
 }
 
@@ -3342,6 +3344,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     s.metalSpread = s.metallic == 1.0 ? loss2 / (1.0 + loss2) : 0.0;
 
     
+    s.fromInside = trace.isRefracted;
     s.iorIncident = trace.isRefracted ? trace.lastIOR : 1.0;
     s.iorTransmitted = trace.isRefracted ? 1.0 : mat.ior;
 #ifdef DISPERSIVE_GLASS
@@ -3361,7 +3364,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     float subsurface = clamp(mat.subsurface, 0.0, 1.0);
     
     s.coveredBase = s.opaqueDielectric * (1.0 - s.sheenBaseLoss);
-    s.entersBase = 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(mat.roughnessX, mat.roughnessY));
+    s.entersBase = s.fromInside ? vec3(1.0) : 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(mat.roughnessX, mat.roughnessY));
     s.subsurfaceStrength = subsurface * s.entersBase.r;
     s.diffuseW = (1.0 - subsurface) * clamp(luma(mat.albedo), 0.0, 1.0);
     s.sheenW = sheen * sheenSelectionFactor;

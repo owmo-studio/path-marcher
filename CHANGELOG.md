@@ -31,6 +31,9 @@ saved as one EXR file. Pictures stay the same, apart from the materials under **
 - **Fixed** a black line at the horizon with the camera close to a large floor, or with a high `maxDistance`. Rays
   almost along the floor ran out of steps just above it, and now they land on it. Mirror-like floors can still need
   more `maxSteps`.
+- **Fixed** materials with a `transmission` between 0 and 1 losing light and rendering with bright dots. A white polished
+  ball with a `transmission` of 0.2 returned 87% of its light, and now returns all of it with far less noise. Full
+  glass and materials without `transmission` render as before.
 
 ## 1.5.0
 
