@@ -71,7 +71,7 @@ Material getMaterial(Hit hit) {
     Material mat = newMaterial(hit.matID);
     mat.roughness = 0.95;
     mat.albedo = hit.matID.x < 0.5 ? (hit.normal.y > 0.5 ? vec3(0.16, 0.13, 0.11) : vec3(0.07, 0.065, 0.065)) : vec3(0.3, 0.25, 0.2);
-    if (hit.matID.x > 1.5) { mat.metallic = 1.0; mat.albedo = vec3(0.97, 0.70, 0.56); mat.roughness = 0.35; }
+    if (hit.matID.x > 1.5) { mat.metallic = 1.0; mat.albedo = vec3(0.96, 0.64, 0.54); mat.roughness = 0.35; }
     return mat;
 }`,
     environment: `vec3 environment(vec3 direction) { return vec3(0.75, 0.85, 1.0) * 0.4; }`,

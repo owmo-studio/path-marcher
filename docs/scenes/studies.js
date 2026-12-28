@@ -103,7 +103,7 @@ mat.albedo = vec3(0.67, 0.64, 0.58);
 mat.roughness = 0.12;`],
         ['copper', 'Copper', `
 mat.metallic = 1.0;
-mat.albedo = vec3(0.97, 0.70, 0.56);
+mat.albedo = vec3(0.96, 0.64, 0.54);
 mat.roughness = 0.28;`],
         ['roseGold', 'Rose gold', `
 mat.metallic = 1.0;
@@ -111,7 +111,7 @@ mat.albedo = vec3(0.96, 0.71, 0.53);
 mat.roughness = 0.18;`],
         ['polishedBrass', 'Polished brass', `
 mat.metallic = 1.0;
-mat.albedo = vec3(0.88, 0.78, 0.42);
+mat.albedo = vec3(0.92, 0.73, 0.36);
 mat.roughness = 0.1;`],
         ['satinBrass', 'Satin brass', `
 mat.metallic = 1.0;
