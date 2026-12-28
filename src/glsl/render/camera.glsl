@@ -72,7 +72,8 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     }
 
     vec2 lens = sampleHexagonalLens() * uApertureRadius;
-    rayOrigin = eye - right * lens.x + up * lens.y;
+    vec3 apertureOffset = -right * lens.x + up * lens.y;
+    rayOrigin = eye + apertureOffset;
     // Focus on a plane parallel to the sensor, as a lens does: scale by depth, not ray length.
     vec3 focalPoint = eye + direction * (uFocusDistance / dot(direction, forward));
     rayDirection = normalize(focalPoint - rayOrigin);
