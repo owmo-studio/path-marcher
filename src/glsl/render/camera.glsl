@@ -7,11 +7,13 @@ uniform float uFocusDistance;
 uniform float uOrthoScale;
 uniform float uViewOffset;
 uniform float uFilmShift;
-uniform vec4 uLens; // columns under a lens, left edge of the first lens, distance between viewpoints a whole lens apart, and film shift for each unit of offset
+uniform float uViewDistance; // from the camera to the paper or the screen
+uniform vec3 uLens; // columns under a lens, left edge of the first lens, and distance between viewpoints a whole lens apart
 uniform float uLensViews; // separate views under a lens, or 0 for a viewpoint of its own for every column
+uniform vec4 uGrid; // columns and rows of separate views, their proportions, and the angle from the first viewpoint to the last
 
-// Viewpoint of this column of pixels. Without a lens, every column has the same.
-float lensOffset = 0.0;
+// Viewpoint of this pixel in a stereo image. Without one, every pixel has the same.
+float stereoOffset = 0.0;
 
 // Under a lens, a column shows one view of everything that the lens covers. The lens turns its columns around: the leftmost is seen
 // from the right. Strips rarely end between two columns, so a column shares its samples between the strips that it covers.
@@ -25,8 +27,20 @@ float placeUnderLens(float column, float jitter) {
     // The jitter is still even within the strip that it picked, so it also picks the place across the lens.
     float across = clamp((at - part.x) / max(part.y - part.x, 1e-6), 0.0, 1.0);
     float view = uLensViews > 0.0 ? strip + 0.5 : 0.5 * (part.x + part.y);
-    lensOffset = (0.5 - view / strips + next) * uLens.z;
+    stereoOffset = (0.5 - view / strips + next) * uLens.z;
     return (lens + next + across) * uLens.x + uLens.y;
+}
+
+// Where a sample lands in its view: from the middle, in heights of the view.
+vec2 placeInView(vec2 pixel, vec2 jitter) {
+    if (uGrid.x > 0.0) {
+        // The first view is in the lower left corner. They go to the right and then up, in even angles around the picture.
+        vec2 scale = uGrid.xy / uCanvasResolution, at = pixel * scale, view = floor(at);
+        stereoOffset = tan(((view.y * uGrid.x + view.x) / max(uGrid.x * uGrid.y - 1.0, 1.0) - 0.5) * uGrid.w) * uViewDistance;
+        return (at - view + jitter * scale - 0.5) * vec2(uGrid.z, 1.0);
+    }
+    vec2 place = vec2(placeUnderLens(pixel.x, jitter.x), pixel.y + jitter.y);
+    return (place - 0.5 * uCanvasResolution) / uCanvasResolution.y;
 }
 
 void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
@@ -37,25 +51,29 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     if (uOrthoScale > 0.0) {
         rayOrigin = uCameraPosition + right * uv.x * uOrthoScale + up * uv.y * uOrthoScale;
         rayDirection = normalize(forward);
+        if (stereoOffset != 0.0) {
+            // Each view looks from its own angle, with the paper or the screen in place.
+            rayOrigin += right * stereoOffset;
+            rayDirection = normalize(forward - right * (stereoOffset / uViewDistance));
+        }
         return;
     }
 
     // uv spans one image height vertically. Map it onto the image plane at unit distance.
     vec2 film = uv * (uSensorHeight / uFocalLength);
-    mat3 cameraToWorld = mat3(right, up, -forward);
+    // Translate the eye along the image axis. The opposite film shift keeps the paper or the screen in place.
+    vec3 eye = uCameraPosition + right * (uViewOffset + stereoOffset);
+    film.x += uFilmShift - stereoOffset / uViewDistance;
+    vec3 direction = mat3(right, up, -forward) * normalize(vec3(film, -1.0));
     if (uApertureRadius <= 0.0) {
-        // Translate the eye along the image axis. The opposite film shift registers the print plane.
-        rayOrigin = uCameraPosition + right * (uViewOffset + lensOffset);
-        film.x += uFilmShift + lensOffset * uLens.w;
-        rayDirection = cameraToWorld * normalize(vec3(film, -1.0));
+        rayOrigin = eye;
+        rayDirection = direction;
         return;
     }
 
-    vec3 direction = cameraToWorld * normalize(vec3(film, -1.0));
     vec2 lens = sampleHexagonalLens() * uApertureRadius;
-    vec3 apertureOffset = -right * lens.x + up * lens.y;
-    rayOrigin = uCameraPosition + apertureOffset;
+    rayOrigin = eye - right * lens.x + up * lens.y;
     // Focus on a plane parallel to the sensor, as a lens does: scale by depth, not ray length.
-    vec3 focalPoint = uCameraPosition + direction * (uFocusDistance / dot(direction, forward));
+    vec3 focalPoint = eye + direction * (uFocusDistance / dot(direction, forward));
     rayDirection = normalize(focalPoint - rayOrigin);
 }

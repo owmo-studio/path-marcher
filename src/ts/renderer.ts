@@ -1,7 +1,7 @@
 import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
-import {placeLenticular, type LenticularSettings} from './lenticular.js';
+import {placeStereo, type StereoSettings} from './stereo.js';
 import type {MarchLimits} from './march-limits.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeDrawPass} from './passes/draw';
@@ -47,8 +47,8 @@ export interface RenderOptions {
     samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
-    /** Render a finished, interlaced lenticular print. The canvas needs the size that printSize() gives. */
-    lenticular?: LenticularSettings;
+    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas needs the size that stereoSize() gives. */
+    stereo?: StereoSettings;
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
@@ -98,7 +98,7 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, lenticular, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
+    const {samples, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -119,8 +119,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     if (resolution.width < GL.canvas.width || resolution.height < GL.canvas.height) {
         throw Error(`The canvas is ${GL.canvas.width}×${GL.canvas.height} pixels, but the browser only gave it a drawing buffer of ${resolution.width}×${resolution.height}. Use a smaller canvas.`);
     }
-    if (lenticular && options.printView) throw Error('Use either lenticular or printView. lenticular already renders every view');
-    const {camera, printView} = lenticular ? placeLenticular(lenticular, scene.camera, resolution) : {camera: scene.camera, printView: options.printView};
+    if (stereo && options.printView) throw Error('Use either stereo or printView. stereo already renders every view');
+    const {camera, printView} = stereo ? placeStereo(stereo, scene.camera, resolution) : {camera: scene.camera, printView: options.printView};
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
 

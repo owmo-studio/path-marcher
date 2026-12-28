@@ -1,18 +1,19 @@
 <!--
 title: Lenticular prints
-description: Render a finished, interlaced 3D lenticular print that matches a real lens sheet.
+description: Match a 3D lenticular print to a real lens sheet, and print it.
 -->
 <header>
     <h1>Lenticular prints</h1>
-    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. One config describes the print, the lens sheet and where it is seen from. The result is the finished print, in one render.</p>
+    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. The <a href="stereo.html">stereo camera</a> renders the finished, interlaced print at once. Its settings describe the print, the lens sheet and where it is seen from.</p>
 </header>
 
 <section>
     <h2>Render a print</h2>
     <js>
-import {createPrintFile, createRenderer, printSize, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
+import {createRenderer, createStereoFile, stereoSize, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
 
-const lenticular = {
+const stereo = {
+    layout: 'lenticular',
     // The print, in inches, and the pixels per inch that the printer takes
     width: 11, height: 11, dpi: 720,
     // From the eye to the print, in inches
@@ -21,15 +22,15 @@ const lenticular = {
     mechanicalPitch: 40,
 };
 
-Object.assign(canvas, printSize(lenticular));
+Object.assign(canvas, stereoSize(stereo));
 const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const renderer = createRenderer(gl, {scene, lenticular, samples: 1024, progressive: false});
+const renderer = createRenderer(gl, {scene, stereo, samples: 1024, progressive: false});
 
 // When the render is complete:
-const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at 11 × 11 inches
+const file = await createStereoFile(canvas, stereo, 'print');   // a PNG that opens at 11 × 11 inches
 </js>
     <p>The picture is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
-    <p><a href="settings.html#lenticular">Settings</a> lists the whole config.</p>
+    <p><a href="settings.html#stereo">Settings</a> lists the whole config.</p>
 </section>
 
 <section id="sheet">
@@ -66,9 +67,8 @@ const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at
 
 <section>
     <h2>What sits on the paper</h2>
-    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. To change that, move <code>lookAt</code> along the line of sight.</p>
-    <p>All viewpoints look straight ahead through a skewed frustum, so the paper stays still from view to view. The camera moves to the place where the print is seen from, and its focal length changes to frame the same area. That makes the perspective flatter if the print is seen from further away than the scene was set up for. Set <code>keepCamera</code> to keep the perspective, or if the camera would move into a wall.</p>
-    <p>Everything is in focus, whatever <code>fStop</code> is.</p>
+    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. <a href="stereo.html#stereo-converge-demo"><code>convergeAt</code></a> puts another point on the paper.</p>
+    <p>The camera moves to where the print is seen from, and its focal length changes to frame the same area. If it would move into a wall, or to keep the look of a wide lens, use <a href="stereo.html#optics"><code>optics: 'camera'</code></a>.</p>
 </section>
 
 <section id="depth">
@@ -94,13 +94,13 @@ const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at
     <js>
 await engine.init({
     renderMethod: 'offline', samples: Infinity,
-    fitMode: 'exact', ...printSize(lenticular), devicePixelRatio: 1,
+    fitMode: 'exact', ...stereoSize(stereo), devicePixelRatio: 1,
 });
-attachToEngine(engine, createScene, {lenticular, samples: 1024});
+attachToEngine(engine, createScene, {stereo, samples: 1024});
 
 // downloadFile comes from '@owmo/path-marcher/save-passes'.
 engine.export = async () => {
-    downloadFile(await createPrintFile(engine.canvas, lenticular), 'print.png');
+    downloadFile(await createStereoFile(engine.canvas, stereo), 'print.png');
 };
 </js>
 </section>

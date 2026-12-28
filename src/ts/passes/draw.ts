@@ -1,8 +1,8 @@
 import {bindSobolDirections, SOBOL_UNIT} from '../sobol';
 import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
-import type {CameraSettings} from '../camera.js';
-import type {InterlacedView} from '../lenticular.js';
+import type {CameraSettings, PrintView} from '../camera.js';
+import type {StereoView} from '../stereo.js';
 import type {Shaders} from '../shaders.js';
 import {FIRST_FREE_UNIT, type LoadedTextures} from '../textures.js';
 import {historyUniform, type ImageName, type PassRegion} from '../render-passes.js';
@@ -19,7 +19,7 @@ interface Params {
     /** Those to keep whole, so that they can be read back. */
     keep?: ImageName[];
     camera: CameraSettings;
-    printView?: InterlacedView;
+    printView?: PrintView | StereoView;
     textures?: LoadedTextures;
 }
 
@@ -42,7 +42,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             SHADERS.vert.quad,
             shader,
             ['uSobolDirections', 'uSample', 'uSampleCount', 'uResolution', 'uCanvasResolution', 'uvOffset', 'uvScale', ...draws[draw].map(historyUniform),
-                'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift', 'uLens', 'uLensViews'],
+                'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift', 'uViewDistance', 'uLens', 'uLensViews', 'uGrid'],
             draws[draw].map((_, i) => GL.COLOR_ATTACHMENT0 + i),
             frameBuffer,
         );
@@ -90,7 +90,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
     };
 
     // Start each view with a fresh sample schedule. Sample one ignores previous tile history.
-    function beginView(settings: CameraSettings, view?: InterlacedView) {
+    function beginView(settings: CameraSettings, view?: PrintView | StereoView) {
         const offset = view?.offset ?? 0;
         const [x, y, z] = settings.position;
         const focusDistance = Math.hypot(x - settings.lookAt[0], y - settings.lookAt[1], z - settings.lookAt[2]);
@@ -100,7 +100,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             !(Number.isFinite(settings.focalLength) && settings.focalLength > 0) || !Number.isFinite(settings.fStop)) {
             throw new Error('Camera requires a finite lens and distinct position and look-at points');
         }
-        const {columns = 2, spread = 0, views = 0} = view?.lens ?? {};
+        const {spread = 0, lens, grid}: Partial<StereoView> = view ?? {}, {columns = 2, views = 0} = lens ?? {};
         if (!(columns >= 2)) throw new Error(`A lenticular print needs at least two columns of pixels for each lens, received ${columns}`);
         // The outermost views are the whole spread apart, and a lens is one view wider than that.
         const lensSpread = views === 1 ? 0 : spread / (1 - 1 / (views || columns));
@@ -108,7 +108,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
         if (!(Number.isFinite(sceneUnit) && sceneUnit > 0)) throw new Error('sceneUnit must be a positive length in metres');
         const orthoScale = settings.orthoScale ?? 0;
         if (!Number.isFinite(orthoScale) || orthoScale < 0) throw new Error('Invalid orthographic scale');
-        if (view && (!Number.isFinite(offset) || !(distance > 0 && Number.isFinite(distance)) || orthoScale > 0)) {
+        if (view && (!Number.isFinite(offset) || !(distance > 0 && Number.isFinite(distance)) || orthoScale > 0 && !lens && !grid)) {
             throw new Error('Print views require a perspective camera, finite offset and positive registration distance');
         }
         // The entrance pupil has diameter focalLength / fStop in millimetres. Convert its radius to scene units.
@@ -119,11 +119,13 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform3fv(program.uCameraLookAt, settings.lookAt);
             GL.uniform1f(program.uFocalLength, settings.focalLength);
             GL.uniform1f(program.uSensorHeight, settings.sensorHeight);
-            GL.uniform1f(program.uApertureRadius, view || settings.fStop <= 0 ? 0 : apertureRadius);
+            GL.uniform1f(program.uApertureRadius, view && !lens && !grid || settings.fStop <= 0 ? 0 : apertureRadius);
             GL.uniform1f(program.uFocusDistance, focusDistance);
             GL.uniform1f(program.uOrthoScale, orthoScale);
-            GL.uniform4f(program.uLens, view?.lens ? columns : 0, (resolution.width - columns) / 2, lensSpread, -1 / distance);
+            GL.uniform1f(program.uViewDistance, distance);
+            GL.uniform3f(program.uLens, lens ? columns : 0, (resolution.width - columns) / 2, lensSpread);
             GL.uniform1f(program.uLensViews, views);
+            GL.uniform4f(program.uGrid, grid?.columns ?? 0, grid?.rows ?? 0, grid?.aspect ?? 0, grid && grid.columns * grid.rows > 1 ? 2 * Math.atan(spread / (2 * distance)) : 0);
             GL.uniform1f(program.uViewOffset, offset);
             // Keep the optical axes parallel. Aim each pixel at its centre-view point on the plane.
             GL.uniform1f(program.uFilmShift, offset === 0 ? 0 : -offset / distance);

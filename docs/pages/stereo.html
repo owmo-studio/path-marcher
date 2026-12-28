@@ -1,0 +1,131 @@
+<!--
+title: Stereo camera
+description: Render a scene from many viewpoints at once for 3D TVs, Looking Glass displays and lenticular prints.
+-->
+<header>
+    <h1>Stereo camera</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">A stereo camera sees the scene from several viewpoints next to each other. Give each eye a different one, and the picture has depth. One render makes the finished file for a 3D TV, a light field display or a lenticular print.</p>
+</header>
+
+<section>
+    <h2>How it works</h2>
+    <p>The viewpoints sit in a row, and all look straight ahead. Each sees the same area at the distance of <code>lookAt</code>, so whatever is there looks the same from everywhere. That area becomes the paper or the screen. Shapes in front of it shift one way from view to view, and shapes behind it shift the other way. Your eyes read that shift as depth.</p>
+    <figure class="drawing"><svg viewBox="0 0 960 380" role="img" aria-label="Seen from above: three viewpoints in a row look at the same stretch of paper. One ball is in front of the paper and one is behind it.">
+        <g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".3">
+            <path d="M255 20 L330 350 L855 20 M180 20 L480 350 L780 20 M105 20 L630 350 L705 20"/>
+        </g>
+        <path d="M280 130 H680" stroke="currentColor" stroke-width="5"/>
+        <circle cx="560" cy="62" r="24" fill="#3f7f93"/><circle cx="420" cy="205" r="24" fill="#c8543a"/>
+        <g fill="currentColor"><circle cx="330" cy="350" r="7"/><circle cx="480" cy="350" r="7"/><circle cx="630" cy="350" r="7"/></g>
+        <g fill="currentColor" font-size="17"><text x="716" y="146">Paper or screen</text><text x="594" y="68">Sinks behind it</text><text x="454" y="211">Floats in front</text><text x="650" y="356">Viewpoints</text></g>
+    </svg></figure>
+</section>
+
+<section>
+    <h2>Which layout to use</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Layout</th><th scope="col">For</th><th scope="col">Views</th></tr></thead>
+        <tbody>
+            <tr><td><a href="#side-by-side"><code>'side-by-side'</code></a></td><td>3D TVs, projectors and headsets. Works like a film camera, and everyone wears glasses.</td><td>2</td></tr>
+            <tr><td><a href="#quilt"><code>'quilt'</code></a></td><td>Looking Glass Go and Portrait. No glasses, and you can look around the scene.</td><td>66 or 48</td></tr>
+            <tr><td><a href="#lenticular"><code>'lenticular'</code></a></td><td>A print under a sheet of tiny lenses. No glasses and no screen.</td><td>As many as the printer can separate</td></tr>
+        </tbody>
+    </table></div>
+    <p>The code is the same for all of them. The layout decides the size of the canvas and the name of the file.</p>
+    <js>
+import {createRenderer, createStereoFile, stereoSize, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
+
+const stereo = {layout: 'quilt', display: 'go'};
+
+Object.assign(canvas, stereoSize(stereo));
+const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+const renderer = createRenderer(gl, {scene, stereo, samples: 1024, progressive: false});
+
+// When the render is complete:
+const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a0.5625.png
+</js>
+    <p>All views together take as long as one normal image with the same number of pixels.</p>
+</section>
+
+<section id="side-by-side">
+    <h2>Side by side</h2>
+    <p>The left eye’s view is on the left. Both are squeezed to half their width, and a TV in its side-by-side 3D mode stretches them back. For players and headsets that expect each view at its full width, set <code>squeeze: false</code>.</p>
+    <shot name="stereo-side-by-side">
+    <scene-code name="stereo-side-by-side">
+    <p>This layout keeps your camera as it is. The two viewpoints are far enough apart for the furthest background to shift by 1/30 of the picture’s width. That stays comfortable on TVs up to about 85 inches. <code>interaxial</code> sets another distance between them, in scene units.</p>
+</section>
+
+<section id="quilt">
+    <h2>Quilt</h2>
+    <p>A quilt holds every view in a grid. The first is at the lower left and seen from the far left, and the last is at the upper right.</p>
+    <shot name="stereo-quilt">
+    <scene-code name="stereo-quilt">
+    <p>The file’s name ends with its grid, such as <code>_qs8x6a0.75</code>, which Looking Glass software reads. A Go with firmware 1.1.0 or later also <a href="https://lfdocs.lookingglassfactory.com/getting-started/looking-glass-go/advanced-playlist-creation.md">plays such files from its own storage</a>. For another display, set <code>columns</code>, <code>rows</code>, <code>width</code>, <code>height</code> and <code>aspect</code> yourself.</p>
+    <p>Keep the subject near <code>lookAt</code>, where the display is sharpest. The viewpoints cover 35 degrees, <a href="https://lfdocs.lookingglassfactory.com/keyconcepts/camera">as Looking Glass suggests</a>. <code>viewCone</code> changes that.</p>
+</section>
+
+<section id="lenticular">
+    <h2>Lenticular</h2>
+    <p>The views are cut into strips and interlaced, so that each lens of the sheet covers one strip of every view. Without the sheet, whatever is far from the paper looks like a comb.</p>
+    <shot name="stereo-lenticular">
+    <scene-code name="stereo-lenticular">
+    <p><a href="lenticular.html">Lenticular prints</a> explains how to match a lens sheet and print the file.</p>
+</section>
+
+<demo name="stereo-depth" title="Depth">
+        <p><code>depthAdjustment</code> moves the viewpoints closer together or further apart. 0 is the usual amount for each layout, -1 is flat and 1 is twice as much.</p>
+        <p>On quilts and lenticular prints, more depth also blurs what is far from the paper or screen. On a TV, a lot of depth is tiring to look at.</p>
+</demo>
+
+<demo name="stereo-converge" title="In front or behind">
+        <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. The slider moves it from the back of the board to the front.</p>
+        <p>Shapes that float in front look best when the edge of the picture doesn’t cut them off.</p>
+</demo>
+
+<section id="optics">
+    <h2>Optics</h2>
+    <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the picture is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
+    <div class="pair">
+        <figure><shot-only name="stereo-optics-camera"><figcaption><code>'camera'</code>, with a 20 mm lens</figcaption></figure>
+        <figure><shot-only name="stereo-optics-human"><figcaption><code>'human'</code></figcaption></figure>
+    </div>
+    <scene-code name="stereo-optics-camera">
+    <p>The default is <code>'camera'</code> for side by side, and <code>'human'</code> for quilts and lenticular prints.</p>
+</section>
+
+<section id="camera-settings">
+    <h2>Camera settings</h2>
+    <p>All <a href="camera.html">camera</a> settings work together with <code>stereo</code>.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">With <code>'human'</code></th><th scope="col">With <code>'camera'</code></th></tr></thead>
+        <tbody>
+            <tr><td><code>position</code></td><td>Sets the direction of view. The distance changes.</td><td>As usual.</td></tr>
+            <tr><td><code>lookAt</code></td><td>Sits on the paper or screen, unless there is a <code>convergeAt</code>.</td><td>The same.</td></tr>
+            <tr><td><code>focalLength</code>, <code>sensorHeight</code></td><td>Set how much of the scene is in the picture, like a zoom.</td><td>As usual. Below about 28 mm and above about 85 mm, depth looks distorted.</td></tr>
+            <tr><td><code>fStop</code>, <code>sceneUnit</code></td><td>Work in every view. A strong blur leaves less depth to see.</td><td>The same.</td></tr>
+            <tr><td><code>orthoScale</code></td><td>Works. Depth comes only from the shift between views, because nothing gets smaller with distance.</td><td>The same.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="ghosting">
+    <h2>Blur away ghosting</h2>
+    <p>On a quilt or a lenticular print, your eye always sees a few neighboring views at once. Far from the paper or screen, they show up as separate copies of the same shape. A little depth of field merges them into a soft blur. It works best when the lens opening is as wide as the gap between two viewpoints:</p>
+    <js>
+// The distance from the camera to lookAt, in scene units
+const distance = 4.9;
+// 0.63 for a quilt, and 0.17 for a lenticular print
+const fStop = focalLength * (views - 1) / (0.63 * distance * sceneUnit * 1000);
+</js>
+    <p>That is about 15 for a Portrait quilt of the game pieces above. For a lenticular print without <code>views</code>, use the pixels per inch divided by the pitch.</p>
+</section>
+
+<section>
+    <h2>Limits</h2>
+    <ul>
+        <li>Don’t resize, crop, sharpen or denoise the finished file. Neighboring pixels can belong to different views.</li>
+        <li>A quilt for a Go has 16.7 million pixels, about eight times as many as a full HD image, and takes that much longer.</li>
+        <li><code>printView</code> renders one view at a time and can’t be combined with <code>stereo</code>.</li>
+    </ul>
+    <p><a href="settings.html#stereo">Settings</a> lists every setting.</p>
+</section>

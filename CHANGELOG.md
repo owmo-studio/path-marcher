@@ -4,9 +4,10 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-- **Added** `lenticular`, one renderer setting for a finished 3D lenticular print in one render. It takes the size of the
-  print, the pitch of the lens sheet and the viewing distance. `printSize` gives the size of the canvas, and
-  `createPrintFile` saves a PNG that prints at its true size.
+- **Added** `stereo`, a stereo camera that renders every view of a scene at once. `layout` picks a side-by-side image for 3D
+  TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
+  orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
+  with the size or the name that the printer or display needs.
 
 ## 1.6.1
 
