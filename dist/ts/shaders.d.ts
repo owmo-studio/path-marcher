@@ -1,4 +1,5 @@
 import { type BounceLimits } from './bounce-limits.js';
+import { type SkyLight } from './lights.js';
 import { type PassPlan } from './render-passes.js';
 import { type MarchLimits } from './march-limits.js';
 import { type Scene } from './scene.js';
@@ -20,6 +21,7 @@ declare const modules: {
     glassBumps: string;
     subsurface: string;
     lights: string;
+    skyLight: string;
     aim: string;
     lightConstants: string;
     fog: string;
@@ -54,6 +56,8 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     defines?: ShaderDefines;
 }
 export type ShaderDefines = Record<string, boolean | number | string>;
+/** Whether the sky comes from a 360° photo, with bright parts that a few suns can't describe. */
+export declare const readsPhoto: (environment: string, library?: string) => boolean;
 /** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
 export declare function takesHit(surfaceMaterial: string): boolean;
 /** The light passes that a scene can't have, so that they take no memory or time. */
@@ -72,15 +76,23 @@ export interface Shaders {
     };
 }
 export interface PresentationOptions {
-    /** GLSL vec3 displayTransform(vec4 hdr). RGB is linear radiance, alpha is the accumulated facing ratio. */
+    /**
+     * GLSL vec3 displayTransform(vec4 hdr). RGB is linear radiance, alpha is the accumulated facing ratio. Here and in postShader,
+     * (uRegionCorner + gl_FragCoord.xy) / uFullSize is the pixel's place in the whole picture, from 0 to 1, also when
+     * the canvas shows one `region` of it.
+     */
     displayTransform?: string;
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
 }
-/** The shaders that measure how much light comes from each part of the sky. */
-export declare function makeSkyScan(scene: Scene, cells: number, library?: string, defines?: ShaderDefines): {
+/** The shaders that measure how much light comes from each part of the sky, on a cube or in the table of sky-light.glsl. */
+export declare function makeSkyScan(scene: Scene, shape: {
+    SKY_CELLS: number;
+} | {
+    SKY_TABLE: string;
+}, library?: string, defines?: ShaderDefines): {
     vert: string;
     frag: string;
 };
-export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines, plan?: PassPlan): Shaders;
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines, plan?: PassPlan, sky?: SkyLight): Shaders;
 export {};

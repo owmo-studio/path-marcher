@@ -1,6 +1,9 @@
 export interface CameraSettings {
     position: [number, number, number];
+    /** The point that the camera faces, in the middle of the picture. */
     lookAt: [number, number, number];
+    /** The point to focus on, anywhere in front of the camera. Everything at its depth is sharp. Defaults to lookAt. */
+    focusAt?: [number, number, number];
     /** Lens focal length in millimetres. With sensorHeight it sets the vertical field of view. */
     focalLength: number;
     /** Sensor height in millimetres. */

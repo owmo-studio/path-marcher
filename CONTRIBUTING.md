@@ -53,6 +53,10 @@ several times the canvas memory at print sizes. Whoever calls `getContext` first
 Above its size limit, the browser quietly makes the drawing buffer smaller than the canvas, so `createRenderer`
 compares the two and throws if it is smaller.
 
+**Regions.** With `region`, the canvas shows one part of a larger image. The camera, the random numbers and the grain that
+blends color steps count pixels in the whole image, so regions join without a seam. Their place reaches the shaders as
+uniforms, never as constants: every region then runs the same program and rounds in the same way.
+
 **Steps.** Each `step()` draws at most one tile, with one sample per pixel or up to `samplesPerDraw`, and
 returns `true` once the image is ready to capture. Dispose the renderer when it finishes, stops early or
 fails. If the canvas changes size, `step()` releases everything and throws, so create a new renderer.

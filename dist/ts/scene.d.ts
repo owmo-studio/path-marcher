@@ -19,7 +19,7 @@ export interface Scene {
      * vec3 point, vec3 normal), also works.
      */
     surfaceMaterial: string;
-    /** vec3 environment(vec3 direction) returns linear RGB radiance on a miss. */
+    /** vec3 environment(vec3 direction) returns linear RGB radiance on a miss. readPanorama(photo, direction) reads a 360° photo from `textures`. */
     environment: string;
     /**
      * A box that holds every shape, from its lowest corner to its highest. Rays cross the space outside it in one

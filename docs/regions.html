@@ -1,0 +1,176 @@
+<!doctype html>
+<!-- Built from docs/pages/regions.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Large images · Path Marcher</title>
+    <meta name="description" content="How to render an image in regions, for images that are too large for one canvas or one computer, and join them.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">Camera</p>
+        <ul>
+            <li><a href="camera.html">Camera</a></li>
+            <li><a href="stereo.html">Stereo camera</a></li>
+            <li><a href="lenticular.html">Lenticular prints</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="regions.html" aria-current="page">Large images</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Large images</h1>
+    <p class="lead" style="margin-top:1.25rem">A large image can be rendered in regions, one at a time or on several computers, and joined afterwards. The result is exactly the same as one full render.</p>
+</header>
+
+<section>
+    <h2>When to use regions</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The image is larger than a canvas can be</strong></td><td>The limit depends on the browser and the GPU, and is often 16,384 pixels a side. Above it, <code>createRenderer</code> throws an error.</td></tr>
+            <tr><td><strong>The image needs too much GPU memory</strong></td><td>Memory then depends on the size of a region.</td></tr>
+            <tr><td><strong>The render takes too long</strong></td><td>Several computers can share it. If one region fails, only that one has to be rendered again.</td></tr>
+            <tr><td><strong>One detail needs another look</strong></td><td>A region can be any rectangle of the image, at full quality.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Regions don’t make a render faster on one computer. Each one also has to compile the scene again.</p>
+</section>
+
+<section id="divide">
+    <h2>Render a region</h2>
+    <p><code>listRegions</code> divides an image into columns and rows. Give the canvas the size of one region, and pass that region to the renderer.</p>
+    <div class="code"><pre>import {CONTEXT_ATTRIBUTES, createRenderer, listRegions} from '@owmo/path-marcher';
+
+const regions = listRegions({width: 16000, height: 16000}, 2, 2);
+const region = regions[1]; <i>// the lower right quarter</i>
+
+canvas.width = region.width;
+canvas.height = region.height;
+const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+const renderer = createRenderer(gl, {scene, samples: 1024, region});</pre></div>
+    <p>The list starts at the bottom left and goes to the right, then up. For 2 × 2 regions, the order is bottom left, bottom right, top left, top right.</p>
+    <p>The camera and the noise follow the whole image, so the edges line up. Keep the scene and all other settings the same for every region. Without <code>region</code>, the canvas shows the whole image.</p>
+    <p>To render one detail, write the region yourself, in whole pixels:</p>
+    <div class="code"><pre>const region = {
+    x: 9000, y: 4000,                    <i>// its lower left corner in the image</i>
+    width: 1200, height: 800,            <i>// its size, the same as the canvas</i>
+    fullWidth: 16000, fullHeight: 16000, <i>// the size of the whole image</i>
+};</pre></div>
+</section>
+
+<section id="region-url">
+    <h2>Choose the region in the URL</h2>
+    <p>With a URL parameter, the same page can render any region or the whole image:</p>
+    <div class="code"><pre>const image = {width: 16000, height: 16000};
+const number = new URLSearchParams(location.search).get('region');
+const region = number ? listRegions(image, 2, 2)[number - 1] : undefined;
+const {width, height} = region ?? image; <i>// the size of the canvas</i></pre></div>
+    <div class="code"><pre>http://localhost:5173/?region=2</pre></div>
+    <p>For a render queue, submit one job for each region. Give each job its own URL and output folder, and the width and height of its region.</p>
+</section>
+
+<section id="join">
+    <h2>Join PNG files</h2>
+    <p>Save each region as a PNG file, then join them with the command that comes with Path Marcher. Run it in the folder of a project that has Path Marcher installed. It requires Node.js 22 or newer.</p>
+    <div class="code"><pre>npx join-regions 2x2 image.png region-1.png region-2.png region-3.png region-4.png</pre></div>
+    <p><code>2x2</code> is the number of columns and rows, and <code>image.png</code> is the file to create. List the regions in the order of <code>listRegions</code>. The command can’t tell if two regions of the same size are swapped.</p>
+    <p>Pixels are copied without any change. The files are read a few rows at a time, so the image can be larger than the canvas limit and the memory of the computer.</p>
+</section>
+
+<section id="region-passes">
+    <h2>Join render passes</h2>
+    <p>With <code>region</code>, <code>onTile</code> and <code>readPasses()</code> return positions in the whole image. One <a href="passes.html#exr">EXR file</a> can therefore collect all regions if the same page renders them in turn:</p>
+    <div class="code"><pre>import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
+
+const file = createPassFile({width: 16000, height: 16000});
+for (const region of listRegions({width: 16000, height: 16000}, 2, 2)) {
+    canvas.width = region.width;
+    canvas.height = region.height;
+    const renderer = createRenderer(gl, {
+        scene, samples: 1024, region, progressive: false,
+        passes: ['beauty'], onTile: tile =&gt; file.add(tile),
+    });
+    while (!renderer.step()) await new Promise(requestAnimationFrame);
+    renderer.dispose();
+}
+downloadFile(await file.finish(), 'image.exr');</pre></div>
+</section>
+
+<section id="region-effects">
+    <h2>Display effects</h2>
+    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, add <code>uRegionCorner</code> and divide by <code>uFullSize</code>. This also works without regions.</p>
+    <div class="code"><pre>vec3 displayTransform(vec4 hdr) {
+    vec2 place = (uRegionCorner + gl_FragCoord.xy) / uFullSize; <i>// 0 to 1</i>
+    vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));
+    return color * (1.0 - 0.5 * length(place - 0.5));
+}</pre></div>
+    <p>Effects that read neighboring pixels, such as a glow, can’t see past the edge of a region and leave a seam. Apply them to the joined image.</p>
+</section>
+
+<section id="region-engine">
+    <h2>With @owmo/engine</h2>
+    <p>Give the engine the size of the region, and pass the region to <code>attachToEngine</code>:</p>
+    <div class="code"><pre>await engine.init({
+    renderMethod: 'offline', samples: Infinity, seed: '002',
+    fitMode: 'exact', width, height, devicePixelRatio: 1,
+});
+attachToEngine(engine, createScene, {samples: 1024, region});</pre></div>
+    <p>Two things have to be the same for every region:</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The seed</strong></td><td>Set it in <code>engine.init</code> or in the <a href="engine.html#seeds">URL</a>. Otherwise the engine picks a new one for each region, and each shows a different artwork.</td></tr>
+            <tr><td><strong>The composition</strong></td><td>The engine’s <code>resolution</code> is the size of the region. If the scene depends on the size or the proportions of the image, use the size of the whole image instead.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="passes.html"><span class="label">Previous</span>Render passes</a>
+    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

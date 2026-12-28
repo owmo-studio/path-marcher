@@ -2,6 +2,7 @@ import {testUnitSphere} from './unit-sphere';
 import {testSmoothNoise} from './smooth-noise';
 import {testCameraRegistration} from './camera-registration';
 import {testCameraLens} from './camera-lens';
+import {testStereo} from './stereo';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
 import {testGlslLibrary} from './glsl-library';
@@ -54,9 +55,11 @@ import {testRoughGlass} from './rough-glass';
 import {testTouchingGlass} from './touching-glass';
 import {testLamps} from './lamps';
 import {testFog} from './fog';
+import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
 import {testSamplesPerDraw} from './samples-per-draw';
+import {testRegions} from './regions';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -114,6 +117,7 @@ async function testMaterials() {
             ['render-options', () => testRenderOptions(gl)],
             ['steps-in-flight', () => testStepsInFlight(gl)],
             ['samples-per-draw', () => testSamplesPerDraw(gl)],
+            ['regions', () => testRegions()],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['passes', () => testPasses(gl)],
@@ -129,6 +133,7 @@ async function testMaterials() {
             ['debug-steps', () => testDebugSteps(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-lens', () => testCameraLens(gl)],
+            ['stereo', () => testStereo(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
             ['shuffled-pairs', () => testShuffledPairs(gl)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
@@ -165,6 +170,7 @@ async function testMaterials() {
             ['touching-glass', () => testTouchingGlass(gl)],
             ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
+            ['photo-light', () => testPhotoLight(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],
             ['fog', () => testFog(gl)],

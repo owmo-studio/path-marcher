@@ -111,7 +111,7 @@ export function findSkySuns(gl: WebGL2RenderingContext, scene: Scene, library?: 
     const width = 6 * CELLS, pixels = new Float32Array(width * CELLS * 4);
     const resources = new GLResources(gl);
     try {
-        const {vert, frag} = makeSkyScan(scene, CELLS, library, defines);
+        const {vert, frag} = makeSkyScan(scene, {SKY_CELLS: CELLS}, library, defines);
         const texture = makeFloatTexture(resources, {width, height: CELLS});
         const program = makeProgram(resources, vert, frag, [], [gl.COLOR_ATTACHMENT0], makeFrameBuffer(resources, [texture]));
         program.prep();

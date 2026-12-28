@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A finished stereo file, for Orchestrator</title>
+<!-- Renders one of the files below at full size with the built files in dist, and downloads it under the name that its display or
+     printer needs. The seed is the file and its samples, such as go_64. ?scene=layers|tower|pieces picks another scene. -->
+<style>body { margin: 0 } canvas { display: block }</style>
+<script type="importmap">{"imports": {"../src/load-textures.ts": "../dist/load-textures.js"}}</script>
+<script type="module">
+// Orchestrator waits for one of these messages.
+const tell = status => window.postMessage({type: 'status', ...status}, window.origin);
+const {CONTEXT_ATTRIBUTES, createRenderer, createStereoFile, stereoSize} = await import('../dist/path-marcher.js');
+const {film} = await import('../docs/scenes/film.js');
+const {pieces} = await import('../docs/scenes/heroes.js');
+const {layers, tower} = await import('../docs/scenes/stereo.js');
+
+const files = {
+    go: {scene: 'tower', stereo: {layout: 'quilt', display: 'go'}},
+    portrait: {scene: 'tower', stereo: {layout: 'quilt', display: 'portrait'}},
+    tv: {scene: 'pieces', stereo: {layout: 'side-by-side'}},
+    print: {scene: 'layers', stereo: {layout: 'lenticular', width: 6, height: 4, dpi: 720, viewingDistance: 24, mechanicalPitch: 50, viewingAngle: 54}},
+};
+const scenes = {layers, tower, pieces};
+const address = new URLSearchParams(location.search), seed = String(JSON.parse(address.get('config') ?? '{}').seed ?? address.get('seed'));
+const canvas = document.body.appendChild(document.createElement('canvas'));
+
+try {
+    const [, name, samples] = seed.match(/^(\w+)_(\d+)$/) ?? [], file = files[name];
+    if (!file) throw Error(`The seed should be ${Object.keys(files).join(', ')} and a number of samples, such as go_64. Received ${seed}`);
+    const {stereo} = file, scene = address.get('scene') ?? file.scene;
+    Object.assign(canvas, stereoSize(stereo));
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), start = performance.now();
+    const renderer = createRenderer(gl, {scene: scenes[scene], stereo, samples: Number(samples), progressive: false, presentation: {displayTransform: film}});
+    while (!renderer.step()) await new Promise(resolve => setTimeout(resolve, 0));
+    if (gl.isContextLost()) throw Error('WebGL context lost');
+    const picture = await createStereoFile(canvas, stereo, `${scene}-${name}`);
+    Object.assign(document.createElement('a'), {download: picture.name, href: URL.createObjectURL(picture)}).click();
+    // The browser needs a moment to start the download.
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    console.log(JSON.stringify({file: picture.name, width: canvas.width, height: canvas.height, samples: Number(samples), seconds: (performance.now() - start) / 1000}));
+    document.title = 'done';
+    tell({data: 'done'});
+} catch (error) {
+    document.title = 'error';
+    tell({data: 'error', message: String(error?.message ?? error)});
+    console.error(error);
+}
+</script>
