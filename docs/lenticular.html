@@ -89,6 +89,7 @@ const file = await createPrintFile(canvas, lenticular);   <i>// a PNG that opens
         <li><strong><code>mechanicalPitch</code>:</strong> the LPI on the label.</li>
         <li><strong><code>viewingDistance</code>:</strong> your choice. Measure from where people will stand, or how far away the print will be held.</li>
         <li><strong><code>opticalPitch</code>:</strong> leave it out at first, then measure it with a <a href="#test">pitch test</a>. It replaces <code>mechanicalPitch</code>.</li>
+        <li><strong><code>viewingAngle</code>:</strong> enter it if the maker lists it for your sheet. It belongs to the sheet and doesn’t change the depth. Leave it out if you don’t know it.</li>
         <li><strong><code>depthAdjustment</code> and <code>views</code>:</strong> leave them out for the first print. Then change the <a href="#depth">depth</a> to taste. To see how many views your printer can separate, print the same scene with a few numbers of <code>views</code>. They take equally long to render.</li>
     </ul>
 </section>
@@ -98,7 +99,7 @@ const file = await createPrintFile(canvas, lenticular);   <i>// a PNG that opens
     <p>Both are a number per inch, but they measure different things.</p>
     <p><strong>Mechanical pitch</strong> is how many lenses per inch the sheet has. Sellers call it LPI. It is the same wherever you stand.</p>
     <p><strong>Optical pitch</strong> is how many printed strips per inch line up with those lenses from where you stand. Near the edges of the print you look through the lenses at a slant, so the strips have to be slightly wider than the lenses. That makes the optical pitch slightly lower: a 40 LPI sheet has an optical pitch of about 39.97 from 36 inches, and 39.92 from 14 inches.</p>
-    <p>Without <code>opticalPitch</code>, it is estimated from the mechanical pitch and the viewing distance, for a sheet with a typical viewing angle of 50 degrees. A pitch test replaces the estimate with a measured number.</p>
+    <p>Without <code>opticalPitch</code>, it is estimated from the mechanical pitch, the viewing distance and the viewing angle of the sheet. Without a <code>viewingAngle</code>, that assumes 50 degrees. Most sheets have 30 to 55, which changes the estimate very little: a 50 LPI sheet seen from 24 inches has an optical pitch of 49.96 at 54 degrees and 49.94 at 41. A pitch test replaces the estimate with a measured number.</p>
 </section>
 
 <section id="test">
