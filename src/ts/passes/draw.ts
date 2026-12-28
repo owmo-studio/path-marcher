@@ -11,6 +11,8 @@ interface Params {
     resources: GLResources;
     SHADERS: Shaders;
     resolution: RenderSize;
+    /** Size of the whole picture, where the canvas shows a region of it. */
+    fullResolution?: RenderSize;
     tileSize: number;
     keepSweepHistory: boolean;
     /** The images that each draw averages. The first has beauty in front. */
@@ -31,7 +33,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, draws = [['beauty']], keep = [], camera, printView, textures}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = resolution, tileSize, keepSweepHistory, draws = [['beauty']], keep = [], camera, printView, textures}: Params) => {
     const GL = resources.gl;
     const tileResolution = {width: tileSize, height: tileSize};
     const passes = [SHADERS.pass.draw, ...SHADERS.pass.moreDraws].map((shader, draw) => {
@@ -165,7 +167,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
                 GL.uniform1i(program.uSample, sample - count + 1);
                 GL.uniform1i(program.uSampleCount, count);
                 GL.uniform2fv(program.uResolution, [bucket.size, bucket.size]);
-                GL.uniform2fv(program.uCanvasResolution, [resolution.width, resolution.height]);
+                GL.uniform2fv(program.uCanvasResolution, [fullResolution.width, fullResolution.height]);
 
                 if (isPartialTile) {
                     GL.scissor(0, 0, width, height);

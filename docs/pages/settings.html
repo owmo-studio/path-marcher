@@ -21,7 +21,7 @@ description: All settings and defaults for the renderer, scene, textures, camera
             <tr><td><code>presentation.displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
         </tbody>
     </table></div>
-    <p>Set the canvas size before you create the renderer, and always pass <code>CONTEXT_ATTRIBUTES</code> to the first <code>getContext</code>. Call <code>step()</code> until it returns <code>true</code>, then <code>dispose()</code>. To change the size, create a new renderer. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error.</p>
+    <p>Set the canvas size before you create the renderer, and always pass <code>CONTEXT_ATTRIBUTES</code> to the first <code>getContext</code>. Call <code>step()</code> until it returns <code>true</code>, then <code>dispose()</code>. To change the size, create a new renderer. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
 </section>
 
 <section id="scene">
@@ -190,6 +190,7 @@ description: All settings and defaults for the renderer, scene, textures, camera
             <tr><td><code>exportEvery</code></td><td>None</td><td>The number of samples between <a href="passes.html#during">exports during a render</a>. Requires <code>passes</code> and <code>onExport</code>.</td></tr>
             <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>
             <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
+            <tr><td><code>region</code></td><td>The whole image</td><td><code>{x, y, width, height, fullWidth, fullHeight}</code> renders one part of a <a href="regions.html">large image</a>. <code>listRegions</code> creates them.</td></tr>
         </tbody>
     </table></div>
 </section>
