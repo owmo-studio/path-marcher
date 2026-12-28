@@ -10,7 +10,8 @@ import {makeViewPass} from './passes/view';
 import {canWriteImages} from './webgl.js';
 import {renderBuckets} from './render-buckets';
 import {defineScene, type Scene} from './scene.js';
-import {absentLight, makeShaders, type PresentationOptions, type ShaderDefines} from './shaders.js';
+import {absentLight, makeShaders, readsPhoto, type PresentationOptions, type ShaderDefines} from './shaders.js';
+import {makeSkyLight} from './sky-light.js';
 import {findSkySuns} from './sky-suns.js';
 import {FIRST_FREE_UNIT, loadTextures} from './textures.js';
 import {countSweeps, makeDrawPacer, tileSamples} from './tile-schedule';
@@ -156,12 +157,15 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let view: ReturnType<typeof makeViewPass>;
     try {
         // The sky may read textures, so they come first.
-        const textures = loadTextures(resources, scene.textures, FIRST_FREE_UNIT + draws[0].length - 1);
-        const lights = [...scene.lights ?? [], ...findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
+        const firstUnit = FIRST_FREE_UNIT + draws[0].length - 1;
+        const textures = loadTextures(resources, scene.textures, firstUnit);
+        const sky = readsPhoto(scene.environment, options.glslLibrary)
+            ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, options.glslLibrary, options.defines, textures) : undefined;
+        const lights = [...scene.lights ?? [], ...sky ? [] : findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
         const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan);
+        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light);
         draw = makeDrawPass({
-            textures, resources, SHADERS, resolution, fullResolution, camera, printView, tileSize: buckets[0].size,
+            textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, printView, tileSize: buckets[0].size,
             keepSweepHistory: totalSweeps > 1 && buckets.length > 1, draws, keep,
         });
         view = makeViewPass({resources, SHADERS, region: shown});

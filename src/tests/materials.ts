@@ -55,6 +55,7 @@ import {testRoughGlass} from './rough-glass';
 import {testTouchingGlass} from './touching-glass';
 import {testLamps} from './lamps';
 import {testFog} from './fog';
+import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
 import {testSamplesPerDraw} from './samples-per-draw';
@@ -169,6 +170,7 @@ async function testMaterials() {
             ['touching-glass', () => testTouchingGlass(gl)],
             ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
+            ['photo-light', () => testPhotoLight(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],
             ['fog', () => testFog(gl)],

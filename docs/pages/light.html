@@ -98,7 +98,7 @@ vec3 environment(vec3 direction) {
 
 <section id="photo-place-demo">
     <h2>Light from a photo</h2>
-    <p>A 360° photo can light the scene with the light of a real place. It needs an HDR photo (HDRI), which also stores how bright the sun and sky were. <a href="https://polyhaven.com/hdris">Poly Haven</a> has hundreds in the public domain. Choose the <code>.hdr</code> format.</p>
+    <p>A 360° photo can light the scene with the light of a real place, outdoors or in a room. It needs an HDR photo (HDRI), which also stores how bright the sun and sky were. <a href="https://polyhaven.com/hdris">Poly Haven</a> has hundreds in the public domain. Choose the <code>.hdr</code> format.</p>
     <p><code>loadTexture</code> loads the file, and <code>readPanorama</code> returns the light from one direction. Multiply it to change the brightness.</p>
     <js>
 const photo = await loadTexture('sunset.hdr');
@@ -129,7 +129,7 @@ vec3 environment(vec3 direction) {
     <h2>Performance</h2>
     <p>Sampling a light adds time to each sample, but the image needs far fewer samples than with an emissive shape, so the total time is usually shorter.</p>
     <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
-    <p>Photos taken outdoors work best as light. Rooms and studios with several lamps can need 100 times as many samples, because the renderer only looks for up to three bright areas in the sky. For those, use <code>lights</code>.</p>
+    <p>For a sky that uses <code>readPanorama</code>, the renderer measures how bright each part is and checks the bright parts directly, as it does with <code>lights</code>. Photos of studios and rooms with many lamps work as well as photos taken outdoors.</p>
 </section>
 
 <section>
