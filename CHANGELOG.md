@@ -5,8 +5,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 ## Unreleased
 
 - **Added** `lenticular`, one renderer setting for a finished 3D lenticular print in one render. It takes the size of the
-  print, the pitch and viewing angle of the lens sheet, and the viewing distance. `printSize` gives the size of the
-  canvas, and `createPrintFile` saves a PNG that prints at its true size.
+  print, the pitch of the lens sheet and the viewing distance. `printSize` gives the size of the canvas, and
+  `createPrintFile` saves a PNG that prints at its true size.
 
 ## 1.6.1
 

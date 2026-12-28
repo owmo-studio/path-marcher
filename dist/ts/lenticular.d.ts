@@ -12,16 +12,16 @@ export interface LenticularSettings {
     dpi: number;
     /** Lenses per inch of the sheet itself. Sellers call it LPI. */
     mechanicalPitch: number;
-    /** Full viewing angle of the sheet in degrees, as its maker gives it. It's only used to work out the optical pitch. */
-    viewingAngle: number;
     /** From the eye to the print. */
     viewingDistance: number;
     /**
      * Printed strips per inch that line up with the lenses when seen from `viewingDistance`, as found with a pitch test. It's
      * slightly below the mechanical pitch, and also covers what the sheet and the printer are off by. Left out, it's worked out from
-     * the mechanical pitch, the viewing angle and the viewing distance.
+     * the mechanical pitch, the viewing distance and the viewing angle.
      */
     opticalPitch?: number;
+    /** Full viewing angle of the sheet in degrees, if its maker gives it. It's only used to work out the optical pitch. Default: 50. */
+    viewingAngle?: number;
     /**
      * From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what's far from
      * the paper. A fifth is about the most to try. Default: 1/6.

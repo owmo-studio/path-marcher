@@ -15,8 +15,8 @@ import {createPrintFile, createRenderer, printSize, CONTEXT_ATTRIBUTES} from '@o
 const lenticular = {
     // The print, in inches, and the pixels per inch that the printer takes
     width: 11, height: 11, dpi: 720,
-    // The lens sheet, as its maker describes it
-    mechanicalPitch: 40, viewingAngle: 49,
+    // The lens sheet: its lenses per inch, sold as LPI
+    mechanicalPitch: 40,
     // From the eye to the print, in inches
     viewingDistance: 36,
     // From your pitch test, once you have it
@@ -34,12 +34,25 @@ const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at
     <p><a href="settings.html#lenticular">Settings</a> lists the whole config.</p>
 </section>
 
+<section id="sheet">
+    <h2>Find the settings for a sheet</h2>
+    <p>Most sheets only come with their size and LPI. That is enough:</p>
+    <ul>
+        <li><strong><code>width</code> and <code>height</code>:</strong> the lenses have to run up and down the picture. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
+        <li><strong><code>mechanicalPitch</code>:</strong> the LPI on the label.</li>
+        <li><strong><code>viewingDistance</code>:</strong> your choice. Measure from where people will stand, or how far away the print will be held.</li>
+        <li><strong><code>opticalPitch</code>:</strong> leave it out at first, then measure it with a <a href="#test">pitch test</a>.</li>
+        <li><strong><code>viewingAngle</code>:</strong> leave it out if the maker doesn’t give it. The pitch test makes up for it.</li>
+        <li><strong><code>spread</code> and <code>views</code>:</strong> leave them out for the first print. For more depth, try a <code>spread</code> of 1/5.</li>
+    </ul>
+</section>
+
 <section id="pitch">
     <h2>Mechanical and optical pitch</h2>
     <p>Both are a number per inch, but they measure different things.</p>
     <p><strong>Mechanical pitch</strong> is how many lenses per inch the sheet has. Sellers call it LPI. It is the same wherever you stand.</p>
     <p><strong>Optical pitch</strong> is how many printed strips per inch line up with those lenses from where you stand. Near the edges of the print you look through the lenses at a slant, so the strips have to be slightly wider than the lenses. That makes the optical pitch slightly lower: a 40 LPI sheet with a viewing angle of 49 degrees has an optical pitch of 39.97 from 36 inches, and 39.92 from 14 inches.</p>
-    <p>Without <code>opticalPitch</code>, it is worked out from the mechanical pitch, the viewing angle and the viewing distance. A pitch test replaces that with a measured number.</p>
+    <p>Without <code>opticalPitch</code>, it is worked out from the mechanical pitch, the viewing distance and the viewing angle. A pitch test replaces that with a measured number.</p>
 </section>
 
 <section id="test">
