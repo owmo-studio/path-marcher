@@ -1,0 +1,115 @@
+[
+ {
+  "id": "glass-hero.t2-dots",
+  "name": "glass-hero",
+  "frame": false,
+  "samples": 4096,
+  "noiseThreshold": 2
+ },
+ {
+  "id": "home-hero.t1-dots",
+  "name": "home-hero",
+  "frame": false,
+  "samples": 4096,
+  "noiseThreshold": 1
+ },
+ {
+  "id": "table.t2-dots",
+  "name": "table",
+  "frame": false,
+  "samples": 4096,
+  "noiseThreshold": 2
+ },
+ {
+  "id": "table.even",
+  "name": "table",
+  "frame": false,
+  "samples": 2048,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536
+  ]
+ },
+ {
+  "id": "table.ref",
+  "name": "table",
+  "frame": false,
+  "samples": 2048,
+  "skip": 1048576
+ },
+ {
+  "id": "street.t2-dots",
+  "name": "street",
+  "frame": false,
+  "samples": 4096,
+  "noiseThreshold": 2
+ },
+ {
+  "id": "street.even",
+  "name": "street",
+  "frame": false,
+  "samples": 2048,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536
+  ]
+ },
+ {
+  "id": "street.ref",
+  "name": "street",
+  "frame": false,
+  "samples": 2048,
+  "skip": 1048576
+ },
+ {
+  "id": "light-hero.t2-dots",
+  "name": "light-hero",
+  "frame": false,
+  "samples": 4096,
+  "noiseThreshold": 2
+ },
+ {
+  "id": "light-hero.even",
+  "name": "light-hero",
+  "frame": false,
+  "samples": 2048,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536
+  ]
+ },
+ {
+  "id": "light-hero.ref",
+  "name": "light-hero",
+  "frame": false,
+  "samples": 2048,
+  "skip": 1048576
+ }
+]
