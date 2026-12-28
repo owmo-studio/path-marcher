@@ -2,7 +2,9 @@ uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 
+#ifndef DRAWS_BLOCKS
 in vec2 vTexcoord;
+#endif
 
 #ifndef SKIPS_BEAUTY
 layout(location = 0) out vec4 out_rgba;

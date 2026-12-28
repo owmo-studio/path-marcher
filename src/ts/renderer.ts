@@ -5,7 +5,9 @@ import {placeStereo, type StereoSettings} from './stereo.js';
 import type {MarchLimits} from './march-limits.js';
 import {placeCanvas, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
+import {BLOCK_SIZE, makeNoisePlan, makeWorkPacer, SAMPLE_STEP} from './adaptive-sampling.js';
 import {makeDrawPass} from './passes/draw';
+import {makeNoisePass} from './passes/noise.js';
 import {makeViewPass} from './passes/view';
 import {canWriteImages} from './webgl.js';
 import {renderBuckets} from './render-buckets';
@@ -36,6 +38,14 @@ export interface RenderProgress {
 export interface RenderOptions {
     scene?: Partial<Scene>;
     samples: number;
+    /**
+     * Stop each part of the picture once its noise falls below this, in brightness steps of 255 on screen, and spend the time on
+     * the noisy parts. `samples` is then the most that any pixel gets. 2 is clean to the eye. Left out, every
+     * pixel gets all samples.
+     */
+    noiseThreshold?: number;
+    /** With noiseThreshold: the least samples that every pixel gets, before noise decides. More find rare bright dots more reliably. Default: 64. */
+    minSamples?: number;
     tileSize?: number;
     /**
      * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
@@ -114,12 +124,14 @@ export interface Renderer {
      * for the whole canvas or once for each region of it. Later steps draw over it.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
+    /** With noiseThreshold: the samples and the noise left in each block of pixels, from the lower left. */
+    readNoise(): {blockSize: number; columns: number; rows: number; samples: Int32Array; noise: Float32Array};
     dispose(): void;
 }
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
+    const {samples, noiseThreshold, minSamples = 64, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -134,8 +146,16 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     if (exportEvery && !passes.length) throw Error("exportEvery needs passes to export, such as passes: ['beauty']");
     if (exportEvery && onTile) throw Error('exportEvery and onTile cannot be combined, because onTile keeps no passes of the whole image');
 
+    const adaptive = noiseThreshold !== undefined;
+    if (adaptive) {
+        if (!(noiseThreshold > 0 && Number.isFinite(noiseThreshold))) throw Error(`noiseThreshold must be above 0, received ${noiseThreshold}`);
+        if (!Number.isSafeInteger(minSamples) || minSamples < 1) throw Error(`minSamples must be a positive integer, received ${minSamples}`);
+        if (!progressive || onTile || exportEvery) throw Error("noiseThreshold can't be combined with progressive: false, onTile or exportEvery yet");
+    }
+
     const scene = defineScene(options.scene);
-    const samplesPerDraw = scene.fog ? 1 : requested;
+    // Each block takes part in an even number of draws, so a draw takes half a step at most.
+    const samplesPerDraw = scene.fog ? 1 : adaptive ? 2 ** Math.floor(Math.log2(Math.min(requested, SAMPLE_STEP / 2))) : requested;
     const plan = planPasses(passes, scene.aovs, {absent: absentLight(scene, options.glslLibrary), fits: count => canWriteImages(GL, count)});
     const {images, draws} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
@@ -148,13 +168,14 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const fullResolution = {width: shown.fullWidth, height: shown.fullHeight};
     if (stereo && options.printView) throw Error('Use either stereo or printView. stereo already renders every view');
     const {camera, printView} = stereo ? placeStereo(stereo, scene.camera, fullResolution) : {camera: scene.camera, printView: options.printView};
-    const buckets = renderBuckets(resolution, tileSize, shown);
+    const buckets = renderBuckets(resolution, tileSize, shown, adaptive ? BLOCK_SIZE : 1);
     if (!buckets.length) throw Error('Invalid tile count');
 
     const totalSweeps = countSweeps(samplesPerTile, progressive, exportEvery);
     const resources = new GLResources(GL);
     let draw: ReturnType<typeof makeDrawPass>;
     let view: ReturnType<typeof makeViewPass>;
+    let noisePass: ReturnType<typeof makeNoisePass> | undefined;
     try {
         // The sky may read textures, so they come first.
         const firstUnit = FIRST_FREE_UNIT + draws[0].length - 1;
@@ -163,12 +184,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, options.glslLibrary, options.defines, textures) : undefined;
         const lights = [...scene.lights ?? [], ...sky ? [] : findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
         const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light);
+        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light, adaptive ? BLOCK_SIZE : undefined);
         draw = makeDrawPass({
             textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: totalSweeps > 1 && buckets.length > 1, draws, keep,
+            keepSweepHistory: adaptive || totalSweeps > 1 && buckets.length > 1, draws, keep, blocks: adaptive,
         });
         view = makeViewPass({resources, SHADERS, region: shown});
+        if (adaptive) noisePass = makeNoisePass({resources, SHADERS, region: shown, tileSize: buckets[0].size, blockSize: BLOCK_SIZE});
         const error = GL.getError();
         if (error !== GL.NO_ERROR) throw Error(`WebGL setup failed (0x${error.toString(16)})`);
     } catch (error) {
@@ -199,6 +221,78 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let exporting: 'no' | 'due' | 'busy' = 'no';
     let exportFailure: {error: unknown} | undefined;
     let disposed = false;
+
+    const noisePlan = noisePass && makeNoisePlan(noisePass.grid, {samples, minSamples, threshold: noiseThreshold!});
+    const workPacer = makeWorkPacer();
+    const rounds = noisePlan && adaptiveRounds();
+    let measuring = false;
+
+    /** The work of an adaptive render, one submission at a time. After each round it waits for the noise that is left. */
+    function* adaptiveRounds() {
+        const {grid} = noisePass!, {next, taken} = noisePlan!, side = buckets[0].size / BLOCK_SIZE;
+        const before = Float64Array.from(taken);
+        while (noisePlan!.plan()) {
+            before.set(taken);
+            const active = buckets.map(({x, y}, tileIndex) => {
+                const list: number[] = [], left = x / BLOCK_SIZE, bottom = y / BLOCK_SIZE;
+                for (let v = bottom; v < Math.min(bottom + side, grid.height); v++) for (let u = left; u < Math.min(left + side, grid.width); u++) {
+                    if (next[v * grid.width + u]) list.push(v * grid.width + u);
+                }
+                // The longest first, so that each draw takes the first ones.
+                return {tileIndex, list: list.sort((a, b) => next[b] - next[a] || a - b)};
+            }).filter(({list}) => list.length);
+            for (const [order, {tileIndex, list}] of active.entries()) {
+                const bucket = buckets[tileIndex];
+                draw.beginRound(bucket, Float32Array.from(list.flatMap(i => [
+                    (i % grid.width + 0.5) * BLOCK_SIZE - bucket.x, (Math.floor(i / grid.width) + 0.5) * BLOCK_SIZE - bucket.y, before[i], 0,
+                ])));
+                const longest = next[list[0]];
+                let blocks = list.length;
+                for (let done = 0; done < longest;) {
+                    let work = 0;
+                    do {
+                        while (next[list[blocks - 1]] <= done) blocks--;
+                        draw.drawBlocks(bucket, blocks, done, samplesPerDraw);
+                        work += blocks * samplesPerDraw;
+                        done += samplesPerDraw;
+                    } while (done < longest && work + blocks * samplesPerDraw <= workPacer.room(tileIndex));
+                    if (done >= longest) {
+                        const light = draw.endRound(bucket);
+                        noisePass!.check(bucket, light.whole);
+                        if (noisePlan!.rounds === 1 && order === 0) {
+                            GL.clearColor(0, 0, 0, 1);
+                            GL.clear(GL.COLOR_BUFFER_BIT);
+                        }
+                        view.execute(bucket, light.tile, order === active.length - 1);
+                        finished[tileIndex] = longest + before[list[0]];
+                    }
+                    yield {tileIndex, count: work, sample: done + before[list[0]]};
+                }
+            }
+            noisePlan!.finish();
+            noisePass!.request();
+            measuring = true;
+            yield undefined;
+            noisePlan!.measure(noisePass!.collect());
+        }
+    }
+
+    function submitRound() {
+        const step = rounds!.next();
+        if (step.done) {
+            submittedFinal = true;
+            return;
+        }
+        // The last step of a round has no work of its own. Its fence shows when the measurements have arrived.
+        const {tileIndex, count, sample} = step.value ?? {tileIndex: -1, count: 0, sample: 0};
+        const fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (!fence) throw Error('Could not fence tile draw');
+        pending.push({fence, final: false, tileIndex, count, queued: performance.now()});
+        GL.flush();
+        if (!step.value) return;
+        const sweep = noisePlan!.rounds;
+        onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps: sweep, sweepStart: sample, sweepEnd: sample});
+    }
 
     function hasInitialSize() {
         return GL.drawingBufferWidth === resolution.width && GL.drawingBufferHeight === resolution.height;
@@ -302,6 +396,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     return {
         renders: countRenders(plan),
         readPasses,
+        readNoise() {
+            if (!noisePlan) throw Error('readNoise needs noiseThreshold');
+            return {blockSize: BLOCK_SIZE, columns: noisePass!.grid.width, rows: noisePass!.grid.height, samples: noisePlan.taken.slice(), noise: noisePlan.noise()};
+        },
         present(beauty, region) {
             assertUsable();
             const area = resolveRegion('present', shown, region);
@@ -329,6 +427,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 finishedDraws.push(pending.shift()!);
             }
             pacer.finished(finishedDraws, performance.now());
+            workPacer.finished(finishedDraws, performance.now());
+            if (rounds) {
+                if (measuring && !pending.length) measuring = false;
+                while (!disposed && !submittedFinal && !measuring && pending.length < STEPS_IN_FLIGHT) submitRound();
+                captureReady = !disposed && submittedFinal && !pending.length;
+                return captureReady;
+            }
             if (exporting === 'due' && !pending.length) runExport();
             // A callback may dispose the renderer.
             while (!disposed && !submittedFinal && exporting === 'no' && pending.length < STEPS_IN_FLIGHT) submit();

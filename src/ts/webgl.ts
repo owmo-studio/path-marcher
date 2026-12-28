@@ -19,6 +19,10 @@ export type Program<U extends string> = {
     prep(): void;
     /** Draw the quad into a viewport region. */
     draw(region: Region): void;
+    /** For a vertex shader that reads aBlock: replace the blocks, four numbers each. */
+    setBlocks(blocks: Float32Array): void;
+    /** Draw the first of the blocks into a viewport region. */
+    drawBlocks(region: Region, count: number): void;
     /** Unbind the quad and framebuffer. */
     post(): void;
 } & {readonly [name in U]: WebGLUniformLocation | null};
@@ -97,6 +101,7 @@ export function makeProgram<const U extends string>(
     }
     gl.useProgram(program);
 
+    const block = gl.getAttribLocation(program, 'aBlock');
     const position = gl.getAttribLocation(program, 'aPosition');
     const texcoord = gl.getAttribLocation(program, 'aTexcoord');
     const uniforms = {} as Record<U, WebGLUniformLocation | null>;
@@ -107,9 +112,14 @@ export function makeProgram<const U extends string>(
 
     const vertexBuffer = resources.buffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0);
+    if (block >= 0) {
+        gl.enableVertexAttribArray(block);
+        gl.vertexAttribPointer(block, 4, gl.FLOAT, false, 0, 0);
+    } else {
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(position);
+        gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0);
+    }
 
     const texcoordBuffer = resources.buffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, texcoordBuffer);
@@ -142,6 +152,15 @@ export function makeProgram<const U extends string>(
         draw({resolution, x = 0, y = 0}: Region) {
             gl.viewport(x, y, resolution.width, resolution.height);
             gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+        },
+        setBlocks(blocks: Float32Array) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, blocks, gl.DYNAMIC_DRAW);
+            gl.bindBuffer(gl.ARRAY_BUFFER, null);
+        },
+        drawBlocks({resolution, x = 0, y = 0}: Region, count: number) {
+            gl.viewport(x, y, resolution.width, resolution.height);
+            gl.drawArrays(gl.POINTS, 0, count);
         },
         post,
     } as Program<U>;

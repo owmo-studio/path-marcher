@@ -1,0 +1,296 @@
+[
+ {
+  "id": "home-hero.noise2.a",
+  "name": "home-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "home-hero.even",
+  "name": "home-hero",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "home-hero.noise2.b",
+  "name": "home-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "home-hero.ref",
+  "name": "home-hero",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ },
+ {
+  "id": "tumbler.noise2.a",
+  "name": "tumbler",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "tumbler.even",
+  "name": "tumbler",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "tumbler.noise2.b",
+  "name": "tumbler",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "tumbler.ref",
+  "name": "tumbler",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ },
+ {
+  "id": "glass-hero.noise2.a",
+  "name": "glass-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "glass-hero.even",
+  "name": "glass-hero",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "glass-hero.noise2.b",
+  "name": "glass-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "glass-hero.ref",
+  "name": "glass-hero",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ },
+ {
+  "id": "table.noise2.a",
+  "name": "table",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "table.even",
+  "name": "table",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "table.noise2.b",
+  "name": "table",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "table.ref",
+  "name": "table",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ },
+ {
+  "id": "street.noise2.a",
+  "name": "street",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "street.even",
+  "name": "street",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "street.noise2.b",
+  "name": "street",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "street.ref",
+  "name": "street",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ },
+ {
+  "id": "towers.noise2.a",
+  "name": "towers",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "towers.even",
+  "name": "towers",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "towers.noise2.b",
+  "name": "towers",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "towers.ref",
+  "name": "towers",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ },
+ {
+  "id": "light-hero.noise2.a",
+  "name": "light-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "light-hero.even",
+  "name": "light-hero",
+  "samples": 4096,
+  "at": [
+   32,
+   64,
+   96,
+   128,
+   192,
+   256,
+   384,
+   512,
+   768,
+   1024,
+   1536,
+   2048,
+   3072
+  ],
+  "frame": false
+ },
+ {
+  "id": "light-hero.noise2.b",
+  "name": "light-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "light-hero.ref",
+  "name": "light-hero",
+  "samples": 4096,
+  "skip": 1048576,
+  "frame": false
+ }
+]

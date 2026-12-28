@@ -1,0 +1,98 @@
+[
+ {
+  "id": "home-hero.even128.0",
+  "name": "home-hero",
+  "samples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.blocks128.0",
+  "name": "home-hero",
+  "samples": 128,
+  "noiseThreshold": 1000,
+  "minSamples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.even128.0",
+  "name": "tumbler",
+  "samples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.blocks128.0",
+  "name": "tumbler",
+  "samples": 128,
+  "noiseThreshold": 1000,
+  "minSamples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.even128.1",
+  "name": "home-hero",
+  "samples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.blocks128.1",
+  "name": "home-hero",
+  "samples": 128,
+  "noiseThreshold": 1000,
+  "minSamples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.even128.1",
+  "name": "tumbler",
+  "samples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.blocks128.1",
+  "name": "tumbler",
+  "samples": 128,
+  "noiseThreshold": 1000,
+  "minSamples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.even128.2",
+  "name": "home-hero",
+  "samples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.blocks128.2",
+  "name": "home-hero",
+  "samples": 128,
+  "noiseThreshold": 1000,
+  "minSamples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.even128.2",
+  "name": "tumbler",
+  "samples": 128,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.blocks128.2",
+  "name": "tumbler",
+  "samples": 128,
+  "noiseThreshold": 1000,
+  "minSamples": 128,
+  "frame": false,
+  "keepLight": false
+ }
+]
