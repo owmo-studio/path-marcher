@@ -87,7 +87,14 @@ export interface SpotLight {
     /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
     visible?: boolean;
 }
+/** All that environment() draws, once the renderer has measured it. See sky-light.ts. */
+export interface SkyLight {
+    /** Average brightness, over all directions. */
+    average: number;
+    /** The solid angle of its bright parts together. */
+    size: number;
+}
 export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
-/** Check the scene's lights and turn them into GLSL constants. No lights gives no code. */
-export declare function lightConstants(lights?: Light[]): string;
+/** Check the scene's lights and turn them into GLSL constants, with the sky as one more. No lights gives no code. */
+export declare function lightConstants(lights?: Light[], sky?: SkyLight): string;
 export {};

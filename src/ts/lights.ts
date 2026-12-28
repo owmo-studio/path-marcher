@@ -93,6 +93,14 @@ export interface SpotLight {
     visible?: boolean;
 }
 
+/** All that environment() draws, once the renderer has measured it. See sky-light.ts. */
+export interface SkyLight {
+    /** Average brightness, over all directions. */
+    average: number;
+    /** The solid angle of its bright parts together. */
+    size: number;
+}
+
 export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
 
 const float = (value: number) => value.toExponential(9);
@@ -210,17 +218,18 @@ function lightConstant(light: Light, index: number) {
     }
 }
 
-/** Check the scene's lights and turn them into GLSL constants. No lights gives no code. */
-export function lightConstants(lights: Light[] = []) {
+/** Check the scene's lights and turn them into GLSL constants, with the sky as one more. No lights gives no code. */
+export function lightConstants(lights: Light[] = [], sky?: SkyLight) {
     // A light with no brightness is off.
     const lit = lights.map(lightConstant).filter((_, index) => lights[index].radiance?.every(channel => channel === 0) !== true);
+    if (sky) lit.push(`Light(WHOLE_SKY, ${vec(NONE)}, ${vec(NONE)}, ${vec(NONE)}, ${float(sky.size)}, ${vec([10, 11])}, 0.0, 0.0, ${vec([sky.average, sky.average, sky.average])}, false, true)`);
     if (!lit.length) return '';
     // Constants let the compiler leave out the half that a scene doesn't use.
     const drawn = lit.map(light => light.endsWith('true)'));
     const narrowed = lights.some(light => (light.type === 'rect' || light.type === 'tube') && (light.spread ?? 180) < 180);
     // Lights with a narrow spread fade from view to the side, much like a feathered edge.
     const feathered = narrowed || lights.some(light => light.type !== 'sun' && light.feather);
-    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${narrowed ? '\n#define SPREAD_LIGHTS' : ''}${lights.some(light => light.type === 'tube') ? '\n#define TUBE_LIGHTS' : ''}
+    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${narrowed ? '\n#define SPREAD_LIGHTS' : ''}${lights.some(light => light.type === 'tube') ? '\n#define TUBE_LIGHTS' : ''}${sky ? '\n#define SKY_LIGHT' : ''}
 const bool ANY_DRAWN = ${drawn.includes(true)}, ANY_UNDRAWN = ${drawn.includes(false)};
 const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${lit.join(',\n    ')});`;

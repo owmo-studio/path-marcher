@@ -264,14 +264,14 @@ const lights = [{
 <section class="split" id="photo-place-demo">
     <div>
         <h2>Light from a photo</h2>
-        <p>A 360° photo can light the scene with the light of a real place. It needs an HDR photo (HDRI), which also stores how bright the sun and sky were. <a href="https://polyhaven.com/hdris">Poly Haven</a> has hundreds in the public domain. Choose the <code>.hdr</code> format.</p>
+        <p>A 360° photo can light the scene with the light of a real place, outdoors or in a room. It needs an HDR photo (HDRI), which also stores how bright the sun and sky were. <a href="https://polyhaven.com/hdris">Poly Haven</a> has hundreds in the public domain. Choose the <code>.hdr</code> format.</p>
         <p><code>loadTexture</code> loads the file, and <code>readPanorama</code> returns the light from one direction. Multiply it to change the brightness.</p>
         <p>The background is blurry here because the photos are only 1,024 pixels wide. That is enough for light, but a sharp background needs an 8K or 16K photo.</p>
     </div>
     <div>
-    <figure class="dial" id="photo-place" data-frames="[{&quot;value&quot;:&quot;sunset&quot;,&quot;code&quot;:&quot;sunset.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-0.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo sunset.&quot;},{&quot;value&quot;:&quot;sunrise&quot;,&quot;code&quot;:&quot;sunrise.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-1.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo sunrise.&quot;},{&quot;value&quot;:&quot;city&quot;,&quot;code&quot;:&quot;city.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-2.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo city.&quot;}]">
+    <figure class="dial" id="photo-place" data-frames="[{&quot;value&quot;:&quot;sunset&quot;,&quot;code&quot;:&quot;sunset.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-0.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo sunset.&quot;},{&quot;value&quot;:&quot;sunrise&quot;,&quot;code&quot;:&quot;sunrise.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-1.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo sunrise.&quot;},{&quot;value&quot;:&quot;city&quot;,&quot;code&quot;:&quot;city.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-2.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo city.&quot;},{&quot;value&quot;:&quot;room&quot;,&quot;code&quot;:&quot;room.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-3.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo room.&quot;}]">
         <img src="assets/img/photo-place-0.webp" alt="A plaster, a red and a chrome ball, lit by and in front of the photo sunset." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-photo-place">photo</label><input id="d-photo-place" type="range" min="0" max="2" value="0" aria-valuetext="sunset"><output for="d-photo-place">sunset</output></div>
+        <div class="controls"><label for="d-photo-place">photo</label><input id="d-photo-place" type="range" min="0" max="3" value="0" aria-valuetext="sunset"><output for="d-photo-place">sunset</output></div>
     </figure>
     <div class="code" data-for="photo-place"><pre>const photo = await loadTexture('<b>sunset.hdr</b>');
 const environment = `
@@ -317,7 +317,7 @@ const scene = {map, surfaceMaterial, environment, textures: {photo}};</pre></div
     <h2>Performance</h2>
     <p>Sampling a light adds time to each sample, but the image needs far fewer samples than with an emissive shape, so the total time is usually shorter.</p>
     <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
-    <p>Photos taken outdoors work best as light. Rooms and studios with several lamps can need 100 times as many samples, because the renderer only looks for up to three bright areas in the sky. For those, use <code>lights</code>.</p>
+    <p>For a sky that uses <code>readPanorama</code>, the renderer measures how bright each part is and checks the bright parts directly, as it does with <code>lights</code>. Photos of studios and rooms with many lamps work as well as photos taken outdoors.</p>
 </section>
 
 <section>

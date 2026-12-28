@@ -4,7 +4,7 @@ import {dial, float, FRESH, run, SOFTEN, SPREAD, still} from './tools.js';
 // The page's build reads this file too, but only for its code. Photos load where they are rendered.
 const load = async file => typeof window === 'undefined' ? {} :
     (await import('../../src/load-textures.ts')).loadTexture(new URL(`../assets/photos/${file}`, import.meta.url));
-const photos = Object.fromEntries(await Promise.all(['sunset', 'sunrise', 'city'].map(async name => [name, await load(`${name}.hdr`)])));
+const photos = Object.fromEntries(await Promise.all(['sunset', 'sunrise', 'city', 'room'].map(async name => [name, await load(`${name}.hdr`)])));
 
 const balls = {
     map: `

@@ -1,3 +1,4 @@
+const int WHOLE_SKY = -1; // all that environment() draws, by a table of how bright each part is
 const int SUN_LOBE = 0; // a sun that environment() draws, as a rounded lobe of directions
 const int SUN_DISC = 1; // a sun that the renderer draws
 const int BALL = 2;     // a sphere or a spot
@@ -18,6 +19,7 @@ struct Light {
 };
 
 #include <lightConstants>
+#include <skyLight>
 
 #ifdef LIGHT_COUNT
 const float NO_LAMP = 1e30;
@@ -362,6 +364,9 @@ vec3 directionAround(vec3 axis, float drop, float turn) {
 
 // A direction from a point toward a random part of a light.
 vec3 sampleLight(Light light, vec3 point, vec2 sampleUV) {
+#ifdef SKY_LIGHT
+    if (light.kind == WHOLE_SKY) return sampleSky(sampleUV);
+#endif
     if (light.kind == PANEL) {
         vec2 place = 2.0 * sampleUV - 1.0;
 #ifdef SPREAD_LIGHTS
@@ -391,6 +396,9 @@ vec3 sampleLight(Light light, vec3 point, vec2 sampleUV) {
 
 // The density of sampleLight() at a direction.
 float lightPdf(Light light, vec3 point, vec3 direction) {
+#ifdef SKY_LIGHT
+    if (light.kind == WHOLE_SKY) return skyPdf(direction);
+#endif
     if (light.kind == PANEL) {
         vec2 place;
         float dist = panelDistance(light, point, direction, place), area = 4.0;
@@ -465,6 +473,10 @@ bool narrowTo(inout Light light, vec3 point) {
 
 LightView viewLight(Light light, vec3 point, vec3 normal) {
     LightView view;
+#ifdef SKY_LIGHT
+    // The sky is all around, so judge it by its average. Its size is that of its bright parts together.
+    if (light.kind == WHOLE_SKY) return LightView(normal == vec3(0.0) ? vec3(0.0, 1.0, 0.0) : normal, light.size, 1.0, luma(light.radiance) * PI);
+#endif
     float wide; // sine of the angle it fills, from its middle to its edge
     float glow;
     if (light.kind < BALL) {
