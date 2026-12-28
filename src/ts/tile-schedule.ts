@@ -2,31 +2,39 @@ import type {RenderTile} from './render-buckets.js';
 
 const MAX_SAMPLES_PER_SWEEP = 8;
 
+// The first progressive sweeps end here, so that a picture shows up soon.
+const FIRST_SWEEP_ENDS = [1, 2, 4];
+
 /**
- * Samples per pixel completed after a progressive sweep (1-based): 1, 2, 4, 8, then 8 more
- * per sweep, capped at the total. A serial render finishes in one sweep.
+ * Samples per pixel after the sweep that follows `completed` samples: 1, 2, 4, 8, then 8 more per sweep. A serial
+ * render takes all of them in one sweep. Either way, sweeps also end at every multiple of stopEvery, and at the total.
  */
-function sweepEnd(sweep: number, samplesPerTile: number, progressive: boolean) {
-    if (!progressive) return samplesPerTile;
-    const end = sweep <= 4 ? 2 ** (sweep - 1) : MAX_SAMPLES_PER_SWEEP * (sweep - 3);
-    return Math.min(end, samplesPerTile);
+function sweepEnd(completed: number, samplesPerTile: number, progressive: boolean, stopEvery: number) {
+    const nextMultiple = (of: number) => of * (Math.floor(completed / of) + 1);
+    const end = progressive ? FIRST_SWEEP_ENDS.find(first => first > completed) ?? nextMultiple(MAX_SAMPLES_PER_SWEEP) : samplesPerTile;
+    return Math.min(end, nextMultiple(stopEvery), samplesPerTile);
 }
 
-/** The first sweep whose end reaches samplesPerTile. */
-export function countSweeps(samplesPerTile: number, progressive: boolean) {
-    if (!progressive || samplesPerTile <= 1) return 1;
-    if (samplesPerTile <= MAX_SAMPLES_PER_SWEEP) return Math.ceil(Math.log2(samplesPerTile)) + 1;
-    return 3 + Math.ceil(samplesPerTile / MAX_SAMPLES_PER_SWEEP);
+/** How many sweeps reach samplesPerTile. */
+export function countSweeps(samplesPerTile: number, progressive: boolean, stopEvery = samplesPerTile) {
+    const multiplesBefore = (of: number) => Math.floor((samplesPerTile - 1) / of);
+    if (!progressive) return multiplesBefore(stopEvery) + 1;
+    // Count an end that has two reasons once.
+    const first = FIRST_SWEEP_ENDS.filter(end => end < samplesPerTile && end % stopEvery).length;
+    const shared = stopEvery * MAX_SAMPLES_PER_SWEEP / [8, 4, 2, 1].find(divisor => stopEvery % divisor === 0)!;
+    return first + multiplesBefore(MAX_SAMPLES_PER_SWEEP) + multiplesBefore(stopEvery) - multiplesBefore(shared) + 1;
 }
 
 /**
  * The draws of a render. `sample` is the last of the `count` samples that a draw takes. samplesPerDraw picks how many
- * a tile takes next, just before that draw.
+ * a tile takes next, just before that draw. Every tile stops at each multiple of stopEvery before any goes on.
  */
-export function* tileSamples(buckets: RenderTile[], samplesPerTile: number, progressive: boolean, samplesPerDraw = (_tileIndex: number) => 1) {
+export function* tileSamples(
+    buckets: RenderTile[], samplesPerTile: number, progressive: boolean, samplesPerDraw = (_tileIndex: number) => 1, stopEvery = samplesPerTile,
+) {
     let completed = 0;
     for (let sweep = 1; completed < samplesPerTile; sweep++) {
-        const target = sweepEnd(sweep, samplesPerTile, progressive);
+        const target = sweepEnd(completed, samplesPerTile, progressive, stopEvery);
         for (const [tileIndex, bucket] of buckets.entries()) {
             for (let sample = completed; sample < target;) {
                 const first = sample + 1;

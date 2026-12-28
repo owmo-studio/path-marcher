@@ -69,6 +69,18 @@ export interface RenderOptions {
      * are yours to keep.
      */
     onTile?: (tile: RenderPasses) => void;
+    /**
+     * Give the passes to onExport each time the whole image has this many more samples, and once more when it is
+     * complete. 64 exports after 64, 128, 192 samples and so on. The final picture stays the same. Each export
+     * copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
+     */
+    exportEvery?: number;
+    /**
+     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many each pixel
+     * has, and equals the total in the last export. The arrays are yours to keep. If this returns a promise,
+     * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
+     */
+    onExport?: (passes: RenderPasses) => unknown;
 }
 
 export interface Renderer {
@@ -95,7 +107,7 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile} = options;
+    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -105,6 +117,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     if (!Number.isSafeInteger(requested) || requested < 1) throw Error(`samplesPerDraw must be a positive integer, received ${requested}`);
     const samplesPerTile = samples;
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
+    if (exportEvery !== undefined && (!Number.isSafeInteger(exportEvery) || exportEvery < 1)) throw Error(`exportEvery must be a positive integer, received ${exportEvery}`);
+    if (!exportEvery !== !onExport) throw Error('exportEvery and onExport need each other: one says how often to export, the other takes the passes');
+    if (exportEvery && !passes.length) throw Error("exportEvery needs passes to export, such as passes: ['beauty']");
+    if (exportEvery && onTile) throw Error('exportEvery and onTile cannot be combined, because onTile keeps no passes of the whole image');
 
     const scene = defineScene(options.scene);
     const samplesPerDraw = scene.fog ? 1 : requested;
@@ -119,6 +135,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const buckets = renderBuckets(resolution, tileSize);
     if (!buckets.length) throw Error('Invalid tile count');
 
+    const totalSweeps = countSweeps(samplesPerTile, progressive, exportEvery);
     const resources = new GLResources(GL);
     let draw: ReturnType<typeof makeDrawPass>;
     let view: ReturnType<typeof makeViewPass>;
@@ -130,7 +147,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan);
         draw = makeDrawPass({
             textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: progressive && samplesPerTile > 1 && buckets.length > 1, draws, keep,
+            keepSweepHistory: totalSweeps > 1 && buckets.length > 1, draws, keep,
         });
         view = makeViewPass({resources, SHADERS});
         const error = GL.getError();
@@ -151,8 +168,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     }
 
     const pacer = makeDrawPacer(samplesPerDraw);
-    const schedule = tileSamples(buckets, samplesPerTile, progressive, pacer.next);
-    const totalSweeps = countSweeps(samplesPerTile, progressive);
+    const schedule = tileSamples(buckets, samplesPerTile, progressive, pacer.next, exportEvery);
     // Each tile sample fences its GPU work. Once STEPS_IN_FLIGHT fences are pending, the next sample
     // waits for the oldest without blocking the page. The final fence marks the canvas ready.
     const pending: {fence: WebGLSync; final: boolean; tileIndex: number; count: number; queued: number}[] = [];
@@ -160,6 +176,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const finished = buckets.map(() => 0);
     let submittedFinal = false;
     let captureReady = false;
+    // An export starts once the draws before it have finished. No others are queued until it's over.
+    let exporting: 'no' | 'due' | 'busy' = 'no';
+    let exportFailure: {error: unknown} | undefined;
     let disposed = false;
 
     function hasInitialSize() {
@@ -194,6 +213,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         if (!fence) throw Error('Could not fence tile draw');
         pending.push({fence, final, tileIndex, count, queued: performance.now()});
         submittedFinal = final;
+        if (exportEvery && present && tileIndex === buckets.length - 1 && (final || sample % exportEvery === 0)) exporting = 'due';
         GL.flush();
         onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
         if (onTile && !disposed && sample === samplesPerTile) {
@@ -222,23 +242,42 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         if (error !== GL.NO_ERROR) throw Error(`Could not ${task} (WebGL 0x${error.toString(16)})`);
     }
 
+    function readPasses(region?: Partial<PassRegion>): RenderPasses {
+        assertUsable();
+        if (onTile) throw Error('Nothing to read. onTile takes the passes as each tile finishes, so none are kept');
+        if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
+        const area = resolveRegion('readPasses', resolution, region);
+        const tiles = buckets.flatMap((bucket, i) => {
+            const x = Math.max(area.x, bucket.x), y = Math.max(area.y, bucket.y);
+            const width = Math.min(area.x + area.width, bucket.x + bucket.size) - x;
+            const height = Math.min(area.y + area.height, bucket.y + bucket.size) - y;
+            return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
+        });
+        const collected = collectPasses(plan, image => draw.readKept(image, area));
+        assertNoError('read the passes');
+        return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, ...collected};
+    }
+
+    function runExport() {
+        exporting = 'busy';
+        const finish = () => { exporting = 'no'; };
+        try {
+            const result = onExport!(readPasses()) as PromiseLike<unknown> | undefined;
+            if (typeof result?.then !== 'function') return finish();
+            result.then(finish, error => {
+                exportFailure = {error};
+                // step() reports it, but nothing calls that after dispose().
+                if (disposed) throw error;
+            });
+        } catch (error) {
+            exportFailure = {error};
+            throw error;
+        }
+    }
+
     return {
         renders: countRenders(plan),
-        readPasses(region) {
-            assertUsable();
-            if (onTile) throw Error('Nothing to read. onTile takes the passes as each tile finishes, so none are kept');
-            if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
-            const area = resolveRegion('readPasses', resolution, region);
-            const tiles = buckets.flatMap((bucket, i) => {
-                const x = Math.max(area.x, bucket.x), y = Math.max(area.y, bucket.y);
-                const width = Math.min(area.x + area.width, bucket.x + bucket.size) - x;
-                const height = Math.min(area.y + area.height, bucket.y + bucket.size) - y;
-                return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
-            });
-            const collected = collectPasses(plan, image => draw.readKept(image, area));
-            assertNoError('read the passes');
-            return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, ...collected};
-        },
+        readPasses,
         present(beauty, region) {
             assertUsable();
             const area = resolveRegion('present', resolution, region);
@@ -252,6 +291,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         step(): boolean {
             assertUsable();
             if (captureReady) return true;
+            if (exportFailure) throw exportFailure.error;
+            if (exporting === 'busy') return false;
             const finishedDraws: typeof pending = [];
             while (pending.length) {
                 const {fence, final} = pending[0];
@@ -262,15 +303,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 }
                 GL.deleteSync(fence);
                 finishedDraws.push(pending.shift()!);
-                if (final) {
-                    captureReady = true;
-                    return true;
-                }
             }
             pacer.finished(finishedDraws, performance.now());
+            if (exporting === 'due' && !pending.length) runExport();
             // A callback may dispose the renderer.
-            while (!disposed && !submittedFinal && pending.length < STEPS_IN_FLIGHT) submit();
-            return false;
+            while (!disposed && !submittedFinal && exporting === 'no' && pending.length < STEPS_IN_FLIGHT) submit();
+            captureReady = !disposed && submittedFinal && exporting === 'no' && !pending.length;
+            return captureReady;
         },
         dispose,
     };
