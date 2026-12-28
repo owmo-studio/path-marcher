@@ -8,7 +8,7 @@ window.long = async (name, {width, height, samples}) => {
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), frames = {};
     const wanted = new Set();
     for (let n = samples; n >= 64; n /= 4) wanted.add(n);
-    const renderer = createRenderer(gl, {scene, samples, ...options, passes: ['beauty'], tileSize: Math.max(width, height),
+    const renderer = createRenderer(gl, {scene, samples, noiseThreshold: 0, ...options, passes: ['beauty'], tileSize: Math.max(width, height),
         onProgress: ({sample}) => { if (wanted.delete(sample)) frames[sample] = renderer.readPasses().beauty; }});
     const channel = new MessageChannel(), start = performance.now();
     while (!renderer.step()) await new Promise(resolve => { channel.port1.onmessage = resolve; channel.port2.postMessage(0); });

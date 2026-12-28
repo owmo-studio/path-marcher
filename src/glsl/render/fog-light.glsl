@@ -16,7 +16,7 @@ vec3 scatterFrom(vec3 direction, vec2 random) {
 // pixels, because a GPU keeps neighboring pixels waiting for the longest path among them. Paths soon
 // leave mist that thins with height, so this would only add grain there.
 bool stopsScattering(int scatters, out float weight) {
-    uint turn = uint(CURRENT_SAMPLE);
+    uint turn = uint(SAMPLE_NUMBER);
     bool endless = FOG_FALLOFF == 0.0, rare = endless && scatters == 8, rarer = endless && scatters == 24;
     weight = rare || rarer ? 4.0 : 1.0;
     return (rare && turn % 4u != 2u) || (rarer && turn % 16u != 10u);

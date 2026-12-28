@@ -57,16 +57,36 @@ compares the two and throws if it is smaller.
 blends color steps count pixels in the whole image, so regions join without a seam. Their place reaches the shaders as
 uniforms, never as constants: every region then runs the same program and rounds in the same way.
 
+**Noise.** By default, blocks of 8 × 8 pixels stop once they are clean (`src/ts/adaptive-render.ts`). Every pixel takes
+its samples in the usual order, so a block that stopped at 512 matches a render of 512 samples. In fog on a
+Mac's GPU, a few paths go another way, most likely because the two shaders round differently. How it works:
+
+- All blocks take 64 samples first, in short rounds so that the picture shows up soon. After each later round, a shader
+  measures how much a block changed on screen, after `displayTransform`. From that follow the noise that is left and
+  the samples that are missing. Single bright dots count for more than their share, or they would stay in "clean" blocks.
+- A block counts as clean together with the ones around it. Judged alone, blocks that happened to look clean stopped too soon.
+- The noisy blocks of the whole canvas are drawn side by side, as points in one texture. When few are left, each gets
+  many places there and takes different samples in each. A draw takes as long as its longest path, so a small draw would leave
+  the GPU idle. Drawing them in place took twice as long.
+- While a round would skip less than 15% of its samples, all blocks take it, and whole tiles are drawn as on the plain
+  path. Blocks side by side took up to 1.2 times as long for the same samples, in fog. The noise is still measured, so
+  blocks stop as soon as it is worth it. Light beams in fog never get there, and take about as long as without the checks.
+- The measurements come back through a buffer behind a fence. Waiting for them directly took 91% of the time in an early
+  try.
+- With `progressive: false`, each tile is judged by itself, so that nothing larger than a tile has to be kept. Regions are
+  judged by themselves too. Blocks at their edges can then stop at other counts.
+- `noiseThreshold: 0`, or no more `samples` than `minSamples`, takes the plain path below.
+
 **Steps.** Each `step()` draws at most one tile, with one sample per pixel or up to `samplesPerDraw`, and
 returns `true` once the image is ready to capture. Dispose the renderer when it finishes, stops early or
 fails. If the canvas changes size, `step()` releases everything and throws, so create a new renderer.
 
-**Order.** Tiles are 512 pixels wide by default. Progressive rendering reaches 1, 2, 4 and 8 samples per
+**Order.** Tiles are 512 pixels wide by default. With `noiseThreshold: 0`, progressive rendering reaches 1, 2, 4 and 8 samples per
 pixel, then adds up to 8 at a time. With `exportEvery`, all tiles also stop at each multiple of it. Two draws
 stay queued so that the GPU doesn't wait between frames, and `onProgress` reports a sample when it's queued, not
 when it's done.
 
-**Several samples per draw.** With `samplesPerDraw` above 1, rays march 64 steps at a time and a pixel starts its
+**Several samples per draw.** With `noiseThreshold: 0` and `samplesPerDraw` above 1, rays march 64 steps at a time and a pixel starts its
 next sample as soon as a path ends. GLSL variables that a scene keeps outside its functions then carry over from one
 sample to the next, so set them again at bounce 0. The renderer times its draws and keeps each one under about a
 quarter of a second. Scenes with fog always take one sample per draw. More than one lost the WebGL context there on
@@ -74,7 +94,7 @@ an M1 Pro, even with 128 pixel tiles, and nobody knows why yet.
 
 **Random numbers.** Each pixel uses its own scrambled Sobol sequence, and each event in a path has a fixed
 place in it. The pixel and the sample number decide every value, so tile size and order never change the
-image.
+samples of a pixel.
 
 **Bounces.** A path can hit up to 64 surfaces, including the first. After the fourth, dim paths may stop early,
 which keeps the average brightness. A scatter in fog also counts as a hit.

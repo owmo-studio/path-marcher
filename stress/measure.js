@@ -23,10 +23,10 @@ function withoutChecks(gl) {
 
 /** Leave out the first samples, so that several renders can share the work on one picture. */
 function startAfter(gl, skip) {
-    const original = gl.shaderSource.bind(gl), first = 'uint(CURRENT_SAMPLE - 1)';
+    const original = gl.shaderSource.bind(gl), first = 'uint(SAMPLE_NUMBER - 1)';
     gl.shaderSource = (shader, source) => {
         if (source.includes('sampleCameraPixel(') && !source.includes(first)) throw Error(`The sample numbers have changed: "${first}" is gone`);
-        original(shader, source.replace(first, `uint(CURRENT_SAMPLE - 1 + ${skip})`));
+        original(shader, source.replace(first, `uint(SAMPLE_NUMBER - 1 + ${skip})`));
     };
 }
 
@@ -42,7 +42,8 @@ export async function render({scene, width, height, options = {}}, samples, {at 
     const wanted = new Set(at), frames = {};
     const before = performance.now();
     const renderer = createRenderer(gl, {
-        scene, samples, passes: ['beauty'], tileSize: Math.max(canvas.width, canvas.height), presentation: {displayTransform: film},
+        // Every pixel needs all samples, because the noise of two halves is compared.
+        scene, samples, noiseThreshold: 0, passes: ['beauty'], tileSize: Math.max(canvas.width, canvas.height), presentation: {displayTransform: film},
         ...options, ...more,
         onProgress: ({sample, tileIndex, tileCount}) => { if (tileIndex === tileCount - 1 && wanted.delete(sample)) frames[sample] = renderer.readPasses().beauty; },
     });

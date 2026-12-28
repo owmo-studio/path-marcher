@@ -15,10 +15,23 @@ export interface RenderProgress {
     totalSweeps: number;
     sweepStart: number;
     sweepEnd: number;
+    /** The share of the render that is done, from 0 to 1. With adaptive sampling it's an estimate, because nobody knows yet how many samples the noisy parts need. */
+    done: number;
 }
 export interface RenderOptions {
     scene?: Partial<Scene>;
+    /** The most samples that a pixel gets. Clean parts of the picture stop earlier, unless noiseThreshold is 0. */
     samples: number;
+    /**
+     * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
+     * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
+     * much, for up to four times the samples, and may need more `samples` too. Higher values are faster. Noise counts as
+     * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
+     * pixel gets all samples. Default: 1.
+     */
+    noiseThreshold?: number;
+    /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */
+    minSamples?: number;
     tileSize?: number;
     /**
      * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
@@ -27,7 +40,7 @@ export interface RenderOptions {
      * first. The picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
      * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
      * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
-     * them again at bounce 0. Default: 1.
+     * them again at bounce 0. Only for renders with `noiseThreshold: 0`, because others were slower with it. Default: 1.
      */
     samplesPerDraw?: number;
     progressive?: boolean;
@@ -58,14 +71,14 @@ export interface RenderOptions {
      */
     onTile?: (tile: RenderPasses) => void;
     /**
-     * Give the passes to onExport each time the whole image has this many more samples, and once more when it is
-     * complete. 64 exports after 64, 128, 192 samples and so on. The final picture stays the same. Each export
-     * copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
+     * Give the passes to onExport each time the image has this many more samples, and once more when it is
+     * complete. 64 exports after 64, 128, 192 samples and so on. Parts that are clean by then have fewer. The final picture
+     * stays the same. Each export copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
      */
     exportEvery?: number;
     /**
-     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many each pixel
-     * has, and equals the total in the last export. The arrays are yours to keep. If this returns a promise,
+     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many the pixels
+     * have at most. The arrays are yours to keep. If this returns a promise,
      * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
      */
     onExport?: (passes: RenderPasses) => unknown;
@@ -76,6 +89,14 @@ export interface RenderOptions {
      * picture. Left out, the canvas shows the whole picture.
      */
     region?: RenderRegion;
+}
+/** Samples and noise in blocks of blockSize × blockSize pixels, row by row from the lower left. Noise is Infinity until it is measured. */
+export interface BlockNoise {
+    blockSize: number;
+    columns: number;
+    rows: number;
+    samples: Int32Array;
+    noise: Float32Array;
 }
 export interface Renderer {
     /**
@@ -96,6 +117,11 @@ export interface Renderer {
      * for the whole canvas or once for each region of it. Later steps draw over it.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
+    /**
+     * The samples that each block of pixels has, and the noise that's left in it, on the scale of noiseThreshold. Blocks
+     * count from the lower left. Undefined if every pixel gets all samples.
+     */
+    readNoise(): BlockNoise | undefined;
     dispose(): void;
 }
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */

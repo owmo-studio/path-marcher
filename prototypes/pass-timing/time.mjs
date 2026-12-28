@@ -60,7 +60,7 @@ async function render({root, against, other, scene, passes, samplesPerDraw = 1, 
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER), most = gl.getParameter(gl.MAX_DRAW_BUFFERS);
     const queued = [], before = performance.now();
-    const renderer = createRenderer(gl, {...image.options, scene: image.scene, samples, samplesPerDraw, tileSize: tile, progressive: false, passes, onProgress: () => queued.push(performance.now())});
+    const renderer = createRenderer(gl, {...image.options, scene: image.scene, samples, noiseThreshold: 0, samplesPerDraw, tileSize: tile, progressive: false, passes, onProgress: () => queued.push(performance.now())});
     // Only this version tells how many renders the passes take.
     if (Boolean(other) === 'renders' in renderer) throw Error(`The ${other ? 'other' : 'current'} version is not the one that loaded`);
     const channel = new MessageChannel();

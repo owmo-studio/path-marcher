@@ -15,6 +15,7 @@ import uniforms from '../glsl/common/uniforms.glsl';
 
 // Vertex
 import quad from '../glsl/common/quad.vert.glsl';
+import blocks from '../glsl/common/blocks.vert.glsl';
 
 // Library
 import lib_noise from '../glsl/library/noise.glsl';
@@ -52,6 +53,9 @@ import geometricAttenuation from '../glsl/render/bsdf-geometry.glsl';
 import pass_draw from '../glsl/passes/draw.glsl';
 import pass_view from '../glsl/passes/view.glsl';
 import pass_post from '../glsl/passes/post.glsl';
+import pass_gather_slots from '../glsl/passes/gather-slots.glsl';
+import pass_noise from '../glsl/passes/noise.glsl';
+import pass_noise_blocks from '../glsl/passes/noise-blocks.glsl';
 import pass_sky_scan from '../glsl/passes/sky-scan.glsl';
 import defaultDisplay from '../glsl/passes/default-display.glsl';
 
@@ -194,6 +198,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
 export interface Shaders {
     vert: {
         quad: string;
+        blocks: string;
     };
     pass: {
         draw: string;
@@ -201,6 +206,10 @@ export interface Shaders {
         moreDraws: string[];
         view: string;
         post: string;
+        /** Measure the noise of each pixel, then average it over blocks. */
+        noise: string;
+        gatherSlots: string;
+        noiseBlocks: string;
     };
 }
 
@@ -234,11 +243,12 @@ export function makeShaders(
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
     sky?: SkyLight,
+    blockSize?: number,
 ): Shaders {
     const {map, touchingGlass, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
     const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
-        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures),
+        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images), ...blockSize && {DRAWS_BLOCKS: true}}, name: 'draw', textures: declareTextures(textures),
         modules: {
             map, surfaceMaterial, environment, cutFace, sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
@@ -248,12 +258,16 @@ export function makeShaders(
     return {
         vert: {
             quad: assembleShader(quad, {name: 'quad', defines}),
+            blocks: assembleShader(blocks, {name: 'blocks', defines: {...defines, BLOCK_SIZE: blockSize ?? 0}}),
         },
         pass: {
             draw,
             moreDraws,
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
+            noise: assembleShader(pass_noise, {library, defines, name: 'noise', modules: {displayTransform}}),
+            gatherSlots: assembleShader(pass_gather_slots, {defines: {...defines, BLOCK_SIZE: blockSize ?? 0}, name: 'gather-slots'}),
+            noiseBlocks: assembleShader(pass_noise_blocks, {defines: {...defines, BLOCK_SIZE: blockSize ?? 0}, name: 'noise-blocks'}),
         },
     };
 }

@@ -13,7 +13,8 @@ const render = async (name, samples, scale, finish) => {
     canvas.height = Math.round(height * scale);
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
     const before = performance.now();
-    const renderer = createRenderer(gl, {scene, samples, progressive: false, presentation: {displayTransform: film}, ...options});
+    // Every pixel gets all samples, so that the counts on the pages are exact and noise can be measured from two renders.
+    const renderer = createRenderer(gl, {scene, samples, noiseThreshold: 0, progressive: false, presentation: {displayTransform: film}, ...options});
     const start = performance.now();
     const setup = (start - before) / 1000;
     try {

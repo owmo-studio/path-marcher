@@ -66,6 +66,7 @@ export declare function assembleShader(source: string, options?: ShaderOptions):
 export interface Shaders {
     vert: {
         quad: string;
+        blocks: string;
     };
     pass: {
         draw: string;
@@ -73,6 +74,10 @@ export interface Shaders {
         moreDraws: string[];
         view: string;
         post: string;
+        /** Measure the noise of each pixel, then average it over blocks. */
+        noise: string;
+        gatherSlots: string;
+        noiseBlocks: string;
     };
 }
 export interface PresentationOptions {
@@ -94,5 +99,5 @@ export declare function makeSkyScan(scene: Scene, shape: {
     vert: string;
     frag: string;
 };
-export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines, plan?: PassPlan, sky?: SkyLight): Shaders;
+export declare function makeShaders(scene?: Partial<Scene>, limits?: BounceLimits & MarchLimits, { displayTransform, postShader }?: PresentationOptions, library?: string, defines?: ShaderDefines, plan?: PassPlan, sky?: SkyLight, blockSize?: number): Shaders;
 export {};

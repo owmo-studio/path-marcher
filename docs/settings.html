@@ -71,7 +71,8 @@
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>scene</code></td><td>A grey sphere</td><td>The <a href="#scene">scene</a> to render.</td></tr>
-            <tr><td><code>samples</code></td><td>Required</td><td>Light paths per pixel. More samples reduce noise.</td></tr>
+            <tr><td><code>samples</code></td><td>Required</td><td>The most light paths per pixel. More samples reduce noise. Clean parts of the image stop earlier.</td></tr>
+            <tr><td><code>noiseThreshold</code></td><td>1</td><td>How much noise may be left. Lower values are cleaner, and higher values are faster. 0 gives every pixel all samples. See <a href="clean-images.html#noise-threshold">Noise threshold</a>.</td></tr>
             <tr><td><code>progressive</code></td><td>true</td><td>Renders the whole image and refines it. <code>false</code> completes one tile at a time.</td></tr>
             <tr><td><code>tileSize</code></td><td>512</td><td>Width and height of a tile in pixels. Smaller tiles keep the computer more responsive.</td></tr>
             <tr><td><code>presentation.displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
@@ -237,13 +238,14 @@
             <tr><td><code>marchLimits.stepScale</code></td><td>1</td><td>Multiplies the length of every step. Lower it if deformed shapes have holes or torn edges.</td></tr>
             <tr><td><code>marchLimits.cutFaceReach</code></td><td>15</td><td>For scenes with <code>nextCutFace</code>. The distance from a surface within which rays stop at every cell wall.</td></tr>
             <tr><td><code>marchLimits.longerSteps</code></td><td>false</td><td>Lets rays try steps longer than the distance to the nearest shape. This can be faster, but deformed shapes can lose thin parts and edges.</td></tr>
-            <tr><td><code>samplesPerDraw</code></td><td>1</td><td>The most samples per pixel in one draw of a tile. A value of 8 can be <a href="speed.html#samples-per-draw">faster</a> with detailed shapes or glass.</td></tr>
+            <tr><td><code>minSamples</code></td><td>64</td><td>The fewest samples per pixel before a part of the image can stop. Higher values find <a href="clean-images.html#noise-threshold">rare bright dots</a> more reliably.</td></tr>
+            <tr><td><code>samplesPerDraw</code></td><td>1</td><td>The most samples per pixel in one draw of a tile. With <code>noiseThreshold: 0</code>, a value of 8 can be <a href="speed.html#samples-per-draw">faster</a> with detailed shapes.</td></tr>
             <tr><td><code>presentation.postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
             <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
             <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the viewpoint sideways, to render one view at a time. Everything is in focus, whatever <code>fStop</code> is, and the camera can’t be orthographic.</td></tr>
             <tr><td><code>stereo</code></td><td>None</td><td>Renders many views at once, for 3D TVs, light field displays and lenticular prints. See <a href="#stereo">Stereo settings</a>.</td></tr>
-            <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are rendered.</td></tr>
+            <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are rendered. <code>done</code> goes from 0 to 1 and is an estimate, because the noisy parts decide how long the render takes.</td></tr>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
             <tr><td><code>exportEvery</code></td><td>None</td><td>The number of samples between <a href="passes.html#during">exports during a render</a>. Requires <code>passes</code> and <code>onExport</code>.</td></tr>
             <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>

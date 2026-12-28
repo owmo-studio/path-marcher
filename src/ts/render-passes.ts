@@ -26,7 +26,10 @@ export interface PassRegion {
 
 /** The passes that were asked for, bottom row first. */
 export interface RenderPasses extends PassRegion {
-    /** The fewest samples per pixel anywhere in the region. Tiles differ while a render is under way. */
+    /**
+     * The samples per pixel that the whole region has. Clean parts stop at fewer, unless noiseThreshold is 0, so this is the most that
+     * any pixel has. 0 while part of it has none.
+     */
     samples: number;
     /** Each tile's part of the region, with the samples per pixel behind it. 0 means nothing is finished there yet. */
     tiles: (PassRegion & {samples: number})[];

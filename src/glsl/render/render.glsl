@@ -28,10 +28,14 @@ vec2 sampleCameraPixel(uvec2 pixel, uint index) {
 
 // Pick the camera ray of the current sample.
 void startSample(out vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
+#ifdef DRAWS_BLOCKS
+    vec2 globalPixel = blockShift + gl_FragCoord.xy;
+#else
     vec2 tileOrigin = round(uvOffset * uCanvasResolution);
     vec2 globalPixel = tileOrigin + gl_FragCoord.xy;
+#endif
     uvec2 pixelIndex = uvec2(globalPixel);
-    vec2 subPixelJitter = sampleCameraPixel(pixelIndex, uint(CURRENT_SAMPLE - 1));
+    vec2 subPixelJitter = sampleCameraPixel(pixelIndex, uint(SAMPLE_NUMBER - 1));
     uv = placeInView(globalPixel, subPixelJitter);
     cameraRayProjection(uv, rayOrigin, rayDirection);
 }

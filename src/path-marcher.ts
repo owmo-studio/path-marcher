@@ -1,4 +1,4 @@
-export {createRenderer, type Renderer, type RenderOptions, type RenderProgress} from './ts/renderer.js';
+export {createRenderer, type BlockNoise, type Renderer, type RenderOptions, type RenderProgress} from './ts/renderer.js';
 export type {PassName, PassRegion, RenderPasses} from './ts/render-passes.js';
 export {defineScene, type Scene} from './ts/scene.js';
 export {DEFAULT_MAX_SURFACE_HITS, DEFAULT_ROULETTE_DEPTH, type BounceLimits} from './ts/bounce-limits.js';

@@ -69,6 +69,7 @@
         <p>Use about 32 samples to set up a scene, 256 to evaluate it, and 1,024 or more for a final render.</p>
         <p>Four times as many samples halve the noise. The difference between 256 and 1,024 is easy to see. Beyond that, each increase takes longer and has less visible effect.</p>
         <p>Use powers of two, such as 256, 512 or 1,024. The samples are then distributed most evenly.</p>
+        <p>In these images, every pixel has the full count. By default, clean parts of an image stop earlier, as described below.</p>
     </div>
     <div>
     <figure class="dial" id="samples" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 16.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 64.&quot;},{&quot;value&quot;:&quot;256&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 256.&quot;},{&quot;value&quot;:&quot;1024&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 1024.&quot;},{&quot;value&quot;:&quot;4096&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-6.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with samples 4096.&quot;}]">
@@ -78,9 +79,30 @@
     </div>
 </section>
 
+<section id="noise-threshold">
+    <h2>Noise threshold</h2>
+    <p>Some parts of an image are clean after a few samples, and others need thousands. The renderer checks the noise while it works. Clean parts stop, and the rest of the time goes to the noisy ones. <code>samples</code> is the most that a pixel can get.</p>
+    <p><code>noiseThreshold</code> sets how clean is clean enough. The default of 1 leaves noise that is hardly visible, and suits most scenes. Change it to match a scene or the purpose of an image:</p>
+    <div class="code"><pre>const renderer = createRenderer(gl, {scene, samples: 8192, noiseThreshold: 0.5});</pre></div>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Image</th><th scope="col">What to change</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Quick preview</strong></td><td><code>noiseThreshold: 2</code>. It leaves about twice the noise and takes up to four times fewer samples.</td></tr>
+            <tr><td><strong>Final print</strong></td><td><code>noiseThreshold: 0.5</code> and 8,192 <code>samples</code> or more. It leaves half the noise, for up to four times the samples.</td></tr>
+            <tr><td><strong>Glass, liquids and other parts that stay grainy</strong></td><td>These parts have reached <code>samples</code>, so only a higher <code>samples</code> helps. A lower threshold doesn’t.</td></tr>
+            <tr><td><strong>Fog</strong></td><td>Mist in daylight stops early like other scenes. Light beams and glowing lamps leave noise in the whole image, so only more <code>samples</code> help there. If that takes too long, try <code>noiseThreshold: 2</code>.</td></tr>
+            <tr><td><strong>Dark image that is brightened later</strong></td><td><code>noiseThreshold: 0.5</code>. Noise counts as <code>displayTransform</code> shows it, so noise in dark areas can appear when you brighten the image, in <code>postShader</code> or another program.</td></tr>
+            <tr><td><strong>A few bright dots in clean areas</strong></td><td><code>minSamples: 256</code>. Every pixel gets at least this many samples, so rare dots are found more reliably. The default is 64.</td></tr>
+            <tr><td><strong>The same samples in every pixel</strong></td><td><code>noiseThreshold: 0</code>. Use it to compare settings, or to render as version 1.6.1 and older did.</td></tr>
+        </tbody>
+    </table></div>
+    <p>You don’t have to turn the check off for scenes where it can’t help. At 64 samples, and again each time the count doubles, the renderer works out how many samples it could skip. Below 15%, it renders the whole image as it would with <code>noiseThreshold: 0</code>, until the next check. Parts that get clean later, such as glass, still stop then.</p>
+    <p>To see where the samples went, call <code>renderer.readNoise()</code> after a render. It returns the samples and the remaining noise of each block of 8 × 8 pixels. If many blocks have as many samples as <code>samples</code> allows, raise it.</p>
+</section>
+
 <section>
     <h2>Typical sample counts</h2>
-    <p>The number of samples depends mostly on the materials and effects in the scene. These counts usually leave little visible noise. Stronger effects need the higher counts.</p>
+    <p>The number of samples depends mostly on the materials and effects in the scene. These values of <code>samples</code> usually leave little visible noise. Stronger effects need the higher counts. A high value costs little where the image is already clean.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Scene contains</th><th scope="col">Samples</th></tr></thead>
         <tbody>
@@ -102,8 +124,8 @@
         <tbody>
             <tr><td><strong>In the whole image</strong></td><td>A small emissive shape lights the scene</td><td><a href="light.html#light-glow">Replace it with a light</a></td></tr>
             <tr><td><strong>Bright dots near glass or shiny metal</strong></td><td>Light focused into small areas</td><td>Use larger lights, or <a href="#clean-dots-demo">increase the roughness for bounced light</a></td></tr>
-            <tr><td><strong>In glass</strong></td><td><code>roughness</code>, <code>cloudiness</code> or <code>dispersion</code></td><td>Use lower values, larger lights or more samples</td></tr>
-            <tr><td><strong>In fog</strong></td><td>Light scattered by the fog</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a></td></tr>
+            <tr><td><strong>In glass</strong></td><td><code>roughness</code>, <code>cloudiness</code> or <code>dispersion</code></td><td>Use lower values, larger lights or higher <code>samples</code></td></tr>
+            <tr><td><strong>In fog</strong></td><td>Light scattered by the fog</td><td>Lower <code>density</code>, <code>forward</code> or <a href="fog.html#fog-scatters"><code>maxScatters</code></a>, or change the <a href="#noise-threshold">noise threshold</a></td></tr>
             <tr><td><strong>In out-of-focus areas</strong></td><td>Small, bright lights</td><td>Use larger, dimmer lights or a higher <code>fStop</code></td></tr>
             <tr><td><strong>In enclosed spaces</strong></td><td>Light only arrives after several bounces</td><td>Use lighter materials or add a large light inside</td></tr>
         </tbody>

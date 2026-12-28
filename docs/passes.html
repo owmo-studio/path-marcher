@@ -143,10 +143,15 @@ downloadFile(await file.finish(), 'render.exr');</pre></div>
         downloadFile(await file.finish(), `render-${passes.samples}.exr`);
     },
 });</pre></div>
-    <p>In each export, every pixel has the same number of samples. The finished image is the same with and without exports.</p>
+    <p><code>passes.samples</code> is the most that any pixel has. Parts that are <a href="clean-images.html#noise-threshold">already clean</a> have fewer. The finished image is the same with and without exports.</p>
     <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy takes 16 bytes per pixel and pass, which is about 130 MB at 4K.</p>
     <p>To display a denoised version, pass it to <a href="#present"><code>renderer.present()</code></a> in <code>onExport</code>. The render draws over it when it continues, but the last one stays.</p>
     <p><code>readPasses()</code> also works at any time during a render. Some tiles may then have more samples than others.</p>
+</section>
+
+<section>
+    <h2>Noise in passes</h2>
+    <p>The renderer stops where the finished image is clean, as described in <a href="clean-images.html#noise-threshold">Noise threshold</a>. It doesn’t check the passes on their own. A single light pass can be noisier than the image, and brightening one makes its noise visible. If you plan to edit passes, set <code>noiseThreshold</code> to 0.5, or to 0 for the same samples in every pixel.</p>
 </section>
 
 <section>
