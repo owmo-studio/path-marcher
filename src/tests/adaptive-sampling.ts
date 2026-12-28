@@ -1,8 +1,8 @@
-import {createRenderer, type PassName, type RenderOptions} from '../path-marcher.js';
+import {createRenderer, type BlockNoise, type PassName, type Renderer, type RenderOptions, type RenderPasses} from '../path-marcher.js';
 import {makeNoisePlan, SAMPLE_STEP} from '../ts/adaptive-sampling';
 import {completeRender} from './complete-render';
 
-const PASSES: PassName[] = ['beauty', 'albedo', 'diffuse', 'specular'];
+const PASSES = ['beauty', 'albedo', 'diffuse', 'specular'] as const satisfies readonly PassName[];
 const SAMPLES = 128, BLOCK = 8;
 
 // A clean sky above, and a floor below that a small lamp lights through a glass ball.
@@ -22,16 +22,16 @@ const scene: RenderOptions['scene'] = {
 
 /** Give the plan numbers with known noise: a clean half, a noisy half, and rare dots in one corner. */
 function testPlan() {
-    const width = 16, height = 16, settings = {samples: 4096, minSamples: 64, threshold: 2};
+    const width = 16, height = 16, settings = {samples: 4096, least: 64, threshold: 2};
     const plan = makeNoisePlan({width, height}, settings);
     // Mean square noise of one sample. A block needs that / 4 samples.
     const spread = Float64Array.from({length: width * height}, (_, i) => i % width < 8 ? 100 : i === width * height - 1 ? 1e6 : 4000);
     while (plan.plan()) {
         if (plan.rounds > 100) throw Error('The plan never ends');
-        const before = plan.taken.slice();
-        if (plan.next.some(count => count < 0 || count % SAMPLE_STEP)) throw Error('Samples must come in whole steps');
+        const before = plan.taken.slice(), measures = plan.measures();
+        if (plan.next.some((count, i) => count < 0 || before[i] >= SAMPLE_STEP && count % SAMPLE_STEP)) throw Error('Samples must come in whole steps');
         plan.finish();
-        plan.measure(Float32Array.from(spread, (value, i) => before[i] ? value * (1 / before[i] - 1 / plan.taken[i]) : 0));
+        if (measures) plan.measure(Float32Array.from(spread, (value, i) => before[i] ? value * (1 / before[i] - 1 / plan.taken[i]) : 0));
     }
     const {taken} = plan, at = (x: number, y: number) => taken[y * width + x];
     if (at(2, 5) !== 64) throw Error(`A clean block took ${at(2, 5)} samples`);
@@ -43,39 +43,97 @@ function testPlan() {
 /** Clean parts stop early, and every pixel has the same light as an even render with as many samples. */
 export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     testPlan();
+    const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+    let renderer: Renderer;
     const render = async (options: Partial<RenderOptions>) => {
-        const renderer = createRenderer(gl, {scene, samples: SAMPLES, passes: PASSES, ...options});
+        let done = 0;
+        renderer = createRenderer(gl, {scene, samples: SAMPLES, passes: [...PASSES], noiseThreshold: 2, ...options, onProgress(progress) {
+            if (!(progress.done >= done && progress.done <= 1)) throw Error(`The share that is done went from ${done} to ${progress.done}`);
+            done = progress.done;
+        }});
         try {
             await completeRender(renderer);
-            const {beauty, albedo, diffuse, specular} = renderer.readPasses();
-            return {images: [beauty!, albedo!, diffuse!, specular!], noise: options.noiseThreshold ? renderer.readNoise() : undefined};
+            if (Math.abs(done - 1) > 1e-9) throw Error(`A finished render reported ${done} as done`);
+            const picture = new Uint8Array(width * height * 4);
+            gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+            return {passes: options.onTile ? undefined : renderer.readPasses(), noise: renderer.readNoise()!, picture};
         } finally {
             renderer.dispose();
         }
     };
-    const adaptive = await render({noiseThreshold: 3}), {columns, rows, samples, noise} = adaptive.noise!;
+    const even = new Map<number, RenderPasses>();
+    /** Compare each block with an even render that has as many samples. `limit` is for passes taken partway. */
+    const matchEven = async (label: string, passes: RenderPasses, {columns, samples}: BlockNoise, limit = Infinity) => {
+        for (const count of new Set(samples.map(count => Math.min(count, limit)))) {
+            if (!even.has(count)) even.set(count, (await render({samples: count, noiseThreshold: 0})).passes!);
+            for (const name of PASSES) {
+                const expected = even.get(count)![name]!;
+                passes[name]!.forEach((value, k) => {
+                    const pixel = k >> 2, block = Math.floor(Math.floor(pixel / width) / BLOCK) * columns + Math.floor(pixel % width / BLOCK);
+                    if (Math.min(samples[block], limit) === count && !(Math.abs(value - expected[k]) <= 1e-4 * Math.max(1, Math.abs(value)))) {
+                        throw Error(`${label}: ${name} at ${k} is ${value} after ${count} samples, but ${expected[k]} in an even render`);
+                    }
+                });
+            }
+        }
+    };
+    const expectSameCounts = (label: string, {samples}: BlockNoise) => {
+        if (samples.some((count, i) => count !== plain.noise.samples[i])) throw Error(`${label} changed how many samples blocks took`);
+    };
+
+    const plain = await render({}), {samples, noise} = plain.noise;
     const counts = [...new Set(samples)].sort((a, b) => a - b);
     if (counts[0] !== 64 || counts.length < 2) throw Error(`Expected clean and noisy blocks, received these samples: ${counts}`);
-    samples.forEach((count, i) => { if (count < SAMPLES && noise[i] > 3) throw Error(`Block ${i} stopped at ${count} samples with noise ${noise[i]}`); });
+    if (plain.passes!.samples !== counts[counts.length - 1]) throw Error(`The passes have ${plain.passes!.samples} samples, but blocks have ${counts}`);
+    samples.forEach((count, i) => { if (count < SAMPLES && noise[i] > 2) throw Error(`Block ${i} stopped at ${count} samples with noise ${noise[i]}`); });
+    await matchEven('Whole picture', plain.passes!, plain.noise);
 
-    const width = gl.drawingBufferWidth;
-    for (const count of counts) {
-        const even = await render({samples: count});
-        adaptive.images.forEach((image, pass) => image.forEach((value, k) => {
-            const pixel = k >> 2, block = Math.floor(Math.floor(pixel / width) / BLOCK) * columns + Math.floor(pixel % width / BLOCK);
-            if (samples[block] === count && !(Math.abs(value - even.images[pass][k]) <= 1e-4 * Math.max(1, Math.abs(value)))) {
-                throw Error(`${PASSES[pass]} at ${k} is ${value} after ${count} samples, but ${even.images[pass][k]} in an even render`);
+    const small = await render({tileSize: 12});
+    expectSameCounts('Small tiles', small.noise);
+    await matchEven('Small tiles', small.passes!, small.noise);
+    // A limit between two steps still counts exactly.
+    const odd = await render({samples: 101});
+    if (Math.max(...odd.noise.samples) !== 101) throw Error(`A limit of 101 samples led to ${Math.max(...odd.noise.samples)}`);
+    await matchEven('101 samples', odd.passes!, odd.noise);
+    // One tile after another, each judged by itself.
+    const serial = await render({tileSize: 16, progressive: false});
+    await matchEven('Tile by tile', serial.passes!, serial.noise);
+
+    // Tiles that are handed over hold the same light.
+    for (const [progressive, expected] of [[true, plain], [false, serial]] as const) {
+        const seen = new Uint8Array(width * height);
+        await render({tileSize: 16, progressive, onTile(tile) {
+            for (let y = 0; y < tile.height; y++) for (let x = 0; x < tile.width; x++) {
+                const at = (tile.y + y) * width + tile.x + x;
+                seen[at]++;
+                for (const name of PASSES) for (let c = 0; c < 4; c++) {
+                    const value = tile[name]![4 * (y * tile.width + x) + c], whole = expected.passes![name]![4 * at + c];
+                    if (Math.abs(value - whole) > 1e-5 * Math.max(1, Math.abs(whole))) throw Error(`${name} of a tile is ${value} instead of ${whole}`);
+                }
             }
-        }));
+        }});
+        if (seen.some(count => count !== 1)) throw Error('Every pixel must be handed over once');
     }
-    for (const options of [{tileSize: 12}, {samplesPerDraw: 4}]) {
-        const other = await render({noiseThreshold: 3, ...options});
-        if (other.noise!.samples.some((count, i) => count !== samples[i])) throw Error(`${JSON.stringify(options)} changed how many samples blocks took`);
-    }
-    for (const [options, problem] of [[{noiseThreshold: 0}, /above 0/], [{noiseThreshold: 2, progressive: false}, /can't be combined/]] as const) {
+
+    // Exports stop at every multiple, hold no more samples than that, and leave the picture alone.
+    const exports: RenderPasses[] = [];
+    // Tiles of 8 pixels, so that some don't change after the second export. They mustn't keep the black that it shows.
+    const exporting = await render({tileSize: 8, exportEvery: 40, onExport(passes) {
+        if (exports.push(passes) === 2) renderer.present(new Float32Array(width * height * 4));
+    }});
+    exporting.picture.forEach((value, k) => { if (Math.abs(value - plain.picture[k]) > 1) throw Error(`After exports, the picture is ${value} at ${k} instead of ${plain.picture[k]}`); });
+    if (exports.map(({samples}) => samples).join() !== '40,80,120,128') throw Error(`Exported after ${exports.map(({samples}) => samples)} samples`);
+    expectSameCounts('Exports', exporting.noise);
+    await matchEven('After exports', exporting.passes!, exporting.noise);
+    await matchEven('First export', exports[0], exporting.noise, 40);
+    exports[3].beauty!.forEach((value, k) => { if (value !== exporting.passes!.beauty![k]) throw Error('The last export must be the finished picture'); });
+
+    // Few samples can't stop early, and 0 turns it off.
+    for (const options of [{samples: 64}, {noiseThreshold: 0}]) if ((await render({...options, samples: options.samples ?? 70})).noise) throw Error(`${JSON.stringify(options)} must take every sample`);
+    for (const [options, problem] of [[{noiseThreshold: -1}, /0 or more/], [{noiseThreshold: NaN}, /0 or more/], [{minSamples: 0}, /positive integer/]] as const) {
         let message = '';
         try { createRenderer(gl, {scene, samples: 8, ...options}).dispose(); } catch (error) { message = String(error); }
         if (!problem.test(message)) throw Error(`Expected ${problem} for ${JSON.stringify(options)}, received "${message}"`);
     }
-    return `Clean blocks stopped at ${counts[0]} of ${SAMPLES} samples, and ${columns * rows} blocks match even renders with ${counts.join(', ')} samples.`;
+    return `Clean blocks stopped at ${counts[0]} of ${SAMPLES} samples. Blocks match even renders with ${[...even.keys()].sort((a, b) => a - b).join(', ')} samples, in whole pictures, tiles and exports.`;
 }

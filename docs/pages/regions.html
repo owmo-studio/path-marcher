@@ -4,7 +4,7 @@ description: How to render an image in regions, for images that are too large fo
 -->
 <header>
     <h1>Large images</h1>
-    <p class="lead" style="margin-top:1.25rem">A large image can be rendered in regions, one at a time or on several computers, and joined afterwards. The result is exactly the same as one full render.</p>
+    <p class="lead" style="margin-top:1.25rem">A large image can be rendered in regions, one at a time or on several computers, and joined afterwards. The edges line up without a seam.</p>
 </header>
 
 <section>
@@ -36,6 +36,7 @@ const renderer = createRenderer(gl, {scene, samples: 1024, region});
 </js>
     <p>The list starts at the bottom left and goes to the right, then up. For 2 × 2 regions, the order is bottom left, bottom right, top left, top right.</p>
     <p>The camera and the noise follow the whole image, so the edges line up. Keep the scene and all other settings the same for every region. Without <code>region</code>, the canvas shows the whole image.</p>
+    <p>Each region decides for itself <a href="clean-images.html#noise-threshold">where it is clean</a>. Pixels near its edges can therefore have a few more or fewer samples than in one full render, which isn’t visible. If the joined image has to match a full render exactly, set <code>noiseThreshold</code> to 0.</p>
     <p>To render one detail, write the region yourself, in whole pixels:</p>
     <js>
 const region = {

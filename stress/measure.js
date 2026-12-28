@@ -42,7 +42,8 @@ export async function render({scene, width, height, options = {}}, samples, {at 
     const wanted = new Set(at), frames = {};
     const before = performance.now();
     const renderer = createRenderer(gl, {
-        scene, samples, passes: ['beauty'], tileSize: Math.max(canvas.width, canvas.height), presentation: {displayTransform: film},
+        // Every pixel needs all samples, because the noise of two halves is compared.
+        scene, samples, noiseThreshold: 0, passes: ['beauty'], tileSize: Math.max(canvas.width, canvas.height), presentation: {displayTransform: film},
         ...options, ...more,
         onProgress: ({sample, tileIndex, tileCount}) => { if (tileIndex === tileCount - 1 && wanted.delete(sample)) frames[sample] = renderer.readPasses().beauty; },
     });

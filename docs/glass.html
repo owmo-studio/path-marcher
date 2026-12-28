@@ -179,6 +179,7 @@ mat.dispersion = <b>1.0</b>;</pre></div>
     <h2>Performance</h2>
     <p>Glass is one of the slowest materials to render. <code>roughness</code>, <code>cloudiness</code> and <code>dispersion</code> each add more noise, so use the lowest values that give the intended look.</p>
     <p>Larger lights reduce the noise, because paths inside glass rarely reach small ones. The <a href="speed.html#cost">Performance page</a> compares glass with other features.</p>
+    <p>If glass stays grainy while the rest of the image is clean, raise <code>samples</code> to 8,192. The clean parts <a href="clean-images.html#noise-threshold">stop early</a>, so the extra time goes to the glass.</p>
 </section>
 
 <section>

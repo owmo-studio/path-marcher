@@ -2,6 +2,11 @@ import type {Size} from './webgl.js';
 
 /** Pixels along one side of a block. All pixels of a block have the same number of samples. */
 export const BLOCK_SIZE = 8;
+/**
+ * The noise that a noiseThreshold of 1 stands for, in brightness steps of 255 on screen. 2 left faint grain on smooth walls, and 1
+ * took up to three times as long as 2.
+ */
+export const NOISE_STEPS = 1.5;
 // Blocks take samples in multiples of this. The samples of a pixel are spread most evenly at such counts.
 export const SAMPLE_STEP = 16;
 
@@ -16,8 +21,8 @@ const SUBMISSION_MS = 60;
 export interface NoiseSettings {
     /** The most samples that any pixel gets. */
     samples: number;
-    /** The least that every pixel gets, before noise decides. */
-    minSamples: number;
+    /** The least that every pixel gets, before noise decides, from leastSamples(). */
+    least: number;
     /** The noise that is clean enough, in steps of 255 on screen. */
     threshold: number;
 }
@@ -30,44 +35,57 @@ export interface Batch {
     slots: Float32Array;
     /** Samples that each slot takes. */
     samples: number;
+    /** The blocks in it. */
+    blocks: number[];
+    /** Reused for the next batch. */
     table: BlockTable;
+    /** Rows of the table that differ from the last batch, from the first to before the second. */
+    rows: [number, number];
 }
 
 /**
- * Lay out a round. Each draw covers a square of slots, and a slot holds one block with some of its samples. When only few blocks
- * are left, each gets many slots that take different samples at once, so that the GPU stays busy.
+ * Lays out rounds. Each draw covers a square of slots, and a slot holds one block with some of its samples. When only few blocks
+ * are left, each gets many slots that take different samples at once, so that the GPU stays busy. Blocks go in the order of
+ * `order`.
  */
-export function layOutBatches({width, height}: Size, taken: Int32Array, next: Int32Array, capacity: number): Batch[] {
-    const total = next.reduce((sum, count) => sum + count, 0), enough = Math.min(capacity, ENOUGH_SLOTS);
-    let samples = SAMPLE_STEP;
-    while (samples > 1 && total / samples < enough) samples /= 2;
-    // A block has to fit in one batch, or its change couldn't be measured at once.
-    const perSlot = (count: number) => {
-        let each = samples;
-        while (count / each > capacity) each = count % (2 * each) ? count : 2 * each;
-        return each;
-    };
-    const kinds = new Map<number, number[]>();
-    next.forEach((count, block) => {
-        if (!count) return;
-        const each = perSlot(count), list = kinds.get(each);
-        if (list) list.push(block);
-        else kinds.set(each, [block]);
-    });
-    const batches: Batch[] = [];
-    for (const [each, blocks] of kinds) {
-        for (let from = 0; from < blocks.length;) {
-            const slots: number[] = [], table = new Float32Array(width * height * 4);
-            for (; from < blocks.length; from++) {
-                const block = blocks[from], count = next[block] / each, first = slots.length / 4;
-                if (first + count > capacity) break;
-                for (let i = 0; i < count; i++) slots.push(first + i, block % width, Math.floor(block / width), taken[block] + i * each);
-                table.set([first, count, taken[block], each], 4 * block);
-            }
-            batches.push({slots: Float32Array.from(slots), samples: each, table});
+export function makeBatches({width, height}: Size, order: Int32Array, capacity: number) {
+    const table = new Float32Array(width * height * 4);
+    let listed: number[] = [], lastRows: [number, number] = [0, height];
+    return function* (taken: Int32Array, next: Int32Array): Generator<Batch, void> {
+        const total = next.reduce((sum, count) => sum + count, 0), enough = Math.min(capacity, ENOUGH_SLOTS);
+        let samples = SAMPLE_STEP;
+        while (samples > 1 && total / samples < enough) samples /= 2;
+        // Every slot of a block takes the same number. A block has to fit in one batch, or its change couldn't be measured at once.
+        const perSlot = (count: number) => {
+            let each = Math.min(count, Math.max(samples, Math.ceil(count / capacity)));
+            while (count % each) each++;
+            return each;
+        };
+        const kinds = new Map<number, number[]>();
+        for (const block of order) {
+            if (!next[block]) continue;
+            const each = perSlot(next[block]), list = kinds.get(each);
+            if (list) list.push(block);
+            else kinds.set(each, [block]);
         }
-    }
-    return batches;
+        for (const [each, list] of kinds) for (let from = 0; from < list.length;) {
+            for (const block of listed) table.fill(0, 4 * block, 4 * block + 4);
+            const slots: number[] = [], blocks: number[] = [];
+            let bottom = height, top = 0;
+            for (; from < list.length; from++) {
+                const block = list[from], count = next[block] / each, first = slots.length / 4, row = Math.floor(block / width);
+                if (first + count > capacity) break;
+                for (let i = 0; i < count; i++) slots.push(first + i, block % width, row, taken[block] + i * each);
+                table.set([first, count, taken[block], each], 4 * block);
+                blocks.push(block);
+                bottom = Math.min(bottom, row);
+                top = Math.max(top, row + 1);
+            }
+            yield {slots: Float32Array.from(slots), samples: each, blocks, table, rows: [Math.min(bottom, lastRows[0]), Math.max(top, lastRows[1])]};
+            listed = blocks;
+            lastRows = [bottom, top];
+        }
+    };
 }
 
 /** Picks how much work to queue at once, in slots × samples, from the time that the last work took. */
@@ -87,6 +105,9 @@ export function makeWorkPacer() {
 
 const stepUp = (samples: number) => SAMPLE_STEP * Math.ceil(samples / SAMPLE_STEP);
 
+/** The least samples that every pixel gets: whole steps, and enough to check the noise at least once before it decides. */
+export const leastSamples = (minSamples: number) => Math.max(2 * SAMPLE_STEP, stepUp(minSamples));
+
 /**
  * Decides which blocks of pixels need more samples.
  *
@@ -94,8 +115,10 @@ const stepUp = (samples: number) => SAMPLE_STEP * Math.ceil(samples / SAMPLE_STE
  * moment, can mislead a single check, so a block is judged by all its checks, with the most weight on the latest, and
  * together with the blocks around it.
  */
-export function makeNoisePlan({width, height}: Size, {samples, minSamples, threshold}: NoiseSettings) {
-    const blocks = width * height, most = stepUp(samples), least = Math.min(most, Math.max(2 * SAMPLE_STEP, stepUp(minSamples)));
+export function makeNoisePlan({width, height}: Size, {samples: most, least, threshold}: NoiseSettings) {
+    const blocks = width * height;
+    // The picture shows up soon if the first rounds are short. Noise is measured from here on.
+    const first = Math.max(SAMPLE_STEP, stepUp(least / 4));
     const taken = new Int32Array(blocks), next = new Int32Array(blocks);
     // Mean square noise of a single sample, summed over the samples that it was measured with.
     const spread = new Float64Array(blocks), weight = new Float64Array(blocks);
@@ -111,9 +134,10 @@ export function makeNoisePlan({width, height}: Size, {samples, minSamples, thres
         next,
         /** Noise left in each block, in steps of 255. */
         noise: () => Float32Array.from(taken, (count, i) => weight[i] ? Math.sqrt(spread[i] / weight[i] / count) : Infinity),
-        /** Note the changes that the last round brought, unless it was the first. */
+        /** Whether the changes of the coming round tell about noise. All blocks go together until they have the least samples. */
+        measures: () => taken[0] >= first,
+        /** Note the changes that the last round brought. */
         measure(change: Float32Array) {
-            if (rounds < 2) return;
             for (let i = 0; i < blocks; i++) {
                 if (!next[i]) continue;
                 const before = taken[i] - next[i];
@@ -125,12 +149,12 @@ export function makeNoisePlan({width, height}: Size, {samples, minSamples, thres
         plan() {
             rounds++;
             let any = false;
-            const own = rounds > 2 ? Float64Array.from(taken, (_, i) => needs(i)) : undefined;
+            const own = taken[0] >= least ? Float64Array.from(taken, (_, i) => needs(i)) : undefined;
             for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) {
                 let count: number;
-                if (taken[i] < least || !own) {
-                    // Double from half the least, so that there are two checks before noise decides.
-                    count = taken[i] ? Math.min(taken[i], least - taken[i]) : Math.max(SAMPLE_STEP, stepUp(least / 4));
+                if (!own) {
+                    // Double each time. From 64 on, that makes two checks before noise decides.
+                    count = Math.min(taken[i] || 1, (taken[i] < first ? first : least) - taken[i]);
                 } else {
                     let sum = 0, around = 0;
                     for (let v = Math.max(y - 1, 0); v <= Math.min(y + 1, height - 1); v++) for (let u = Math.max(x - 1, 0); u <= Math.min(x + 1, width - 1); u++) {
@@ -150,8 +174,18 @@ export function makeNoisePlan({width, height}: Size, {samples, minSamples, thres
         finish() {
             for (let i = 0; i < blocks; i++) taken[i] += next[i];
         },
-        /** The most samples that any block has. */
-        most: () => taken.reduce((a, b) => Math.max(a, b), 0),
+        /** The most samples that any block has after the coming round. */
+        reach: () => taken.reduce((reached, count, i) => Math.max(reached, count + next[i]), 0),
+        /** The share of all samples that are taken after the coming round, as far as the noise tells so far. */
+        done() {
+            let have = 0, missing = 0;
+            for (let i = 0; i < blocks; i++) {
+                const count = taken[i] + next[i];
+                have += count;
+                missing += Math.max(0, Math.min(needs(i), most) - count);
+            }
+            return have / (have + missing);
+        },
         get rounds() { return rounds; },
     };
 }

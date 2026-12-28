@@ -32,7 +32,7 @@ const base64 = async array => {
 };
 
 window.names = Object.keys(pictures);
-window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], limitSeconds = Infinity, keepLight = true, frame = true, ...options}) => {
+window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], noiseThreshold = 0, limitSeconds = Infinity, keepLight = true, frame = true, ...options}) => {
     const picture = pictures[name], canvas = document.createElement('canvas');
     canvas.width = Math.round(picture.width * scale);
     canvas.height = Math.round(picture.height * scale);
@@ -41,12 +41,12 @@ window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], li
     const wanted = new Set(at), frames = {}, marks = [], rounds = [];
     let start, last = 0, submissions = 0;
     const renderer = createRenderer(gl, {
-        scene: picture.scene, samples, passes: ['beauty'], presentation: {displayTransform: film}, ...picture.options, ...options,
+        scene: picture.scene, samples, noiseThreshold, passes: ['beauty'], presentation: {displayTransform: film}, ...picture.options, ...options,
         onProgress: ({sample, tileIndex, tileCount, sweep}) => {
             last = sample;
             submissions++;
-            if (options.noiseThreshold && rounds.length < sweep) rounds.push([sample, (performance.now() - start) / 1000]);
-            if (!options.noiseThreshold && tileIndex === tileCount - 1 && wanted.delete(sample)) { frames[sample] = renderer.readPasses().beauty; marks.push([sample, (performance.now() - start) / 1000]); }
+            if (noiseThreshold && rounds.length < sweep) rounds.push([sample, (performance.now() - start) / 1000]);
+            if (!noiseThreshold && tileIndex === tileCount - 1 && wanted.delete(sample)) { frames[sample] = renderer.readPasses().beauty; marks.push([sample, (performance.now() - start) / 1000]); }
         },
     });
     try {
@@ -59,7 +59,7 @@ window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], li
         const seconds = (performance.now() - start) / 1000;
         const light = renderer.readPasses().beauty;
         if (gl.isContextLost()) throw Error('WebGL context lost');
-        const noise = options.noiseThreshold ? renderer.readNoise() : undefined;
+        const noise = renderer.readNoise();
         const info = gl.getExtension('WEBGL_debug_renderer_info');
         return {
             width: canvas.width, height: canvas.height, seconds, last, marks, submissions, rounds,

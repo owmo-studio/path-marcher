@@ -25,6 +25,15 @@ interface Params {
     textures?: LoadedTextures;
     /** Side of the blocks of pixels to draw side by side, instead of whole tiles. */
     blockSize?: number;
+    /** With blocks: whether each tile is finished before the next one starts, so that images nobody keeps need no more than a tile. */
+    tileByTile?: boolean;
+}
+
+/** A tile inside a larger texture. */
+export interface TileSource {
+    texture: WebGLTexture;
+    x: number;
+    y: number;
 }
 
 interface DrawSample {
@@ -36,7 +45,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = resolution, tileSize, keepSweepHistory, draws = [['beauty']], keep = [], camera, printView, textures, blockSize}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = resolution, tileSize, keepSweepHistory, draws = [['beauty']], keep = [], camera, printView, textures, blockSize, tileByTile}: Params) => {
     const GL = resources.gl;
     const tileResolution = {width: tileSize, height: tileSize};
     const passes = [SHADERS.pass.draw, ...SHADERS.pass.moreDraws].map((shader, draw) => {
@@ -59,13 +68,14 @@ export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = r
         const images = draws[draw].map((name, i) => {
             const unit = i ? FIRST_FREE_UNIT + i - 1 : 0;
             GL.uniform1i(program[historyUniform(name)], unit);
+            const kept = keepSweepHistory || keep.includes(name) || blockSize && !tileByTile;
             return {
                 name, unit, history: makeTileHistory(resources, tileResolution),
                 // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
                 // The same textures hold the passes for reading back.
-                whole: keepSweepHistory || keep.includes(name) || blockSize ? makeFloatTexture(resources, resolution) : null,
-                // With blocks, the whole image alternates between two textures, so that both sides of a change can be compared.
-                before: blockSize ? makeFloatTexture(resources, resolution) : null,
+                whole: kept ? makeFloatTexture(resources, resolution) : blockSize ? makeFloatTexture(resources, tileResolution) : null,
+                /** Whether `whole` is only as large as a tile. */
+                oneTile: !kept,
             };
         });
         program.post();
@@ -159,11 +169,8 @@ export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = r
                 program.post();
             }
         },
-        /**
-         * Take `samples` more in `count` of the slots, from number `first`, after `taken` of their own. All slots need theirs
-         * before nextSamples() and before any takes more.
-         */
-        drawSlots(first: number, count: number, taken: number, samples: number) {
+        /** Take sample number `sample` of their own in `count` of the slots, from number `first`. All slots need it before nextSample(). */
+        drawSlots(first: number, count: number, sample: number) {
             for (const {program, images} of passes) {
                 program.prep();
                 images.forEach(({unit, history}, i) => {
@@ -172,26 +179,40 @@ export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = r
                     GL.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0 + i, GL.TEXTURE_2D, history.output, 0);
                 });
                 GL.activeTexture(GL.TEXTURE0);
-                GL.uniform1i(program.uSample, taken + 1);
-                GL.uniform1i(program.uSampleCount, samples);
+                GL.uniform1i(program.uSample, sample);
+                GL.uniform1i(program.uSampleCount, 1);
                 program.drawBlocks({resolution: tileResolution}, first, count);
                 program.post();
             }
         },
-        nextSamples() {
+        nextSample() {
             for (const {history} of images) history.swap();
         },
-        /** Bring the slots into every whole image. Returns beauty as it was and as it is now. */
-        gatherSlots(gather: (from: WebGLTexture, slots: WebGLTexture, to: WebGLTexture) => void) {
-            for (const image of images) {
-                gather(image.whole!, image.history.input, image.before!);
-                [image.whole, image.before] = [image.before, image.whole];
-            }
-            return {before: images[0].before!, now: images[0].whole!};
+        /**
+         * Bring the slots into a tile of every image. `gather` puts the tile together in a texture of its own, and `onBeauty`
+         * takes beauty as it was and as it is now before the tile goes back into the image.
+         */
+        gatherSlots({x, y}: RenderTile, gather: (image: TileSource, slots: WebGLTexture) => WebGLTexture, onBeauty: (before: TileSource, now: WebGLTexture) => void) {
+            images.forEach(({whole, oneTile, history}, i) => {
+                const from = {texture: whole!, x: oneTile ? 0 : x, y: oneTile ? 0 : y}, now = gather(from, history.input);
+                if (!i) onBeauty(from, now);
+                copyFrom(now);
+                GL.activeTexture(GL.TEXTURE0);
+                GL.bindTexture(GL.TEXTURE_2D, whole);
+                GL.copyTexSubImage2D(GL.TEXTURE_2D, 0, from.x, from.y, 0, 0, Math.min(tileSize, resolution.width - x), Math.min(tileSize, resolution.height - y));
+                GL.bindFramebuffer(GL.FRAMEBUFFER, null);
+            });
         },
+        /** Beauty of the whole canvas. */
+        beauty: () => images[0].whole!,
         beginView,
         /** Read a kept image, bottom row first. Tiles without a finished sweep are zero. */
         readKept: (image: ImageName, region: PassRegion) => readTexture(find(image).whole!, region),
+        /** With blocks: read a tile that has all its samples. */
+        readBlocks(image: ImageName, {x, y, width, height}: PassRegion) {
+            const {whole, oneTile} = find(image);
+            return readTexture(whole!, {x: oneTile ? 0 : x, y: oneTile ? 0 : y, width, height});
+        },
         /** Read the tile that was drawn last, from its lower left corner. */
         readTile: (image: ImageName, width: number, height: number) =>
             readTexture(find(image).history.input, {x: 0, y: 0, width, height}),

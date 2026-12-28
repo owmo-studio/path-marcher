@@ -96,17 +96,22 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
             present(fullFrame);
             needsFullRefresh = false;
         },
-        /** Show an image of the whole canvas. */
-        showWhole(light: WebGLTexture) {
-            const {width, height} = resolution;
+        /** Put a tile of light into the image without showing it yet. */
+        develop,
+        /** The same for the whole canvas. */
+        developAll(light: WebGLTexture) {
             program.prep();
             GL.activeTexture(GL.TEXTURE0);
             GL.bindTexture(GL.TEXTURE_2D, light);
             GL.uniform1i(program.uTexture, 0);
-            if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, width, height);
+            if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, resolution.width, resolution.height);
             program.draw(fullFrame);
             program.post();
+        },
+        /** Show the image as it is now. */
+        showAll() {
             present(fullFrame);
+            needsFullRefresh = false;
         },
         execute: (bucket: RenderTile, texture: WebGLTexture, sweepComplete: boolean) => {
             const tile = develop(bucket, texture);
