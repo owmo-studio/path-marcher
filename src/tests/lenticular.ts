@@ -36,12 +36,14 @@ function testSettings() {
     near(moved.position[2], distance!, 'Camera position');
     near(lens!.spread, distance! / 6, 'Spread');
 
-    const kept = placeLenticular({...print, keepCamera: true, spread: 0.1, views: 12}, camera, size);
+    const kept = placeLenticular({...print, keepCamera: true, depthAdjustment: -0.4, views: 12}, camera, size);
     if (kept.camera !== camera || kept.printView.lens!.views !== 12) throw Error('keepCamera changed the camera, or the views are missing');
     near(kept.printView.lens!.spread, 0.8, 'Spread with keepCamera');
 
+    near(placeLenticular({...print, depthAdjustment: -1}, camera, size).printView.lens!.spread, 0, 'Spread of a flat picture');
+
     for (const [change, pattern] of [
-        [{mechanicalPitch: 0}, /mechanicalPitch must be above 0/], [{viewingAngle: 180}, /between 0 and 180/], [{opticalPitch: 399.5}, /within 10%/], [{views: 1.5}, /whole number/], [{spread: -1}, /0 or above/],
+        [{mechanicalPitch: 0}, /mechanicalPitch must be above 0/], [{viewingAngle: 180}, /between 0 and 180/], [{opticalPitch: 399.5}, /within 10%/], [{views: 1.5}, /whole number/], [{depthAdjustment: 1.5}, /from -1 to 1/],
     ] as const) expectError(() => printSize({...print, ...change}), pattern);
     expectError(() => placeLenticular(print, camera, {width: 7919, height: 7920}), /needs a canvas of 7920×7920/);
     expectError(() => placeLenticular(print, {...camera, orthoScale: 2}, size), /perspective/);

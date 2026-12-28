@@ -3,6 +3,8 @@ import type {RenderSize} from './render-buckets.js';
 
 // Sheets of 40 to 100 lenses per inch are mostly sold with 30 to 55 degrees.
 const VIEWING_ANGLE = 50;
+// From the first viewpoint to the last, as a share of the distance to the paper. Lenticular printers suggest a sixth to a fifth.
+const SPREAD = 1 / 6;
 
 /**
  * A 3D lenticular print: the paper, the lens sheet that goes on top, and where it's seen from. Lengths are in inches, and a pitch is
@@ -27,10 +29,10 @@ export interface LenticularSettings {
     /** Full viewing angle of the sheet in degrees, if its maker gives it. It's only used to work out the optical pitch. Default: 50. */
     viewingAngle?: number;
     /**
-     * From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what's far from
-     * the paper. A fifth is about the most to try. Default: 1/6.
+     * How much depth, from -1 to 1. 0 is the usual amount, -1 is flat, and 1 is twice as much. At 0, the first and the last
+     * viewpoint are a sixth of the distance to the paper apart. More depth blurs what's far from the paper. Default: 0.
      */
-    spread?: number;
+    depthAdjustment?: number;
     /** Number of separate views. Left out, every column of pixels has a viewpoint of its own. */
     views?: number;
     /** Leave the scene's camera where it is, instead of moving it to where the print is seen from. Default: false. */
@@ -49,7 +51,7 @@ export interface InterlacedView extends PrintView {
 }
 
 function checkSettings(settings: LenticularSettings) {
-    const {mechanicalPitch, viewingAngle = VIEWING_ANGLE, opticalPitch, spread, views} = settings;
+    const {mechanicalPitch, viewingAngle = VIEWING_ANGLE, opticalPitch, depthAdjustment = 0, views} = settings;
     for (const name of ['width', 'height', 'dpi', 'mechanicalPitch', 'viewingDistance'] as const) {
         if (!(Number.isFinite(settings[name]) && settings[name] > 0)) throw Error(`lenticular.${name} must be above 0, received ${settings[name]}`);
     }
@@ -57,7 +59,7 @@ function checkSettings(settings: LenticularSettings) {
     if (opticalPitch !== undefined && !(Math.abs(opticalPitch / mechanicalPitch - 1) <= 0.1)) {
         throw Error(`lenticular.opticalPitch must be within 10% of the mechanical pitch of ${mechanicalPitch}, received ${opticalPitch}`);
     }
-    if (spread !== undefined && !(spread >= 0 && Number.isFinite(spread))) throw Error(`lenticular.spread must be 0 or above, received ${spread}`);
+    if (!(Math.abs(depthAdjustment) <= 1)) throw Error(`lenticular.depthAdjustment must be from -1 to 1, received ${depthAdjustment}`);
     if (views !== undefined && !(Number.isSafeInteger(views) && views > 0)) throw Error(`lenticular.views must be a whole number above 0, received ${views}`);
 }
 
@@ -89,7 +91,7 @@ export function placeLenticular(settings: LenticularSettings, camera: CameraSett
         throw Error(`This lenticular print needs a canvas of ${size.width}×${size.height} pixels, received ${canvas.width}×${canvas.height}. printSize() gives the size.`);
     }
     if (camera.orthoScale) throw Error('A lenticular print needs a camera with perspective, without orthoScale');
-    const {height, dpi, viewingDistance, opticalPitch = findOpticalPitch(settings), spread = 1 / 6, views, keepCamera} = settings;
+    const {height, dpi, viewingDistance, opticalPitch = findOpticalPitch(settings), depthAdjustment = 0, views, keepCamera} = settings;
     const {position, lookAt, focalLength, sensorHeight} = camera;
     let distance = Math.hypot(...position.map((value, i) => value - lookAt[i]));
     if (!keepCamera) {
@@ -101,7 +103,7 @@ export function placeLenticular(settings: LenticularSettings, camera: CameraSett
         };
         distance = moved;
     }
-    return {camera, printView: {offset: 0, distance, lens: {columns: dpi / opticalPitch, spread: spread * distance, views}}};
+    return {camera, printView: {offset: 0, distance, lens: {columns: dpi / opticalPitch, spread: SPREAD * (1 + depthAdjustment) * distance, views}}};
 }
 
 function checksum(bytes: Uint8Array) {

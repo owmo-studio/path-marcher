@@ -43,7 +43,7 @@ const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at
         <li><strong><code>viewingDistance</code>:</strong> your choice. Measure from where people will stand, or how far away the print will be held.</li>
         <li><strong><code>opticalPitch</code>:</strong> leave it out at first, then measure it with a <a href="#test">pitch test</a>.</li>
         <li><strong><code>viewingAngle</code>:</strong> leave it out if the maker doesn’t give it. The pitch test makes up for it.</li>
-        <li><strong><code>spread</code> and <code>views</code>:</strong> leave them out for the first print. For more depth, try a <code>spread</code> of 1/5. To see how many views your printer can separate, print the same scene with a few numbers of <code>views</code>. They take equally long to render.</li>
+        <li><strong><code>depthAdjustment</code> and <code>views</code>:</strong> leave them out for the first print. Then change the <a href="#depth">depth</a> to taste. To see how many views your printer can separate, print the same scene with a few numbers of <code>views</code>. They take equally long to render.</li>
     </ul>
 </section>
 
@@ -71,6 +71,23 @@ const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at
     <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. To change that, move <code>lookAt</code> along the line of sight.</p>
     <p>All viewpoints look straight ahead through a skewed frustum, so the paper stays still from view to view. The camera moves to the place where the print is seen from, and its focal length changes to frame the same area. That makes the perspective flatter if the print is seen from further away than the scene was set up for. Set <code>keepCamera</code> to keep the perspective, or if the camera would move into a wall.</p>
     <p>Everything is in focus, whatever <code>fStop</code> is.</p>
+</section>
+
+<section id="depth">
+    <h2>Depth</h2>
+    <p><code>depthAdjustment</code> goes from -1 to 1, and 0 is the usual amount. Every 0.1 adds or removes a tenth of it.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Value</th><th scope="col">Depth</th><th scope="col">Good for</th></tr></thead>
+        <tbody>
+            <tr><td>-1</td><td>None</td><td>Comparing with a flat print.</td></tr>
+            <tr><td>-0.6 to -0.3</td><td>Gentle</td><td>Deep scenes, coarse printers and few views.</td></tr>
+            <tr><td>0</td><td>Usual</td><td>The first print.</td></tr>
+            <tr><td>0.2</td><td>Strong</td><td>Scenes that stay close to the paper.</td></tr>
+            <tr><td>1</td><td>Double</td><td>Shallow reliefs.</td></tr>
+        </tbody>
+    </table></div>
+    <p>More depth blurs whatever is far in front of the paper or behind it, because neighboring views show it further apart.</p>
+    <p>At 0, the first and the last viewpoint are a sixth of the distance to the paper apart. <a href="https://parallaxprinting.squarespace.com/lenticular-3d-guide">Parallax Printing</a> suggests a sixth to a fifth, which is 0 to 0.2. <a href="https://www.vicgi.com/lenticular-interlacing-algorithm.html">ViCGI</a> suggests a fifteenth, which is -0.6.</p>
 </section>
 
 <section>

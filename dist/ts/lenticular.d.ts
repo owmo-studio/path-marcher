@@ -23,10 +23,10 @@ export interface LenticularSettings {
     /** Full viewing angle of the sheet in degrees, if its maker gives it. It's only used to work out the optical pitch. Default: 50. */
     viewingAngle?: number;
     /**
-     * From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what's far from
-     * the paper. A fifth is about the most to try. Default: 1/6.
+     * How much depth, from -1 to 1. 0 is the usual amount, -1 is flat, and 1 is twice as much. At 0, the first and the last
+     * viewpoint are a sixth of the distance to the paper apart. More depth blurs what's far from the paper. Default: 0.
      */
-    spread?: number;
+    depthAdjustment?: number;
     /** Number of separate views. Left out, every column of pixels has a viewpoint of its own. */
     views?: number;
     /** Leave the scene's camera where it is, instead of moving it to where the print is seen from. Default: false. */
