@@ -54,8 +54,8 @@ for (const scene of scenes) {
     console.log(`\n${scene} ${even.width} × ${even.height}, ${f(even.seconds / even.samples * 1000, 1)} ms a sample`);
     console.log('samples  seconds  noise: all  p95  worst  dots  brightness');
     for (const {samples, seconds, all, p95, worst, dots, bright} of runs) console.log(String(samples).padStart(7), f(seconds, 1).padStart(8), f(all).padStart(11), f(p95), f(worst), f(dots, 0).padStart(5), f(bright, 5));
-    for (const suffix of ['noise2.a', 'noise2.b', 'noise1', 'noise3', 'noise4']) {
-        if (!fs.existsSync(path.join(folder, `${scene}.${suffix}.json`))) continue;
+    const others = fs.readdirSync(folder).filter(name => name.startsWith(`${scene}.`) && name.endsWith('.samples.i32')).map(name => name.slice(scene.length + 1, -12)).sort();
+    for (const suffix of others) {
         const info = about(`${scene}.${suffix}`), mine = measure(load(`${scene}.${suffix}`)), counts = new Int32Array(read(`${scene}.${suffix}.samples.i32`));
         /** Seconds that an even render takes to get as clean, from the renders on either side. */
         const same = key => {
@@ -67,6 +67,6 @@ for (const scene of scenes) {
         const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
         console.log(`${suffix}: ${f(info.seconds, 1)} s, ${f(mean, 0)} samples on average, ${f(100 * counts.filter(c => c >= info.samples).length / counts.length, 1)}% of blocks reached the limit`);
         console.log(`   noise: all ${f(mine.all)}, p95 ${f(mine.p95)}, worst ${f(mine.worst)}, dots ${f(mine.dots, 0)}, brightness ${f(mine.bright, 5)} (${f(100 * (mine.bright / brightness(ref) - 1), 2)}% against the reference)`);
-        console.log(`   even rendering is as clean after: all ${same('all')}, p95 ${same('p95')}, worst ${same('worst')} s`);
+        console.log(`   even rendering is as clean after: all ${same('all')}, p95 ${same('p95')}, worst ${same('worst')}, dots ${same('dots')} s`);
     }
 }

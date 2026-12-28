@@ -5,7 +5,7 @@ import {placeStereo, type StereoSettings} from './stereo.js';
 import type {MarchLimits} from './march-limits.js';
 import {placeCanvas, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
-import {BLOCK_SIZE, layOutBatches, makeNoisePlan, makeWorkPacer} from './adaptive-sampling.js';
+import {BLOCK_SIZE, layOutBatches, makeNoisePlan, makeWorkPacer, tuning} from './adaptive-sampling.js';
 import {makeDrawPass} from './passes/draw';
 import {makeBlocksPass} from './passes/blocks.js';
 import {makeViewPass} from './passes/view';
@@ -21,8 +21,6 @@ import {countSweeps, makeDrawPacer, tileSamples} from './tile-schedule';
 // Tile samples queued on the GPU at once. The second starts while the page waits for its next
 // frame. More gains nothing on real scenes and makes the computer less responsive.
 const STEPS_IN_FLIGHT = 2;
-// Fewer slots than this don't make a draw much shorter.
-const MIN_SLOTS = 256;
 // With several samples per draw, a ray marches this many steps before its neighbors can go on without it.
 const MARCH_CHUNK = 64;
 
@@ -240,7 +238,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                     const samples = Math.min(samplesPerDraw, each - done);
                     // Large draws are split. That doesn't change the picture, because slots don't depend on each other.
                     for (let first = 0; first < count;) {
-                        const part = Math.min(count - first, Math.max(MIN_SLOTS, Math.floor((workPacer.room() - work) / samples)));
+                        const part = Math.min(count - first, Math.max(tuning.minSlots, Math.floor((workPacer.room() - work) / samples)));
                         draw.drawSlots(first, part, done, samples);
                         first += part;
                         work += part * samples;

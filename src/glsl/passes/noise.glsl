@@ -21,5 +21,6 @@ void main() {
     vec3 now = clamp(displayTransform(texelFetch(uTexture, pixel, 0)), 0.0, 1.0);
     vec3 earlier = clamp(displayTransform(texelFetch(uEarlier, pixel, 0)), 0.0, 1.0);
     vec3 change = (now - earlier) * 255.0;
-    out_rgba = vec4(dot(change, change) / 3.0, 1.0, 0.0, 0.0);
+    float square = dot(change, change) / 3.0;
+    out_rgba = vec4(square, 1.0, square * square, 0.0);
 }
