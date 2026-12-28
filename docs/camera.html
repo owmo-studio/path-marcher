@@ -29,7 +29,12 @@
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">Camera</p>
+        <ul>
             <li><a href="camera.html" aria-current="page">Camera</a></li>
+            <li><a href="stereo.html">Stereo camera</a></li>
+            <li><a href="lenticular.html">Lenticular prints</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -47,6 +52,7 @@
             <li><a href="clean-images.html">Reducing noise</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
+            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
@@ -98,7 +104,9 @@
 <section class="split" id="camera-focus-demo">
     <div>
         <h2>Focus</h2>
-        <p>The camera focuses at the distance of <code>lookAt</code>. To change the focus without turning the camera, move <code>lookAt</code> along the line of sight.</p>
+        <p><code>focusAt</code> is the point that should be sharp, anywhere in front of the camera. It works like the focus point of a real camera and leaves the framing as it is. Without it, the camera focuses on <code>lookAt</code>.</p>
+        <p>Everything at the same depth as that point is sharp too, across the whole frame. Focus only shows with an <code>fStop</code> above 0.</p>
+        <p>Moving <code>lookAt</code> to something at the side also brings it into focus, but turns the camera and changes the composition. Use <code>focusAt</code> when the subject isn’t in the middle of the frame, or for a series that moves the focus from one object to the next.</p>
     </div>
     <div>
     <figure class="dial" id="camera-focus" data-frames="[{&quot;value&quot;:&quot;-4&quot;,&quot;code&quot;:&quot;-0.98, 0.13, -4&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -4.&quot;},{&quot;value&quot;:&quot;-2&quot;,&quot;code&quot;:&quot;-0.49, 0.37, -2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -2.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0, 0.6, 0&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 0.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;0.49, 0.83, 2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 2.&quot;}]">
@@ -106,8 +114,8 @@
         <div class="controls"><label for="d-camera-focus">focus</label><input id="d-camera-focus" type="range" min="0" max="3" value="2" aria-valuetext="0"><output for="d-camera-focus">0</output></div>
     </figure>
     <div class="code" data-for="camera-focus"><pre>const camera = {
-    position: [1.15, 1.15, 4.7],
-    lookAt: [<b>0, 0.6, 0</b>],
+    position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
+    focusAt: [<b>0, 0.6, 0</b>],
     focalLength: 50, sensorHeight: 24,
     fStop: 1.4, sceneUnit: 0.05,
 };</pre></div>
@@ -145,6 +153,11 @@
     focalLength: 32, sensorHeight: 24, fStop: 0,
     orthoScale: 6.2,   <i>// scene units from top to bottom</i>
 };</pre></div>
+</section>
+
+<section>
+    <h2>Several views at once</h2>
+    <p>The <a href="stereo.html">stereo camera</a> uses the same settings to render a scene from many viewpoints, for 3D TVs, light field displays and lenticular prints.</p>
 </section>
 
 <section id="display">
@@ -191,7 +204,7 @@ vec3 displayTransform(vec4 hdr) {
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>There is no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
-            <tr><td><strong>Everything is blurry</strong></td><td><code>lookAt</code> isn’t at the distance of a surface. Place it on the surface that should be sharp.</td></tr>
+            <tr><td><strong>Everything is blurry</strong></td><td>The camera focuses on empty space. Place <code>focusAt</code> on the surface that should be sharp.</td></tr>
             <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape.</td></tr>
             <tr><td><strong>Shapes near the edge of the frame look stretched</strong></td><td>Low focal lengths have this effect. Move the camera back and use a higher <code>focalLength</code>.</td></tr>
         </tbody>
@@ -200,7 +213,7 @@ vec3 displayTransform(vec4 hdr) {
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="fog.html"><span class="label">Previous</span>Fog</a>
-    <a class="next" href="studies.html"><span class="label">Next</span>Shader balls</a>
+    <a class="next" href="stereo.html"><span class="label">Next</span>Stereo camera</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

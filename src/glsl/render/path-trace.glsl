@@ -91,7 +91,7 @@ bool startCheck(out LightCheck check, vec3 point, vec3 toward, bool sky) {
     check.point = point;
     check.toward = toward;
     float lampDist = nearestLamp(point, toward, false, check.radiance);
-    if (lampDist == NO_LAMP) check.radiance = sunDiscs(toward, false) + (sky ? environment(toward) : vec3(0.0));
+    if (lampDist == NO_LAMP) check.radiance = sunDiscs(toward, false) + (sky || CHECKS_SKY ? environment(toward) : vec3(0.0));
     check.limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
 #ifdef FEATHERED_LIGHTS
     check.lamps = featheredLamps(point, toward, check.limit, false, vec3(0.0), true);
@@ -293,6 +293,14 @@ void enterMedium(inout Path path, in Material mat) {
 #endif
 }
 
+// The sky that a ray ends in.
+vec3 skyAlong(in Path path) {
+    isCameraRay = path.bounce == 0;
+    vec3 sky = environment(path.direction);
+    isCameraRay = false;
+    return sky;
+}
+
 // Collect the light at the end of a ray and turn the path there. Returns whether it goes on. The light check from
 // there is left to do.
 bool turnPath(inout Path path, Ray ray) {
@@ -408,18 +416,18 @@ bool turnPath(inout Path path, Ray ray) {
             vec3 sky = vec3(0.0), lamp;
             if (path.lampDist < NO_LAMP) lamp = path.trace.lampShare * path.lampRadiance;
             else {
-                sky = skyShare * environment(path.direction);
+                sky = (CHECKS_SKY ? path.trace.lampShare : vec3(skyShare)) * skyAlong(path);
                 lamp = ANY_DRAWN ? path.trace.lampShare * sunDiscs(path.direction, path.bounce == 0) : vec3(0.0);
             }
             path.light += path.throughput * (sky + lamp);
 #ifdef SPLITS_LIGHT
-            splitPath(path.throughput * sky, matteShare);
+            splitPath(path.throughput * sky, CHECKS_SKY ? lampMatteShare : matteShare);
             splitPath(path.throughput * lamp, lampMatteShare);
 #endif
         }
 #else
         if (!exhausted) {
-            vec3 sky = environment(path.direction) * path.throughput;
+            vec3 sky = skyAlong(path) * path.throughput;
             path.light += sky;
 #ifdef SPLITS_LIGHT
             splitPath(sky, matteShare);

@@ -11,6 +11,10 @@ struct Hit {
     bool inside;         // true when the ray arrives from inside glass
 };
 
+// True while environment() is called for what the camera sees directly, so that a sky can light the scene and show in
+// reflections without being the background. False for bounces and when the renderer looks for suns.
+bool isCameraRay = false;
+
 struct Material {
     vec3 albedo;                 // linear RGB surface color, peak-limited for transport
     vec3 emission;               // [0, ∞] emission color

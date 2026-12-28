@@ -116,6 +116,64 @@ function testSky(gl: WebGL2RenderingContext) {
     }
 }
 
+// A small 360° photo, read back in the middle of each pixel, across the back seam and straight up and down.
+function testPanorama(gl: WebGL2RenderingContext) {
+    const width = 8, height = 4;
+    const values = Float32Array.from({length: width * height * 4}, (_, i) => i % 4 === 3 ? 1 : (i >> 2) * 4 + i % 4);
+    const pixel = (x: number, y: number) => Array.from(values.subarray((y * width + x) * 4, (y * width + x) * 4 + 3));
+    const mean = (...pixels: number[][]) => pixels[0].map((_, c) => pixels.reduce((sum, p) => sum + p[c], 0) / pixels.length);
+    const toward = (x: number, y: number) => {
+        const around = ((x + 0.5) / width - 0.5) * 2 * Math.PI, up = ((y + 0.5) / height - 0.5) * Math.PI;
+        return [Math.sin(around) * Math.cos(up), Math.sin(up), -Math.cos(around) * Math.cos(up)];
+    };
+    const places: [string, number[], number[]][] = [
+        ['ahead', [0, 0, -1], mean(pixel(3, 1), pixel(4, 1), pixel(3, 2), pixel(4, 2))],
+        ['right', [1, 0, 0], mean(pixel(5, 1), pixel(6, 1), pixel(5, 2), pixel(6, 2))],
+        ['behind', [0, 0, 1], mean(pixel(7, 1), pixel(0, 1), pixel(7, 2), pixel(0, 2))],
+        // Only the top row counts there. The angle around is taken as straight ahead.
+        ['up', [0, 1, 0], mean(pixel(3, 3), pixel(4, 3))],
+        ['down', [0, -1, 0], mean(pixel(3, 0), pixel(4, 0))],
+        ['a longer direction', toward(1, 2).map(v => v * 7), pixel(1, 2)],
+    ];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) places.push([`pixel ${x}, ${y}`, toward(x, y), pixel(x, y)]);
+    for (const settings of [{}, {wrap: 'repeat', filter: 'nearest'}] as Partial<SceneTexture>[]) {
+        const photo: SceneTexture = {data: values, width, height, format: 'rgba16f', ...settings};
+        const seen = draw(gl, {map: SPHERE, textures: {photo}, environment: 'vec3 environment(vec3 d) { return readPanorama(photo, d); }'}, `
+            const vec3 TOWARD[${places.length}] = vec3[](${places.map(([, d]) => `vec3(${d.map(v => v.toFixed(7)).join(', ')})`).join(', ')});
+            void main() {
+                int place = int(gl_FragCoord.y) * ${gl.drawingBufferWidth} + int(gl_FragCoord.x);
+                out_rgba = vec4(environment(TOWARD[place % ${places.length}]), 1.0);
+            }`);
+        places.forEach(([name, , expected], i) => expectNear(`panorama, ${name}`, seen.subarray(i * 4, i * 4 + 3), expected, 1e-3));
+    }
+}
+
+// A sky with a sun, behind a plain background that only the camera sees.
+function testBackground(gl: WebGL2RenderingContext) {
+    const environment = `vec3 environment(vec3 d) {
+        if (isCameraRay) return vec3(3.0, 2.0, 1.0);
+        return dot(d, vec3(0.0, 1.0, 0.0)) > 0.99 ? vec3(400.0) : vec3(0.5);
+    }`;
+    const suns = findSkySuns(gl, defineScene({environment}));
+    if (suns.length !== 1 || suns[0].direction[1] < 0.99) throw Error(`Expected the sun behind the background, found ${JSON.stringify(suns)}`);
+    const mirror = `Material getMaterial(Hit hit) {
+        Material mat = newMaterial(hit.matID);
+        mat.albedo = vec3(1.0);
+        mat.metallic = 1.0;
+        mat.roughness = 0.0;
+        return mat;
+    }`;
+    for (const lights of [[], [{type: 'sun', direction: [0, 1, 0], angle: 16}]] as Scene['lights'][]) {
+        const pixels = draw(gl, {map: SPHERE, surfaceMaterial: mirror, environment, lights}, `void main() {
+            startSobol(uvec2(gl_FragCoord.xy), 0u);
+            out_rgba = pathTrace(vec3(vTexcoord.x < 0.5 ? 0.0 : 4.0, 0.0, 4.0), vec3(0.0, 0.0, -1.0));
+        }`);
+        const width = gl.drawingBufferWidth;
+        expectNear('sky in a mirror', pixels.subarray(0, 3), [0.5, 0.5, 0.5], 0.01);
+        expectNear('background', pixels.subarray((width - 1) * 4, (width - 1) * 4 + 3), [3, 2, 1], 0);
+    }
+}
+
 // The angles of a sphere, folded into two numbers a cell as #89 suggests, match the measured ones.
 function testStoredNormals(gl: WebGL2RenderingContext) {
     const size = 32, angles = new Float32Array(size ** 3 * 2);
@@ -192,7 +250,9 @@ export async function testTextures(gl: WebGL2RenderingContext) {
     testFormats(gl);
     await testSettings(gl);
     testSky(gl);
+    testPanorama(gl);
+    testBackground(gl);
     testStoredNormals(gl);
     const rejected = testErrors(gl);
-    return `Six formats came back in 2D and 3D through every scene function; filter, wrap, sRGB and bitmaps work; a sun in a texture was found; stored angles match; ${rejected} mistakes were named.`;
+    return `Six formats came back in 2D and 3D through every scene function; filter, wrap, sRGB and bitmaps work; a sun in a texture was found; a 360° photo reads the right way round and can hide from the camera; stored angles match; ${rejected} mistakes were named.`;
 }

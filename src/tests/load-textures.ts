@@ -24,6 +24,19 @@ async function plainPng(color: string) {
     return new Uint8Array(await blob!.arrayBuffer());
 }
 
+const ascii = (text: string) => Array.from(text, c => c.charCodeAt(0));
+const hdr = (body: number[], size = '-Y 2 +X 8', header = '#?RADIANCE\n# a comment\nFORMAT=32-bit_rle_rgbe\nEXPOSURE=1\n\n') => new Uint8Array([...ascii(`${header}${size}\n`), ...body]);
+// Eight pixels a row. In the top row, red and blue are packed as runs, green as loose bytes, and the exponents as
+// both. The bottom row is all black but for its first pixel.
+const HDR_ROWS = [
+    [2, 2, 0, 8, 136, 128, 8, 128, 64, 32, 16, 8, 4, 2, 1, 131, 0, 133, 255, 131, 129, 5, 136, 160, 128, 113, 1],
+    [2, 2, 0, 8, 1, 200, 135, 0, 1, 100, 135, 0, 1, 50, 135, 0, 1, 130, 135, 0],
+];
+const HDR = hdr(HDR_ROWS.flat());
+// The same bottom row twice, as plain pixels.
+const plainRow = [200, 100, 50, 130, ...Array<number>(28).fill(0)];
+const HDR_PLAIN = hdr([...plainRow, ...plainRow], undefined, '#?RGBE\n\n');
+
 /** Answer requests from a list of files while `run` works. Anything else is missing. */
 async function serve(files: Record<string, Uint8Array<ArrayBuffer>>, run: () => Promise<void>) {
     const original = globalThis.fetch;
@@ -122,9 +135,11 @@ export async function testLoadTextures(gl: WebGL2RenderingContext) {
     };
 
     const files: Record<string, Uint8Array<ArrayBuffer>> = {
-        'a.png': PNG, 'rock_N.png': PNG, 'A.PNG?v=2': PNG, 'deep.png': PNG_16_BIT, 'fake.png': bytes, 'cut.png': PNG.slice(0, 50),
+        'a.png': PNG, 'rock_N.png': PNG, 'A.PNG?v=2': PNG, 'deep.png': PNG_16_BIT, 'fake.png': bytes, 'fake.hdr': bytes, 'cut.png': PNG.slice(0, 50),
         'a.raw': bytes, 'a.raw.gz': packed, 'unpacked.raw.gz': bytes, 'odd.raw.gz': looksPacked, 'cut.raw.gz': packed.slice(0, 15),
-        'half.raw': halves,
+        'half.raw': halves, 'a.hdr': HDR, 'A.HDR?v=2': HDR, 'plain.hdr': HDR_PLAIN,
+        'cut.hdr': HDR.slice(0, -2), 'cut-plain.hdr': HDR_PLAIN.slice(0, -2), 'cut-header.hdr': HDR.slice(0, 20), 'long.hdr': hdr([2, 2, 0, 8, 137, 1]),
+        'xyz.hdr': hdr([], undefined, '#?RADIANCE\nFORMAT=32-bit_rle_xyze\n\n'), 'turned.hdr': hdr([], '+X 8 -Y 2'),
     };
     for (const frame of [0, 1, 2]) {
         files[`paint/color.000${frame}.png`] = await plainPng(`rgb(${frame * 100}, 50, 0)`);
@@ -147,6 +162,24 @@ export async function testLoadTextures(gl: WebGL2RenderingContext) {
         if (!(half instanceof Uint16Array)) throw Error('Half floats should load as a Uint16Array');
         expectSame('half floats', half, [0x3c00, 0xc000]);
 
+        // The top row reaches past the brightest and dimmest values that a half float can hold.
+        for (const [name, rows] of [['a.hdr', 2], ['A.HDR?v=2', 2], ['plain.hdr', 1]] as const) {
+            const photo = await loadTexture(name, {filter: 'nearest'});
+            if (photo.width !== 8 || photo.height !== 2 || photo.format !== 'rgba16f') throw Error(`${name} loaded as ${photo.width} × ${photo.height} ${photo.format}`);
+            const pixel = (x: number, y: number) => read(photo, `vec2(${x}.5 / 8.0, ${y}.5 / 2.0)`);
+            expectSame(`${name}, bottom left`, pixel(0, 0), [200, 100, 50].map(v => v / 64).concat(1));
+            expectSame(`${name}, bottom right`, pixel(7, 0), [0, 0, 0, 1]);
+            if (rows === 1) continue;
+            // Red, green and blue share an exponent: 128, 128 and 0 at 129, which divides by 128.
+            expectSame(`${name}, top left`, pixel(0, 1), [1, 1, 0, 1]);
+            expectSame(`${name}, brighter than a half float`, pixel(4, 1), [65504, 65504, 65504, 1]);
+            const top = (x: number) => (photo.data as Uint16Array).subarray((8 + x) * 4, (8 + x) * 4 + 4);
+            expectSame(`${name}, 128, 4 and 255 out of 256`, top(5), [0x3800, 0x2400, 0x3bf8, 0x3c00]);
+            // Multiples of the smallest half float, 2 ** -24. Dimmer pixels are black.
+            expectSame(`${name}, very dim`, top(6), [256, 4, 510, 0x3c00]);
+            expectSame(`${name}, too dim`, top(7), [0, 0, 0, 0x3c00]);
+        }
+
         const mistakes: [string, Parameters<typeof loadTexture>[1], RegExp][] = [
             ['paint/color.0003.png', {}, /loadTexture\("paint\/color\.0003\.png"\): could not load the file: the server answered 404/],
             ['color.NNNN.png', {}, /loadTexture\("color\.NNNN\.png"\): could not load/],
@@ -154,7 +187,11 @@ export async function testLoadTextures(gl: WebGL2RenderingContext) {
             ['deep.png', {}, /cut 16-bit PNG files down to 8 bits/],
             ['fake.png', {}, /not a PNG file/],
             ['cut.png', {}, /the PNG file is damaged/],
-            ['a.exr', {}, /only \.png, \.raw and \.raw\.gz/],
+            ['a.exr', {}, /only \.png, \.hdr, \.raw and \.raw\.gz/],
+            ['fake.hdr', {}, /loadTexture\("fake\.hdr"\): this is not a Radiance \.hdr file/],
+            ['cut.hdr', {}, /the \.hdr file is damaged/], ['cut-plain.hdr', {}, /the \.hdr file is damaged/],
+            ['cut-header.hdr', {}, /the \.hdr file is damaged/], ['long.hdr', {}, /the \.hdr file is damaged/],
+            ['xyz.hdr', {}, /only RGB \.hdr files .* FORMAT=32-bit_rle_xyze/], ['turned.hdr', {}, /rows from top to bottom/],
             ['a.raw', {width: 3, height: 2}, /needs its width, height and format/],
             ['a.raw', {...size, depth: 3}, /3 × 1 × 3 texels of r8 take 9 bytes, but the file has 6/],
             ['half.raw', {width: 1, height: 1, format: 'r16f'}, /take 2 bytes, but the file has 4\. It may hold 32-bit floats/],
@@ -163,5 +200,5 @@ export async function testLoadTextures(gl: WebGL2RenderingContext) {
         for (const [name, settings, pattern] of mistakes) await expectError(() => loadTexture(name, settings), pattern);
         await testSequence();
     });
-    return `${patterns} frame names, PNG, raw and compressed files and a three-frame sequence load; mistakes name the file.`;
+    return `${patterns} frame names, PNG, HDR, raw and compressed files and a three-frame sequence load; mistakes name the file.`;
 }

@@ -1,6 +1,8 @@
 import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
+import { type StereoSettings } from './stereo.js';
 import type { MarchLimits } from './march-limits.js';
+import { type RenderRegion } from './region.js';
 import { type PassName, type PassRegion, type RenderPasses } from './render-passes.js';
 import { type Scene } from './scene.js';
 import { type PresentationOptions, type ShaderDefines } from './shaders.js';
@@ -30,6 +32,8 @@ export interface RenderOptions {
     samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
+    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas needs the size that stereoSize() gives. */
+    stereo?: StereoSettings;
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
@@ -53,6 +57,25 @@ export interface RenderOptions {
      * are yours to keep.
      */
     onTile?: (tile: RenderPasses) => void;
+    /**
+     * Give the passes to onExport each time the whole image has this many more samples, and once more when it is
+     * complete. 64 exports after 64, 128, 192 samples and so on. The final picture stays the same. Each export
+     * copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
+     */
+    exportEvery?: number;
+    /**
+     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many each pixel
+     * has, and equals the total in the last export. The arrays are yours to keep. If this returns a promise,
+     * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
+     */
+    onExport?: (passes: RenderPasses) => unknown;
+    /**
+     * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas has the
+     * size of the region. The camera sees the whole picture, so regions with the same settings join into exactly the picture of
+     * one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
+     * picture. Left out, the canvas shows the whole picture.
+     */
+    region?: RenderRegion;
 }
 export interface Renderer {
     /**
@@ -63,14 +86,14 @@ export interface Renderer {
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     /**
-     * Copy the passes, for the whole image or one region. Works at any time before dispose(), and gives
+     * Copy the passes, for the whole canvas or one region of it. Works at any time before dispose(), and gives
      * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
      */
     readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
      * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
      * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
-     * for the whole image or once for each region. Later steps draw over it.
+     * for the whole canvas or once for each region of it. Later steps draw over it.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
     dispose(): void;

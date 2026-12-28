@@ -37,6 +37,10 @@ Aim aimAtLights(in Lobes s, vec3 point) {
         if (matte + s.metallic <= 0.0 && !light.drawn) continue;
         LightView view = viewLight(light, point, s.n);
         if (view.solidAngle <= 0.0 || (light.drawn && view.above <= 0.0)) continue;
+#ifdef SKY_LIGHT
+        // Its bright parts can be anywhere, so judge a reflection by where it mostly goes.
+        if (light.kind == WHOLE_SKY) view.toward = reflect(-s.view, s.n);
+#endif
         // How likely a reflection is to reach the light by itself. Matte light always needs help. A
         // reflection does when the light is within its reach, unless it is tighter than the light.
         float reach = 0.0;
@@ -127,7 +131,7 @@ Aim aimFromWithin(vec3 point, vec3 rayIncoming, bool mist) {
             LightView view = viewLight(light, point, vec3(0.0));
             aim.chance[i] = view.arriving;
 #ifdef FOG
-            if (mist && FOG_FORWARD != 0.0) aim.chance[i] *= mistShare(dot(rayIncoming, view.toward));
+            if (mist && FOG_FORWARD != 0.0) aim.chance[i] *= light.kind == WHOLE_SKY ? 0.25 / PI : mistShare(dot(rayIncoming, view.toward));
 #endif
             brightness += aim.chance[i];
             drawnSeen += float(aim.chance[i] > 0.0);
