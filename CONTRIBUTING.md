@@ -58,7 +58,8 @@ blends color steps count pixels in the whole image, so regions join without a se
 uniforms, never as constants: every region then runs the same program and rounds in the same way.
 
 **Noise.** By default, blocks of 8 × 8 pixels stop once they are clean (`src/ts/adaptive-render.ts`). Every pixel takes
-its samples in the usual order, so a block that stopped at 512 matches a render of 512 samples. How it works:
+its samples in the usual order, so a block that stopped at 512 matches a render of 512 samples. On a Mac's GPU, the two
+shaders round differently, which can send a few paths in fog another way. How it works:
 
 - All blocks take 64 samples first, in short rounds so that the picture shows up soon. After each later round, a shader
   measures how much a block changed on screen, after `displayTransform`. From that follow the noise that is left and
@@ -69,7 +70,7 @@ its samples in the usual order, so a block that stopped at 512 matches a render 
   the GPU idle. Drawing them in place took twice as long.
 - While a round would skip less than 15% of its samples, all blocks take it, and whole tiles are drawn as on the plain
   path. Blocks side by side took up to 1.2 times as long for the same samples, in fog. The noise is still measured, so
-  blocks stop as soon as it is worth it. Light beams in fog never get there, and take as long as without the checks.
+  blocks stop as soon as it is worth it. Light beams in fog never get there, and take about as long as without the checks.
 - The measurements come back through a buffer behind a fence. Waiting for them directly took 91% of the time in an early
   try.
 - With `progressive: false`, each tile is judged by itself, so that nothing larger than a tile has to be kept. Regions are
