@@ -4,6 +4,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** `exportEvery` and `onExport`, which hand over the render passes every so many samples during a render, such as
+  for a denoiser. The finished picture stays the same, and nothing changes without them.
 - **Added** light from 360° photos. `loadTexture` now loads `.hdr` files, and `readPanorama(photo, direction)` reads one in
   `environment`. Outdoor photos work best. Rooms and studios with several lamps need far more samples.
 - **Added** `isCameraRay` for `environment`, which is true for what the camera sees directly. The sky can then light the

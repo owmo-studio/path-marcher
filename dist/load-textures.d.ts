@@ -9,7 +9,8 @@ export type TextureSettings = Omit<SceneTexture, 'data'>;
 export declare function framePath(pattern: string, frame: number): string;
 /**
  * Load a file as a scene texture. A .png becomes 2D rgba8 with its values as stored and its first row at
- * the top. A .hdr (Radiance) becomes 2D rgba16f in linear light, also with its first row at the top. A .raw or .raw.gz holds just the numbers, in the order that SceneTexture describes, with 16-bit
- * formats as little-endian half floats. Those need `width`, `height`, `format` and, in 3D, `depth`.
+ * the top. A .hdr (Radiance) becomes 2D rgba16f in linear light, also with its first row at the top. Light above
+ * 65504 counts as 65504. A .raw or .raw.gz holds just the numbers, in the order that SceneTexture describes, with
+ * 16-bit formats as little-endian half floats. Those need `width`, `height`, `format` and, in 3D, `depth`.
  */
 export declare function loadTexture(url: string | URL, settings?: TextureSettings): Promise<SceneTexture>;

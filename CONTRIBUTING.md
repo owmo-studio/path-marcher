@@ -58,8 +58,9 @@ returns `true` once the image is ready to capture. Dispose the renderer when it 
 fails. If the canvas changes size, `step()` releases everything and throws, so create a new renderer.
 
 **Order.** Tiles are 512 pixels wide by default. Progressive rendering reaches 1, 2, 4 and 8 samples per
-pixel, then adds up to 8 at a time. Two draws stay queued so that the GPU doesn't wait between
-frames, and `onProgress` reports a sample when it's queued, not when it's done.
+pixel, then adds up to 8 at a time. With `exportEvery`, all tiles also stop at each multiple of it. Two draws
+stay queued so that the GPU doesn't wait between frames, and `onProgress` reports a sample when it's queued, not
+when it's done.
 
 **Several samples per draw.** With `samplesPerDraw` above 1, rays march 64 steps at a time and a pixel starts its
 next sample as soon as a path ends. GLSL variables that a scene keeps outside its functions then carry over from one
