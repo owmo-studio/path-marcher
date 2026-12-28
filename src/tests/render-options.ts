@@ -39,15 +39,20 @@ export function testRenderOptions(gl: WebGL2RenderingContext) {
     expectError('renderer maxSteps', () => createRenderer(gl, {samples: 1, marchLimits: {maxSteps: 0}}), /marchLimits\.maxSteps/);
     makeShaders({}, {rouletteDepth: 1, maxSurfaceHits: 2 ** 31 - 1, maxSteps: 2 ** 31 - 1, maxDistance: 0.5});
 
-    // The reported sweep count matches the schedule: 1, 2, 4, 8, then 8 samples per sweep.
+    // The reported sweep count matches the schedule: 1, 2, 4, 8, then 8 samples per sweep, plus the stops that were asked for.
     const tiles = [{x: 0, y: 0, size: 1}, {x: 1, y: 0, size: 1}] as unknown as Parameters<typeof tileSamples>[0];
+    const sweepEnds = (samples: number, progressive: boolean, stopEvery?: number) => {
+        const ends = [...tileSamples(tiles, samples, progressive, () => 3, stopEvery)].filter(({present, tileIndex}) => present && tileIndex === 1).map(({sample}) => sample);
+        if (ends.length !== countSweeps(samples, progressive, stopEvery)) throw Error(`countSweeps(${samples}, ${progressive}, ${stopEvery}) disagrees with the schedule: ${ends}`);
+        return ends.join();
+    };
     for (const progressive of [true, false]) {
         for (let samples = 1; samples <= 100; samples++) {
-            let last = 0;
-            for (const {sweep} of tileSamples(tiles, samples, progressive)) last = sweep;
-            if (last !== countSweeps(samples, progressive)) throw Error(`countSweeps(${samples}, ${progressive}) disagrees with the schedule`);
+            for (const stopEvery of [undefined, 1, 2, 3, 4, 5, 6, 8, 12, 16, 64, 100, 101]) sweepEnds(samples, progressive, stopEvery);
         }
     }
+    const schedules = [sweepEnds(30, true), sweepEnds(30, false), sweepEnds(30, true, 16), sweepEnds(30, true, 10), sweepEnds(30, false, 10)];
+    if (schedules.join(' ') !== '1,2,4,8,16,24,30 30 1,2,4,8,16,24,30 1,2,4,8,10,16,20,24,30 10,20,30') throw Error(`Unexpected sweeps: ${schedules.join(' ')}`);
 
     // Compile errors name the module and its own line.
     const brokenMap = 'SDF map(vec3 p) {\n    float d = length(p) - 1.0;\n    return SDF(d, undefinedMaterial);\n}';

@@ -125,6 +125,25 @@ downloadFile(await file.finish(), 'render.exr');</pre></div>
     <p>To see the passes in Blender, open the Compositing workspace and add an Image node with the file. Each pass is one output of the node, and <code>beauty</code> is called Combined.</p>
 </section>
 
+<section id="during">
+    <h2>Export during a render</h2>
+    <p>With <code>exportEvery</code>, <code>onExport</code> receives the passes at regular intervals during the render, and once more when it is complete. Use it to test a denoiser early, or to keep results from a long render. This example saves a file after 256, 512, 768 and 1,024 samples:</p>
+    <div class="code"><pre>const renderer = createRenderer(gl, {
+    scene, samples: 1024,
+    passes: ['beauty', 'albedo', 'normal'],
+    exportEvery: 256,
+    async onExport(passes) {
+        const file = createPassFile({width: canvas.width, height: canvas.height});
+        file.add(passes);
+        downloadFile(await file.finish(), `render-${passes.samples}.exr`);
+    },
+});</pre></div>
+    <p>In each export, every pixel has the same number of samples. The finished image is the same with and without exports.</p>
+    <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy takes 16 bytes per pixel and pass, which is about 130 MB at 4K.</p>
+    <p>To display a denoised version, pass it to <a href="#present"><code>renderer.present()</code></a> in <code>onExport</code>. The render draws over it when it continues, but the last one stays.</p>
+    <p><code>readPasses()</code> also works at any time during a render. Some tiles may then have more samples than others.</p>
+</section>
+
 <section>
     <h2>Custom passes</h2>
     <p>Each GLSL function in <code>aovs</code> defines a pass with the same name. It receives the same <code>Hit</code> as <code>getMaterial</code>. This example is a mask of the wall:</p>
@@ -178,7 +197,7 @@ renderer.present(beauty);</pre></div>
         <i>// Store this tile. x and y count from the bottom left.</i>
     },
 });</pre></div>
-    <p>With <code>onTile</code>, <code>readPasses()</code> isn’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
+    <p>With <code>onTile</code>, <code>readPasses()</code> and <code>exportEvery</code> aren’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
 </section>
 
 <section>

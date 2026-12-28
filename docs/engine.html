@@ -250,6 +250,7 @@ const defines = {TIME: `float(${frame / framerate})`};</pre></div>
 engine.export = async () =&gt; {
     const {beauty, albedo} = attached.renderer.readPasses();
 };</pre></div>
+    <p>To <a href="passes.html#during">export during the render</a>, add <code>exportEvery</code> and <code>onExport</code> to the same settings. Pressing Escape cancels the render without another export.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

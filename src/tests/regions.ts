@@ -97,7 +97,8 @@ export async function testRegions() {
         const start = ((detail.y + row) * full.width + detail.x) * 4;
         crop.set(picture.subarray(start, start + detail.width * 4), row * detail.width * 4);
     }
-    const {pixels, after} = await render({region: detail}, renderer => {
+    const exported: string[] = [];
+    const {pixels, after} = await render({region: detail, exportEvery: 2, onExport: ({x, y, samples}) => exported.push([x, y, samples].join())}, renderer => {
         const all = renderer.readPasses(), corner = renderer.readPasses({x: 30, y: 20});
         if (all.x !== 11 || all.y !== 7 || corner.width !== 11 || corner.height !== 10) throw Error('Wrong place or size');
         const tiles = corner.tiles.map(tile => [tile.x, tile.y, tile.width, tile.height].join()).join(' ');
@@ -108,6 +109,7 @@ export async function testRegions() {
         renderer.present(all.beauty!.slice(13 * 30 * 4), {y: 20});
         expectError(() => renderer.readPasses({x: 0}), /the region 41 × 23 at 0, 7 doesn't fit in the 30 × 23 image at 11, 7/);
     });
+    if (exported.join(' ') !== '11,7,2 11,7,4') throw Error(`Wrong exports: ${exported}`);
     expectSame('detail', pixels, crop);
     expectSame('detail shown again', after, crop);
 

@@ -55,9 +55,21 @@ export interface RenderOptions {
      */
     onTile?: (tile: RenderPasses) => void;
     /**
+     * Give the passes to onExport each time the whole image has this many more samples, and once more when it is
+     * complete. 64 exports after 64, 128, 192 samples and so on. The final picture stays the same. Each export
+     * copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
+     */
+    exportEvery?: number;
+    /**
+     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many each pixel
+     * has, and equals the total in the last export. The arrays are yours to keep. If this returns a promise,
+     * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
+     */
+    onExport?: (passes: RenderPasses) => unknown;
+    /**
      * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas has the
      * size of the region. The camera sees the whole picture, so regions with the same settings join into exactly the picture of
-     * one full render. listRegions() divides a picture. onTile, readPasses() and present() then count x and y in the whole
+     * one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
      * picture. Left out, the canvas shows the whole picture.
      */
     region?: RenderRegion;

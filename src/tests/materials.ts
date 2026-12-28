@@ -13,6 +13,7 @@ import {testSurfaceNormal} from './surface-normal';
 import {testTextures} from './textures';
 import {testLoadTextures} from './load-textures';
 import {testPasses} from './passes';
+import {testRegularExports} from './regular-exports';
 import {testSurfacePasses} from './surface-passes';
 import {testSavePasses} from './save-passes';
 import {testLightPasses, testSpecularPass, testSplitRenders} from './light-passes';
@@ -118,6 +119,7 @@ async function testMaterials() {
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['passes', () => testPasses(gl)],
+            ['regular-exports', () => testRegularExports(gl)],
             ['surface-passes', () => testSurfacePasses(gl)],
             ['light-passes', () => testLightPasses(gl, false)],
             ['light-passes-fog', () => testLightPasses(gl, true)],
