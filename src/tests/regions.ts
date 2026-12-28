@@ -82,6 +82,8 @@ export async function testRegions() {
     const cases: [string, Partial<RenderOptions>, boolean][] = [
         ['progressive', {}, false],
         ['tile by tile', {progressive: false, samplesPerDraw: 8, samples: 9}, true],
+        ['lenticular', {stereo: {layout: 'lenticular', width: 5.7, height: 4.1, dpi: 10, viewingDistance: 20, mechanicalPitch: 1.5}}, false],
+        ['quilt', {stereo: {layout: 'quilt', columns: 3, rows: 1, width: full.width, height: full.height, aspect: 0.9}}, false],
     ];
     for (const [label, options, byTile] of cases) {
         const one = await join([undefined], options, byTile), joined = await join(regions, options, byTile);

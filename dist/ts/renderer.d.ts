@@ -1,5 +1,6 @@
 import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
+import { type StereoSettings } from './stereo.js';
 import type { MarchLimits } from './march-limits.js';
 import { type RenderRegion } from './region.js';
 import { type PassName, type PassRegion, type RenderPasses } from './render-passes.js';
@@ -31,6 +32,8 @@ export interface RenderOptions {
     samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
+    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas needs the size that stereoSize() gives. */
+    stereo?: StereoSettings;
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;

@@ -32,7 +32,7 @@ void startSample(out vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     vec2 globalPixel = tileOrigin + gl_FragCoord.xy;
     uvec2 pixelIndex = uvec2(globalPixel);
     vec2 subPixelJitter = sampleCameraPixel(pixelIndex, uint(CURRENT_SAMPLE - 1));
-    uv = (globalPixel + subPixelJitter - 0.5 * uCanvasResolution) / uCanvasResolution.y;
+    uv = placeInView(globalPixel, subPixelJitter);
     cameraRayProjection(uv, rayOrigin, rayDirection);
 }
 

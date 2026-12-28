@@ -4,6 +4,10 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** `stereo`, a stereo camera that renders every view of a scene at once. `layout` picks a side-by-side image for 3D
+  TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
+  orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
+  with the size or the name that the printer or display needs.
 - **Added** `focusAt` to the camera, the point to focus on. `lookAt` still aims the camera, so the focus can sit anywhere in
   the frame without changing the framing. Without `focusAt`, the camera focuses on `lookAt` as before.
 - **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
@@ -13,6 +17,11 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   in the image, such as a vignette.
 - **Added** `exportEvery` and `onExport`, which hand over the render passes every so many samples during a render, such as
   for a denoiser. The finished picture stays the same, and nothing changes without them.
+- **Added** light from 360° photos. `loadTexture` now loads `.hdr` files, and `readPanorama(photo, direction)` reads one in
+  `environment`. The renderer finds the bright parts of a photo by itself, so rooms and studios with many lamps stay
+  clean too.
+- **Added** `isCameraRay` for `environment`, which is true for what the camera sees directly. The sky can then light the
+  scene without being the background.
 
 ## 1.6.1
 

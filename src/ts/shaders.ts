@@ -1,7 +1,7 @@
 import {boundsConstants} from './bounds.js';
 import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
 import {fogConstants} from './fog.js';
-import {lightConstants} from './lights.js';
+import {lightConstants, type SkyLight} from './lights.js';
 import {aovCode, imageDefines, planPasses, splitImageCode, type PassPlan} from './render-passes.js';
 import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
 import {defineScene, type Scene} from './scene.js';
@@ -30,6 +30,7 @@ import lobes from '../glsl/render/bsdf-lobes.glsl';
 import glassBumps from '../glsl/render/glass-bumps.glsl';
 import subsurface from '../glsl/render/subsurface.glsl';
 import lights from '../glsl/render/lights.glsl';
+import skyLight from '../glsl/render/sky-light.glsl';
 import aim from '../glsl/render/aim.glsl';
 import fog from '../glsl/render/fog.glsl';
 import fogLight from '../glsl/render/fog-light.glsl';
@@ -59,7 +60,7 @@ import defaultDisplay from '../glsl/passes/default-display.glsl';
 const {map, surfaceMaterial, environment} = defineScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
-    rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
+    rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, skyLight, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
     map, surfaceMaterial, cutFace: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', materialForm: '', displayTransform: defaultDisplay,
 };
 
@@ -123,6 +124,9 @@ function expand(text: string, module: string, bodies: Record<string, string>, de
 }
 
 const withoutComments = (glsl: string) => glsl.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ' ');
+
+/** Whether the sky comes from a 360° photo, with bright parts that a few suns can't describe. */
+export const readsPhoto = (environment: string, library = '') => /\breadPanorama\b/.test(withoutComments(environment + library));
 
 /** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
 export function takesHit(surfaceMaterial: string) {
@@ -211,12 +215,12 @@ export interface PresentationOptions {
     postShader?: string;
 }
 
-/** The shaders that measure how much light comes from each part of the sky. */
-export function makeSkyScan(scene: Scene, cells: number, library = '', defines: ShaderDefines = {}) {
+/** The shaders that measure how much light comes from each part of the sky, on a cube or in the table of sky-light.glsl. */
+export function makeSkyScan(scene: Scene, shape: {SKY_CELLS: number} | {SKY_TABLE: string}, library = '', defines: ShaderDefines = {}) {
     return {
         vert: assembleShader(quad, {name: 'quad', defines}),
         frag: assembleShader(pass_sky_scan, {
-            library, defines: {...defines, SKY_CELLS: cells}, name: 'sky-scan', textures: declareTextures(scene.textures),
+            library, defines: {...defines, ...shape}, name: 'sky-scan', textures: declareTextures(scene.textures),
             modules: {surfaceMaterial: scene.surfaceMaterial, environment: scene.environment},
         }),
     };
@@ -229,6 +233,7 @@ export function makeShaders(
     library = '',
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
+    sky?: SkyLight,
 ): Shaders {
     const {map, touchingGlass, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
     const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
@@ -237,7 +242,7 @@ export function makeShaders(
         modules: {
             map, surfaceMaterial, environment, cutFace, sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
-            lightConstants: lightConstants(scene.lights), fogConstants: fogConstants(scene.fog),
+            lightConstants: lightConstants(scene.lights, sky), fogConstants: fogConstants(scene.fog),
         },
     }));
     return {
