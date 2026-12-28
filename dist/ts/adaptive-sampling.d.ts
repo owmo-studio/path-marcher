@@ -69,6 +69,11 @@ export declare function makeNoisePlan({ width, height }: Size, { samples: most, 
     measure(change: Float32Array): void;
     /** Choose what comes next. Returns whether anything is left to do. */
     plan(): boolean;
+    /**
+     * Whether all blocks take the coming round, from the same sample to the same sample. That includes clean ones when there are
+     * too few to be worth skipping.
+     */
+    readonly together: boolean;
     /** Count the round that was planned as taken. */
     finish(): void;
     /** The most samples that any block has after the coming round. */

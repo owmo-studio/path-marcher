@@ -67,6 +67,9 @@ its samples in the usual order, so a block that stopped at 512 matches a render 
 - The noisy blocks of the whole canvas are drawn side by side, as points in one texture. When few are left, each gets
   many places there and takes different samples in each. A draw takes as long as its longest path, so a small draw would leave
   the GPU idle. Drawing them in place took twice as long.
+- While a round would skip less than 15% of its samples, all blocks take it, and whole tiles are drawn as on the plain
+  path. Blocks side by side took up to 1.2 times as long for the same samples, in fog. The noise is still measured, so
+  blocks stop as soon as it is worth it. Light beams in fog never get there, and take as long as without the checks.
 - The measurements come back through a buffer behind a fence. Waiting for them directly took 91% of the time in an early
   try.
 - With `progressive: false`, each tile is judged by itself, so that nothing larger than a tile has to be kept. Regions are

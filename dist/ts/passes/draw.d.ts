@@ -40,13 +40,22 @@ interface DrawSample {
     saveHistory: boolean;
 }
 export declare const makeDrawPass: ({ resources, SHADERS, resolution, fullResolution, tileSize, keepSweepHistory, draws, keep, camera, printView, textures, blockSize, tileByTile }: Params) => {
-    /** Choose the slots to draw, four numbers each as in blocks.vert.glsl. `corner` is where the canvas starts in the whole picture. */
-    setSlots(slots: Float32Array, corner: {
+    /** Choose the slots to draw, four numbers each as in blocks.vert.glsl. */
+    setSlots: (slots: Float32Array, corner: {
         x: number;
         y: number;
-    }): void;
+    }) => void;
     /** Take sample number `sample` of their own in `count` of the slots, from number `first`. All slots need it before nextSample(). */
-    drawSlots(first: number, count: number, sample: number): void;
+    drawSlots: (first: number, count: number, sample: number) => void;
+    /** Choose a whole tile to draw instead of slots. With `continues`, it goes on from the samples in the images. */
+    setTile(bucket: RenderTile, corner: {
+        x: number;
+        y: number;
+    }, continues: boolean): void;
+    /** Take sample number `sample` in every pixel of the tile. */
+    drawTile(bucket: RenderTile, sample: number): void;
+    /** Beauty of the slots or the tile that were drawn last. */
+    latest: () => WebGLTexture;
     nextSample(): void;
     /**
      * Bring the slots into a tile of every image. `gather` puts the tile together in a texture of its own, and `onBeauty`

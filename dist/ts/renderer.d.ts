@@ -26,7 +26,8 @@ export interface RenderOptions {
      * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
      * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
      * much, for up to four times the samples, and may need more `samples` too. Higher values are faster. Noise counts as
-     * displayTransform shows it. 0 turns this off: every pixel gets all samples. Default: 1.
+     * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
+     * pixel gets all samples. Default: 1.
      */
     noiseThreshold?: number;
     /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */

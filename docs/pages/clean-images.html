@@ -25,12 +25,13 @@ description: Sample counts, common causes of noise, and how to reduce it.
             <tr><td><strong>Quick preview</strong></td><td><code>noiseThreshold: 2</code>. It leaves about twice the noise and takes up to four times fewer samples.</td></tr>
             <tr><td><strong>Final print</strong></td><td><code>noiseThreshold: 0.5</code> and 8,192 <code>samples</code> or more. It leaves half the noise, for up to four times the samples.</td></tr>
             <tr><td><strong>Glass, liquids and other parts that stay grainy</strong></td><td>These parts have reached <code>samples</code>, so only a higher <code>samples</code> helps. A lower threshold doesn’t.</td></tr>
-            <tr><td><strong>Fog</strong></td><td>Mist in daylight stops early like other scenes. Light beams and glowing lamps leave noise in the whole image, so nothing stops early there and the render takes up to about 20% longer. Set <code>noiseThreshold</code> to 0, or to 2 with more <code>samples</code>.</td></tr>
+            <tr><td><strong>Fog</strong></td><td>Mist in daylight stops early like other scenes. Light beams and glowing lamps leave noise in the whole image, so only more <code>samples</code> help there. If that takes too long, try <code>noiseThreshold: 2</code>.</td></tr>
             <tr><td><strong>Dark image that is brightened later</strong></td><td><code>noiseThreshold: 0.5</code>. Noise counts as <code>displayTransform</code> shows it, so noise in dark areas can appear when you brighten the image, in <code>postShader</code> or another program.</td></tr>
             <tr><td><strong>A few bright dots in clean areas</strong></td><td><code>minSamples: 256</code>. Every pixel gets at least this many samples, so rare dots are found more reliably. The default is 64.</td></tr>
             <tr><td><strong>The same samples in every pixel</strong></td><td><code>noiseThreshold: 0</code>. Use it to compare settings, or to render as version 1.6.1 and older did.</td></tr>
         </tbody>
     </table></div>
+    <p>You don’t have to turn the check off for scenes where it can’t help. At 64 samples, and again each time the count doubles, the renderer works out how many samples it could skip. Below 15%, it renders the whole image as it would with <code>noiseThreshold: 0</code>, until the next check. Parts that get clean later, such as glass, still stop then.</p>
     <p>To see where the samples went, call <code>renderer.readNoise()</code> after a render. It returns the samples and the remaining noise of each block of 8 × 8 pixels. If many blocks have as many samples as <code>samples</code> allows, raise it.</p>
 </section>
 

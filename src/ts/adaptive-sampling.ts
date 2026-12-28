@@ -21,6 +21,10 @@ const MIN_SLOTS = 256;
 // more, and longer ones make the computer less responsive.
 const SUBMISSION_MS = 60;
 
+// Where nearly all of the picture takes a round, whole tiles are drawn, as without noise checks. Slots took up to 1.2 times as
+// long for the same samples, in fog. So they're only used for rounds where they save at least this share of the samples.
+const WORTH_STOPPING = 0.15;
+
 export interface NoiseSettings {
     /** The most samples that any pixel gets. */
     samples: number;
@@ -131,7 +135,7 @@ export function makeNoisePlan({width, height}: Size, {samples: most, least, thre
     const taken = new Int32Array(blocks), next = new Int32Array(blocks);
     // Mean square noise of a single sample, summed over the samples that it was measured with.
     const spread = new Float64Array(blocks), weight = new Float64Array(blocks);
-    let rounds = 0;
+    let rounds = 0, together = false;
 
     /** Samples a block needs until it's clean, judged by itself. */
     const needs = (i: number) => weight[i] ? spread[i] / weight[i] / threshold ** 2 : Infinity;
@@ -177,8 +181,16 @@ export function makeNoisePlan({width, height}: Size, {samples: most, least, thre
                 next[i] = Math.max(0, Math.min(count, most - taken[i]));
                 any ||= next[i] > 0;
             }
+            const longest = next.reduce((a, b) => Math.max(a, b), 0);
+            together = any && taken.every(count => count === taken[0]) && next.reduce((sum, count) => sum + count, 0) > (1 - WORTH_STOPPING) * longest * blocks;
+            if (together) next.fill(longest);
             return any;
         },
+        /**
+         * Whether all blocks take the coming round, from the same sample to the same sample. That includes clean ones when there are
+         * too few to be worth skipping.
+         */
+        get together() { return together; },
         /** Count the round that was planned as taken. */
         finish() {
             for (let i = 0; i < blocks; i++) taken[i] += next[i];

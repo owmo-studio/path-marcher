@@ -1,4 +1,4 @@
-import {BLOCK_SIZE, makeBatches, makeNoisePlan, makeWorkPacer, NOISE_STEPS} from './adaptive-sampling.js';
+import {BLOCK_SIZE, makeBatches, makeNoisePlan, makeWorkPacer, NOISE_STEPS, SAMPLE_STEP} from './adaptive-sampling.js';
 import type {makeBlocksPass} from './passes/blocks.js';
 import type {makeDrawPass} from './passes/draw.js';
 import type {makeViewPass} from './passes/view.js';
@@ -94,12 +94,62 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
         const layOut = makeBatches(grid, order, blocks.slots);
         // Whether the GPU has another table than that of the last batch.
         let replaced = false;
+        const shift = {x: corner.x + x, y: corner.y + y};
+
+        // The share of the render that was done before the round, and is after it, and the samples of blocks in the round.
+        let doneBefore = 0, doneAfter = 0, ofRound = 0, inRound = 0;
+        const submit = (work: number): AdaptiveStep => {
+            ofRound += work;
+            progress.done = Math.min(doneAfter, doneBefore + (doneAfter - doneBefore) * ofRound / inRound);
+            return {work};
+        };
+        /** Show the picture, with `latest` in one of its tiles. */
+        const show = (bucket?: RenderTile, latest?: WebGLTexture) => {
+            if (covered && !settings.tileByTile) view.developAll(draw.beauty());
+            covered = false;
+            if (bucket) view.develop(bucket, latest!);
+            view.showAll();
+        };
+        /** List some blocks as changed, for blocks.compare(). */
+        const listChanged = (changed: Iterable<number>) => {
+            const table = new Float32Array(next.length * 4);
+            for (const block of changed) table[4 * block + 1] = 1;
+            blocks.setTable(table);
+            replaced = true;
+        };
+
+        /** Take all samples after number `from` up to `to` in every block, a tile at a time, as a render without noise checks does. */
+        function* takeTogether(from: number, to: number, compares: boolean): Generator<AdaptiveStep, void> {
+            if (compares) listChanged(order);
+            let work = 0;
+            for (const tile of tiles) {
+                const bucket = buckets[tile], across = Math.min(side, whole.width - bucket.x / BLOCK_SIZE), down = Math.min(side, whole.height - bucket.y / BLOCK_SIZE);
+                draw.setTile(bucket, corner, from > 0);
+                for (let sample = from + 1; sample <= to; sample++) {
+                    draw.drawTile(bucket, sample);
+                    draw.nextSample();
+                    work += across * down;
+                    if (sample < to && (sample - from) % SAMPLE_STEP === 0) show(bucket, draw.latest());
+                    if (sample < to && pacer.full(work)) {
+                        yield submit(work);
+                        work = 0;
+                    }
+                }
+                draw.gatherSlots(bucket, (_, drawn) => drawn, (before, now) => {
+                    if (compares) blocks.compare(bucket, before, {texture: now, x: 0, y: 0});
+                    view.develop(bucket, now);
+                });
+                show();
+                yield submit(work);
+                work = 0;
+            }
+        }
 
         /** Take samples in some blocks, and bring them into the picture. */
         function* take(have: Int32Array, more: Int32Array, compares: boolean): Generator<AdaptiveStep, void> {
             for (const {slots, samples: each, blocks: list, table, rows} of layOut(have, more)) {
                 const count = slots.length / 4;
-                draw.setSlots(slots, {x: corner.x + x, y: corner.y + y});
+                draw.setSlots(slots, shift);
                 let work = 0;
                 for (let sample = 1; sample <= each; sample++) {
                     // Long draws are split. That doesn't change the picture, because slots don't depend on each other.
@@ -109,7 +159,7 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
                         first += drawn;
                         work += drawn;
                         if (pacer.full(work)) {
-                            yield {work};
+                            yield submit(work);
                             work = 0;
                         }
                     }
@@ -124,10 +174,8 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
                         view.develop(bucket, now);
                     });
                 }
-                if (covered && !settings.tileByTile) view.developAll(draw.beauty());
-                covered = false;
-                view.showAll();
-                yield {work};
+                show();
+                yield submit(work);
             }
         }
 
@@ -136,7 +184,11 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
         let exported = true;
         while (plan.plan()) {
             const before = progress.end * +(plan.rounds > 1), after = plan.reach();
-            Object.assign(progress, {round: progress.round + 1, start: before + 1, end: after, done: Math.max(progress.done, (number + plan.done()) / parts.length)});
+            Object.assign(progress, {round: progress.round + 1, start: before + 1, end: after});
+            doneBefore = progress.done;
+            doneAfter = Math.max(doneBefore, (number + plan.done()) / parts.length);
+            ofRound = 0;
+            inRound = next.reduce((sum, count) => sum + count, 0);
             // The round pauses wherever the first blocks get to another multiple of exportEvery. That doesn't change what the
             // blocks take, or how their noise is measured.
             const pauses: number[] = [];
@@ -146,17 +198,16 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
             let have = taken.slice();
             for (const stop of stops) {
                 const more = have.map((count, i) => Math.max(0, Math.min(taken[i] + next[i], stop) - count));
-                yield* take(have, more, measures && !splits);
+                if (plan.together) yield* takeTogether(have[0], have[0] + more[0], measures && !splits);
+                else yield* take(have, more, measures && !splits);
                 have = have.map((count, i) => count + more[i]);
                 place(have, samples);
                 exported = pauses.includes(stop);
                 if (exported) yield {work: 0, exports: true};
             }
             if (kept) {
-                const table = new Float32Array(next.length * 4), changed = order.filter(block => next[block] > 0);
-                for (const block of changed) table[4 * block + 1] = 1;
-                blocks.setTable(table);
-                replaced = true;
+                const changed = order.filter(block => next[block] > 0);
+                listChanged(changed);
                 for (const bucket of tilesOf(changed)) blocks.compare(bucket, {...bucket, texture: kept}, {...bucket, texture: draw.beauty()});
             }
             plan.finish();

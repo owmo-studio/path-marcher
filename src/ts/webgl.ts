@@ -23,6 +23,8 @@ export type Program<U extends string> = {
     setBlocks(blocks: Float32Array): void;
     /** Draw some of the blocks into a viewport region. */
     drawBlocks(region: Region, first: number, count: number): void;
+    /** Draw the blocks as the corners of one triangle. */
+    drawTriangle(region: Region): void;
     /** Unbind the quad and framebuffer. */
     post(): void;
 } & {readonly [name in U]: WebGLUniformLocation | null};
@@ -161,6 +163,10 @@ export function makeProgram<const U extends string>(
         drawBlocks({resolution, x = 0, y = 0}: Region, first: number, count: number) {
             gl.viewport(x, y, resolution.width, resolution.height);
             gl.drawArrays(gl.POINTS, first, count);
+        },
+        drawTriangle({resolution, x = 0, y = 0}: Region) {
+            gl.viewport(x, y, resolution.width, resolution.height);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
         },
         post,
     } as Program<U>;

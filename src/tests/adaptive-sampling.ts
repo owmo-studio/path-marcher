@@ -40,6 +40,23 @@ function testPlan() {
     if (at(14, 14) <= at(12, 5)) throw Error('Blocks beside a very noisy one must take more samples too');
 }
 
+/** While hardly anything would stop, all blocks go on together, and the plan still notices once more of them are clean. */
+function testTogether() {
+    const width = 20, height = 20, blocks = width * height;
+    // One row is clean after 64 samples, half of the picture after about 1,000, and the rest needs more than it can get.
+    const spread = Float64Array.from({length: blocks}, (_, i) => i < width ? 100 : i < blocks / 2 ? 4000 : 40000);
+    const plan = makeNoisePlan({width, height}, {samples: 4096, least: 64, threshold: 2}), rounds: string[] = [];
+    while (plan.plan()) {
+        if (plan.together && plan.next.some(count => count !== plan.next[0])) throw Error('Blocks that go together must take the same samples');
+        const before = plan.taken.slice(), measures = plan.measures();
+        plan.finish();
+        rounds.push(`${plan.together ? 'all' : 'some'} ${plan.taken[blocks - 1]}`);
+        if (measures) plan.measure(Float32Array.from(spread, (value, i) => value * (1 / Math.max(before[i], 1) - 1 / plan.taken[i])));
+    }
+    const {taken} = plan, last = rounds.filter(round => round.startsWith('all')).pop();
+    if (last !== 'all 1024' || taken[blocks - 1] !== 4096 || taken[width * 5] !== 1024) throw Error(`All blocks should go together up to 1,024 samples: ${rounds}`);
+}
+
 /** Draws start small, cover a whole tile when that's quick, and are split when it isn't. */
 function testPacer() {
     const pacer = makeWorkPacer(), sizes = [pacer.drawSize(4096)];
@@ -53,6 +70,7 @@ function testPacer() {
 /** Clean parts stop early, and every pixel has the same light as an even render with as many samples. */
 export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     testPlan();
+    testTogether();
     testPacer();
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
     let renderer: Renderer;
@@ -109,6 +127,17 @@ export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     // One tile after another, each judged by itself.
     const serial = await render({tileSize: 16, progressive: false});
     await matchEven('Tile by tile', serial.passes!, serial.noise);
+
+    // Where nothing gets clean, whole tiles are drawn instead of blocks. Looking down, there is no clean sky.
+    const down = {scene: {...scene, camera: {...scene!.camera!, position: [0, 9, 0.5], lookAt: [0, 0, 0]}}} satisfies Partial<RenderOptions>;
+    const all = (await render({...down, noiseThreshold: 0})).passes!;
+    for (const options of [{}, {tileSize: 16, progressive: false}, {tileSize: 16, exportEvery: 40, onExport() {}}]) {
+        const {passes, noise: {samples: taken}} = await render({...down, ...options, noiseThreshold: 1e-3});
+        if (taken.some(count => count !== SAMPLES)) throw Error('Nothing should have stopped');
+        for (const name of PASSES) passes![name]!.forEach((value, k) => {
+            if (!(Math.abs(value - all[name]![k]) <= 1e-4 * Math.max(1, Math.abs(value)))) throw Error(`Nothing stopped, but ${name} at ${k} is ${value} instead of ${all[name]![k]}`);
+        });
+    }
 
     // Tiles that are handed over hold the same light.
     for (const [progressive, expected] of [[true, plain], [false, serial]] as const) {

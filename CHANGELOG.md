@@ -6,7 +6,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 - **Changed** how samples are spent. Clean parts of an image now stop early, and the time goes to the noisy parts, so `samples`
   is the most that a pixel gets. Artworks look the same and usually render faster, but don't match older renders pixel for pixel.
-  `noiseThreshold: 0` gives every pixel all samples, as before.
+  `noiseThreshold: 0` gives every pixel all samples, as before. Where hardly anything would stop, such as with light beams
+  in fog, the image renders that way by itself.
 - **Added** `noiseThreshold`, how much noise may be left. The default of 1 suits most scenes, 0.5 leaves half the noise and 2 is
   faster. `minSamples` sets the fewest samples per pixel, `readNoise()` tells where the samples went, and `onProgress` now also
   gives `done`, the share of the render that is done.
