@@ -19,7 +19,7 @@ try {
         if (noise) { save(`${id}.samples.i32`, noise.samples); save(`${id}.noise.f32`, noise.noise); }
         const about = {id, ...job, ...rest, ...noise && {blockSize: noise.blockSize, columns: noise.columns, rows: noise.rows}};
         fs.writeFileSync(path.join(folder, `${id}.json`), JSON.stringify(about, null, 1));
-        console.log(id, rest.width, 'x', rest.height, rest.seconds.toFixed(2), 's', 'last', rest.last);
+        console.log(id, rest.width, 'x', rest.height, rest.seconds.toFixed(2), 's', 'last', rest.last, 'submissions', rest.submissions, 'rounds', rest.rounds.length);
     }
 } finally {
     await browser.close();

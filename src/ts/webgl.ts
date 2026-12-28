@@ -21,8 +21,8 @@ export type Program<U extends string> = {
     draw(region: Region): void;
     /** For a vertex shader that reads aBlock: replace the blocks, four numbers each. */
     setBlocks(blocks: Float32Array): void;
-    /** Draw the first of the blocks into a viewport region. */
-    drawBlocks(region: Region, count: number): void;
+    /** Draw some of the blocks into a viewport region. */
+    drawBlocks(region: Region, first: number, count: number): void;
     /** Unbind the quad and framebuffer. */
     post(): void;
 } & {readonly [name in U]: WebGLUniformLocation | null};
@@ -158,9 +158,9 @@ export function makeProgram<const U extends string>(
             gl.bufferData(gl.ARRAY_BUFFER, blocks, gl.DYNAMIC_DRAW);
             gl.bindBuffer(gl.ARRAY_BUFFER, null);
         },
-        drawBlocks({resolution, x = 0, y = 0}: Region, count: number) {
+        drawBlocks({resolution, x = 0, y = 0}: Region, first: number, count: number) {
             gl.viewport(x, y, resolution.width, resolution.height);
-            gl.drawArrays(gl.POINTS, 0, count);
+            gl.drawArrays(gl.POINTS, first, count);
         },
         post,
     } as Program<U>;

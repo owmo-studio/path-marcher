@@ -1,0 +1,72 @@
+[
+ {
+  "id": "home-hero.even512.a",
+  "name": "home-hero",
+  "samples": 512,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.noise2.a",
+  "name": "home-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "home-hero.even512.b",
+  "name": "home-hero",
+  "samples": 512,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "home-hero.noise2.b",
+  "name": "home-hero",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "home-hero.noise1",
+  "name": "home-hero",
+  "samples": 4096,
+  "noiseThreshold": 1,
+  "frame": false
+ },
+ {
+  "id": "tumbler.even512.a",
+  "name": "tumbler",
+  "samples": 512,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.noise2.a",
+  "name": "tumbler",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "tumbler.even512.b",
+  "name": "tumbler",
+  "samples": 512,
+  "frame": false,
+  "keepLight": false
+ },
+ {
+  "id": "tumbler.noise2.b",
+  "name": "tumbler",
+  "samples": 4096,
+  "noiseThreshold": 2,
+  "frame": false
+ },
+ {
+  "id": "tumbler.noise1",
+  "name": "tumbler",
+  "samples": 4096,
+  "noiseThreshold": 1,
+  "frame": false
+ }
+]

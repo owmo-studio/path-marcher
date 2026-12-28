@@ -68,7 +68,7 @@ export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
             }
         }));
     }
-    for (const options of [{tileSize: 12}, {samplesPerDraw: 8}]) {
+    for (const options of [{tileSize: 12}, {samplesPerDraw: 4}]) {
         const other = await render({noiseThreshold: 3, ...options});
         if (other.noise!.samples.some((count, i) => count !== samples[i])) throw Error(`${JSON.stringify(options)} changed how many samples blocks took`);
     }

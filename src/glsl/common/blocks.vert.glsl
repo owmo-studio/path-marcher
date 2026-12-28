@@ -1,13 +1,18 @@
-// One point for each block of pixels that still takes samples. A point covers its square exactly once, where two
-// triangles would shade the pixels along their shared edge twice.
-in vec4 aBlock; // center in the tile in pixels, then the samples that the block had before this round
+// One point for each slot that takes samples. A point covers its square exactly once, where two triangles would shade
+// the pixels along their shared edge twice.
+in vec4 aBlock; // number of the slot, column and row of its block on the canvas, and the samples before the slot's first
 
-uniform int uRoundSamples; // samples that this round has taken before this draw
+uniform int uSlotsAcross;
 
-flat out int blockSample;
+flat out vec2 blockShift; // from a place in the slots to the pixel of the whole picture
+flat out int blockSamples;
 
 void main() {
-    gl_Position = vec4(aBlock.xy / uResolution * 2.0 - 1.0, 0.0, 1.0);
+    int slot = int(aBlock.x);
+    vec2 corner = vec2(slot % uSlotsAcross, slot / uSlotsAcross);
+    float across = float(uSlotsAcross);
+    gl_Position = vec4((corner + 0.5) / across * 2.0 - 1.0, 0.0, 1.0);
     gl_PointSize = float(BLOCK_SIZE);
-    blockSample = int(aBlock.z) + uRoundSamples + 1;
+    blockShift = uRegionCorner + (aBlock.yz - corner) * float(BLOCK_SIZE);
+    blockSamples = int(aBlock.w);
 }

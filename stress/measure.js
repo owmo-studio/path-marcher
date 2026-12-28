@@ -23,10 +23,10 @@ function withoutChecks(gl) {
 
 /** Leave out the first samples, so that several renders can share the work on one picture. */
 function startAfter(gl, skip) {
-    const original = gl.shaderSource.bind(gl), first = 'uint(CURRENT_SAMPLE - 1)';
+    const original = gl.shaderSource.bind(gl), first = 'uint(SAMPLE_NUMBER - 1)';
     gl.shaderSource = (shader, source) => {
         if (source.includes('sampleCameraPixel(') && !source.includes(first)) throw Error(`The sample numbers have changed: "${first}" is gone`);
-        original(shader, source.replace(first, `uint(CURRENT_SAMPLE - 1 + ${skip})`));
+        original(shader, source.replace(first, `uint(SAMPLE_NUMBER - 1 + ${skip})`));
     };
 }
 

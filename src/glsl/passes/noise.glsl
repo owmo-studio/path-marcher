@@ -1,5 +1,5 @@
-// How much each pixel has changed since the last check, as it looks on screen. Light that looks the same with half
-// of the samples is clean, however far its numbers are apart.
+// How much each pixel changes with its new samples, as it looks on screen. Light that looks the same is clean, however
+// far its numbers are apart.
 layout(location = 0) out vec4 out_rgba;
 
 uniform sampler2D uEarlier;

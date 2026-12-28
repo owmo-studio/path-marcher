@@ -2,7 +2,12 @@ uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 
-#ifndef DRAWS_BLOCKS
+#ifdef DRAWS_BLOCKS
+// Blocks of pixels from anywhere in the picture, side by side. The same block can be there several times, with other samples.
+flat in vec2 blockShift;
+flat in int blockSamples;
+#define vTexcoord (gl_FragCoord.xy / uResolution)
+#else
 in vec2 vTexcoord;
 #endif
 

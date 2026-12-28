@@ -96,6 +96,18 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
             present(fullFrame);
             needsFullRefresh = false;
         },
+        /** Show an image of the whole canvas. */
+        showWhole(light: WebGLTexture) {
+            const {width, height} = resolution;
+            program.prep();
+            GL.activeTexture(GL.TEXTURE0);
+            GL.bindTexture(GL.TEXTURE_2D, light);
+            GL.uniform1i(program.uTexture, 0);
+            if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, width, height);
+            program.draw(fullFrame);
+            program.post();
+            present(fullFrame);
+        },
         execute: (bucket: RenderTile, texture: WebGLTexture, sweepComplete: boolean) => {
             const tile = develop(bucket, texture);
 

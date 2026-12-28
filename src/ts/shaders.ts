@@ -53,6 +53,7 @@ import geometricAttenuation from '../glsl/render/bsdf-geometry.glsl';
 import pass_draw from '../glsl/passes/draw.glsl';
 import pass_view from '../glsl/passes/view.glsl';
 import pass_post from '../glsl/passes/post.glsl';
+import pass_gather_slots from '../glsl/passes/gather-slots.glsl';
 import pass_noise from '../glsl/passes/noise.glsl';
 import pass_noise_blocks from '../glsl/passes/noise-blocks.glsl';
 import pass_sky_scan from '../glsl/passes/sky-scan.glsl';
@@ -207,6 +208,7 @@ export interface Shaders {
         post: string;
         /** Measure the noise of each pixel, then average it over blocks. */
         noise: string;
+        gatherSlots: string;
         noiseBlocks: string;
     };
 }
@@ -264,6 +266,7 @@ export function makeShaders(
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
             noise: assembleShader(pass_noise, {library, defines, name: 'noise', modules: {displayTransform}}),
+            gatherSlots: assembleShader(pass_gather_slots, {defines: {...defines, BLOCK_SIZE: blockSize ?? 0}, name: 'gather-slots'}),
             noiseBlocks: assembleShader(pass_noise_blocks, {defines: {...defines, BLOCK_SIZE: blockSize ?? 0}, name: 'noise-blocks'}),
         },
     };

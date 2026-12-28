@@ -8,10 +8,10 @@ const pictures = {...artworks, ...heroes};
 
 /** Leave out the first samples, for a reference that shares none with the renders it judges. */
 function startAfter(gl, skip) {
-    const original = gl.shaderSource.bind(gl), first = 'uint(CURRENT_SAMPLE - 1)';
+    const original = gl.shaderSource.bind(gl), first = 'uint(SAMPLE_NUMBER - 1)';
     gl.shaderSource = (shader, source) => {
         if (source.includes('sampleCameraPixel(') && !source.includes(first)) throw Error('The sample numbers have changed');
-        original(shader, source.replace(first, `uint(CURRENT_SAMPLE - 1 + ${skip})`));
+        original(shader, source.replace(first, `uint(SAMPLE_NUMBER - 1 + ${skip})`));
     };
 }
 
@@ -38,12 +38,14 @@ window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], li
     canvas.height = Math.round(picture.height * scale);
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
     if (skip) startAfter(gl, skip);
-    const wanted = new Set(at), frames = {}, marks = [];
-    let start, last = 0;
+    const wanted = new Set(at), frames = {}, marks = [], rounds = [];
+    let start, last = 0, submissions = 0;
     const renderer = createRenderer(gl, {
         scene: picture.scene, samples, passes: ['beauty'], presentation: {displayTransform: film}, ...picture.options, ...options,
-        onProgress: ({sample, tileIndex, tileCount}) => {
+        onProgress: ({sample, tileIndex, tileCount, sweep}) => {
             last = sample;
+            submissions++;
+            if (options.noiseThreshold && rounds.length < sweep) rounds.push([sample, (performance.now() - start) / 1000]);
             if (!options.noiseThreshold && tileIndex === tileCount - 1 && wanted.delete(sample)) { frames[sample] = renderer.readPasses().beauty; marks.push([sample, (performance.now() - start) / 1000]); }
         },
     });
@@ -60,7 +62,7 @@ window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], li
         const noise = options.noiseThreshold ? renderer.readNoise() : undefined;
         const info = gl.getExtension('WEBGL_debug_renderer_info');
         return {
-            width: canvas.width, height: canvas.height, seconds, last, marks,
+            width: canvas.width, height: canvas.height, seconds, last, marks, submissions, rounds,
             gpu: info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
             light: keepLight ? await base64(halves(light)) : undefined,
             frames: Object.fromEntries(await Promise.all(Object.entries(frames).map(async ([sample, data]) => [sample, await base64(halves(data))]))),

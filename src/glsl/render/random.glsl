@@ -2,7 +2,14 @@
 uniform highp usampler2D uSobolDirections;
 // How many samples this draw has finished. It can take several.
 int laterSamples = 0;
+// How many samples the running averages have with the current one.
 #define CURRENT_SAMPLE (uSample + laterSamples)
+// The current one among all samples of the pixel, counted from 1. An average can start in the middle.
+#ifdef DRAWS_BLOCKS
+#define SAMPLE_NUMBER (blockSamples + CURRENT_SAMPLE)
+#else
+#define SAMPLE_NUMBER CURRENT_SAMPLE
+#endif
 
 uint sobolIndex, sobolGray, sobolPixelKey, sobolBounce;
 

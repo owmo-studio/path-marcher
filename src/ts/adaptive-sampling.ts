@@ -2,8 +2,7 @@ import type {Size} from './webgl.js';
 
 /** Pixels along one side of a block. All pixels of a block have the same number of samples. */
 export const BLOCK_SIZE = 8;
-// Blocks take samples in multiples of this. The samples of a pixel are spread most evenly at such counts, and it leaves
-// an even number of draws for up to 8 samples per draw.
+// Blocks take samples in multiples of this. The samples of a pixel are spread most evenly at such counts.
 export const SAMPLE_STEP = 16;
 
 export interface NoiseSettings {
@@ -15,23 +14,71 @@ export interface NoiseSettings {
     threshold: number;
 }
 
-// A submission holds as many draws as take about this long. Few blocks make short draws, and the GPU would run out of
-// work before the page queues more.
+// A draw takes as long as its longest path, however few pixels it has. With fewer slots than this, the GPU has idle time.
+const ENOUGH_SLOTS = 4096;
+
+/** For each block of the canvas: its first slot, how many slots it has, its samples so far, and the samples of each slot. */
+export type BlockTable = Float32Array;
+
+export interface Batch {
+    /** Four numbers for each slot: its own, column and row of its block, and the samples before its first. */
+    slots: Float32Array;
+    /** Samples that each slot takes. */
+    samples: number;
+    table: BlockTable;
+}
+
+/**
+ * Lay out a round. Each draw covers a square of slots, and a slot holds one block with some of its samples. When only few blocks
+ * are left, each gets many slots that take different samples at once, so that the GPU stays busy.
+ */
+export function layOutBatches({width, height}: Size, taken: Int32Array, next: Int32Array, capacity: number): Batch[] {
+    const total = next.reduce((sum, count) => sum + count, 0), enough = Math.min(capacity, ENOUGH_SLOTS);
+    let samples = SAMPLE_STEP;
+    while (samples > 1 && total / samples < enough) samples /= 2;
+    // A block has to fit in one batch, or its change couldn't be measured at once.
+    const perSlot = (count: number) => {
+        let each = samples;
+        while (count / each > capacity) each = count % (2 * each) ? count : 2 * each;
+        return each;
+    };
+    const kinds = new Map<number, number[]>();
+    next.forEach((count, block) => {
+        if (!count) return;
+        const each = perSlot(count), list = kinds.get(each);
+        if (list) list.push(block);
+        else kinds.set(each, [block]);
+    });
+    const batches: Batch[] = [];
+    for (const [each, blocks] of kinds) {
+        for (let from = 0; from < blocks.length;) {
+            const slots: number[] = [], table = new Float32Array(width * height * 4);
+            for (; from < blocks.length; from++) {
+                const block = blocks[from], count = next[block] / each, first = slots.length / 4;
+                if (first + count > capacity) break;
+                for (let i = 0; i < count; i++) slots.push(first + i, block % width, Math.floor(block / width), taken[block] + i * each);
+                table.set([first, count, taken[block], each], 4 * block);
+            }
+            batches.push({slots: Float32Array.from(slots), samples: each, table});
+        }
+    }
+    return batches;
+}
+
+// A submission holds about this much work. Shorter ones would let the GPU run out of work before the page queues more, and
+// longer ones make the computer less responsive.
 const SUBMISSION_MS = 60;
 
-/** Picks how much work to queue at once for each tile, in blocks × samples, from the time that its last work took. */
+/** Picks how much work to queue at once, in slots × samples, from the time that the last work took. */
 export function makeWorkPacer() {
-    const workMs = new Map<number, number>();
-    let idleSince = 0;
+    let workMs = Infinity, idleSince = 0;
     return {
-        /** Work that fits in a submission. A tile that hasn't been timed yet gets one draw. */
-        room: (tileIndex: number) => SUBMISSION_MS / (workMs.get(tileIndex) ?? Infinity),
+        room: () => Math.max(1, SUBMISSION_MS / workMs),
         /** Note submissions that were found finished at the same moment, oldest first. */
-        finished(submissions: {tileIndex: number; count: number; queued: number}[], now: number) {
+        finished(submissions: {count: number; queued: number}[], now: number) {
             if (!submissions.length) return;
-            const elapsed = now - Math.max(idleSince, submissions[0].queued);
-            const work = submissions.reduce((sum, {count}) => sum + count, 0);
-            for (const {tileIndex} of submissions) workMs.set(tileIndex, elapsed / work);
+            const elapsed = now - Math.max(idleSince, submissions[0].queued), work = submissions.reduce((sum, {count}) => sum + count, 0);
+            if (work) workMs = elapsed / work;
             idleSince = now;
         },
     };
@@ -102,6 +149,8 @@ export function makeNoisePlan({width, height}: Size, {samples, minSamples, thres
         finish() {
             for (let i = 0; i < blocks; i++) taken[i] += next[i];
         },
+        /** The most samples that any block has. */
+        most: () => taken.reduce((a, b) => Math.max(a, b), 0),
         get rounds() { return rounds; },
     };
 }
