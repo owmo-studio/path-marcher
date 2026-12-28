@@ -4,6 +4,11 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
+  Regions join into exactly the image of one full render. `listRegions` divides an image into columns and rows, and
+  `npx join-regions` joins their PNG files. Without `region`, nothing changes.
+- **Added** `uRegionCorner` and `uFullSize` to `displayTransform` and `postShader`, for effects that depend on the place
+  in the image, such as a vignette.
 - **Added** `exportEvery` and `onExport`, which hand over the render passes every so many samples during a render, such as
   for a denoiser. The finished picture stays the same, and nothing changes without them.
 

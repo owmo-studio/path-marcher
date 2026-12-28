@@ -11,9 +11,13 @@
     },
     "files": [
         "dist",
+        "scripts/join-regions.mjs",
         "CHANGELOG.md",
         "THIRD_PARTY_NOTICES.md"
     ],
+    "bin": {
+        "join-regions": "scripts/join-regions.mjs"
+    },
     "exports": {
         ".": {
             "types": "./dist/path-marcher.d.ts",
