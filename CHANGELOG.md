@@ -2,6 +2,14 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
+  Regions join into exactly the image of one full render. `listRegions` divides an image into columns and rows, and
+  `npx join-regions` joins their PNG files. Without `region`, nothing changes.
+- **Added** `uRegionCorner` and `uFullSize` to `displayTransform` and `postShader`, for effects that depend on the place
+  in the image, such as a vignette.
+
 ## 1.6.1
 
 - **Fixed** slow renders of glass in grids with `nextCutFace`, up to about 16 times slower than with `touchingGlass: false`.

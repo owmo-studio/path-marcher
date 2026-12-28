@@ -47,6 +47,7 @@
             <li><a href="clean-images.html">Reducing noise</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html" aria-current="page">Render passes</a></li>
+            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
@@ -177,7 +178,7 @@ renderer.present(beauty);</pre></div>
         <i>// Store this tile. x and y count from the bottom left.</i>
     },
 });</pre></div>
-    <p>With <code>onTile</code>, <code>readPasses()</code> isn’t available.</p>
+    <p>With <code>onTile</code>, <code>readPasses()</code> isn’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
 </section>
 
 <section>
@@ -202,7 +203,7 @@ renderer.present(beauty);</pre></div>
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="tricks.html"><span class="label">Previous</span>Material effects</a>
-    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
+    <a class="next" href="regions.html"><span class="label">Next</span>Large images</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

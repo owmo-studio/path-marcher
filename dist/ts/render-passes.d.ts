@@ -1,4 +1,3 @@
-import type { RenderSize } from './render-buckets.js';
 import type { ShaderDefines } from './shaders.js';
 /** The passes that beauty splits into. */
 declare const LIGHT: readonly ["background", "emission", "volume", "diffuse", "specular", "transmission"];
@@ -105,6 +104,6 @@ export declare function splitImageCode(images: readonly ImageName[]): string;
 export declare function aovCode({ labels }: PassPlan, aovs?: Record<string, string>): string;
 /** Turn averaged images into the passes that were asked for. */
 export declare function collectPasses({ names, images, labels }: PassPlan, read: (image: ImageName) => Float32Array): Pick<RenderPasses, "aovs" | "transmission" | "volume" | "emission" | "diffuse" | "beauty" | "background" | "specular" | "albedo" | "alpha" | "normal" | "averageDepth">;
-/** Fill in a region, which reaches the far edges of the image unless it says otherwise. */
-export declare function resolveRegion(task: string, image: RenderSize, region?: Partial<PassRegion>): PassRegion;
+/** Fill in a region, which reaches the far edges of the image unless it says otherwise. The image can itself be part of a larger one. */
+export declare function resolveRegion(task: string, image: PassRegion, region?: Partial<PassRegion>): PassRegion;
 export {};
