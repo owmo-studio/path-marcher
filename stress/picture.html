@@ -133,7 +133,7 @@ try {
         const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES), tiles = [], start = performance.now();
         const light = new Float32Array(canvas.width * canvas.height * 4);
         const renderer = createRenderer(gl, {
-            scene: print.scene, samples, progressive: false, tileSize: number('tile', 512), passes: ['beauty', 'albedo', 'normal', 'averageDepth', 'wall', 'place'],
+            scene: print.scene, samples, noiseThreshold: 0, progressive: false, tileSize: number('tile', 512), passes: ['beauty', 'albedo', 'normal', 'averageDepth', 'wall', 'place'],
             presentation: {displayTransform: film, ...print.options.presentation},
             onTile: ({x, y, width, height, beauty, aovs}) => {
                 for (let row = 0; row < height; row++) light.set(beauty.subarray(row * width * 4, (row + 1) * width * 4), ((y + row) * canvas.width + x) * 4);

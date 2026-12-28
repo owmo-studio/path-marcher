@@ -196,7 +196,7 @@ vec3 displayTransform(vec4 hdr) {
 
 <section>
     <h2>Performance</h2>
-    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
+    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. If the blur stays grainy, raise <code>samples</code>, because the sharp parts <a href="clean-images.html#noise-threshold">stop early</a>. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
 </section>
 
 <section>

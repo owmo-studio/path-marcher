@@ -4,8 +4,11 @@ import type {PrintView} from './camera.js';
 import {placeStereo, type StereoSettings} from './stereo.js';
 import type {MarchLimits} from './march-limits.js';
 import {placeCanvas, type RenderRegion} from './region.js';
-import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
+import {collectPasses, countRenders, planPasses, resolveRegion, type ImageName, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
+import {makeAdaptiveRender, planParts} from './adaptive-render.js';
+import {BLOCK_SIZE, leastSamples} from './adaptive-sampling.js';
 import {makeDrawPass} from './passes/draw';
+import {makeBlocksPass} from './passes/blocks.js';
 import {makeViewPass} from './passes/view';
 import {canWriteImages} from './webgl.js';
 import {renderBuckets} from './render-buckets';
@@ -31,11 +34,24 @@ export interface RenderProgress {
     totalSweeps: number;
     sweepStart: number;
     sweepEnd: number;
+    /** The share of the render that is done, from 0 to 1. With adaptive sampling it's an estimate, because nobody knows yet how many samples the noisy parts need. */
+    done: number;
 }
 
 export interface RenderOptions {
     scene?: Partial<Scene>;
+    /** The most samples that a pixel gets. Clean parts of the picture stop earlier, unless noiseThreshold is 0. */
     samples: number;
+    /**
+     * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
+     * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
+     * much, for up to four times the samples, and may need more `samples` too. Higher values are faster. Noise counts as
+     * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
+     * pixel gets all samples. Default: 1.
+     */
+    noiseThreshold?: number;
+    /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */
+    minSamples?: number;
     tileSize?: number;
     /**
      * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
@@ -44,7 +60,7 @@ export interface RenderOptions {
      * first. The picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
      * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
      * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
-     * them again at bounce 0. Default: 1.
+     * them again at bounce 0. Only for renders with `noiseThreshold: 0`, because others were slower with it. Default: 1.
      */
     samplesPerDraw?: number;
     progressive?: boolean;
@@ -75,14 +91,14 @@ export interface RenderOptions {
      */
     onTile?: (tile: RenderPasses) => void;
     /**
-     * Give the passes to onExport each time the whole image has this many more samples, and once more when it is
-     * complete. 64 exports after 64, 128, 192 samples and so on. The final picture stays the same. Each export
-     * copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
+     * Give the passes to onExport each time the image has this many more samples, and once more when it is
+     * complete. 64 exports after 64, 128, 192 samples and so on. Parts that are clean by then have fewer. The final picture
+     * stays the same. Each export copies the passes from the GPU, and the render waits for it. Left out, nothing is exported.
      */
     exportEvery?: number;
     /**
-     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many each pixel
-     * has, and equals the total in the last export. The arrays are yours to keep. If this returns a promise,
+     * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many the pixels
+     * have at most. The arrays are yours to keep. If this returns a promise,
      * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
      */
     onExport?: (passes: RenderPasses) => unknown;
@@ -93,6 +109,15 @@ export interface RenderOptions {
      * picture. Left out, the canvas shows the whole picture.
      */
     region?: RenderRegion;
+}
+
+/** Samples and noise in blocks of blockSize × blockSize pixels, row by row from the lower left. Noise is Infinity until it is measured. */
+export interface BlockNoise {
+    blockSize: number;
+    columns: number;
+    rows: number;
+    samples: Int32Array;
+    noise: Float32Array;
 }
 
 export interface Renderer {
@@ -114,12 +139,17 @@ export interface Renderer {
      * for the whole canvas or once for each region of it. Later steps draw over it.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
+    /**
+     * The samples that each block of pixels has, and the noise that's left in it, on the scale of noiseThreshold. Blocks
+     * count from the lower left. Undefined if every pixel gets all samples.
+     */
+    readNoise(): BlockNoise | undefined;
     dispose(): void;
 }
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
+    const {samples, noiseThreshold = 1, minSamples = 64, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -134,8 +164,15 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     if (exportEvery && !passes.length) throw Error("exportEvery needs passes to export, such as passes: ['beauty']");
     if (exportEvery && onTile) throw Error('exportEvery and onTile cannot be combined, because onTile keeps no passes of the whole image');
 
+    if (!(noiseThreshold >= 0 && Number.isFinite(noiseThreshold))) throw Error(`noiseThreshold must be 0 or more, received ${noiseThreshold}`);
+    if (!Number.isSafeInteger(minSamples) || minSamples < 1) throw Error(`minSamples must be a positive integer, received ${minSamples}`);
+    // With so few samples, no part could stop early.
+    const least = leastSamples(minSamples), stopsEarly = noiseThreshold > 0 && samples > least;
+    // Exports need the whole picture at once.
+    const tileByTile = !progressive && !exportEvery;
+
     const scene = defineScene(options.scene);
-    const samplesPerDraw = scene.fog ? 1 : requested;
+    const samplesPerDraw = scene.fog || stopsEarly ? 1 : requested;
     const plan = planPasses(passes, scene.aovs, {absent: absentLight(scene, options.glslLibrary), fits: count => canWriteImages(GL, count)});
     const {images, draws} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
@@ -148,13 +185,15 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     const fullResolution = {width: shown.fullWidth, height: shown.fullHeight};
     if (stereo && options.printView) throw Error('Use either stereo or printView. stereo already renders every view');
     const {camera, printView} = stereo ? placeStereo(stereo, scene.camera, fullResolution) : {camera: scene.camera, printView: options.printView};
-    const buckets = renderBuckets(resolution, tileSize, shown);
+    const buckets = renderBuckets(resolution, tileSize, shown, stopsEarly ? BLOCK_SIZE : 1);
     if (!buckets.length) throw Error('Invalid tile count');
+    const {parts, largest} = planParts(resolution, buckets, tileByTile);
 
     const totalSweeps = countSweeps(samplesPerTile, progressive, exportEvery);
     const resources = new GLResources(GL);
     let draw: ReturnType<typeof makeDrawPass>;
     let view: ReturnType<typeof makeViewPass>;
+    let blocks: ReturnType<typeof makeBlocksPass> | undefined;
     try {
         // The sky may read textures, so they come first.
         const firstUnit = FIRST_FREE_UNIT + draws[0].length - 1;
@@ -163,12 +202,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, options.glslLibrary, options.defines, textures) : undefined;
         const lights = [...scene.lights ?? [], ...sky ? [] : findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
         const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light);
+        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light, stopsEarly ? BLOCK_SIZE : undefined);
         draw = makeDrawPass({
             textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: totalSweeps > 1 && buckets.length > 1, draws, keep,
+            keepSweepHistory: !stopsEarly && totalSweeps > 1 && buckets.length > 1, draws, keep, blockSize: stopsEarly ? BLOCK_SIZE : undefined, tileByTile,
         });
         view = makeViewPass({resources, SHADERS, region: shown});
+        if (stopsEarly) blocks = makeBlocksPass({resources, SHADERS, region: shown, tileSize: buckets[0].size, blockSize: BLOCK_SIZE, largest, keepsBeauty: !!exportEvery});
         const error = GL.getError();
         if (error !== GL.NO_ERROR) throw Error(`WebGL setup failed (0x${error.toString(16)})`);
     } catch (error) {
@@ -199,6 +239,44 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let exporting: 'no' | 'due' | 'busy' = 'no';
     let exportFailure: {error: unknown} | undefined;
     let disposed = false;
+
+    const adaptive = blocks && makeAdaptiveRender({
+        draw, view, blocks, buckets, parts, canvas: resolution, corner: shown,
+        settings: {samples, least, noiseThreshold, tileByTile, exportEvery, handsOver: !!onTile},
+    });
+    // Whether nothing can be queued until the noise of the last round is known.
+    let measuring = false;
+
+    function submitAdaptive({steps, progress}: NonNullable<typeof adaptive>) {
+        const step = steps.next();
+        if (step.done) {
+            submittedFinal = true;
+            return;
+        }
+        const {work, waits, exports, finishedTile} = step.value;
+        const fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (!fence) throw Error('Could not fence the draw');
+        pending.push({fence, final: false, tileIndex: 0, count: work, queued: performance.now()});
+        GL.flush();
+        measuring = !!waits;
+        if (exports) exporting = 'due';
+        const {round, part, start, end, done} = progress;
+        onProgress?.({sample: end, samplesPerTile, tileIndex: part, tileCount: parts.length, sweep: round, totalSweeps: round, sweepStart: start, sweepEnd: end, done});
+        if (finishedTile !== undefined && !disposed) handOver(finishedTile, (image, area) => draw.readBlocks(image, area));
+    }
+
+    /** Give a tile that has all its samples to onTile. */
+    function handOver(tileIndex: number, read: (image: ImageName, area: PassRegion) => Float32Array) {
+        const {x, y, size} = buckets[tileIndex];
+        const area = {x, y, width: Math.min(size, resolution.width - x), height: Math.min(size, resolution.height - y)};
+        const collected = collectPasses(plan, image => read(image, area));
+        assertNoError('read a tile');
+        const place = {...area, x: shown.x + x, y: shown.y + y}, samples = reached(tileIndex);
+        onTile!({...place, samples, tiles: [{...place, samples}], ...collected});
+    }
+
+    /** Samples per pixel in a tile's last finished sweep, or the most of its blocks. */
+    const reached = (tileIndex: number) => adaptive ? adaptive.reached(tileIndex) : finished[tileIndex];
 
     function hasInitialSize() {
         return GL.drawingBufferWidth === resolution.width && GL.drawingBufferHeight === resolution.height;
@@ -234,15 +312,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         submittedFinal = final;
         if (exportEvery && present && tileIndex === buckets.length - 1 && (final || sample % exportEvery === 0)) exporting = 'due';
         GL.flush();
-        onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd});
-        if (onTile && !disposed && sample === samplesPerTile) {
-            const {x, y, size} = bucket;
-            const area = {x, y, width: Math.min(size, resolution.width - x), height: Math.min(size, resolution.height - y)};
-            const collected = collectPasses(plan, image => draw.readTile(image, area.width, area.height));
-            assertNoError('read a tile');
-            const place = {...area, x: shown.x + x, y: shown.y + y};
-            onTile({...place, samples: sample, tiles: [{...place, samples: sample}], ...collected});
-        }
+        const done = ((sweepStart - 1) * buckets.length + (sweepEnd - sweepStart + 1) * tileIndex + sample - sweepStart + 1) / (samplesPerTile * buckets.length);
+        onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd, done});
+        if (onTile && !disposed && sample === samplesPerTile) handOver(tileIndex, (image, {width, height}) => draw.readTile(image, width, height));
     }
 
     function assertUsable() {
@@ -275,11 +347,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             const x = Math.max(area.x, left), y = Math.max(area.y, bottom);
             const width = Math.min(area.x + area.width, left + bucket.size) - x;
             const height = Math.min(area.y + area.height, bottom + bucket.size) - y;
-            return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
+            return width > 0 && height > 0 ? [{x, y, width, height, samples: reached(i)}] : [];
         });
         const collected = collectPasses(plan, image => draw.readKept(image, onCanvas(area)));
         assertNoError('read the passes');
-        return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, ...collected};
+        // Tiles that stopped early are done, but one without samples isn't.
+        const counts = tiles.map(tile => tile.samples), samples = adaptive && !counts.includes(0) ? Math.max(...counts) : Math.min(...counts);
+        return {...area, samples, tiles, ...collected};
     }
 
     function runExport() {
@@ -302,6 +376,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     return {
         renders: countRenders(plan),
         readPasses,
+        readNoise() {
+            return adaptive && {blockSize: BLOCK_SIZE, columns: adaptive.grid.width, rows: adaptive.grid.height, samples: adaptive.samples.slice(), noise: adaptive.noise.slice()};
+        },
         present(beauty, region) {
             assertUsable();
             const area = resolveRegion('present', shown, region);
@@ -310,6 +387,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${beauty?.length}`);
             }
             view.showBeauty(beauty, onCanvas(area), buckets);
+            adaptive?.cover();
             assertNoError('present the picture');
         },
         step(): boolean {
@@ -329,9 +407,14 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                 finishedDraws.push(pending.shift()!);
             }
             pacer.finished(finishedDraws, performance.now());
+            adaptive?.pacer.finished(finishedDraws, performance.now());
+            if (!pending.length) measuring = false;
             if (exporting === 'due' && !pending.length) runExport();
             // A callback may dispose the renderer.
-            while (!disposed && !submittedFinal && exporting === 'no' && pending.length < STEPS_IN_FLIGHT) submit();
+            while (!disposed && !submittedFinal && !measuring && exporting === 'no' && pending.length < STEPS_IN_FLIGHT) {
+                if (adaptive) submitAdaptive(adaptive);
+                else submit();
+            }
             captureReady = !disposed && submittedFinal && exporting === 'no' && !pending.length;
             return captureReady;
         },

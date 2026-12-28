@@ -4,6 +4,14 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Changed** how samples are spent. Clean parts of an image now stop early, and the time goes to the noisy parts, so `samples`
+  is the most that a pixel gets. Artworks look the same and usually render faster, but don't match older renders pixel for pixel.
+  `noiseThreshold: 0` gives every pixel all samples, as before. Where hardly anything would stop, such as with light beams
+  in fog, the image renders that way by itself.
+- **Added** `noiseThreshold`, how much noise may be left. The default of 1 suits most scenes, 0.5 leaves half the noise and 2 is
+  faster. `minSamples` sets the fewest samples per pixel, `readNoise()` tells where the samples went, and `onProgress` now also
+  gives `done`, the share of the render that is done.
+- **Changed** `samplesPerDraw`, which now only works together with `noiseThreshold: 0`.
 - **Added** `stereo`, a stereo camera that renders every view of a scene at once. `layout` picks a side-by-side image for 3D
   TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
   orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
@@ -11,8 +19,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `focusAt` to the camera, the point to focus on. `lookAt` still aims the camera, so the focus can sit anywhere in
   the frame without changing the framing. Without `focusAt`, the camera focuses on `lookAt` as before.
 - **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
-  Regions join into exactly the image of one full render. `listRegions` divides an image into columns and rows, and
-  `npx join-regions` joins their PNG files. Without `region`, nothing changes.
+  Regions join without visible edges, and with `noiseThreshold: 0` into exactly the image of one full render. `listRegions`
+  divides an image into columns and rows, and `npx join-regions` joins their PNG files. Without `region`, nothing changes.
 - **Added** `uRegionCorner` and `uFullSize` to `displayTransform` and `postShader`, for effects that depend on the place
   in the image, such as a vignette.
 - **Added** `exportEvery` and `onExport`, which hand over the render passes every so many samples during a render, such as
