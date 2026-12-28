@@ -8,6 +8,8 @@ import {renderBuckets} from '../ts/render-buckets';
 export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
     const camera: CameraSettings = {
         position: [50, 50, 50], lookAt: [0, 0, 0], focalLength: 160, sensorHeight: 24, fStop: 96,
+        // The registration plane stays at lookAt.
+        focusAt: [10, 20, 30],
     };
     const shaders = makeShaders();
     const probe = `

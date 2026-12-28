@@ -19,8 +19,18 @@ description: Focal length, depth of field, scene scale, orthographic views, disp
 </demo>
 
 <demo name="camera-focus" title="Focus">
-        <p>The camera focuses at the distance of <code>lookAt</code>. To change the focus without turning the camera, move <code>lookAt</code> along the line of sight.</p>
+        <p><code>focusAt</code> is the point that should be sharp, anywhere in front of the camera. It works like the focus point of a real camera and leaves the framing as it is. Without it, the camera focuses on <code>lookAt</code>.</p>
+        <p>Everything at the same depth as that point is sharp too, across the whole frame. Focus only shows with an <code>fStop</code> above 0.</p>
 </demo>
+
+<section>
+    <h2>Aim or focus</h2>
+    <p><code>lookAt</code> aims the camera. Moving it to a piece at the side brings that piece into focus, but also turns the camera and changes the composition. Use <code>focusAt</code> when the subject isn’t in the middle of the frame, or for a series that moves the focus from one object to the next.</p>
+    <div class="pair">
+        <figure><shot-only name="camera-aim"><figcaption><code>lookAt: [1, 0.6, 2]</code> turns the camera</figcaption></figure>
+        <figure><shot-only name="camera-focus-2"><figcaption><code>focusAt: [1, 0.6, 2]</code> keeps the framing</figcaption></figure>
+    </div>
+</section>
 
 <demo name="camera-unit" title="Scene scale">
         <p><code>sceneUnit</code> sets how many meters one scene unit represents. Depth of field depends on this scale: a lens blurs a small object nearby more than a building far away.</p>
@@ -61,7 +71,7 @@ description: Focal length, depth of field, scene scale, orthographic views, disp
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>There is no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
-            <tr><td><strong>Everything is blurry</strong></td><td><code>lookAt</code> isn’t at the distance of a surface. Place it on the surface that should be sharp.</td></tr>
+            <tr><td><strong>Everything is blurry</strong></td><td>The camera focuses on empty space. Place <code>focusAt</code> on the surface that should be sharp.</td></tr>
             <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape.</td></tr>
             <tr><td><strong>Shapes near the edge of the frame look stretched</strong></td><td>Low focal lengths have this effect. Move the camera back and use a higher <code>focalLength</code>.</td></tr>
         </tbody>
