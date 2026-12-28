@@ -1,3 +1,4 @@
+import type { RenderRegion } from './region.js';
 export interface RenderSize {
     width: number;
     height: number;
@@ -9,4 +10,5 @@ export interface RenderTile {
     uvOffset: [number, number];
     uvScale: [number, number];
 }
-export declare function renderBuckets({ width, height }: RenderSize, bucketSize: number): RenderTile[];
+/** The tiles of a canvas. Their place in uv counts in the whole picture, which is larger where the canvas shows a region of it. */
+export declare function renderBuckets({ width, height }: RenderSize, bucketSize: number, region?: RenderRegion): RenderTile[];

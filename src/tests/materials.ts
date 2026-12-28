@@ -58,6 +58,7 @@ import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
 import {testSamplesPerDraw} from './samples-per-draw';
+import {testRegions} from './regions';
 import {testRenderOptions} from './render-options';
 import {makeShaders} from '../ts/shaders';
 
@@ -115,6 +116,7 @@ async function testMaterials() {
             ['render-options', () => testRenderOptions(gl)],
             ['steps-in-flight', () => testStepsInFlight(gl)],
             ['samples-per-draw', () => testSamplesPerDraw(gl)],
+            ['regions', () => testRegions()],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
             ['passes', () => testPasses(gl)],

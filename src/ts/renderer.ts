@@ -2,6 +2,7 @@ import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
 import type {MarchLimits} from './march-limits.js';
+import {placeCanvas, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeDrawPass} from './passes/draw';
 import {makeViewPass} from './passes/view';
@@ -82,6 +83,13 @@ export interface RenderOptions {
      * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
      */
     onExport?: (passes: RenderPasses) => unknown;
+    /**
+     * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas has the
+     * size of the region. The camera sees the whole picture, so regions with the same settings join into exactly the picture of
+     * one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
+     * picture. Left out, the canvas shows the whole picture.
+     */
+    region?: RenderRegion;
 }
 
 export interface Renderer {
@@ -93,14 +101,14 @@ export interface Renderer {
     /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
     step(): boolean;
     /**
-     * Copy the passes, for the whole image or one region. Works at any time before dispose(), and gives
+     * Copy the passes, for the whole canvas or one region of it. Works at any time before dispose(), and gives
      * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
      */
     readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
      * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
      * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
-     * for the whole image or once for each region. Later steps draw over it.
+     * for the whole canvas or once for each region of it. Later steps draw over it.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
     dispose(): void;
@@ -133,7 +141,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     if (resolution.width < GL.canvas.width || resolution.height < GL.canvas.height) {
         throw Error(`The canvas is ${GL.canvas.width}×${GL.canvas.height} pixels, but the browser only gave it a drawing buffer of ${resolution.width}×${resolution.height}. Use a smaller canvas.`);
     }
-    const buckets = renderBuckets(resolution, tileSize);
+    const shown = placeCanvas(resolution, options.region);
+    const buckets = renderBuckets(resolution, tileSize, shown);
     if (!buckets.length) throw Error('Invalid tile count');
 
     const totalSweeps = countSweeps(samplesPerTile, progressive, exportEvery);
@@ -150,10 +159,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
         const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light);
         draw = makeDrawPass({
-            textures: sky ?? textures, resources, SHADERS, resolution, camera: scene.camera, printView, tileSize: buckets[0].size,
+            textures: sky ?? textures, resources, SHADERS, resolution, fullResolution: {width: shown.fullWidth, height: shown.fullHeight}, camera: scene.camera, printView, tileSize: buckets[0].size,
             keepSweepHistory: totalSweeps > 1 && buckets.length > 1, draws, keep,
         });
-        view = makeViewPass({resources, SHADERS});
+        view = makeViewPass({resources, SHADERS, region: shown});
         const error = GL.getError();
         if (error !== GL.NO_ERROR) throw Error(`WebGL setup failed (0x${error.toString(16)})`);
     } catch (error) {
@@ -225,7 +234,8 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             const area = {x, y, width: Math.min(size, resolution.width - x), height: Math.min(size, resolution.height - y)};
             const collected = collectPasses(plan, image => draw.readTile(image, area.width, area.height));
             assertNoError('read a tile');
-            onTile({...area, samples: sample, tiles: [{...area, samples: sample}], ...collected});
+            const place = {...area, x: shown.x + x, y: shown.y + y};
+            onTile({...place, samples: sample, tiles: [{...place, samples: sample}], ...collected});
         }
     }
 
@@ -241,6 +251,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         }
     }
 
+    /** From a place in the whole picture to one on the canvas. */
+    const onCanvas = (area: PassRegion): PassRegion => ({...area, x: area.x - shown.x, y: area.y - shown.y});
+
     function assertNoError(task: string) {
         const error = GL.getError();
         if (error !== GL.NO_ERROR) throw Error(`Could not ${task} (WebGL 0x${error.toString(16)})`);
@@ -250,14 +263,15 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         assertUsable();
         if (onTile) throw Error('Nothing to read. onTile takes the passes as each tile finishes, so none are kept');
         if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
-        const area = resolveRegion('readPasses', resolution, region);
+        const area = resolveRegion('readPasses', shown, region);
         const tiles = buckets.flatMap((bucket, i) => {
-            const x = Math.max(area.x, bucket.x), y = Math.max(area.y, bucket.y);
-            const width = Math.min(area.x + area.width, bucket.x + bucket.size) - x;
-            const height = Math.min(area.y + area.height, bucket.y + bucket.size) - y;
+            const left = shown.x + bucket.x, bottom = shown.y + bucket.y;
+            const x = Math.max(area.x, left), y = Math.max(area.y, bottom);
+            const width = Math.min(area.x + area.width, left + bucket.size) - x;
+            const height = Math.min(area.y + area.height, bottom + bucket.size) - y;
             return width > 0 && height > 0 ? [{x, y, width, height, samples: finished[i]}] : [];
         });
-        const collected = collectPasses(plan, image => draw.readKept(image, area));
+        const collected = collectPasses(plan, image => draw.readKept(image, onCanvas(area)));
         assertNoError('read the passes');
         return {...area, samples: tiles.reduce((least, tile) => Math.min(least, tile.samples), samplesPerTile), tiles, ...collected};
     }
@@ -284,12 +298,12 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         readPasses,
         present(beauty, region) {
             assertUsable();
-            const area = resolveRegion('present', resolution, region);
+            const area = resolveRegion('present', shown, region);
             const expected = area.width * area.height * 4;
             if (!(beauty instanceof Float32Array) || beauty.length !== expected) {
                 throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${beauty?.length}`);
             }
-            view.showBeauty(beauty, area, buckets);
+            view.showBeauty(beauty, onCanvas(area), buckets);
             assertNoError('present the picture');
         },
         step(): boolean {

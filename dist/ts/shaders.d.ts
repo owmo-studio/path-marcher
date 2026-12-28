@@ -76,7 +76,11 @@ export interface Shaders {
     };
 }
 export interface PresentationOptions {
-    /** GLSL vec3 displayTransform(vec4 hdr). RGB is linear radiance, alpha is the accumulated facing ratio. */
+    /**
+     * GLSL vec3 displayTransform(vec4 hdr). RGB is linear radiance, alpha is the accumulated facing ratio. Here and in postShader,
+     * (uRegionCorner + gl_FragCoord.xy) / uFullSize is the pixel's place in the whole picture, from 0 to 1, also when
+     * the canvas shows one `region` of it.
+     */
     displayTransform?: string;
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
     postShader?: string;
