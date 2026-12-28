@@ -12,10 +12,13 @@ export const SAMPLE_STEP = 16;
 
 // A draw takes as long as its longest path, however few pixels it has. With fewer slots than this, the GPU has idle time.
 const ENOUGH_SLOTS = 4096;
-/** Fewer slots than this don't make a draw much shorter. */
-export const MIN_SLOTS = 256;
-// Work in one submission. Shorter ones would let the GPU run out of work before the page queues more, and longer ones make
-// the computer less responsive.
+// Draws are only split when they take longer than this, because each part again takes as long as its longest path. Parts of
+// 60 ms made fog almost twice as slow. Whole tiles of fog took about 370 ms on an M1 Pro.
+const DRAW_MS = 300;
+// Fewer slots than this don't make a draw much shorter.
+const MIN_SLOTS = 256;
+// Work in one submission, unless a single draw is longer. Shorter ones would let the GPU run out of work before the page queues
+// more, and longer ones make the computer less responsive.
 const SUBMISSION_MS = 60;
 
 export interface NoiseSettings {
@@ -88,11 +91,17 @@ export function makeBatches({width, height}: Size, order: Int32Array, capacity: 
     };
 }
 
-/** Picks how much work to queue at once, in slots × samples, from the time that the last work took. */
+/** Picks how much work to queue at once, in slots × samples, from the time that the last work took. The first draws are small. */
 export function makeWorkPacer() {
     let workMs = Infinity, idleSince = 0;
     return {
-        room: () => Math.max(1, SUBMISSION_MS / workMs),
+        /** Whether a submission has enough work. */
+        full: (work: number) => work > 0 && work * workMs >= SUBMISSION_MS,
+        /** How many of the slots that are left to put in the next draw. */
+        drawSize(left: number) {
+            const longest = Math.max(MIN_SLOTS, DRAW_MS / workMs);
+            return Math.ceil(left / Math.max(1, Math.round(left / longest)));
+        },
         /** Note submissions that were found finished at the same moment, oldest first. */
         finished(submissions: {count: number; queued: number}[], now: number) {
             if (!submissions.length) return;

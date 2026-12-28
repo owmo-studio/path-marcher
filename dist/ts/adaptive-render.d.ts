@@ -60,7 +60,8 @@ interface Params {
 export declare function makeAdaptiveRender({ draw, view, blocks, canvas, corner, buckets, parts, settings }: Params): {
     steps: Generator<AdaptiveStep, void, any>;
     pacer: {
-        room: () => number;
+        full: (work: number) => boolean;
+        drawSize(left: number): number;
         finished(submissions: {
             count: number;
             queued: number;

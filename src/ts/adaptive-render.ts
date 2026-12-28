@@ -1,4 +1,4 @@
-import {BLOCK_SIZE, makeBatches, makeNoisePlan, makeWorkPacer, MIN_SLOTS, NOISE_STEPS} from './adaptive-sampling.js';
+import {BLOCK_SIZE, makeBatches, makeNoisePlan, makeWorkPacer, NOISE_STEPS} from './adaptive-sampling.js';
 import type {makeBlocksPass} from './passes/blocks.js';
 import type {makeDrawPass} from './passes/draw.js';
 import type {makeViewPass} from './passes/view.js';
@@ -102,13 +102,13 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
                 draw.setSlots(slots, {x: corner.x + x, y: corner.y + y});
                 let work = 0;
                 for (let sample = 1; sample <= each; sample++) {
-                    // Large draws are split. That doesn't change the picture, because slots don't depend on each other.
+                    // Long draws are split. That doesn't change the picture, because slots don't depend on each other.
                     for (let first = 0; first < count;) {
-                        const drawn = Math.min(count - first, Math.max(MIN_SLOTS, Math.floor(pacer.room() - work)));
+                        const drawn = pacer.drawSize(count - first);
                         draw.drawSlots(first, drawn, sample);
                         first += drawn;
                         work += drawn;
-                        if (work >= pacer.room()) {
+                        if (pacer.full(work)) {
                             yield {work};
                             work = 0;
                         }

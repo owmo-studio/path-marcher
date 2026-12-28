@@ -1,5 +1,5 @@
 import {createRenderer, type BlockNoise, type PassName, type Renderer, type RenderOptions, type RenderPasses} from '../path-marcher.js';
-import {makeNoisePlan, SAMPLE_STEP} from '../ts/adaptive-sampling';
+import {makeNoisePlan, makeWorkPacer, SAMPLE_STEP} from '../ts/adaptive-sampling';
 import {completeRender} from './complete-render';
 
 const PASSES = ['beauty', 'albedo', 'diffuse', 'specular'] as const satisfies readonly PassName[];
@@ -40,9 +40,20 @@ function testPlan() {
     if (at(14, 14) <= at(12, 5)) throw Error('Blocks beside a very noisy one must take more samples too');
 }
 
+/** Draws start small, cover a whole tile when that's quick, and are split when it isn't. */
+function testPacer() {
+    const pacer = makeWorkPacer(), sizes = [pacer.drawSize(4096)];
+    pacer.finished([{count: 4096, queued: 0}], 200);
+    sizes.push(pacer.drawSize(4096));
+    pacer.finished([{count: 4096, queued: 200}], 1400);
+    sizes.push(pacer.drawSize(4096));
+    if (sizes.join() !== '256,4096,1024') throw Error(`Draws have ${sizes} slots`);
+}
+
 /** Clean parts stop early, and every pixel has the same light as an even render with as many samples. */
 export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     testPlan();
+    testPacer();
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
     let renderer: Renderer;
     const render = async (options: Partial<RenderOptions>) => {

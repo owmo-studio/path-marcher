@@ -7,8 +7,6 @@ export declare const BLOCK_SIZE = 8;
  */
 export declare const NOISE_STEPS = 1.5;
 export declare const SAMPLE_STEP = 16;
-/** Fewer slots than this don't make a draw much shorter. */
-export declare const MIN_SLOTS = 256;
 export interface NoiseSettings {
     /** The most samples that any pixel gets. */
     samples: number;
@@ -37,9 +35,12 @@ export interface Batch {
  * `order`.
  */
 export declare function makeBatches({ width, height }: Size, order: Int32Array, capacity: number): (taken: Int32Array, next: Int32Array) => Generator<Batch, void>;
-/** Picks how much work to queue at once, in slots × samples, from the time that the last work took. */
+/** Picks how much work to queue at once, in slots × samples, from the time that the last work took. The first draws are small. */
 export declare function makeWorkPacer(): {
-    room: () => number;
+    /** Whether a submission has enough work. */
+    full: (work: number) => boolean;
+    /** How many of the slots that are left to put in the next draw. */
+    drawSize(left: number): number;
     /** Note submissions that were found finished at the same moment, oldest first. */
     finished(submissions: {
         count: number;
