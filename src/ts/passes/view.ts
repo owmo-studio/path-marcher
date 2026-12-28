@@ -1,5 +1,6 @@
 import type {GLResources} from '../gl-resources';
 import type {RenderTile} from '../render-buckets.js';
+import type {RenderRegion} from '../region.js';
 import type {PassRegion} from '../render-passes.js';
 import type {Shaders} from '../shaders.js';
 import {makeFloatTexture, makeFrameBuffer, makeProgram} from '../webgl.js';
@@ -7,9 +8,11 @@ import {makeFloatTexture, makeFrameBuffer, makeProgram} from '../webgl.js';
 interface Params {
     resources: GLResources;
     SHADERS: Shaders;
+    /** What the canvas shows of the whole picture. */
+    region: RenderRegion;
 }
 
-export const makeViewPass = ({resources, SHADERS}: Params) => {
+export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
     const GL = resources.gl;
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const image = resources.texture();
@@ -23,7 +26,7 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
 
     const framebuffer = makeFrameBuffer(resources, [image]);
     const program = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.view,
-        ['uTexture', 'uCanvasResolution'], [GL.COLOR_ATTACHMENT0], framebuffer);
+        ['uTexture', 'uCanvasResolution', 'uRegionCorner', 'uFullSize'], [GL.COLOR_ATTACHMENT0], framebuffer);
     program.prep();
     if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
         throw Error('Could not allocate the post-processing image');
@@ -32,7 +35,14 @@ export const makeViewPass = ({resources, SHADERS}: Params) => {
     GL.clear(GL.COLOR_BUFFER_BIT);
     program.post();
 
-    const post = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, ['uTexture']);
+    const post = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, ['uTexture', 'uRegionCorner', 'uFullSize']);
+    // Uniforms rather than constants, so that every region runs the same program and rounds in the same way.
+    for (const shader of [program, post]) {
+        shader.prep();
+        GL.uniform2f(shader.uRegionCorner, shown.x, shown.y);
+        GL.uniform2f(shader.uFullSize, shown.fullWidth, shown.fullHeight);
+        shader.post();
+    }
     const fullFrame = {resolution};
     const present = (region: {resolution: typeof resolution; x?: number; y?: number}) => {
         post.prep();

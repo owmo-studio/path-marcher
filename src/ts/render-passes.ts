@@ -1,4 +1,3 @@
-import type {RenderSize} from './render-buckets.js';
 import type {ShaderDefines} from './shaders.js';
 
 /** The passes that beauty splits into. */
@@ -217,14 +216,15 @@ export function collectPasses({names, images, labels}: PassPlan, read: (image: I
     return collected;
 }
 
-/** Fill in a region, which reaches the far edges of the image unless it says otherwise. */
-export function resolveRegion(task: string, image: RenderSize, region: Partial<PassRegion> = {}): PassRegion {
-    const {x = 0, y = 0} = region;
-    const {width = image.width - x, height = image.height - y} = region;
-    const fits = (start: number, size: number, limit: number) =>
-        Number.isInteger(start) && Number.isInteger(size) && start >= 0 && size >= 1 && start + size <= limit;
-    if (!fits(x, width, image.width) || !fits(y, height, image.height)) {
-        throw Error(`${task}: the region ${width} × ${height} at ${x}, ${y} doesn't fit in the ${image.width} × ${image.height} image`);
+/** Fill in a region, which reaches the far edges of the image unless it says otherwise. The image can itself be part of a larger one. */
+export function resolveRegion(task: string, image: PassRegion, region: Partial<PassRegion> = {}): PassRegion {
+    const {x = image.x, y = image.y} = region;
+    const {width = image.x + image.width - x, height = image.y + image.height - y} = region;
+    const fits = (start: number, size: number, first: number, limit: number) =>
+        Number.isInteger(start) && Number.isInteger(size) && start >= first && size >= 1 && start + size <= first + limit;
+    if (!fits(x, width, image.x, image.width) || !fits(y, height, image.y, image.height)) {
+        const place = image.x || image.y ? ` at ${image.x}, ${image.y}` : '';
+        throw Error(`${task}: the region ${width} × ${height} at ${x}, ${y} doesn't fit in the ${image.width} × ${image.height} image${place}`);
     }
     return {x, y, width, height};
 }

@@ -1,3 +1,5 @@
+import type {RenderRegion} from './region.js';
+
 export interface RenderSize {
     width: number;
     height: number;
@@ -11,14 +13,16 @@ export interface RenderTile {
     uvScale: [number, number];
 }
 
-export function renderBuckets({width, height}: RenderSize, bucketSize: number): RenderTile[] {
+/** The tiles of a canvas. Their place in uv counts in the whole picture, which is larger where the canvas shows a region of it. */
+export function renderBuckets({width, height}: RenderSize, bucketSize: number, region?: RenderRegion): RenderTile[] {
     if (!Number.isSafeInteger(bucketSize) || bucketSize <= 0) throw Error('Tile size must be a positive integer');
     const size = Math.min(bucketSize, Math.max(width, height));
+    const {x: left, y: bottom, fullWidth, fullHeight} = region ?? {x: 0, y: 0, fullWidth: width, fullHeight: height};
     const buckets: RenderTile[] = [];
     for (let x = 0; x < width; x += size) {
         for (let y = 0; y < height; y += size) {
-            const u = x / width, v = y / height;
-            buckets.push({x, y, size, uvOffset: [u, v], uvScale: [(x + size) / width - u, (y + size) / height - v]});
+            const u = (left + x) / fullWidth, v = (bottom + y) / fullHeight;
+            buckets.push({x, y, size, uvOffset: [u, v], uvScale: [(left + x + size) / fullWidth - u, (bottom + y + size) / fullHeight - v]});
         }
     }
     return buckets;
