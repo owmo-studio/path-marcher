@@ -8,6 +8,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
   orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
   with the size or the name that the printer or display needs.
+- **Added** `exportEvery` and `onExport`, which hand over the render passes every so many samples during a render, such as
+  for a denoiser. The finished picture stays the same, and nothing changes without them.
 
 ## 1.6.1
 

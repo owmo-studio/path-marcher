@@ -243,6 +243,8 @@
             <tr><td><code>stereo</code></td><td>None</td><td>Renders many views at once, for 3D TVs, light field displays and lenticular prints. See <a href="#stereo">Stereo settings</a>.</td></tr>
             <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are rendered.</td></tr>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
+            <tr><td><code>exportEvery</code></td><td>None</td><td>The number of samples between <a href="passes.html#during">exports during a render</a>. Requires <code>passes</code> and <code>onExport</code>.</td></tr>
+            <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>
             <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
         </tbody>
     </table></div>
