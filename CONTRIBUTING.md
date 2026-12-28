@@ -58,8 +58,8 @@ blends color steps count pixels in the whole image, so regions join without a se
 uniforms, never as constants: every region then runs the same program and rounds in the same way.
 
 **Noise.** By default, blocks of 8 × 8 pixels stop once they are clean (`src/ts/adaptive-render.ts`). Every pixel takes
-its samples in the usual order, so a block that stopped at 512 matches a render of 512 samples. On a Mac's GPU, the two
-shaders round differently, which can send a few paths in fog another way. How it works:
+its samples in the usual order, so a block that stopped at 512 matches a render of 512 samples. In fog on a
+Mac's GPU, a few paths go another way, most likely because the two shaders round differently. How it works:
 
 - All blocks take 64 samples first, in short rounds so that the picture shows up soon. After each later round, a shader
   measures how much a block changed on screen, after `displayTransform`. From that follow the noise that is left and
