@@ -2142,7 +2142,7 @@ function T3(e, t) {
 }
 const x3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, tileSize: r, keepSweepHistory: s, draws: o = [["beauty"]], keep: l = [], camera: f, printView: h, textures: c }) => {
   const a = e.gl, d = { width: r, height: r }, m = [t.pass.draw, ...t.pass.moreDraws].map((u, E) => {
-    const T = n1(e, []), A = s1(
+    const T = n1(e, []), L = s1(
       e,
       t.vert.quad,
       u,
@@ -2165,22 +2165,22 @@ const x3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, ti
         "uViewOffset",
         "uFilmShift"
       ],
-      o[E].map((R, D) => a.COLOR_ATTACHMENT0 + D),
+      o[E].map((D, I) => a.COLOR_ATTACHMENT0 + I),
       T
     );
-    A.prep(), E ? a.uniform1i(A.uSobolDirections, _1) : g3(e, A.uSobolDirections), c == null || c.bind();
-    const P = o[E].map((R, D) => {
-      const N = D ? o1 + D - 1 : 0;
-      return a.uniform1i(A[y1(R)], N), {
-        name: R,
-        unit: N,
+    L.prep(), E ? a.uniform1i(L.uSobolDirections, _1) : g3(e, L.uSobolDirections), c == null || c.bind();
+    const P = o[E].map((D, I) => {
+      const F = I ? o1 + I - 1 : 0;
+      return a.uniform1i(L[y1(D)], F), {
+        name: D,
+        unit: F,
         history: T3(e, d),
         // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
         // The same textures hold the passes for reading back.
-        whole: s || l.includes(R) ? Q(e, i) : null
+        whole: s || l.includes(D) ? Q(e, i) : null
       };
     });
-    return A.post(), { program: A, frameBuffer: T, images: P };
+    return L.post(), { program: L, frameBuffer: T, images: P };
   }), p = m.flatMap((u) => u.images), v = (u) => p.find((E) => E.name === u), g = n1(e, []), S = (u) => {
     a.bindFramebuffer(a.FRAMEBUFFER, g), a.framebufferTexture2D(a.FRAMEBUFFER, a.COLOR_ATTACHMENT0, a.TEXTURE_2D, u, 0);
   };
@@ -2190,23 +2190,24 @@ const x3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, ti
         throw Error(`Could not allocate ${s ? "progressive preview history" : "the passes"}`);
       a.bindFramebuffer(a.FRAMEBUFFER, null);
     }
-  const _ = (u, { x: E, y: T, width: A, height: P }) => {
-    const R = new Float32Array(A * P * 4);
-    return S(u), a.readPixels(E, T, A, P, a.RGBA, a.FLOAT, R), a.bindFramebuffer(a.FRAMEBUFFER, null), R;
+  const _ = (u, { x: E, y: T, width: L, height: P }) => {
+    const D = new Float32Array(L * P * 4);
+    return S(u), a.readPixels(E, T, L, P, a.RGBA, a.FLOAT, D), a.bindFramebuffer(a.FRAMEBUFFER, null), D;
   };
   function y(u, E) {
-    const T = (E == null ? void 0 : E.offset) ?? 0, [A, P, R] = u.position, D = Math.hypot(A - u.lookAt[0], P - u.lookAt[1], R - u.lookAt[2]), N = (E == null ? void 0 : E.distance) ?? D;
-    if (!Number.isFinite(D) || D <= 0 || !(Number.isFinite(u.sensorHeight) && u.sensorHeight > 0) || !(Number.isFinite(u.focalLength) && u.focalLength > 0) || !Number.isFinite(u.fStop))
+    const T = (E == null ? void 0 : E.offset) ?? 0, [L, P, D] = u.position, I = Math.hypot(L - u.lookAt[0], P - u.lookAt[1], D - u.lookAt[2]), F = (E == null ? void 0 : E.distance) ?? I;
+    if (!Number.isFinite(I) || I <= 0 || !(Number.isFinite(u.sensorHeight) && u.sensorHeight > 0) || !(Number.isFinite(u.focalLength) && u.focalLength > 0) || !Number.isFinite(u.fStop))
       throw new Error("Camera requires a finite lens and distinct position and look-at points");
     const G = u.sceneUnit ?? 1;
     if (!(Number.isFinite(G) && G > 0)) throw new Error("sceneUnit must be a positive length in metres");
-    const k = u.orthoScale ?? 0;
-    if (!Number.isFinite(k) || k < 0) throw new Error("Invalid orthographic scale");
-    if (E && (!Number.isFinite(T) || !(N > 0 && Number.isFinite(N)) || k > 0))
+    const B = u.orthoScale ?? 0;
+    if (!Number.isFinite(B) || B < 0) throw new Error("Invalid orthographic scale");
+    if (E && (!Number.isFinite(T) || !(F > 0 && Number.isFinite(F)) || B > 0))
       throw new Error("Print views require a perspective camera, finite offset and positive registration distance");
-    const L = u.focalLength / (2 * u.fStop) / (1e3 * G);
-    for (const { program: F } of m)
-      F.prep(), a.uniform3fv(F.uCameraPosition, u.position), a.uniform3fv(F.uCameraLookAt, u.lookAt), a.uniform1f(F.uFocalLength, u.focalLength), a.uniform1f(F.uSensorHeight, u.sensorHeight), a.uniform1f(F.uApertureRadius, E || u.fStop <= 0 ? 0 : L), a.uniform1f(F.uFocusDistance, D), a.uniform1f(F.uOrthoScale, k), a.uniform1f(F.uViewOffset, T), a.uniform1f(F.uFilmShift, T === 0 ? 0 : -T / N), F.post();
+    const R = u.focalLength / (2 * u.fStop) / (1e3 * G), { focusAt: z } = u, U = z ? z.reduce((x, C, M) => x + (C - u.position[M]) * (u.lookAt[M] - u.position[M]), 0) / I : I;
+    if (!(U > 0 && Number.isFinite(U))) throw new Error("focusAt must be a point in front of the camera");
+    for (const { program: x } of m)
+      x.prep(), a.uniform3fv(x.uCameraPosition, u.position), a.uniform3fv(x.uCameraLookAt, u.lookAt), a.uniform1f(x.uFocalLength, u.focalLength), a.uniform1f(x.uSensorHeight, u.sensorHeight), a.uniform1f(x.uApertureRadius, E || u.fStop <= 0 ? 0 : R), a.uniform1f(x.uFocusDistance, U), a.uniform1f(x.uOrthoScale, B), a.uniform1f(x.uViewOffset, T), a.uniform1f(x.uFilmShift, T === 0 ? 0 : -T / F), x.post();
   }
   return y(f, h), {
     beginView: y,
@@ -2214,25 +2215,25 @@ const x3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, ti
     readKept: (u, E) => _(v(u).whole, E),
     /** Read the tile that was drawn last, from its lower left corner. */
     readTile: (u, E, T) => _(v(u).history.input, { x: 0, y: 0, width: E, height: T }),
-    execute: ({ bucket: u, sample: E, count: T = 1, restoreHistory: A, saveHistory: P }) => {
-      const { x: R, y: D } = u, N = Math.min(r, i.width - R), G = Math.min(r, i.height - D), k = N < r || G < r;
-      for (const { program: L, frameBuffer: F, images: B } of m) {
-        if (L.prep(), A) {
+    execute: ({ bucket: u, sample: E, count: T = 1, restoreHistory: L, saveHistory: P }) => {
+      const { x: D, y: I } = u, F = Math.min(r, i.width - D), G = Math.min(r, i.height - I), B = F < r || G < r;
+      for (const { program: R, frameBuffer: z, images: U } of m) {
+        if (R.prep(), L) {
           a.activeTexture(a.TEXTURE0);
-          for (const { whole: O, history: C } of B)
-            O && (S(O), a.bindTexture(a.TEXTURE_2D, C.input), a.copyTexSubImage2D(a.TEXTURE_2D, 0, 0, 0, R, D, N, G));
-          a.bindFramebuffer(a.FRAMEBUFFER, F);
+          for (const { whole: x, history: C } of U)
+            x && (S(x), a.bindTexture(a.TEXTURE_2D, C.input), a.copyTexSubImage2D(a.TEXTURE_2D, 0, 0, 0, D, I, F, G));
+          a.bindFramebuffer(a.FRAMEBUFFER, z);
         }
-        B.forEach(({ unit: O, history: C }, V) => {
-          a.activeTexture(a.TEXTURE0 + O), a.bindTexture(a.TEXTURE_2D, C.input), a.framebufferTexture2D(a.FRAMEBUFFER, a.COLOR_ATTACHMENT0 + V, a.TEXTURE_2D, C.output, 0);
-        }), a.activeTexture(a.TEXTURE0), a.uniform2fv(L.uvOffset, u.uvOffset), a.uniform2fv(L.uvScale, u.uvScale), a.uniform1i(L.uSample, E - T + 1), a.uniform1i(L.uSampleCount, T), a.uniform2fv(L.uResolution, [u.size, u.size]), a.uniform2fv(L.uCanvasResolution, [n.width, n.height]), k && (a.scissor(0, 0, N, G), a.enable(a.SCISSOR_TEST));
+        U.forEach(({ unit: x, history: C }, M) => {
+          a.activeTexture(a.TEXTURE0 + x), a.bindTexture(a.TEXTURE_2D, C.input), a.framebufferTexture2D(a.FRAMEBUFFER, a.COLOR_ATTACHMENT0 + M, a.TEXTURE_2D, C.output, 0);
+        }), a.activeTexture(a.TEXTURE0), a.uniform2fv(R.uvOffset, u.uvOffset), a.uniform2fv(R.uvScale, u.uvScale), a.uniform1i(R.uSample, E - T + 1), a.uniform1i(R.uSampleCount, T), a.uniform2fv(R.uResolution, [u.size, u.size]), a.uniform2fv(R.uCanvasResolution, [n.width, n.height]), B && (a.scissor(0, 0, F, G), a.enable(a.SCISSOR_TEST));
         try {
-          if (L.draw({ resolution: d }), P) for (const { whole: O, history: C } of B)
-            O && (S(C.output), a.bindTexture(a.TEXTURE_2D, O), a.copyTexSubImage2D(a.TEXTURE_2D, 0, R, D, 0, 0, N, G));
+          if (R.draw({ resolution: d }), P) for (const { whole: x, history: C } of U)
+            x && (S(C.output), a.bindTexture(a.TEXTURE_2D, x), a.copyTexSubImage2D(a.TEXTURE_2D, 0, D, I, 0, 0, F, G));
         } finally {
-          k && a.disable(a.SCISSOR_TEST), L.post();
+          B && a.disable(a.SCISSOR_TEST), R.post();
         }
-        for (const { history: O } of B) O.swap();
+        for (const { history: x } of U) x.swap();
       }
       return p[0].history.input;
     }
@@ -6058,7 +6059,7 @@ function Y(e, t, i) {
 `).length;
   return { text: e, origins: Array.from({ length: n }, (r, s) => ({ module: t, line: i + s })) };
 }
-function W(e, t) {
+function V(e, t) {
   const n = e.text.slice(e.text.lastIndexOf(`
 `) + 1).trim() ? e.origins[e.origins.length - 1] : t.origins[0];
   return { text: e.text + t.text, origins: [...e.origins.slice(0, -1), n, ...t.origins.slice(1)] };
@@ -6070,10 +6071,10 @@ function w1(e, t, i, n = 0, r = 1) {
     const h = f[1];
     if (!Object.prototype.hasOwnProperty.call(i, h)) continue;
     const c = e.slice(l, f.index);
-    s = W(s, Y(c, t, o)), o += c.split(`
-`).length - 1, s = W(s, w1(i[h], h, i, n + 1)), l = f.index + f[0].length;
+    s = V(s, Y(c, t, o)), o += c.split(`
+`).length - 1, s = V(s, w1(i[h], h, i, n + 1)), l = f.index + f[0].length;
   }
-  return W(s, Y(e.slice(l), t, o));
+  return V(s, Y(e.slice(l), t, o));
 }
 const l1 = (e) => e.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ");
 function Te(e) {
@@ -6107,12 +6108,12 @@ function q(e, t = {}) {
 `);
   let g = Y(h.slice(0, v + 1), "header", 1);
   const S = we({ ...t.defines, ...m && { KEEPS_PIECES: !0 } });
-  S && (g = W(g, Y(`${S}
-`, "defines", 1))), g = W(g, w1(h.slice(v + 1), "header", c, 0, 2));
+  S && (g = V(g, Y(`${S}
+`, "defines", 1))), g = V(g, w1(h.slice(v + 1), "header", c, 0, 2));
   for (const [y, u] of p)
-    g = W(g, Y(`
+    g = V(g, Y(`
 
-`, y, 0)), g = W(g, w1(u, y, c));
+`, y, 0)), g = V(g, w1(u, y, c));
   const _ = g.text.replaceAll("_SOBOL_ROWS_", String(p3));
   return y3(_, g.origins), _;
 }
@@ -6162,7 +6163,7 @@ ${d}` : "", [S, ..._] = o.draws.map((y) => q(pe, {
     }
   };
 }
-const H = 32, Ie = 3, W1 = 0.5, Ne = 0.8, j1 = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], I1 = ({ toward: e, tight: t }, i) => t / (2 * Math.PI * (1 - Math.exp(-2 * t))) * Math.exp(-t * (1 - j1(e, i)));
+const k = 32, Ie = 3, W1 = 0.5, Ne = 0.8, j1 = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], I1 = ({ toward: e, tight: t }, i) => t / (2 * Math.PI * (1 - Math.exp(-2 * t))) * Math.exp(-t * (1 - j1(e, i)));
 function Fe(e, t, i) {
   let n = i;
   for (let r = 0, s = 1 / 0; r < 60 && s > 1e-3; r++) {
@@ -6221,10 +6222,10 @@ function Ce(e) {
 function Oe(e, t, i, n, r) {
   var h;
   if ((h = t.lights) != null && h.some(({ type: c }) => c === "sun")) return [];
-  const s = 6 * H, o = new Float32Array(s * H * 4), l = new x1(e);
+  const s = 6 * k, o = new Float32Array(s * k * 4), l = new x1(e);
   try {
-    const { vert: c, frag: a } = Re(t, H, i, n), d = Q(l, { width: s, height: H }), m = s1(l, c, a, [], [e.COLOR_ATTACHMENT0], n1(l, [d]));
-    m.prep(), r == null || r.bind(), m.draw({ resolution: { width: s, height: H } }), e.readPixels(0, 0, s, H, e.RGBA, e.FLOAT, o), m.post();
+    const { vert: c, frag: a } = Re(t, k, i, n), d = Q(l, { width: s, height: k }), m = s1(l, c, a, [], [e.COLOR_ATTACHMENT0], n1(l, [d]));
+    m.prep(), r == null || r.bind(), m.draw({ resolution: { width: s, height: k } }), e.readPixels(0, 0, s, k, e.RGBA, e.FLOAT, o), m.post();
   } catch {
     return [];
   } finally {
@@ -6232,7 +6233,7 @@ function Oe(e, t, i, n, r) {
   }
   const f = [];
   for (let c = 0; c < o.length; c += 4) {
-    const [a, d, m, p] = o.subarray(c, c + 4), v = Math.hypot(a, d, m), g = c / 4, S = (g % H + 0.5) / H * 2 - 1, _ = (Math.floor(g / s) + 0.5) / H * 2 - 1, y = (2 / H) ** 2 / (1 + S ** 2 + _ ** 2) ** 1.5;
+    const [a, d, m, p] = o.subarray(c, c + 4), v = Math.hypot(a, d, m), g = c / 4, S = (g % k + 0.5) / k * 2 - 1, _ = (Math.floor(g / s) + 0.5) / k * 2 - 1, y = (2 / k) ** 2 / (1 + S ** 2 + _ ** 2) ** 1.5;
     if (!Number.isFinite(v + p)) return [];
     v > 0 && f.push({ light: p, toward: [a / v, d / v, m / v], along: [a, d, m], area: y });
   }
@@ -6312,70 +6313,70 @@ function Ve(e, t) {
   const v = R1(t.scene), g = v.fog ? 1 : m, S = $1(h, v.aovs, { absent: Le(v, t.glslLibrary), fits: (b) => w3(e, b) }), { images: _, draws: y } = S, u = c ? [] : _.filter((b) => b !== "beauty" || h.includes("beauty")), E = { width: e.drawingBufferWidth, height: e.drawingBufferHeight };
   if (E.width < e.canvas.width || E.height < e.canvas.height)
     throw Error(`The canvas is ${e.canvas.width}×${e.canvas.height} pixels, but the browser only gave it a drawing buffer of ${E.width}×${E.height}. Use a smaller canvas.`);
-  const T = s3(E, t.region), A = L3(E, n, T);
-  if (!A.length) throw Error("Invalid tile count");
-  const P = Pe(p, r, a), R = new x1(e);
-  let D, N;
+  const T = s3(E, t.region), L = L3(E, n, T);
+  if (!L.length) throw Error("Invalid tile count");
+  const P = Pe(p, r, a), D = new x1(e);
+  let I, F;
   try {
-    const b = E3(R, v.textures, o1 + y[0].length - 1), w = [...v.lights ?? [], ...Oe(e, v, t.glslLibrary, t.defines, b)], x = g > 1 ? { MARCH_CHUNK: Be, ...t.defines } : t.defines, I = De({ ...v, lights: w }, { ...o, ...l }, t.presentation, t.glslLibrary, x, S);
-    D = x3({
+    const b = E3(D, v.textures, o1 + y[0].length - 1), w = [...v.lights ?? [], ...Oe(e, v, t.glslLibrary, t.defines, b)], A = g > 1 ? { MARCH_CHUNK: Be, ...t.defines } : t.defines, N = De({ ...v, lights: w }, { ...o, ...l }, t.presentation, t.glslLibrary, A, S);
+    I = x3({
       textures: b,
-      resources: R,
-      SHADERS: I,
+      resources: D,
+      SHADERS: N,
       resolution: E,
       fullResolution: { width: T.fullWidth, height: T.fullHeight },
       camera: v.camera,
       printView: s,
-      tileSize: A[0].size,
-      keepSweepHistory: P > 1 && A.length > 1,
+      tileSize: L[0].size,
+      keepSweepHistory: P > 1 && L.length > 1,
       draws: y,
       keep: u
-    }), N = A3({ resources: R, SHADERS: I, region: T });
-    const U = e.getError();
-    if (U !== e.NO_ERROR) throw Error(`WebGL setup failed (0x${U.toString(16)})`);
+    }), F = A3({ resources: D, SHADERS: N, region: T });
+    const O = e.getError();
+    if (O !== e.NO_ERROR) throw Error(`WebGL setup failed (0x${O.toString(16)})`);
   } catch (b) {
-    R.dispose();
+    D.dispose();
     const w = [];
-    for (let x = e.getError(); x !== e.NO_ERROR; x = e.getError())
-      w.push(`0x${x.toString(16)}`);
+    for (let A = e.getError(); A !== e.NO_ERROR; A = e.getError())
+      w.push(`0x${A.toString(16)}`);
     if (w.length) {
-      const x = b instanceof Error ? b.message : String(b);
-      throw Error(`${x} (WebGL ${w.join(", ")})`);
+      const A = b instanceof Error ? b.message : String(b);
+      throw Error(`${A} (WebGL ${w.join(", ")})`);
     }
     throw b;
   }
-  const G = He(g), k = Ge(A, p, r, G.next, a), L = [], F = A.map(() => 0);
-  let B = !1, O = !1, C = "no", V, z = !1;
+  const G = He(g), B = Ge(L, p, r, G.next, a), R = [], z = L.map(() => 0);
+  let U = !1, x = !1, C = "no", M, W = !1;
   function N1() {
     return e.drawingBufferWidth === E.width && e.drawingBufferHeight === E.height;
   }
   function F1() {
-    if (!z) {
-      z = !0;
+    if (!W) {
+      W = !0;
       try {
-        !e.isContextLost() && N1() && N.finishPreview();
+        !e.isContextLost() && N1() && F.finishPreview();
       } finally {
-        for (const { fence: b } of L) e.deleteSync(b);
-        R.dispose();
+        for (const { fence: b } of R) e.deleteSync(b);
+        D.dispose();
       }
     }
   }
   function Z1() {
-    const b = k.next();
+    const b = B.next();
     if (b.done) throw Error("Render schedule ended without a completed GPU fence");
-    const { bucket: w, present: x, sample: I, count: U, tileIndex: M, sweep: Z, sweepStart: t1, sweepEnd: i1, final: $ } = b.value, a1 = D.execute({ ...b.value, saveHistory: b.value.saveHistory || u.length > 0 && x });
-    x && (F[M] = I, Z === 1 && M === 0 && (e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT)), N.execute(w, a1, M === A.length - 1));
+    const { bucket: w, present: A, sample: N, count: O, tileIndex: H, sweep: Z, sweepStart: t1, sweepEnd: i1, final: $ } = b.value, a1 = I.execute({ ...b.value, saveHistory: b.value.saveHistory || u.length > 0 && A });
+    A && (z[H] = N, Z === 1 && H === 0 && (e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT)), F.execute(w, a1, H === L.length - 1));
     const J = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!J) throw Error("Could not fence tile draw");
-    if (L.push({ fence: J, final: $, tileIndex: M, count: U, queued: performance.now() }), B = $, a && x && M === A.length - 1 && ($ || I % a === 0) && (C = "due"), e.flush(), f == null || f({ sample: I, samplesPerTile: p, tileIndex: M, tileCount: A.length, sweep: Z, totalSweeps: P, sweepStart: t1, sweepEnd: i1 }), c && !z && I === p) {
-      const { x: d1, y: u1, size: U1 } = w, m1 = { x: d1, y: u1, width: Math.min(U1, E.width - d1), height: Math.min(U1, E.height - u1) }, e3 = H1(S, (n3) => D.readTile(n3, m1.width, m1.height));
+    if (R.push({ fence: J, final: $, tileIndex: H, count: O, queued: performance.now() }), U = $, a && A && H === L.length - 1 && ($ || N % a === 0) && (C = "due"), e.flush(), f == null || f({ sample: N, samplesPerTile: p, tileIndex: H, tileCount: L.length, sweep: Z, totalSweeps: P, sweepStart: t1, sweepEnd: i1 }), c && !W && N === p) {
+      const { x: d1, y: u1, size: U1 } = w, m1 = { x: d1, y: u1, width: Math.min(U1, E.width - d1), height: Math.min(U1, E.height - u1) }, e3 = H1(S, (n3) => I.readTile(n3, m1.width, m1.height));
       h1("read a tile");
       const P1 = { ...m1, x: T.x + d1, y: T.y + u1 };
-      c({ ...P1, samples: I, tiles: [{ ...P1, samples: I }], ...e3 });
+      c({ ...P1, samples: N, tiles: [{ ...P1, samples: N }], ...e3 });
     }
   }
   function f1() {
-    if (z) throw Error("Renderer has been disposed");
+    if (W) throw Error("Renderer has been disposed");
     if (e.isContextLost())
       throw Error("WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.");
     if (!N1()) {
@@ -6391,11 +6392,11 @@ function Ve(e, t) {
   function O1(b) {
     if (f1(), c) throw Error("Nothing to read. onTile takes the passes as each tile finishes, so none are kept");
     if (!u.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
-    const w = k1("readPasses", T, b), x = A.flatMap((U, M) => {
-      const Z = T.x + U.x, t1 = T.y + U.y, i1 = Math.max(w.x, Z), $ = Math.max(w.y, t1), a1 = Math.min(w.x + w.width, Z + U.size) - i1, J = Math.min(w.y + w.height, t1 + U.size) - $;
-      return a1 > 0 && J > 0 ? [{ x: i1, y: $, width: a1, height: J, samples: F[M] }] : [];
-    }), I = H1(S, (U) => D.readKept(U, C1(w)));
-    return h1("read the passes"), { ...w, samples: x.reduce((U, M) => Math.min(U, M.samples), p), tiles: x, ...I };
+    const w = k1("readPasses", T, b), A = L.flatMap((O, H) => {
+      const Z = T.x + O.x, t1 = T.y + O.y, i1 = Math.max(w.x, Z), $ = Math.max(w.y, t1), a1 = Math.min(w.x + w.width, Z + O.size) - i1, J = Math.min(w.y + w.height, t1 + O.size) - $;
+      return a1 > 0 && J > 0 ? [{ x: i1, y: $, width: a1, height: J, samples: z[H] }] : [];
+    }), N = H1(S, (O) => I.readKept(O, C1(w)));
+    return h1("read the passes"), { ...w, samples: A.reduce((O, H) => Math.min(O, H.samples), p), tiles: A, ...N };
   }
   function J1() {
     C = "busy";
@@ -6405,11 +6406,11 @@ function Ve(e, t) {
     try {
       const w = d(O1());
       if (typeof (w == null ? void 0 : w.then) != "function") return b();
-      w.then(b, (x) => {
-        if (V = { error: x }, z) throw x;
+      w.then(b, (A) => {
+        if (M = { error: A }, W) throw A;
       });
     } catch (w) {
-      throw V = { error: w }, w;
+      throw M = { error: w }, w;
     }
   }
   return {
@@ -6417,25 +6418,25 @@ function Ve(e, t) {
     readPasses: O1,
     present(b, w) {
       f1();
-      const x = k1("present", T, w), I = x.width * x.height * 4;
-      if (!(b instanceof Float32Array) || b.length !== I)
-        throw Error(`present: ${x.width} × ${x.height} pixels need a Float32Array of ${I} values, received ${b == null ? void 0 : b.length}`);
-      N.showBeauty(b, C1(x), A), h1("present the picture");
+      const A = k1("present", T, w), N = A.width * A.height * 4;
+      if (!(b instanceof Float32Array) || b.length !== N)
+        throw Error(`present: ${A.width} × ${A.height} pixels need a Float32Array of ${N} values, received ${b == null ? void 0 : b.length}`);
+      F.showBeauty(b, C1(A), L), h1("present the picture");
     },
     step() {
-      if (f1(), O) return !0;
-      if (V) throw V.error;
+      if (f1(), x) return !0;
+      if (M) throw M.error;
       if (C === "busy") return !1;
       const b = [];
-      for (; L.length; ) {
-        const { fence: w, final: x } = L[0], I = e.clientWaitSync(w, 0, 0);
-        if (I === e.TIMEOUT_EXPIRED) break;
-        if (I !== e.ALREADY_SIGNALED && I !== e.CONDITION_SATISFIED)
-          throw Error(x ? "Could not verify final canvas draw" : "Could not verify tile draw");
-        e.deleteSync(w), b.push(L.shift());
+      for (; R.length; ) {
+        const { fence: w, final: A } = R[0], N = e.clientWaitSync(w, 0, 0);
+        if (N === e.TIMEOUT_EXPIRED) break;
+        if (N !== e.ALREADY_SIGNALED && N !== e.CONDITION_SATISFIED)
+          throw Error(A ? "Could not verify final canvas draw" : "Could not verify tile draw");
+        e.deleteSync(w), b.push(R.shift());
       }
-      for (G.finished(b, performance.now()), C === "due" && !L.length && J1(); !z && !B && C === "no" && L.length < ke; ) Z1();
-      return O = !z && B && C === "no" && !L.length, O;
+      for (G.finished(b, performance.now()), C === "due" && !R.length && J1(); !W && !U && C === "no" && R.length < ke; ) Z1();
+      return x = !W && U && C === "no" && !R.length, x;
     },
     dispose: F1
   };

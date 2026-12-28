@@ -4,6 +4,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** `focusAt` to the camera, the point to focus on. `lookAt` still aims the camera, so the focus can sit anywhere in
+  the frame without changing the framing. Without `focusAt`, the camera focuses on `lookAt` as before.
 - **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
   Regions join into exactly the image of one full render. `listRegions` divides an image into columns and rows, and
   `npx join-regions` joins their PNG files. Without `region`, nothing changes.
