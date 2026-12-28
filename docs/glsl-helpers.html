@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GLSL · Path Marcher</title>
-    <meta name="description" content="Built-in GLSL functions for shapes, combining, repetition, rotation and noise, and debug views.">
+    <meta name="description" content="Built-in GLSL functions for shapes, combining, repetition, rotation, photos and noise, and debug views.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -61,7 +61,7 @@
 <header>
     <h1>GLSL</h1>
     <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import. Some of them come from other libraries, listed under <a href="#credits">Credits</a>.</p>
-    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
+    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
 </header>
 
 <section id="shapes">
@@ -120,6 +120,17 @@
             <tr><td><code>rotate(p.xz, angle)</code></td><td>Rotates two of the three coordinates. <code>p.xz = rotate(p.xz, 0.5)</code> rotates a shape around the vertical axis.</td></tr>
             <tr><td><code>opRotate(p, axis, angle)</code></td><td>Rotates around any axis.</td></tr>
             <tr><td><code>rotateX(angle)</code>, <code>rotateY</code>, <code>rotateZ</code>, <code>rotmat(axis, angle)</code></td><td>Return rotation matrices, which can be combined and reused.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="sky">
+    <h2>Environment</h2>
+    <p>For use in <code>environment</code>. See <a href="light.html#photo-place-demo">Light from a photo</a>.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>readPanorama(photo, direction)</code></td><td>The color of a 360° photo in one direction. <code>photo</code> is the name of a texture that is twice as wide as it is high. Its middle is toward <code>-z</code>.</td></tr>
+            <tr><td><code>isCameraRay</code></td><td><code>true</code> for what the camera sees directly, and <code>false</code> for reflections and light.</td></tr>
         </tbody>
     </table></div>
 </section>
