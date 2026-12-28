@@ -2,6 +2,13 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `@owmo/path-marcher/lenticular`, which renders a finished 3D lenticular print in one go. `lenticular` takes the lens
+  sheet, the print size and the viewing distance, and gives the canvas size, camera and `printView`. `createPrintFile` saves
+  the canvas as a PNG that prints at its true size.
+- **Added** `printView.lens`, which gives every column of pixels the viewpoint that its place under a lens shows.
+
 ## 1.6.1
 
 - **Fixed** slow renders of glass in grids with `nextCutFace`, up to about 16 times slower than with `touchingGlass: false`.

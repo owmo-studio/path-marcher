@@ -41,7 +41,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             SHADERS.vert.quad,
             shader,
             ['uSobolDirections', 'uSample', 'uSampleCount', 'uResolution', 'uCanvasResolution', 'uvOffset', 'uvScale', ...draws[draw].map(historyUniform),
-                'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift'],
+                'uCameraPosition', 'uCameraLookAt', 'uFocalLength', 'uSensorHeight', 'uApertureRadius', 'uFocusDistance', 'uOrthoScale', 'uViewOffset', 'uFilmShift', 'uLens', 'uLensViews'],
             draws[draw].map((_, i) => GL.COLOR_ATTACHMENT0 + i),
             frameBuffer,
         );
@@ -99,6 +99,11 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             !(Number.isFinite(settings.focalLength) && settings.focalLength > 0) || !Number.isFinite(settings.fStop)) {
             throw new Error('Camera requires a finite lens and distinct position and look-at points');
         }
+        const {columns = 2, spread = 0, start = 0, views = 0} = view?.lens ?? {};
+        if (!Number.isSafeInteger(views) || views < 0) throw new Error('printView.lens.views must be a whole number');
+        if (!(columns >= 2 && [columns, spread, start].every(Number.isFinite))) throw new Error('printView.lens needs at least two columns for each lens, and a finite spread and start');
+        // The outermost views are the whole spread apart, and a lens is one view wider than that.
+        const lensSpread = views === 1 ? 0 : spread / (1 - 1 / (views || columns));
         const sceneUnit = settings.sceneUnit ?? 1;
         if (!(Number.isFinite(sceneUnit) && sceneUnit > 0)) throw new Error('sceneUnit must be a positive length in metres');
         const orthoScale = settings.orthoScale ?? 0;
@@ -117,6 +122,8 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform1f(program.uApertureRadius, view || settings.fStop <= 0 ? 0 : apertureRadius);
             GL.uniform1f(program.uFocusDistance, focusDistance);
             GL.uniform1f(program.uOrthoScale, orthoScale);
+            GL.uniform4f(program.uLens, view?.lens ? columns : 0, (resolution.width - columns) / 2 + start, lensSpread, -1 / distance);
+            GL.uniform1f(program.uLensViews, views);
             GL.uniform1f(program.uViewOffset, offset);
             // Keep the optical axes parallel. Aim each pixel at its centre-view point on the plane.
             GL.uniform1f(program.uFilmShift, offset === 0 ? 0 : -offset / distance);

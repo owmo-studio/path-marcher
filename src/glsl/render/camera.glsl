@@ -7,6 +7,27 @@ uniform float uFocusDistance;
 uniform float uOrthoScale;
 uniform float uViewOffset;
 uniform float uFilmShift;
+uniform vec4 uLens; // columns under a lens, left edge of the first lens, distance between viewpoints a whole lens apart, and film shift for each unit of offset
+uniform float uLensViews; // separate views under a lens, or 0 for a viewpoint of its own for every column
+
+// Viewpoint of this column of pixels. Without a lens, every column has the same.
+float lensOffset = 0.0;
+
+// Under a lens, a column shows one view of everything that the lens covers. The lens turns its columns around: the leftmost is seen
+// from the right. Strips rarely end between two columns, so a column shares its samples between the strips that it covers.
+float placeUnderLens(float column, float jitter) {
+    if (uLens.x <= 0.0) return column + jitter;
+    // Where the column starts and ends, counted in strips from the left edge of its lens.
+    float edge = column - 0.5 - uLens.y, lens = floor(edge / uLens.x), strips = max(uLensViews, 1.0);
+    vec2 covers = (edge - lens * uLens.x + vec2(0, 1)) * strips / uLens.x;
+    float at = mix(covers.x, covers.y, jitter + 0.5), strip = floor(at), next = floor(strip / strips);
+    vec2 part = vec2(max(strip, covers.x), min(strip + 1.0, covers.y));
+    // The jitter is still even within the strip that it picked, so it also picks the place across the lens.
+    float across = clamp((at - part.x) / max(part.y - part.x, 1e-6), 0.0, 1.0);
+    float view = uLensViews > 0.0 ? strip + 0.5 : 0.5 * (part.x + part.y);
+    lensOffset = (0.5 - view / strips + next) * uLens.z;
+    return (lens + next + across) * uLens.x + uLens.y;
+}
 
 void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     vec3 forward = normalize(uCameraLookAt - uCameraPosition);
@@ -24,8 +45,8 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     mat3 cameraToWorld = mat3(right, up, -forward);
     if (uApertureRadius <= 0.0) {
         // Translate the eye along the image axis. The opposite film shift registers the print plane.
-        rayOrigin = uCameraPosition + right * uViewOffset;
-        film.x += uFilmShift;
+        rayOrigin = uCameraPosition + right * (uViewOffset + lensOffset);
+        film.x += uFilmShift + lensOffset * uLens.w;
         rayDirection = cameraToWorld * normalize(vec3(film, -1.0));
         return;
     }

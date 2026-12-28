@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- Built from docs/pages/lenticular.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lenticular prints · Path Marcher</title>
+    <meta name="description" content="Render a finished, interlaced 3D lenticular print that matches a real lens sheet.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+            <li><a href="camera.html">Camera</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Advanced</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Reducing noise</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="passes.html">Render passes</a></li>
+            <li><a href="lenticular.html" aria-current="page">Lenticular prints</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Lenticular prints</h1>
+    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. <code>lenticular</code> takes the lens sheet, the print size and the viewing distance, and gives the settings for the finished print in one render.</p>
+</header>
+
+<section>
+    <h2>Render a print</h2>
+    <div class="code"><pre>import {createRenderer, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
+import {createPrintFile, lenticular} from '@owmo/path-marcher/lenticular';
+
+const {width, height, camera, printView} = lenticular({
+    width: 11, height: 11, dpi: 720,         <i>// the print, in inches, and the printer</i>
+    lpi: 40, angle: 49, distance: 36,        <i>// the lens sheet, and how far away the print is seen from</i>
+    camera: scene.camera,
+});
+
+Object.assign(canvas, {width, height});
+const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+const renderer = createRenderer(gl, {
+    scene: {...scene, camera}, printView,
+    samples: 1024, progressive: false,
+});
+
+<i>// When the render is complete:</i>
+const file = await createPrintFile(canvas, {dpi: 720});   <i>// a PNG that opens at 11 × 11 inches</i></pre></div>
+    <p>The picture is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
+</section>
+
+<section>
+    <h2>Settings</h2>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>width</code>, <code>height</code></td><td>Required</td><td>Size of the print in inches.</td></tr>
+            <tr><td><code>dpi</code></td><td>Required</td><td>Pixels per inch that the printer takes, such as 720.</td></tr>
+            <tr><td><code>lpi</code>, <code>angle</code></td><td>Required</td><td>Lenses per inch and full viewing angle of the sheet, as the maker gives them.</td></tr>
+            <tr><td><code>distance</code></td><td>Required</td><td>From the eye to the print, in inches.</td></tr>
+            <tr><td><code>tested</code></td><td>None</td><td>Strips per inch from a <a href="#test">test page</a>. It replaces the calculation from <code>lpi</code>, <code>angle</code> and <code>distance</code>.</td></tr>
+            <tr><td><code>camera</code></td><td>Required</td><td>The scene’s camera, with perspective.</td></tr>
+            <tr><td><code>spread</code></td><td>1/6</td><td>From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what is far from the paper. A fifth is about the most to try.</td></tr>
+            <tr><td><code>views</code></td><td>None</td><td>Number of separate views. Without it, every column has its own viewpoint.</td></tr>
+            <tr><td><code>keepCamera</code></td><td><code>false</code></td><td>Leaves the camera where it is.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>What sits on the paper</h2>
+    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. To change that, move <code>lookAt</code> along the line of sight.</p>
+    <p>All viewpoints look straight ahead through a skewed frustum, so the paper stays still from view to view. The camera moves to the place where the print is seen from, and its focal length changes to frame the same area. That makes the perspective flatter if the print is seen from further away than the scene was set up for. Set <code>keepCamera</code> to keep the perspective, or if the camera would move into a wall.</p>
+    <p>Everything is in focus, whatever <code>fStop</code> is.</p>
+</section>
+
+<section id="test">
+    <h2>Match the real sheet</h2>
+    <p>The printed strips are slightly wider than the lenses, because you look at a slant through the lenses near the edges. <code>lenticular</code> works this out from the viewing distance. But sheets and printers are never exactly the size they claim, and on an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens.</p>
+    <ol>
+        <li>Print a test page with strips at slightly different spacings, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
+        <li>Lay the sheet on it, and look with one eye from the distance that the print will be seen from.</li>
+        <li>Pass the number of the band that changes all at once as <code>tested</code>.</li>
+    </ol>
+    <p>The number includes the viewing distance, so test again if that changes.</p>
+</section>
+
+<section>
+    <h2>With @owmo/engine</h2>
+    <p>Give the engine the size, and <a href="engine.html"><code>attachToEngine</code></a> the rest.</p>
+    <div class="code"><pre>await engine.init({
+    renderMethod: 'offline', samples: Infinity,
+    fitMode: 'exact', width, height, devicePixelRatio: 1,
+});
+attachToEngine(engine, () =&gt; ({...scene, camera}), {printView, samples: 1024});
+
+<i>// downloadFile comes from '@owmo/path-marcher/save-passes'.</i>
+engine.export = async () =&gt; {
+    downloadFile(await createPrintFile(engine.canvas, {dpi: 720}), 'print.png');
+};</pre></div>
+</section>
+
+<section>
+    <h2>Limits</h2>
+    <ul>
+        <li>Print at exactly 100%, without borderless expansion. Any scaling changes the spacing.</li>
+        <li>Don’t blur, denoise, sharpen or resize the picture. Pixels next to each other belong to different views.</li>
+        <li>The lenses run up and down the print.</li>
+        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch.</li>
+    </ul>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="passes.html"><span class="label">Previous</span>Render passes</a>
+    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>
