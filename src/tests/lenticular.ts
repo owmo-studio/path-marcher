@@ -1,5 +1,5 @@
 import {createRenderer, CONTEXT_ATTRIBUTES, type CameraSettings, type PrintView} from '../path-marcher.js';
-import {createPrintFile, lenticular, printPitch} from '../lenticular.js';
+import {createPrintFile, lenticular, opticalPitch} from '../lenticular.js';
 import {GLResources} from '../ts/gl-resources';
 import {makeDrawPass} from '../ts/passes/draw';
 import {renderBuckets} from '../ts/render-buckets';
@@ -15,13 +15,15 @@ const near = (value: number, expected: number, name: string, tolerance = 1e-6) =
 function testSettings() {
     const sheet = {lpi: 40, angle: 49, distance: 36};
     // Half a lens is 0.0125 inches, which a slant of 24.5 degrees reaches 0.02743 inches behind the lens.
-    near(printPitch(sheet), 40 / (1 + 0.0274289 / 36), 'Strips per inch');
-    near(printPitch({...sheet, tested: 40.13}), 40.13, 'Tested strips per inch');
+    near(opticalPitch(sheet), 40 / (1 + 0.0274289 / 36), 'Strips per inch');
 
     const print = lenticular({...sheet, width: 11, height: 11, dpi: 720, camera});
     if (print.width !== 7920 || print.height !== 7920) throw Error(`Expected 7920 × 7920 pixels, received ${print.width} × ${print.height}`);
     const {lens, distance} = print.printView, frame = 8 * 24 / 35;
-    near(lens!.columns, 720 / printPitch(sheet), 'Columns');
+    near(lens!.columns, 720 / opticalPitch(sheet), 'Columns');
+    // A pitch from a test print already includes the distance, so it's used as it is.
+    const matched = lenticular({opticalPitch: 39.95, distance: 36, width: 11, height: 11, dpi: 720, camera});
+    near(matched.printView.lens!.columns, 720 / 39.95, 'Columns from an optical pitch');
     // The paper keeps showing the same area of the scene, and it's as far away as the real one for its size.
     near(distance! * print.camera.sensorHeight / print.camera.focalLength, frame, 'Height of the scene on the paper');
     near(distance! / frame, 36 / 11, 'Distance to the paper');
@@ -32,7 +34,7 @@ function testSettings() {
     if (kept.camera !== camera || kept.printView.lens!.views !== 12) throw Error('keepCamera changed the camera, or the views are missing');
     near(kept.printView.lens!.spread, 0.8, 'Spread with keepCamera');
 
-    for (const [change, pattern] of [[{lpi: 0}, /lpi must be above 0/], [{angle: 180}, /below 180/], [{camera: {...camera, orthoScale: 2}}, /perspective/]] as const) {
+    for (const [change, pattern] of [[{lpi: 0}, /lpi must be above 0/], [{opticalPitch: 0}, /opticalPitch must be above 0/], [{angle: 180}, /below 180/], [{camera: {...camera, orthoScale: 2}}, /perspective/]] as const) {
         let message = 'no error';
         try { lenticular({...sheet, width: 11, height: 11, dpi: 720, camera, ...change}); } catch (error) { message = String(error); }
         if (!pattern.test(message)) throw Error(`Expected ${pattern}, received "${message}"`);

@@ -1,18 +1,24 @@
 import type {CameraSettings, PrintView} from './path-marcher.js';
 
-/** A lenticular sheet, and where the print is seen from. Lengths are in inches. */
+/** A lenticular sheet, and where the print is seen from. */
 export interface LensSheet {
     /** Lenses per inch, as the maker gives it. */
     lpi: number;
     /** Full viewing angle in degrees, as the maker gives it. */
     angle: number;
-    /** From the eye to the print. */
+    /** From the eye to the print, in inches. */
     distance: number;
-    /** Strips per inch that matched the sheet on a printed test page, seen from `distance`. It replaces the calculation. */
-    tested?: number;
 }
 
-export interface LenticularOptions extends LensSheet {
+/** The maker's numbers, or the optical pitch from a printed pitch test, which replaces them. */
+export type LensPitch = Pick<LensSheet, 'lpi' | 'angle'> & {opticalPitch?: number} | Partial<Pick<LensSheet, 'lpi' | 'angle'>> & {
+    /** Printed strips per inch that match the sheet when seen from `distance`. It includes the real sheet, the printer and that distance. */
+    opticalPitch: number;
+};
+
+export type LenticularOptions = LensPitch & {
+    /** From the eye to the print, in inches. */
+    distance: number;
     /** Size of the print in inches. */
     width: number;
     height: number;
@@ -26,7 +32,7 @@ export interface LenticularOptions extends LensSheet {
     views?: number;
     /** Leave the camera where it is, instead of placing it where the print is seen from. */
     keepCamera?: boolean;
-}
+};
 
 /** What to render. The canvas needs exactly this size. */
 export interface LenticularPrint {
@@ -41,12 +47,11 @@ function checkLengths(options: Record<string, unknown>, names: string[]) {
 }
 
 /**
- * Printed strips per inch. They're slightly wider than the lenses: away from the middle of the print, you look through the lenses at
- * a slant and see what's further out. At half the viewing angle you see exactly the edge of a lens's own strip, which says how far
- * behind the lenses the print is, as light sees it.
+ * Printed strips per inch that match a sheet, worked out from the maker's numbers. The strips are slightly wider than the lenses: away
+ * from the middle of the print, you look through the lenses at a slant and see what's further out. At half the viewing angle you see
+ * exactly the edge of a lens's own strip, which says how far behind the lenses the print is, as light sees it.
  */
-export function printPitch({lpi, angle, distance, tested}: LensSheet) {
-    if (tested) return tested;
+export function opticalPitch({lpi, angle, distance}: LensSheet) {
     checkLengths({lpi, angle, distance}, ['lpi', 'angle', 'distance']);
     if (angle >= 180) throw Error(`angle must be below 180 degrees, received ${angle}`);
     const depth = 0.5 / lpi / Math.tan(angle * Math.PI / 360);
@@ -60,7 +65,8 @@ export function printPitch({lpi, angle, distance, tested}: LensSheet) {
  */
 export function lenticular(options: LenticularOptions): LenticularPrint {
     const {width, height, dpi, distance, spread = 1 / 6, views, keepCamera = false} = options;
-    checkLengths({...options}, ['width', 'height', 'dpi', 'distance']);
+    checkLengths({...options}, ['width', 'height', 'dpi', 'distance', ...options.opticalPitch === undefined ? [] : ['opticalPitch']]);
+    const pitch = options.opticalPitch ?? opticalPitch(options as LensSheet);
     if (!(spread >= 0 && Number.isFinite(spread))) throw Error(`spread must be 0 or above, received ${spread}`);
     if (options.camera.orthoScale) throw Error('A lenticular print needs a camera with perspective, without orthoScale');
     let {camera} = options;
@@ -79,7 +85,7 @@ export function lenticular(options: LenticularOptions): LenticularPrint {
         width: Math.round(width * dpi),
         height: Math.round(height * dpi),
         camera,
-        printView: {offset: 0, distance: paper, lens: {columns: dpi / printPitch(options), spread: spread * paper, ...views !== undefined && {views}}},
+        printView: {offset: 0, distance: paper, lens: {columns: dpi / pitch, spread: spread * paper, ...views !== undefined && {views}}},
     };
 }
 

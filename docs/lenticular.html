@@ -88,9 +88,9 @@ const file = await createPrintFile(canvas, {dpi: 720});   <i>// a PNG that opens
         <tbody>
             <tr><td><code>width</code>, <code>height</code></td><td>Required</td><td>Size of the print in inches.</td></tr>
             <tr><td><code>dpi</code></td><td>Required</td><td>Pixels per inch that the printer takes, such as 720.</td></tr>
-            <tr><td><code>lpi</code>, <code>angle</code></td><td>Required</td><td>Lenses per inch and full viewing angle of the sheet, as the maker gives them.</td></tr>
+            <tr><td><code>lpi</code>, <code>angle</code></td><td>Required without <code>opticalPitch</code></td><td>Lenses per inch and full viewing angle of the sheet, as the maker gives them.</td></tr>
             <tr><td><code>distance</code></td><td>Required</td><td>From the eye to the print, in inches.</td></tr>
-            <tr><td><code>tested</code></td><td>None</td><td>Strips per inch from a <a href="#test">test page</a>. It replaces the calculation from <code>lpi</code>, <code>angle</code> and <code>distance</code>.</td></tr>
+            <tr><td><code>opticalPitch</code></td><td>Calculated</td><td>Printed strips per inch that match the sheet at the viewing distance, from a <a href="#test">pitch test</a>. It replaces <code>lpi</code> and <code>angle</code>.</td></tr>
             <tr><td><code>camera</code></td><td>Required</td><td>The scene’s camera, with perspective.</td></tr>
             <tr><td><code>spread</code></td><td>1/6</td><td>From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what is far from the paper. A fifth is about the most to try.</td></tr>
             <tr><td><code>views</code></td><td>None</td><td>Number of separate views. Without it, every column has its own viewpoint.</td></tr>
@@ -110,11 +110,11 @@ const file = await createPrintFile(canvas, {dpi: 720});   <i>// a PNG that opens
     <h2>Match the real sheet</h2>
     <p>The printed strips are slightly wider than the lenses, because you look at a slant through the lenses near the edges. <code>lenticular</code> works this out from the viewing distance. But sheets and printers are never exactly the size they claim, and on an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens.</p>
     <ol>
-        <li>Print a test page with strips at slightly different spacings, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
+        <li>Print a pitch test, a page with strips at slightly different spacings, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
         <li>Lay the sheet on it, and look with one eye from the distance that the print will be seen from.</li>
-        <li>Pass the number of the band that changes all at once as <code>tested</code>.</li>
+        <li>Pass the number of the band that changes all at once as <code>opticalPitch</code>, and leave out <code>lpi</code> and <code>angle</code>.</li>
     </ol>
-    <p>The number includes the viewing distance, so test again if that changes.</p>
+    <p>This is the optical pitch. It isn’t the exact number of lenses per inch, which is the mechanical pitch, because it already includes the viewing distance. Don’t pass it as <code>lpi</code>, or the distance counts twice. If the viewing distance changes, test again.</p>
 </section>
 
 <section>
