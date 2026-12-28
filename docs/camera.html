@@ -29,7 +29,12 @@
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">Camera</p>
+        <ul>
             <li><a href="camera.html" aria-current="page">Camera</a></li>
+            <li><a href="stereo.html">Stereo camera</a></li>
+            <li><a href="lenticular.html">Lenticular prints</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -150,6 +155,11 @@
 };</pre></div>
 </section>
 
+<section>
+    <h2>Several views at once</h2>
+    <p>The <a href="stereo.html">stereo camera</a> uses the same settings to render a scene from many viewpoints, for 3D TVs, light field displays and lenticular prints.</p>
+</section>
+
 <section id="display">
     <h2>Display curve</h2>
     <p>A render contains a wider range of brightness than a screen can show. A display curve, also called tone mapping, compresses it. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
@@ -203,7 +213,7 @@ vec3 displayTransform(vec4 hdr) {
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="fog.html"><span class="label">Previous</span>Fog</a>
-    <a class="next" href="studies.html"><span class="label">Next</span>Shader balls</a>
+    <a class="next" href="stereo.html"><span class="label">Next</span>Stereo camera</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

@@ -1,6 +1,7 @@
 import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
 import type {PrintView} from './camera.js';
+import {placeStereo, type StereoSettings} from './stereo.js';
 import type {MarchLimits} from './march-limits.js';
 import {placeCanvas, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
@@ -47,6 +48,8 @@ export interface RenderOptions {
     samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
+    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas needs the size that stereoSize() gives. */
+    stereo?: StereoSettings;
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;
@@ -115,7 +118,7 @@ export interface Renderer {
 
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
 export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, tileSize = 512, progressive = true, printView, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
+    const {samples, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
     if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -141,6 +144,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         throw Error(`The canvas is ${GL.canvas.width}×${GL.canvas.height} pixels, but the browser only gave it a drawing buffer of ${resolution.width}×${resolution.height}. Use a smaller canvas.`);
     }
     const shown = placeCanvas(resolution, options.region);
+    const fullResolution = {width: shown.fullWidth, height: shown.fullHeight};
+    if (stereo && options.printView) throw Error('Use either stereo or printView. stereo already renders every view');
+    const {camera, printView} = stereo ? placeStereo(stereo, scene.camera, fullResolution) : {camera: scene.camera, printView: options.printView};
     const buckets = renderBuckets(resolution, tileSize, shown);
     if (!buckets.length) throw Error('Invalid tile count');
 
@@ -155,7 +161,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
         const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan);
         draw = makeDrawPass({
-            textures, resources, SHADERS, resolution, fullResolution: {width: shown.fullWidth, height: shown.fullHeight}, camera: scene.camera, printView, tileSize: buckets[0].size,
+            textures, resources, SHADERS, resolution, fullResolution, camera, printView, tileSize: buckets[0].size,
             keepSweepHistory: totalSweeps > 1 && buckets.length > 1, draws, keep,
         });
         view = makeViewPass({resources, SHADERS, region: shown});
