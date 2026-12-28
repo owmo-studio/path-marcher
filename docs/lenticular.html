@@ -52,6 +52,7 @@
             <li><a href="clean-images.html">Reducing noise</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
+            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
@@ -120,7 +121,7 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
 
 <section>
     <h2>What sits on the paper</h2>
-    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. <a href="stereo.html#stereo-converge-demo"><code>convergeAt</code></a> puts another point on the paper.</p>
+    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. <a href="stereo.html#converge"><code>convergeAt</code></a> puts another point on the paper.</p>
     <p>The camera moves to where the print is seen from, and its focal length changes to frame the same area. If it would move into a wall, or to keep the look of a wide lens, use <a href="stereo.html#optics"><code>optics: 'camera'</code></a>.</p>
 </section>
 
@@ -162,7 +163,7 @@ engine.export = async () =&gt; {
         <li>Print at exactly 100%, without borderless expansion. Any scaling changes the pitch.</li>
         <li>Don’t blur, denoise, sharpen or resize the picture. Pixels next to each other belong to different views.</li>
         <li>The lenses run up and down the print.</li>
-        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch.</li>
+        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch. Render larger prints in <a href="regions.html">regions</a>: divide <code>stereoSize(stereo)</code> with <code>listRegions</code>, and save each region with <code>createStereoFile</code>. The joined file keeps its print size.</li>
     </ul>
 </section>
 

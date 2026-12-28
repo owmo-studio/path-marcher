@@ -110,7 +110,7 @@ export interface StereoView extends PrintView {
         aspect: number;
     };
 }
-/** The size in pixels that the canvas needs to have. */
+/** The size of the whole image in pixels: the canvas needs to have it, or the regions that it's divided into. */
 export declare function stereoSize(settings: StereoSettings): RenderSize;
 /**
  * The strips are slightly wider than the lenses: away from the middle of the print, you look through the lenses at a slant and see
@@ -122,7 +122,7 @@ export declare function estimateOpticalPitch(mechanicalPitch: number, viewingDis
  * The camera and all views of a stereo image. What the camera shows at the distance of `lookAt` sits on the paper or the screen. Every
  * viewpoint looks straight ahead through a skewed frustum, so that this area stays still from view to view.
  */
-export declare function placeStereo(settings: StereoSettings, camera: CameraSettings, canvas: RenderSize): {
+export declare function placeStereo(settings: StereoSettings, camera: CameraSettings, image: RenderSize): {
     camera: CameraSettings;
     printView: StereoView;
 };

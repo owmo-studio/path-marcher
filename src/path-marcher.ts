@@ -9,5 +9,6 @@ export type {Light, RectLight, SphereLight, SpotLight, SunLight, TubeLight} from
 export type {Bounds} from './ts/bounds.js';
 export type {CameraSettings, PrintView} from './ts/camera.js';
 export {createStereoFile, stereoSize, type LenticularSettings, type QuiltSettings, type SideBySideSettings, type StereoSettings} from './ts/stereo.js';
+export {listRegions, type RenderRegion} from './ts/region.js';
 export type {PresentationOptions, ShaderDefines} from './ts/shaders.js';
 export {CONTEXT_ATTRIBUTES} from './ts/context.js';

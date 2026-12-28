@@ -12,6 +12,8 @@ interface Params {
     resources: GLResources;
     SHADERS: Shaders;
     resolution: RenderSize;
+    /** Size of the whole picture, where the canvas shows a region of it. */
+    fullResolution?: RenderSize;
     tileSize: number;
     keepSweepHistory: boolean;
     /** The images that each draw averages. The first has beauty in front. */
@@ -32,7 +34,7 @@ interface DrawSample {
     saveHistory: boolean;
 }
 
-export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSweepHistory, draws = [['beauty']], keep = [], camera, printView, textures}: Params) => {
+export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = resolution, tileSize, keepSweepHistory, draws = [['beauty']], keep = [], camera, printView, textures}: Params) => {
     const GL = resources.gl;
     const tileResolution = {width: tileSize, height: tileSize};
     const passes = [SHADERS.pass.draw, ...SHADERS.pass.moreDraws].map((shader, draw) => {
@@ -123,7 +125,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform1f(program.uFocusDistance, focusDistance);
             GL.uniform1f(program.uOrthoScale, orthoScale);
             GL.uniform1f(program.uViewDistance, distance);
-            GL.uniform3f(program.uLens, lens ? columns : 0, (resolution.width - columns) / 2, lensSpread);
+            GL.uniform3f(program.uLens, lens ? columns : 0, (fullResolution.width - columns) / 2, lensSpread);
             GL.uniform1f(program.uLensViews, views);
             GL.uniform4f(program.uGrid, grid?.columns ?? 0, grid?.rows ?? 0, grid?.aspect ?? 0, grid && grid.columns * grid.rows > 1 ? 2 * Math.atan(spread / (2 * distance)) : 0);
             GL.uniform1f(program.uViewOffset, offset);
@@ -174,7 +176,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
                 GL.uniform1i(program.uSample, sample - count + 1);
                 GL.uniform1i(program.uSampleCount, count);
                 GL.uniform2fv(program.uResolution, [bucket.size, bucket.size]);
-                GL.uniform2fv(program.uCanvasResolution, [resolution.width, resolution.height]);
+                GL.uniform2fv(program.uCanvasResolution, [fullResolution.width, fullResolution.height]);
 
                 if (isPartialTile) {
                     GL.scissor(0, 0, width, height);

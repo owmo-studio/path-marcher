@@ -52,6 +52,7 @@
             <li><a href="clean-images.html">Reducing noise</a></li>
             <li><a href="tricks.html">Material effects</a></li>
             <li><a href="passes.html">Render passes</a></li>
+            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
@@ -185,6 +186,7 @@ const fStop = focalLength * (views - 1) / (0.63 * distance * sceneUnit * 1000);<
     <ul>
         <li>Don’t resize, crop, sharpen or denoise the finished file. Neighboring pixels can belong to different views.</li>
         <li>A quilt for a Go has 16.7 million pixels, about eight times as many as a full HD image, and takes that much longer.</li>
+        <li>An image that is too large for one canvas can be rendered in <a href="regions.html">regions</a>. <code>listRegions(stereoSize(stereo), 2, 2)</code> divides it.</li>
         <li><code>printView</code> renders one view at a time and can’t be combined with <code>stereo</code>.</li>
     </ul>
     <p><a href="settings.html#stereo">Settings</a> lists every setting.</p>

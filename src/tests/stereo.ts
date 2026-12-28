@@ -46,7 +46,7 @@ function testSettings() {
     for (const [change, pattern] of [
         [{mechanicalPitch: 0}, /mechanicalPitch must be above 0/], [{mechanicalPitch: undefined}, /needs a mechanicalPitch/], [{opticalPitch: 399.5}, /within 10%/], [{viewingAngle: 180}, /between 0 and 180/], [{views: 1.5}, /whole number/], [{depthAdjustment: 1.5}, /from -1 to 1/], [{convergeAt: [0, 1, 9] as [number, number, number]}, /in front of the camera/],
     ] as const) expectError(() => placeStereo({...print, ...change}, camera, size), pattern);
-    expectError(() => placeStereo(print, camera, {width: 7919, height: 7920}), /needs a canvas of 7920×7920/);
+    expectError(() => placeStereo(print, camera, {width: 7919, height: 7920}), /needs 7920×7920 pixels, received 7919×7920/);
     // Another point on the paper: 2 behind lookAt, where the camera shows more of the scene.
     const further = placeStereo({...print, convergeAt: [3, 5, -2]}, camera, size), wider = 10 * 24 / 35;
     near(further.printView.distance!, wider * 36 / 11, 'Distance to convergeAt');

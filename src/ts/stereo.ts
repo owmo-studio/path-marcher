@@ -144,7 +144,7 @@ function checkGrid(grid: Partial<typeof DISPLAYS.go>) {
     return {columns, rows, width, height, aspect};
 }
 
-/** The size in pixels that the canvas needs to have. */
+/** The size of the whole image in pixels: the canvas needs to have it, or the regions that it's divided into. */
 export function stereoSize(settings: StereoSettings): RenderSize {
     if (settings.layout !== 'lenticular') {
         const {width, height} = findGrid(settings);
@@ -169,14 +169,14 @@ export function estimateOpticalPitch(mechanicalPitch: number, viewingDistance: n
  * The camera and all views of a stereo image. What the camera shows at the distance of `lookAt` sits on the paper or the screen. Every
  * viewpoint looks straight ahead through a skewed frustum, so that this area stays still from view to view.
  */
-export function placeStereo(settings: StereoSettings, camera: CameraSettings, canvas: RenderSize): {camera: CameraSettings; printView: StereoView} {
+export function placeStereo(settings: StereoSettings, camera: CameraSettings, image: RenderSize): {camera: CameraSettings; printView: StereoView} {
     const {layout, depthAdjustment = 0, optics = layout === 'side-by-side' ? 'camera' : 'human'} = settings;
     if (!['lenticular', 'quilt', 'side-by-side'].includes(layout)) throw Error(`stereo.layout must be lenticular, quilt or side-by-side, received ${layout}`);
     if (optics !== 'human' && optics !== 'camera') throw Error(`stereo.optics must be human or camera, received ${optics}`);
     if (!(Math.abs(depthAdjustment) <= 1)) throw Error(`stereo.depthAdjustment must be from -1 to 1, received ${depthAdjustment}`);
     const size = stereoSize(settings);
-    if (canvas.width !== size.width || canvas.height !== size.height) {
-        throw Error(`This stereo image needs a canvas of ${size.width}×${size.height} pixels, received ${canvas.width}×${canvas.height}. stereoSize() gives the size.`);
+    if (image.width !== size.width || image.height !== size.height) {
+        throw Error(`This stereo image needs ${size.width}×${size.height} pixels, received ${image.width}×${image.height}. stereoSize() gives the size.`);
     }
     const {position, lookAt, focalLength, sensorHeight, orthoScale} = camera, {convergeAt = lookAt} = settings, depth = 1 + depthAdjustment;
     const ahead = lookAt.map((value, i) => value - position[i]), away = Math.hypot(...ahead);
