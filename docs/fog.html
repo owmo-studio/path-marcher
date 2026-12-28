@@ -166,7 +166,7 @@ const lights = [{
     <h2>Performance</h2>
     <p>Fog increases render time considerably. Set up the scene without it, then add it.</p>
     <p>Higher values of <code>density</code>, <code>maxScatters</code> and <code>forward</code> add more noise. Use the lowest values that give the intended look.</p>
-    <p>Fog may also need another <a href="clean-images.html#noise-threshold">noise threshold</a> than the default. Light beams and glowing lamps leave noise in most of the image, so few parts stop early. If a render takes too long, set <code>noiseThreshold</code> to 2. If it is still grainy when it completes, raise <code>samples</code>. The <a href="speed.html#cost">Performance page</a> compares fog with other features.</p>
+    <p>Fog may also need another <a href="clean-images.html#noise-threshold">noise threshold</a> than the default. Mist in daylight gets clean sooner with it. Light beams and glowing lamps leave noise in the whole image, so nothing stops early, and checking for noise makes the render up to about 20% longer. Set <code>noiseThreshold</code> to 0 there. If the image is still grainy, raise <code>samples</code> and try a <code>noiseThreshold</code> of 2, which stops the parts that get clean first. The <a href="speed.html#cost">Performance page</a> compares fog with other features.</p>
 </section>
 
 <section>
