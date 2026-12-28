@@ -119,6 +119,7 @@ const stereo = {layout: 'quilt', display: 'go', optics: 'camera'};
             <tr><td><code>position</code></td><td>Sets the direction of view. The distance changes.</td><td>As usual.</td></tr>
             <tr><td><code>lookAt</code></td><td>Sits on the paper or screen, unless there is a <code>convergeAt</code>.</td><td>The same.</td></tr>
             <tr><td><code>focalLength</code>, <code>sensorHeight</code></td><td>Set how much of the scene is in the picture, like a zoom.</td><td>As usual. Below about 28 mm and above about 85 mm, depth looks distorted.</td></tr>
+            <tr><td><code>focusAt</code></td><td>What should be sharp. It doesn’t change what sits on the paper or screen.</td><td>The same.</td></tr>
             <tr><td><code>fStop</code>, <code>sceneUnit</code></td><td>Work in every view. A strong blur leaves less depth to see.</td><td>The same.</td></tr>
             <tr><td><code>orthoScale</code></td><td>Works. Depth comes only from the shift between views, because nothing gets smaller with distance.</td><td>The same.</td></tr>
         </tbody>
@@ -127,7 +128,7 @@ const stereo = {layout: 'quilt', display: 'go', optics: 'camera'};
 
 <section id="ghosting">
     <h2>Blur away ghosting</h2>
-    <p>On a quilt or a lenticular print, your eye always sees a few neighboring views at once. Far from the paper or screen, they show up as separate copies of the same shape. A little depth of field merges them into a soft blur. It works best when the lens opening is as wide as the gap between two viewpoints:</p>
+    <p>On a quilt or a lenticular print, your eye always sees a few neighboring views at once. Far from the paper or screen, they show up as separate copies of the same shape. A little depth of field merges them into a soft blur, as long as the camera focuses on the paper or screen. It works best when the lens opening is as wide as the gap between two viewpoints:</p>
     <js>
 // The distance from the camera to lookAt, in scene units
 const distance = 4.9;

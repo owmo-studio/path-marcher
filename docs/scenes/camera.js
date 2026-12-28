@@ -55,10 +55,10 @@ export const camera = {
 };`, 'Game pieces on a board, with'),
     'camera-focus': dial({
         setting: 'focus', values: [-4, -2, 0, 2], start: 2, alt: 'Game pieces on a board, with the',
-        // The same line of sight each time, so only the focus changes.
+        // Points along the line of sight, one in the middle of the picture each time.
         code: v => `const camera = {
-    position: [1.15, 1.15, 4.7],
-    lookAt: [${neat(1.15 - 0.245 * (4.7 - v))}, ${neat(1.15 - 0.117 * (4.7 - v))}, ${v}],
+    position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
+    focusAt: [${neat(1.15 - 0.245 * (4.7 - v))}, ${neat(1.15 - 0.117 * (4.7 - v))}, ${v}],
     focalLength: 50, sensorHeight: 24,
     fStop: 1.4, sceneUnit: 0.05,
 };`, scene: lens,

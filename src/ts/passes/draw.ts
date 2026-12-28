@@ -95,9 +95,9 @@ export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = r
     function beginView(settings: CameraSettings, view?: PrintView | StereoView) {
         const offset = view?.offset ?? 0;
         const [x, y, z] = settings.position;
-        const focusDistance = Math.hypot(x - settings.lookAt[0], y - settings.lookAt[1], z - settings.lookAt[2]);
-        const distance = view?.distance ?? focusDistance;
-        if (!Number.isFinite(focusDistance) || focusDistance <= 0 ||
+        const lookDistance = Math.hypot(x - settings.lookAt[0], y - settings.lookAt[1], z - settings.lookAt[2]);
+        const distance = view?.distance ?? lookDistance;
+        if (!Number.isFinite(lookDistance) || lookDistance <= 0 ||
             !(Number.isFinite(settings.sensorHeight) && settings.sensorHeight > 0) ||
             !(Number.isFinite(settings.focalLength) && settings.focalLength > 0) || !Number.isFinite(settings.fStop)) {
             throw new Error('Camera requires a finite lens and distinct position and look-at points');
@@ -115,6 +115,12 @@ export const makeDrawPass = ({resources, SHADERS, resolution, fullResolution = r
         }
         // The entrance pupil has diameter focalLength / fStop in millimetres. Convert its radius to scene units.
         const apertureRadius = settings.focalLength / (2 * settings.fStop) / (1000 * sceneUnit);
+        // The plane in focus is parallel to the sensor, so only the depth of focusAt along the line of sight counts.
+        const {focusAt} = settings;
+        const focusDistance = focusAt
+            ? focusAt.reduce((sum, value, i) => sum + (value - settings.position[i]) * (settings.lookAt[i] - settings.position[i]), 0) / lookDistance
+            : lookDistance;
+        if (!(focusDistance > 0 && Number.isFinite(focusDistance))) throw new Error('focusAt must be a point in front of the camera');
         for (const {program} of passes) {
             program.prep();
             GL.uniform3fv(program.uCameraPosition, settings.position);

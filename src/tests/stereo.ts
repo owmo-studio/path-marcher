@@ -76,14 +76,14 @@ function testSettings() {
     ] as const) expectError(() => placeStereo(settings as StereoSettings, camera, {width: 1920, height: 1080}), pattern);
 }
 
-/** Where the camera rays of every pixel start and where they cross the paper, one sample at a time. */
-function* traceRays(gl: WebGL2RenderingContext, {width, height}: {width: number; height: number}, samples: number, settings: CameraSettings, view: StereoView) {
+/** Where the camera rays of every pixel start and where they cross the paper, or another plane at this z, one sample at a time. */
+function* traceRays(gl: WebGL2RenderingContext, {width, height}: {width: number; height: number}, samples: number, settings: CameraSettings, view: StereoView, z = 0) {
     const shaders = makeShaders();
     shaders.pass.draw = shaders.pass.draw.replace('out_rgba = render(history);', `
         vec2 uv;
         vec3 rayOrigin, rayDirection;
         startSample(uv, rayOrigin, rayDirection);
-        out_rgba = vec4(rayOrigin.xy, (rayOrigin + rayDirection * (rayOrigin.z / -rayDirection.z)).xy);`);
+        out_rgba = vec4(rayOrigin.xy, (rayOrigin + rayDirection * ((rayOrigin.z - ${z.toFixed(1)}) / -rayDirection.z)).xy);`);
     const [bucket] = renderBuckets({width, height}, Math.max(width, height)), resources = new GLResources(gl);
     try {
         const draw = makeDrawPass({resources, SHADERS: shaders, resolution: {width, height}, camera: settings, printView: view, tileSize: bucket.size, keepSweepHistory: false});
@@ -117,16 +117,19 @@ function testGrid(gl: WebGL2RenderingContext, orthoScale = 0) {
 function testBlur(gl: WebGL2RenderingContext) {
     const size = {width: 24, height: 4}, distance = 8, fStop = 0.05, radius = 0.035 / fStop / 2, spread = 3, samples = 32;
     for (const layout of [{grid: {columns: 3, rows: 1, aspect: 2}}, {lens: {columns: 6, views: 6}}]) {
-        const sharp = [...traceRays(gl, size, samples, camera, {offset: 0, distance, spread, ...layout})];
-        let widest = 0;
-        [...traceRays(gl, size, samples, {...camera, fStop}, {offset: 0, distance, spread, ...layout})].forEach((data, sample) => {
-            for (let i = 0; i < data.length; i += 4) {
-                widest = Math.max(widest, Math.hypot(data[i] - sharp[sample][i], data[i + 1] - sharp[sample][i + 1]));
-                near(data[i + 2], sharp[sample][i + 2], 'Focused place', 1e-4);
-                near(data[i + 3], sharp[sample][i + 3], 'Focused height', 1e-4);
-            }
-        });
-        if (!(widest > 0.8 * radius && widest <= radius * 1.0001)) throw Error(`Rays start up to ${widest} from their viewpoint, but the lens reaches ${radius}`);
+        // On the paper, and on something behind it that is out of the middle.
+        for (const [z, focus] of [[0, {}], [-3, {focusAt: [2, 0, -3]}]] as [number, Partial<CameraSettings>][]) {
+            const view = {offset: 0, distance, spread, ...layout}, sharp = [...traceRays(gl, size, samples, camera, view, z)];
+            let widest = 0;
+            [...traceRays(gl, size, samples, {...camera, fStop, ...focus}, view, z)].forEach((data, sample) => {
+                for (let i = 0; i < data.length; i += 4) {
+                    widest = Math.max(widest, Math.hypot(data[i] - sharp[sample][i], data[i + 1] - sharp[sample][i + 1]));
+                    near(data[i + 2], sharp[sample][i + 2], 'Focused place', 1e-4);
+                    near(data[i + 3], sharp[sample][i + 3], 'Focused height', 1e-4);
+                }
+            });
+            if (!(widest > 0.8 * radius && widest <= radius * 1.0001)) throw Error(`Rays start up to ${widest} from their viewpoint, but the lens reaches ${radius}`);
+        }
     }
 }
 
