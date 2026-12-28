@@ -1,5 +1,6 @@
 import { type BounceLimits } from './bounce-limits.js';
 import type { PrintView } from './camera.js';
+import { type LenticularSettings } from './lenticular.js';
 import type { MarchLimits } from './march-limits.js';
 import { type PassName, type PassRegion, type RenderPasses } from './render-passes.js';
 import { type Scene } from './scene.js';
@@ -30,6 +31,8 @@ export interface RenderOptions {
     samplesPerDraw?: number;
     progressive?: boolean;
     printView?: PrintView;
+    /** Render a finished, interlaced lenticular print. The canvas needs the size that printSize() gives. */
+    lenticular?: LenticularSettings;
     bounceLimits?: BounceLimits;
     marchLimits?: MarchLimits;
     presentation?: PresentationOptions;

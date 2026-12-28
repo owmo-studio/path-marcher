@@ -4,10 +4,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
-- **Added** `@owmo/path-marcher/lenticular`, which renders a finished 3D lenticular print in one go. `lenticular` takes the lens
-  sheet, the print size and the viewing distance, and gives the canvas size, camera and `printView`. `createPrintFile` saves
-  the canvas as a PNG that prints at its true size.
-- **Added** `printView.lens`, which gives every column of pixels the viewpoint that its place under a lens shows.
+- **Added** `lenticular`, one renderer setting for a finished 3D lenticular print in one render. It takes the size of the
+  print, the pitch and viewing angle of the lens sheet, and the viewing distance. `printSize` gives the size of the
+  canvas, and `createPrintFile` saves a PNG that prints at its true size.
 
 ## 1.6.1
 

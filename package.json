@@ -30,10 +30,6 @@
         "./save-passes": {
             "types": "./dist/save-passes.d.ts",
             "import": "./dist/save-passes.js"
-        },
-        "./lenticular": {
-            "types": "./dist/lenticular.d.ts",
-            "import": "./dist/lenticular.js"
         }
     },
     "scripts": {

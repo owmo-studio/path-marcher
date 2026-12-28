@@ -15,7 +15,6 @@ export default defineConfig({
                 'attach-to-engine': source('attach-to-engine'),
                 'load-textures': source('load-textures'),
                 'save-passes': source('save-passes'),
-                lenticular: source('lenticular'),
             },
             formats: ['es'],
             fileName: (_format, name) => `${name}.js`,

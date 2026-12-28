@@ -8,5 +8,6 @@ export type { Fog } from './ts/fog.js';
 export type { Light, RectLight, SphereLight, SpotLight, SunLight, TubeLight } from './ts/lights.js';
 export type { Bounds } from './ts/bounds.js';
 export type { CameraSettings, PrintView } from './ts/camera.js';
+export { createPrintFile, printSize, type LenticularSettings } from './ts/lenticular.js';
 export type { PresentationOptions, ShaderDefines } from './ts/shaders.js';
 export { CONTEXT_ATTRIBUTES } from './ts/context.js';

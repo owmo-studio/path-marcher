@@ -235,10 +235,30 @@
             <tr><td><code>presentation.postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
             <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
-            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the viewpoint sideways for stereo prints. <code>lens</code> renders a finished <a href="lenticular.html">lenticular print</a>. Everything is in focus, whatever <code>fStop</code> is, and the camera can’t be orthographic.</td></tr>
+            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the viewpoint sideways for stereo prints. Everything is in focus, whatever <code>fStop</code> is, and the camera can’t be orthographic.</td></tr>
+            <tr><td><code>lenticular</code></td><td>None</td><td>Renders a finished lenticular print. See <a href="#lenticular">Lenticular settings</a>.</td></tr>
             <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are rendered.</td></tr>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
             <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="lenticular">
+    <h2>Lenticular settings</h2>
+    <p>The <code>lenticular</code> setting of the renderer describes a whole <a href="lenticular.html">lenticular print</a>. Lengths are in inches, and a pitch is a number per inch.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>width</code>, <code>height</code></td><td>Required</td><td>Size of the print.</td></tr>
+            <tr><td><code>dpi</code></td><td>Required</td><td>Pixels per inch that the printer takes, such as 720.</td></tr>
+            <tr><td><code>mechanicalPitch</code></td><td>Required</td><td>Lenses per inch of the sheet itself. Sellers call it LPI.</td></tr>
+            <tr><td><code>viewingAngle</code></td><td>Required</td><td>Full viewing angle of the sheet in degrees, from its maker.</td></tr>
+            <tr><td><code>viewingDistance</code></td><td>Required</td><td>From the eye to the print. It also places the camera.</td></tr>
+            <tr><td><code>opticalPitch</code></td><td>Calculated</td><td>Printed strips per inch that line up with the lenses from the viewing distance. It is <a href="lenticular.html#pitch">slightly lower</a> than the mechanical pitch. Without it, it is worked out from the three settings above. Enter the result of a <a href="lenticular.html#test">pitch test</a> to replace that.</td></tr>
+            <tr><td><code>spread</code></td><td>1/6</td><td>From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what is far from the paper. A fifth is about the most to try.</td></tr>
+            <tr><td><code>views</code></td><td>One per column</td><td>Number of separate views. Without it, every column of pixels has its own viewpoint.</td></tr>
+            <tr><td><code>keepCamera</code></td><td>false</td><td>Leaves the camera where it is, instead of moving it to where the print is seen from.</td></tr>
         </tbody>
     </table></div>
 </section>

@@ -4,50 +4,53 @@ description: Render a finished, interlaced 3D lenticular print that matches a re
 -->
 <header>
     <h1>Lenticular prints</h1>
-    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. <code>lenticular</code> takes the lens sheet, the print size and the viewing distance, and gives the settings for the finished print in one render.</p>
+    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. One config describes the print, the lens sheet and where it is seen from. The result is the finished print, in one render.</p>
 </header>
 
 <section>
     <h2>Render a print</h2>
     <js>
-import {createRenderer, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
-import {createPrintFile, lenticular} from '@owmo/path-marcher/lenticular';
+import {createPrintFile, createRenderer, printSize, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
 
-const {width, height, camera, printView} = lenticular({
-    width: 11, height: 11, dpi: 720,         // the print, in inches, and the printer
-    lpi: 40, angle: 49, distance: 36,        // the lens sheet, and how far away the print is seen from
-    camera: scene.camera,
-});
+const lenticular = {
+    // The print, in inches, and the pixels per inch that the printer takes
+    width: 11, height: 11, dpi: 720,
+    // The lens sheet, as its maker describes it
+    mechanicalPitch: 40, viewingAngle: 49,
+    // From the eye to the print, in inches
+    viewingDistance: 36,
+    // From your pitch test, once you have it
+    // opticalPitch: 39.95,
+};
 
-Object.assign(canvas, {width, height});
+Object.assign(canvas, printSize(lenticular));
 const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const renderer = createRenderer(gl, {
-    scene: {...scene, camera}, printView,
-    samples: 1024, progressive: false,
-});
+const renderer = createRenderer(gl, {scene, lenticular, samples: 1024, progressive: false});
 
 // When the render is complete:
-const file = await createPrintFile(canvas, {dpi: 720});   // a PNG that opens at 11 × 11 inches
+const file = await createPrintFile(canvas, lenticular);   // a PNG that opens at 11 × 11 inches
 </js>
     <p>The picture is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
+    <p><a href="settings.html#lenticular">Settings</a> lists the whole config.</p>
 </section>
 
-<section>
-    <h2>Settings</h2>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
-        <tbody>
-            <tr><td><code>width</code>, <code>height</code></td><td>Required</td><td>Size of the print in inches.</td></tr>
-            <tr><td><code>dpi</code></td><td>Required</td><td>Pixels per inch that the printer takes, such as 720.</td></tr>
-            <tr><td><code>lpi</code>, <code>angle</code></td><td>Required without <code>opticalPitch</code></td><td>Lenses per inch and full viewing angle of the sheet, as the maker gives them.</td></tr>
-            <tr><td><code>distance</code></td><td>Required</td><td>From the eye to the print, in inches.</td></tr>
-            <tr><td><code>opticalPitch</code></td><td>Calculated</td><td>Printed strips per inch that match the sheet at the viewing distance, from a <a href="#test">pitch test</a>. It replaces <code>lpi</code> and <code>angle</code>.</td></tr>
-            <tr><td><code>camera</code></td><td>Required</td><td>The scene’s camera, with perspective.</td></tr>
-            <tr><td><code>spread</code></td><td>1/6</td><td>From the first viewpoint to the last, as a share of the distance to the paper. More gives more depth, but blurs what is far from the paper. A fifth is about the most to try.</td></tr>
-            <tr><td><code>views</code></td><td>None</td><td>Number of separate views. Without it, every column has its own viewpoint.</td></tr>
-            <tr><td><code>keepCamera</code></td><td><code>false</code></td><td>Leaves the camera where it is.</td></tr>
-        </tbody>
-    </table></div>
+<section id="pitch">
+    <h2>Mechanical and optical pitch</h2>
+    <p>Both are a number per inch, but they measure different things.</p>
+    <p><strong>Mechanical pitch</strong> is how many lenses per inch the sheet has. Sellers call it LPI. It is the same wherever you stand.</p>
+    <p><strong>Optical pitch</strong> is how many printed strips per inch line up with those lenses from where you stand. Near the edges of the print you look through the lenses at a slant, so the strips have to be slightly wider than the lenses. That makes the optical pitch slightly lower: a 40 LPI sheet with a viewing angle of 49 degrees has an optical pitch of 39.97 from 36 inches, and 39.92 from 14 inches.</p>
+    <p>Without <code>opticalPitch</code>, it is worked out from the mechanical pitch, the viewing angle and the viewing distance. A pitch test replaces that with a measured number.</p>
+</section>
+
+<section id="test">
+    <h2>Pitch test</h2>
+    <p>Sheets and printers are never exactly the size they claim. On an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens.</p>
+    <ol>
+        <li>Print a page with strips at slightly different pitches, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
+        <li>Lay the sheet on it, and look with one eye from the viewing distance.</li>
+        <li>The number of the band that changes all at once is your <code>opticalPitch</code>.</li>
+    </ol>
+    <p>It covers the sheet, the printer and the viewing distance together. If one of them changes, test again. Don’t enter it as <code>mechanicalPitch</code>, or the viewing distance counts twice.</p>
 </section>
 
 <section>
@@ -57,30 +60,19 @@ const file = await createPrintFile(canvas, {dpi: 720});   // a PNG that opens at
     <p>Everything is in focus, whatever <code>fStop</code> is.</p>
 </section>
 
-<section id="test">
-    <h2>Match the real sheet</h2>
-    <p>The printed strips are slightly wider than the lenses, because you look at a slant through the lenses near the edges. <code>lenticular</code> works this out from the viewing distance. But sheets and printers are never exactly the size they claim, and on an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens.</p>
-    <ol>
-        <li>Print a pitch test, a page with strips at slightly different spacings, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
-        <li>Lay the sheet on it, and look with one eye from the distance that the print will be seen from.</li>
-        <li>Pass the number of the band that changes all at once as <code>opticalPitch</code>, and leave out <code>lpi</code> and <code>angle</code>.</li>
-    </ol>
-    <p>This is the optical pitch. It isn’t the exact number of lenses per inch, which is the mechanical pitch, because it already includes the viewing distance. Don’t pass it as <code>lpi</code>, or the distance counts twice. If the viewing distance changes, test again.</p>
-</section>
-
 <section>
     <h2>With @owmo/engine</h2>
-    <p>Give the engine the size, and <a href="engine.html"><code>attachToEngine</code></a> the rest.</p>
+    <p>Give the engine the size, and <a href="engine.html"><code>attachToEngine</code></a> the config.</p>
     <js>
 await engine.init({
     renderMethod: 'offline', samples: Infinity,
-    fitMode: 'exact', width, height, devicePixelRatio: 1,
+    fitMode: 'exact', ...printSize(lenticular), devicePixelRatio: 1,
 });
-attachToEngine(engine, () => ({...scene, camera}), {printView, samples: 1024});
+attachToEngine(engine, createScene, {lenticular, samples: 1024});
 
 // downloadFile comes from '@owmo/path-marcher/save-passes'.
 engine.export = async () => {
-    downloadFile(await createPrintFile(engine.canvas, {dpi: 720}), 'print.png');
+    downloadFile(await createPrintFile(engine.canvas, lenticular), 'print.png');
 };
 </js>
 </section>
@@ -88,7 +80,7 @@ engine.export = async () => {
 <section>
     <h2>Limits</h2>
     <ul>
-        <li>Print at exactly 100%, without borderless expansion. Any scaling changes the spacing.</li>
+        <li>Print at exactly 100%, without borderless expansion. Any scaling changes the pitch.</li>
         <li>Don’t blur, denoise, sharpen or resize the picture. Pixels next to each other belong to different views.</li>
         <li>The lenses run up and down the print.</li>
         <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch.</li>

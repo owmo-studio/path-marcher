@@ -1,7 +1,8 @@
 import {bindSobolDirections, SOBOL_UNIT} from '../sobol';
 import type {GLResources} from '../gl-resources';
 import type {RenderSize, RenderTile} from '../render-buckets.js';
-import type {CameraSettings, PrintView} from '../camera.js';
+import type {CameraSettings} from '../camera.js';
+import type {InterlacedView} from '../lenticular.js';
 import type {Shaders} from '../shaders.js';
 import {FIRST_FREE_UNIT, type LoadedTextures} from '../textures.js';
 import {historyUniform, type ImageName, type PassRegion} from '../render-passes.js';
@@ -18,7 +19,7 @@ interface Params {
     /** Those to keep whole, so that they can be read back. */
     keep?: ImageName[];
     camera: CameraSettings;
-    printView?: PrintView;
+    printView?: InterlacedView;
     textures?: LoadedTextures;
 }
 
@@ -89,7 +90,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
     };
 
     // Start each view with a fresh sample schedule. Sample one ignores previous tile history.
-    function beginView(settings: CameraSettings, view?: PrintView) {
+    function beginView(settings: CameraSettings, view?: InterlacedView) {
         const offset = view?.offset ?? 0;
         const [x, y, z] = settings.position;
         const focusDistance = Math.hypot(x - settings.lookAt[0], y - settings.lookAt[1], z - settings.lookAt[2]);
@@ -99,9 +100,8 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             !(Number.isFinite(settings.focalLength) && settings.focalLength > 0) || !Number.isFinite(settings.fStop)) {
             throw new Error('Camera requires a finite lens and distinct position and look-at points');
         }
-        const {columns = 2, spread = 0, start = 0, views = 0} = view?.lens ?? {};
-        if (!Number.isSafeInteger(views) || views < 0) throw new Error('printView.lens.views must be a whole number');
-        if (!(columns >= 2 && [columns, spread, start].every(Number.isFinite))) throw new Error('printView.lens needs at least two columns for each lens, and a finite spread and start');
+        const {columns = 2, spread = 0, views = 0} = view?.lens ?? {};
+        if (!(columns >= 2)) throw new Error(`A lenticular print needs at least two columns of pixels for each lens, received ${columns}`);
         // The outermost views are the whole spread apart, and a lens is one view wider than that.
         const lensSpread = views === 1 ? 0 : spread / (1 - 1 / (views || columns));
         const sceneUnit = settings.sceneUnit ?? 1;
@@ -122,7 +122,7 @@ export const makeDrawPass = ({resources, SHADERS, resolution, tileSize, keepSwee
             GL.uniform1f(program.uApertureRadius, view || settings.fStop <= 0 ? 0 : apertureRadius);
             GL.uniform1f(program.uFocusDistance, focusDistance);
             GL.uniform1f(program.uOrthoScale, orthoScale);
-            GL.uniform4f(program.uLens, view?.lens ? columns : 0, (resolution.width - columns) / 2 + start, lensSpread, -1 / distance);
+            GL.uniform4f(program.uLens, view?.lens ? columns : 0, (resolution.width - columns) / 2, lensSpread, -1 / distance);
             GL.uniform1f(program.uLensViews, views);
             GL.uniform1f(program.uViewOffset, offset);
             // Keep the optical axes parallel. Aim each pixel at its centre-view point on the plane.
