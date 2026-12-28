@@ -91,5 +91,21 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     for (let i = 0; i < crossings.length; i += 4) focusError = Math.max(focusError, Math.hypot(crossings[i], crossings[i + 1]));
     if (focusError > 1e-4) throw Error(`The focal surface is not flat: rays miss their look-at plane point by ${focusError}`);
 
-    return `The focal plane is flat to ${focusError.toExponential(1)} units. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}), and 256 samples of one pixel cover ${cells.size} of 256 cells.`;
+    // focusAt moves that plane to its own depth, 6 units away here, and the picture stays centered on lookAt.
+    const aside = readRays(gl, {...wide, focusAt: [3, -2, 4]}, `
+        vec3 onPlane = rayOrigin - rayDirection * ((rayOrigin.z - 4.0) / rayDirection.z);
+        vec4 result = vec4(onPlane.xy - uv * 6.0, uv);`, size);
+    let asideError = 0;
+    for (let i = 0; i < aside.length; i += 4) asideError = Math.max(asideError, Math.hypot(aside[i], aside[i + 1]));
+    if (asideError > 1e-4) throw Error(`focusAt does not set the plane in focus: rays miss their point on it by ${asideError}`);
+    const rays = `vec4 result = vec4(rayOrigin.xy, rayDirection.xy);`;
+    const same = readRays(gl, {...wide, focusAt: wide.lookAt}, rays, size);
+    if (readRays(gl, wide, rays, size).some((value, i) => value !== same[i])) throw Error('focusAt at lookAt changes the rays');
+    for (const focusAt of [[0, 0, 10], [0, 0, 12], [NaN, 0, 0]] as [number, number, number][]) {
+        let message = '';
+        try { readRays(gl, {...wide, focusAt}, rays, size); } catch (error) { message = String(error); }
+        if (!message.includes('focusAt')) throw Error(`focusAt ${focusAt} is not in front of the camera, but gave ${message || 'no error'}`);
+    }
+
+    return `The focal plane is flat to ${focusError.toExponential(1)} units, and to ${asideError.toExponential(1)} at focusAt. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}), and 256 samples of one pixel cover ${cells.size} of 256 cells.`;
 }

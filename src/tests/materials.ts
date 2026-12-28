@@ -2,6 +2,7 @@ import {testUnitSphere} from './unit-sphere';
 import {testSmoothNoise} from './smooth-noise';
 import {testCameraRegistration} from './camera-registration';
 import {testCameraLens} from './camera-lens';
+import {testStereo} from './stereo';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
 import {testGlslLibrary} from './glsl-library';
@@ -132,6 +133,7 @@ async function testMaterials() {
             ['debug-steps', () => testDebugSteps(gl)],
             ['camera-registration', () => JSON.stringify(testCameraRegistration(gl))],
             ['camera-lens', () => testCameraLens(gl)],
+            ['stereo', () => testStereo(gl)],
             ['camera-jitter', () => testCameraJitter(gl, shaders)],
             ['shuffled-pairs', () => testShuffledPairs(gl)],
             ['non-finite-samples', () => testNonFiniteSamples(gl)],
