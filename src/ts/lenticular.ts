@@ -13,7 +13,7 @@ export interface LenticularSettings {
     dpi: number;
     /** Lenses per inch of the sheet itself. Sellers call it LPI. */
     mechanicalPitch: number;
-    /** Full viewing angle of the sheet in degrees, as its maker gives it. */
+    /** Full viewing angle of the sheet in degrees, as its maker gives it. It's only used to work out the optical pitch. */
     viewingAngle: number;
     /** From the eye to the print. */
     viewingDistance: number;
