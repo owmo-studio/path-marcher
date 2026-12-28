@@ -261,56 +261,27 @@ const lights = [{
     <p>Define the sun either in <code>environment</code> or in <code>lights</code>. If both have the same sun, its light is counted twice. A sun smaller than about 0.2 degrees may not be detected in <code>environment</code>, so add it to <code>lights</code>.</p>
 </section>
 
-<section class="split" id="photo-place-demo">
-    <div>
-        <h2>Light from a photo</h2>
-        <p>A 360° photo can light the scene with the light of a real place. It needs an HDR photo (HDRI), which also stores how bright the sun and sky were. <a href="https://polyhaven.com/hdris">Poly Haven</a> has hundreds in the public domain. Choose the <code>.hdr</code> format.</p>
-        <p><code>loadTexture</code> loads the file, and <code>readPanorama</code> returns the light from one direction. Multiply it to change the brightness.</p>
-        <p>The background is blurry here because the photos are only 1,024 pixels wide. That is enough for light, but a sharp background needs an 8K or 16K photo.</p>
-    </div>
-    <div>
-    <figure class="dial" id="photo-place" data-frames="[{&quot;value&quot;:&quot;sunset&quot;,&quot;code&quot;:&quot;sunset.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-0.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo sunset.&quot;},{&quot;value&quot;:&quot;sunrise&quot;,&quot;code&quot;:&quot;sunrise.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-1.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo sunrise.&quot;},{&quot;value&quot;:&quot;city&quot;,&quot;code&quot;:&quot;city.hdr&quot;,&quot;src&quot;:&quot;assets/img/photo-place-2.webp&quot;,&quot;alt&quot;:&quot;A plaster, a red and a chrome ball, lit by and in front of the photo city.&quot;}]">
-        <img src="assets/img/photo-place-0.webp" alt="A plaster, a red and a chrome ball, lit by and in front of the photo sunset." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-photo-place">photo</label><input id="d-photo-place" type="range" min="0" max="2" value="0" aria-valuetext="sunset"><output for="d-photo-place">sunset</output></div>
-    </figure>
-    <div class="code" data-for="photo-place"><pre>const photo = await loadTexture('<b>sunset.hdr</b>');
+<section id="photo-place-demo">
+    <h2>Light from a photo</h2>
+    <p>A 360° photo can light the scene with the light of a real place. It needs an HDR photo (HDRI), which also stores how bright the sun and sky were. <a href="https://polyhaven.com/hdris">Poly Haven</a> has hundreds in the public domain. Choose the <code>.hdr</code> format.</p>
+    <p><code>loadTexture</code> loads the file, and <code>readPanorama</code> returns the light from one direction. Multiply it to change the brightness.</p>
+    <div class="code"><pre>const photo = await loadTexture('sunset.hdr');
 const environment = `
 vec3 environment(vec3 direction) {
     return readPanorama(photo, direction);
 }`;
 const scene = {map, surfaceMaterial, environment, textures: {photo}};</pre></div>
-    </div>
-</section>
-
-<section class="split" id="photo-turn-demo">
-    <div>
-        <h2>Turn the photo</h2>
-        <p>Rotate <code>direction</code> to move the sun around the scene. At 0, the middle of the photo is behind the scene for a camera that looks toward <code>-z</code>.</p>
-    </div>
-    <div>
-    <figure class="dial" id="photo-turn" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0.0&quot;,&quot;src&quot;:&quot;assets/img/photo-turn-0.webp&quot;,&quot;alt&quot;:&quot;The three balls at sunrise, with the photo turned: degrees 0.&quot;},{&quot;value&quot;:&quot;90&quot;,&quot;code&quot;:&quot;90.0&quot;,&quot;src&quot;:&quot;assets/img/photo-turn-1.webp&quot;,&quot;alt&quot;:&quot;The three balls at sunrise, with the photo turned: degrees 90.&quot;},{&quot;value&quot;:&quot;180&quot;,&quot;code&quot;:&quot;180.0&quot;,&quot;src&quot;:&quot;assets/img/photo-turn-2.webp&quot;,&quot;alt&quot;:&quot;The three balls at sunrise, with the photo turned: degrees 180.&quot;},{&quot;value&quot;:&quot;270&quot;,&quot;code&quot;:&quot;270.0&quot;,&quot;src&quot;:&quot;assets/img/photo-turn-3.webp&quot;,&quot;alt&quot;:&quot;The three balls at sunrise, with the photo turned: degrees 270.&quot;}]">
-        <img src="assets/img/photo-turn-0.webp" alt="The three balls at sunrise, with the photo turned: degrees 0." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-photo-turn">degrees</label><input id="d-photo-turn" type="range" min="0" max="3" value="0" aria-valuetext="0"><output for="d-photo-turn">0</output></div>
-    </figure>
-    <div class="code" data-for="photo-turn"><pre>vec3 environment(vec3 direction) {
-    direction.xz = rotate(direction.xz, radians(<b>0.0</b>));
+    <p>A photo that is 1,024 pixels wide is enough for light, but looks blurry as a background. A sharp background needs an 8K or 16K photo.</p>
+    <p>Rotate <code>direction</code> to move the sun around the scene. Without a turn, the middle of the photo is behind the scene for a camera that looks toward <code>-z</code>.</p>
+    <div class="code"><pre>vec3 environment(vec3 direction) {
+    direction.xz = rotate(direction.xz, radians(90.0));
     return readPanorama(photo, direction);
 }</pre></div>
-    </div>
-</section>
-
-<section class="split" id="photo-backdrop-demo">
-    <div>
-        <h2>Hide the photo</h2>
-        <p><code>isCameraRay</code> is <code>true</code> for what the camera sees directly. Return a plain color there, and the photo only shows in reflections, through glass and as light.</p>
-    </div>
-    <div>
-    <figure><img src="assets/img/photo-backdrop.webp" alt="The three balls in front of a plain, dark blue background. The chrome ball still reflects the city around it." width="1080" height="720" loading="lazy"></figure>
+    <p><code>isCameraRay</code> is <code>true</code> for what the camera sees directly. Return a plain color there, and the photo only shows in reflections, through glass and as light.</p>
     <div class="code"><pre>vec3 environment(vec3 direction) {
     if (isCameraRay) return vec3(0.02, 0.03, 0.05);
     return readPanorama(photo, direction);
 }</pre></div>
-    </div>
 </section>
 
 <section>
