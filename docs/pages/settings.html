@@ -5,7 +5,7 @@ description: All settings and defaults for the renderer, scene, textures, camera
 <header>
     <h1>Settings</h1>
     <p class="lead" style="margin-top:1.25rem">All settings and their defaults. Settings are optional unless they are marked as required.</p>
-    <p class="jump"><a href="#renderer">Renderer</a> <a href="#scene">Scene</a> <a href="#textures">Textures</a> <a href="#camera">Camera</a> <a href="#lights">Lights</a> <a href="#fog">Fog</a> <a href="#materials">Materials</a> <a href="#hit">Hit</a> <a href="#advanced">Advanced</a></p>
+    <p class="jump"><a href="#renderer">Renderer</a> <a href="#scene">Scene</a> <a href="#textures">Textures</a> <a href="#camera">Camera</a> <a href="#lights">Lights</a> <a href="#fog">Fog</a> <a href="#materials">Materials</a> <a href="#hit">Hit</a> <a href="#stereo">Stereo</a> <a href="#advanced">Advanced</a></p>
 </header>
 
 <section id="renderer">
@@ -63,7 +63,8 @@ description: All settings and defaults for the renderer, scene, textures, camera
         <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>position</code></td><td>The position of the camera.</td></tr>
-            <tr><td><code>lookAt</code></td><td>The point that the camera faces and focuses on.</td></tr>
+            <tr><td><code>lookAt</code></td><td>The point that the camera faces.</td></tr>
+            <tr><td><code>focusAt</code></td><td>The point that the camera focuses on, in front of the camera. The default is <code>lookAt</code>.</td></tr>
             <tr><td><code>focalLength</code></td><td>The focal length of the lens in millimeters.</td></tr>
             <tr><td><code>sensorHeight</code></td><td>The height of the sensor in millimeters. 24 is full-frame.</td></tr>
             <tr><td><code>fStop</code></td><td>The lens opening. Lower values blur more. 0 turns depth of field off.</td></tr>
@@ -184,13 +185,64 @@ description: All settings and defaults for the renderer, scene, textures, camera
             <tr><td><code>presentation.postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
             <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>, and the <a href="glsl-helpers.html#debug">debug views</a>.</td></tr>
-            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the viewpoint sideways for stereo and lenticular prints. Everything is in focus, whatever <code>fStop</code> is, and the camera can’t be orthographic.</td></tr>
+            <tr><td><code>printView</code></td><td>None</td><td><code>{offset, distance}</code> moves the viewpoint sideways, to render one view at a time. Everything is in focus, whatever <code>fStop</code> is, and the camera can’t be orthographic.</td></tr>
+            <tr><td><code>stereo</code></td><td>None</td><td>Renders many views at once, for 3D TVs, light field displays and lenticular prints. See <a href="#stereo">Stereo settings</a>.</td></tr>
             <tr><td><code>onProgress</code></td><td>None</td><td>A function that is called as tiles are rendered.</td></tr>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
             <tr><td><code>exportEvery</code></td><td>None</td><td>The number of samples between <a href="passes.html#during">exports during a render</a>. Requires <code>passes</code> and <code>onExport</code>.</td></tr>
             <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>
             <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
             <tr><td><code>region</code></td><td>The whole image</td><td><code>{x, y, width, height, fullWidth, fullHeight}</code> renders one part of a <a href="regions.html">large image</a>. <code>listRegions</code> creates them.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="stereo">
+    <h2>Stereo settings</h2>
+    <p>The <code>stereo</code> setting of the renderer turns the camera into a <a href="stereo.html">stereo camera</a>. The first four settings work in every layout.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>layout</code></td><td>Required</td><td><code>'side-by-side'</code>, <code>'quilt'</code> or <code>'lenticular'</code>.</td></tr>
+            <tr><td><code>depthAdjustment</code></td><td>0</td><td>How much depth, from -1 to 1. 0 is the usual amount for the layout, -1 is flat and 1 is twice as much. See <a href="stereo.html#depth">Depth</a>.</td></tr>
+            <tr><td><code>convergeAt</code></td><td><code>lookAt</code></td><td>A point that sits on the paper or the screen. Anything nearer floats in front, and anything further sinks behind.</td></tr>
+            <tr><td><code>optics</code></td><td><code>'human'</code>, or <code>'camera'</code> for side by side</td><td><code>'human'</code> moves the camera to where the picture is seen from, so depth looks natural. <code>'camera'</code> uses the scene’s own <code>position</code> and <code>focalLength</code>. See <a href="stereo.html#optics">Optics</a>.</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Side by side</h3>
+    <p>Two views for a 3D TV, with the left eye on the left.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>width</code>, <code>height</code></td><td>1920, 1080</td><td>Size of the picture on the TV in pixels.</td></tr>
+            <tr><td><code>squeeze</code></td><td>true</td><td>Squeezes both views into that size, as 3D TVs expect. <code>false</code> keeps each at its full width, so the image is twice as wide.</td></tr>
+            <tr><td><code>interaxial</code></td><td>1/30 of the picture’s width</td><td>Distance between the two viewpoints in scene units.</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Quilt</h3>
+    <p>A grid of views for a light field display. The first view is at the lower left, and the last at the upper right.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>display</code></td><td>None</td><td><code>'go'</code> or <code>'portrait'</code>, for a Looking Glass. It sets the next three.</td></tr>
+            <tr><td><code>columns</code>, <code>rows</code></td><td>From the display</td><td>Number of views across and up. They have to fit evenly into the size.</td></tr>
+            <tr><td><code>width</code>, <code>height</code></td><td>From the display</td><td>Size of the whole quilt in pixels.</td></tr>
+            <tr><td><code>aspect</code></td><td>From the display</td><td>Width of the display divided by its height. The views are stretched to it.</td></tr>
+            <tr><td><code>viewCone</code></td><td>35</td><td>Angle from the first viewpoint to the last, in degrees around the picture.</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Lenticular</h3>
+    <p>The <a href="lenticular.html">print</a> and its lens sheet. Lengths are in inches, and a pitch is a number per inch.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+            <tr><td><code>width</code>, <code>height</code></td><td>Required</td><td>Size of the print.</td></tr>
+            <tr><td><code>dpi</code></td><td>Required</td><td>Pixels per inch that the printer takes, such as 720.</td></tr>
+            <tr><td><code>viewingDistance</code></td><td>Required</td><td>From the eye to the print. It also places the camera.</td></tr>
+            <tr><td><code>mechanicalPitch</code></td><td>Required without <code>opticalPitch</code></td><td>Lenses per inch of the sheet itself. Sellers call it LPI.</td></tr>
+            <tr><td><code>opticalPitch</code></td><td>Estimated</td><td>Printed strips per inch that line up with the lenses from the viewing distance. It is <a href="lenticular.html#pitch">slightly lower</a> than the mechanical pitch. Without it, it is estimated from the mechanical pitch, the viewing distance and the viewing angle. Enter the result of a <a href="lenticular.html#test">pitch test</a> to replace that.</td></tr>
+            <tr><td><code>viewingAngle</code></td><td>50</td><td>How many degrees the sheet can turn before its views repeat. It is a property of the sheet, not an effect to choose, and only makes the estimated optical pitch more exact. Leave it out if you don’t know it. It does nothing next to <code>opticalPitch</code>.</td></tr>
+            <tr><td><code>views</code></td><td>One per column</td><td>Number of separate views. Without it, every column of pixels has its own viewpoint. The printer can show at most <code>dpi</code> divided by the pitch, which is 14 for 720 and 50, and usually fewer, because ink spreads.</td></tr>
         </tbody>
     </table></div>
 </section>
