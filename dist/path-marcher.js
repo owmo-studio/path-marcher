@@ -4402,6 +4402,8 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, inout vec3 rayDire
     bool inside;         
 };
 
+bool isCameraRay = false;
+
 struct Material {
     vec3 albedo;                 
     vec3 emission;               
@@ -5286,6 +5288,13 @@ void enterMedium(inout Path path, in Material mat) {
 #endif
 }
 
+vec3 skyAlong(in Path path) {
+    isCameraRay = path.bounce == 0;
+    vec3 sky = environment(path.direction);
+    isCameraRay = false;
+    return sky;
+}
+
 bool turnPath(inout Path path, Ray ray) {
 #ifdef CLOUDY_GLASS
     bool even = path.glassEvents < EVEN_GLASS_EVENTS;
@@ -5399,7 +5408,7 @@ bool turnPath(inout Path path, Ray ray) {
             vec3 sky = vec3(0.0), lamp;
             if (path.lampDist < NO_LAMP) lamp = path.trace.lampShare * path.lampRadiance;
             else {
-                sky = skyShare * environment(path.direction);
+                sky = skyShare * skyAlong(path);
                 lamp = ANY_DRAWN ? path.trace.lampShare * sunDiscs(path.direction, path.bounce == 0) : vec3(0.0);
             }
             path.light += path.throughput * (sky + lamp);
@@ -5410,7 +5419,7 @@ bool turnPath(inout Path path, Ray ray) {
         }
 #else
         if (!exhausted) {
-            vec3 sky = environment(path.direction) * path.throughput;
+            vec3 sky = skyAlong(path) * path.throughput;
             path.light += sky;
 #ifdef SPLITS_LIGHT
             splitPath(sky, matteShare);
@@ -5742,7 +5751,21 @@ float vmin(vec2 v) { return min(v.x, v.y); }
 float vmin(vec3 v) { return min(min(v.x, v.y), v.z); }
 float vmin(vec4 v) { return min(min(v.x, v.y), min(v.z, v.w)); }
 float luma(vec3 color) { return dot(color, vec3(0.299, 0.587, 0.114)); }
-float pow2(float x) { return x * x; }`, ee = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
+float pow2(float x) { return x * x; }
+
+vec3 readPanorama(in highp sampler2D photo, vec3 direction) {
+    ivec2 size = textureSize(photo, 0);
+    
+    float around = direction.x == 0.0 && direction.z == 0.0 ? 0.0 : atan(direction.x, -direction.z);
+    float up = atan(direction.y, length(direction.xz));
+    vec2 place = (vec2(around / TAU, up / PI) + 0.5) * vec2(size) - 0.5;
+    ivec2 low = ivec2(floor(place));
+    vec2 part = place - vec2(low);
+    ivec2 x = (ivec2(low.x, low.x + 1) + size.x) % size.x, y = clamp(ivec2(low.y, low.y + 1), 0, size.y - 1);
+    vec3 below = mix(texelFetch(photo, ivec2(x.x, y.x), 0).rgb, texelFetch(photo, ivec2(x.y, y.x), 0).rgb, part.x);
+    vec3 above = mix(texelFetch(photo, ivec2(x.x, y.y), 0).rgb, texelFetch(photo, ivec2(x.y, y.y), 0).rgb, part.x);
+    return mix(below, above, part.y);
+}`, ee = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
 const float EON_C2 = 2.0 / 3.0 - 28.0 / (15.0 * PI);
 
 float eonDeficitFactor(float cosine) {

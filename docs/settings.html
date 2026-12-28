@@ -99,12 +99,12 @@
             <tr><td><code>srgb</code></td><td>false</td><td>Set to <code>true</code> for color images. Otherwise they look washed out.</td></tr>
             <tr><td><code>wrap</code></td><td><code>'clamp'</code></td><td><code>'repeat'</code> tiles the texture.</td></tr>
             <tr><td><code>filter</code></td><td><code>'linear'</code></td><td><code>'nearest'</code> turns interpolation off.</td></tr>
-            <tr><td><code>width</code>, <code>height</code>, <code>depth</code></td><td>From the PNG</td><td>Size of raw data. Setting <code>depth</code> creates a 3D texture.</td></tr>
-            <tr><td><code>format</code></td><td><code>'rgba8'</code> for a PNG</td><td>For raw data: <code>r8</code>, <code>rg8</code>, <code>rgba8</code>, <code>r16f</code>, <code>rg16f</code> or <code>rgba16f</code>.</td></tr>
+            <tr><td><code>width</code>, <code>height</code>, <code>depth</code></td><td>From the file</td><td>Size of raw data. Setting <code>depth</code> creates a 3D texture.</td></tr>
+            <tr><td><code>format</code></td><td>From the file</td><td>For raw data: <code>r8</code>, <code>rg8</code>, <code>rgba8</code>, <code>r16f</code>, <code>rg16f</code> or <code>rgba16f</code>.</td></tr>
             <tr><td><code>data</code></td><td>From the file</td><td>An array of numbers, for data that isn’t loaded from a file. The first row is the bottom row.</td></tr>
         </tbody>
     </table></div>
-    <p><code>loadTexture</code> reads <code>.png</code>, <code>.raw</code> and <code>.raw.gz</code> files. For animations, <code>framePath('paint.NNNN.png', 7)</code> returns <code>paint.0007.png</code>.</p>
+    <p><code>loadTexture</code> reads <code>.png</code>, <code>.hdr</code>, <code>.raw</code> and <code>.raw.gz</code> files. For animations, <code>framePath('paint.NNNN.png', 7)</code> returns <code>paint.0007.png</code>.</p>
 </section>
 
 <section id="camera">

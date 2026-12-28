@@ -293,6 +293,14 @@ void enterMedium(inout Path path, in Material mat) {
 #endif
 }
 
+// The sky that a ray ends in.
+vec3 skyAlong(in Path path) {
+    isCameraRay = path.bounce == 0;
+    vec3 sky = environment(path.direction);
+    isCameraRay = false;
+    return sky;
+}
+
 // Collect the light at the end of a ray and turn the path there. Returns whether it goes on. The light check from
 // there is left to do.
 bool turnPath(inout Path path, Ray ray) {
@@ -408,7 +416,7 @@ bool turnPath(inout Path path, Ray ray) {
             vec3 sky = vec3(0.0), lamp;
             if (path.lampDist < NO_LAMP) lamp = path.trace.lampShare * path.lampRadiance;
             else {
-                sky = skyShare * environment(path.direction);
+                sky = skyShare * skyAlong(path);
                 lamp = ANY_DRAWN ? path.trace.lampShare * sunDiscs(path.direction, path.bounce == 0) : vec3(0.0);
             }
             path.light += path.throughput * (sky + lamp);
@@ -419,7 +427,7 @@ bool turnPath(inout Path path, Ray ray) {
         }
 #else
         if (!exhausted) {
-            vec3 sky = environment(path.direction) * path.throughput;
+            vec3 sky = skyAlong(path) * path.throughput;
             path.light += sky;
 #ifdef SPLITS_LIGHT
             splitPath(sky, matteShare);

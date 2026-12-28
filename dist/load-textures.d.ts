@@ -1,5 +1,5 @@
 import type { SceneTexture } from './path-marcher.js';
-/** Everything about a scene texture except its data. PNG files need no size or format. */
+/** Everything about a scene texture except its data. PNG and HDR files need no size or format. */
 export type TextureSettings = Omit<SceneTexture, 'data'>;
 /**
  * The name of one file in a numbered sequence. N's stand for the frame number, padded with zeros to at
@@ -9,7 +9,7 @@ export type TextureSettings = Omit<SceneTexture, 'data'>;
 export declare function framePath(pattern: string, frame: number): string;
 /**
  * Load a file as a scene texture. A .png becomes 2D rgba8 with its values as stored and its first row at
- * the top. A .raw or .raw.gz holds just the numbers, in the order that SceneTexture describes, with 16-bit
+ * the top. A .hdr (Radiance) becomes 2D rgba16f in linear light, also with its first row at the top. A .raw or .raw.gz holds just the numbers, in the order that SceneTexture describes, with 16-bit
  * formats as little-endian half floats. Those need `width`, `height`, `format` and, in 3D, `depth`.
  */
 export declare function loadTexture(url: string | URL, settings?: TextureSettings): Promise<SceneTexture>;
