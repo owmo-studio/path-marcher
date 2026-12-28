@@ -201,10 +201,9 @@ description: All settings and defaults for the renderer, scene, textures, camera
         <tbody>
             <tr><td><code>width</code>, <code>height</code></td><td>Required</td><td>Size of the print.</td></tr>
             <tr><td><code>dpi</code></td><td>Required</td><td>Pixels per inch that the printer takes, such as 720.</td></tr>
-            <tr><td><code>mechanicalPitch</code></td><td>Required</td><td>Lenses per inch of the sheet itself. Sellers call it LPI.</td></tr>
             <tr><td><code>viewingDistance</code></td><td>Required</td><td>From the eye to the print. It also places the camera.</td></tr>
-            <tr><td><code>opticalPitch</code></td><td>Calculated</td><td>Printed strips per inch that line up with the lenses from the viewing distance. It is <a href="lenticular.html#pitch">slightly lower</a> than the mechanical pitch. Without it, it is worked out from the mechanical pitch, the viewing distance and the viewing angle. Enter the result of a <a href="lenticular.html#test">pitch test</a> to replace that.</td></tr>
-            <tr><td><code>viewingAngle</code></td><td>50</td><td>Full viewing angle of the sheet in degrees: how far the print can turn before the views repeat. It is only used to work out <code>opticalPitch</code>.</td></tr>
+            <tr><td><code>mechanicalPitch</code></td><td>Required without <code>opticalPitch</code></td><td>Lenses per inch of the sheet itself. Sellers call it LPI.</td></tr>
+            <tr><td><code>opticalPitch</code></td><td>Estimated</td><td>Printed strips per inch that line up with the lenses from the viewing distance. It is <a href="lenticular.html#pitch">slightly lower</a> than the mechanical pitch. Without it, it is estimated from the mechanical pitch and the viewing distance. Enter the result of a <a href="lenticular.html#test">pitch test</a> to replace that.</td></tr>
             <tr><td><code>depthAdjustment</code></td><td>0</td><td>How much depth, from -1 to 1. 0 is the usual amount, -1 is flat and 1 is twice as much. See <a href="lenticular.html#depth">Depth</a>.</td></tr>
             <tr><td><code>views</code></td><td>One per column</td><td>Number of separate views. Without it, every column of pixels has its own viewpoint. The printer can show at most <code>dpi</code> divided by the pitch, which is 14 for 720 and 50, and usually fewer, because ink spreads.</td></tr>
             <tr><td><code>keepCamera</code></td><td>false</td><td>Leaves the camera where it is, instead of moving it to where the print is seen from.</td></tr>

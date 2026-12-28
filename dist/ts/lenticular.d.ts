@@ -10,18 +10,16 @@ export interface LenticularSettings {
     height: number;
     /** Pixels per inch that the printer takes. */
     dpi: number;
-    /** Lenses per inch of the sheet itself. Sellers call it LPI. */
-    mechanicalPitch: number;
     /** From the eye to the print. */
     viewingDistance: number;
+    /** Lenses per inch of the sheet itself. Sellers call it LPI. It's needed until there's an `opticalPitch`. */
+    mechanicalPitch?: number;
     /**
      * Printed strips per inch that line up with the lenses when seen from `viewingDistance`, as found with a pitch test. It's
-     * slightly below the mechanical pitch, and also covers what the sheet and the printer are off by. Left out, it's worked out from
-     * the mechanical pitch, the viewing distance and the viewing angle.
+     * slightly below the mechanical pitch, and also covers what the sheet and the printer are off by. Left out, it's estimated from
+     * the mechanical pitch and the viewing distance.
      */
     opticalPitch?: number;
-    /** Full viewing angle of the sheet in degrees, if its maker gives it. It's only used to work out the optical pitch. Default: 50. */
-    viewingAngle?: number;
     /**
      * How much depth, from -1 to 1. 0 is the usual amount, -1 is flat, and 1 is twice as much. At 0, the first and the last
      * viewpoint are a sixth of the distance to the paper apart. More depth blurs what's far from the paper. Default: 0.
@@ -49,7 +47,7 @@ export declare function printSize(settings: LenticularSettings): RenderSize;
  * what's further out. At half the viewing angle you see exactly the edge of a lens's own strip, which says how far behind the lenses
  * the print is, as light sees it.
  */
-export declare function findOpticalPitch({ mechanicalPitch, viewingAngle, viewingDistance }: Pick<LenticularSettings, 'mechanicalPitch' | 'viewingAngle' | 'viewingDistance'>): number;
+export declare function estimateOpticalPitch(mechanicalPitch: number, viewingDistance: number): number;
 /**
  * The camera and view of a print. What the camera shows at the distance of `lookAt` sits on the paper. The camera moves along its line
  * of sight to where the print is seen from, and its focal length changes to frame the same area there. Every viewpoint looks straight

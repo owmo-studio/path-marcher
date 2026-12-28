@@ -1,5 +1,5 @@
 import {createPrintFile, createRenderer, CONTEXT_ATTRIBUTES, printSize, type CameraSettings, type LenticularSettings} from '../path-marcher.js';
-import {findOpticalPitch, placeLenticular, type InterlacedView} from '../ts/lenticular';
+import {estimateOpticalPitch, placeLenticular, type InterlacedView} from '../ts/lenticular';
 import {GLResources} from '../ts/gl-resources';
 import {makeDrawPass} from '../ts/passes/draw';
 import {renderBuckets} from '../ts/render-buckets';
@@ -11,7 +11,7 @@ const near = (value: number, expected: number, name: string, tolerance = 1e-6) =
     if (!(Math.abs(value - expected) <= tolerance * Math.max(1, Math.abs(expected)))) throw Error(`${name}: expected ${expected}, received ${value}`);
 };
 
-const print: LenticularSettings = {width: 11, height: 11, dpi: 720, mechanicalPitch: 40, viewingAngle: 49, viewingDistance: 36};
+const print: LenticularSettings = {width: 11, height: 11, dpi: 720, mechanicalPitch: 40, viewingDistance: 36};
 
 function expectError(run: () => unknown, pattern: RegExp) {
     let message = 'no error';
@@ -24,12 +24,11 @@ function testSettings() {
     const size = printSize(print);
     if (size.width !== 7920 || size.height !== 7920) throw Error(`Expected 7920 × 7920 pixels, received ${size.width} × ${size.height}`);
     const {camera: moved, printView: {distance, lens}} = placeLenticular(print, camera, size), frame = 8 * 24 / 35;
-    // Half a lens is 0.0125 inches, which a slant of 24.5 degrees reaches 0.02743 inches behind the lens.
-    near(findOpticalPitch(print), 40 / (1 + 0.0274289 / 36), 'Optical pitch');
-    near(lens!.columns, 720 / findOpticalPitch(print), 'Columns');
-    near(findOpticalPitch({mechanicalPitch: 50, viewingDistance: 24}), 49.955363, 'Optical pitch without a viewing angle');
+    // Half a lens is 0.0125 inches, which a slant of 25 degrees reaches 0.0268063 inches behind the lens.
+    near(estimateOpticalPitch(40, 36), 40 / (1 + 0.0268063 / 36), 'Optical pitch');
+    near(lens!.columns, 720 / estimateOpticalPitch(40, 36), 'Columns');
     // A pitch test already includes the viewing distance, so its result is used as it is.
-    near(placeLenticular({...print, opticalPitch: 39.95}, camera, size).printView.lens!.columns, 720 / 39.95, 'Columns from a pitch test');
+    for (const mechanicalPitch of [40, undefined]) near(placeLenticular({...print, mechanicalPitch, opticalPitch: 39.95}, camera, size).printView.lens!.columns, 720 / 39.95, 'Columns from a pitch test');
     // The paper keeps showing the same area of the scene, and it's as far away as the real one for its size.
     near(distance! * moved.sensorHeight / moved.focalLength, frame, 'Height of the scene on the paper');
     near(distance! / frame, 36 / 11, 'Distance to the paper');
@@ -43,7 +42,7 @@ function testSettings() {
     near(placeLenticular({...print, depthAdjustment: -1}, camera, size).printView.lens!.spread, 0, 'Spread of a flat picture');
 
     for (const [change, pattern] of [
-        [{mechanicalPitch: 0}, /mechanicalPitch must be above 0/], [{viewingAngle: 180}, /between 0 and 180/], [{opticalPitch: 399.5}, /within 10%/], [{views: 1.5}, /whole number/], [{depthAdjustment: 1.5}, /from -1 to 1/],
+        [{mechanicalPitch: 0}, /mechanicalPitch must be above 0/], [{mechanicalPitch: undefined}, /needs a mechanicalPitch/], [{opticalPitch: 399.5}, /within 10%/], [{views: 1.5}, /whole number/], [{depthAdjustment: 1.5}, /from -1 to 1/],
     ] as const) expectError(() => printSize({...print, ...change}), pattern);
     expectError(() => placeLenticular(print, camera, {width: 7919, height: 7920}), /needs a canvas of 7920×7920/);
     expectError(() => placeLenticular(print, {...camera, orthoScale: 2}, size), /perspective/);

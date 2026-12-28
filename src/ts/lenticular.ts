@@ -1,7 +1,8 @@
 import type {CameraSettings, PrintView} from './camera.js';
 import type {RenderSize} from './render-buckets.js';
 
-// Sheets of 40 to 100 lenses per inch are mostly sold with 30 to 55 degrees.
+// Degrees over which a sheet shows all its views once. Sheets are mostly sold with 25 to 54, and rarely say so. It only matters for the
+// estimate of the optical pitch, which a pitch test replaces.
 const VIEWING_ANGLE = 50;
 // From the first viewpoint to the last, as a share of the distance to the paper. Lenticular printers suggest a sixth to a fifth.
 const SPREAD = 1 / 6;
@@ -16,18 +17,16 @@ export interface LenticularSettings {
     height: number;
     /** Pixels per inch that the printer takes. */
     dpi: number;
-    /** Lenses per inch of the sheet itself. Sellers call it LPI. */
-    mechanicalPitch: number;
     /** From the eye to the print. */
     viewingDistance: number;
+    /** Lenses per inch of the sheet itself. Sellers call it LPI. It's needed until there's an `opticalPitch`. */
+    mechanicalPitch?: number;
     /**
      * Printed strips per inch that line up with the lenses when seen from `viewingDistance`, as found with a pitch test. It's
-     * slightly below the mechanical pitch, and also covers what the sheet and the printer are off by. Left out, it's worked out from
-     * the mechanical pitch, the viewing distance and the viewing angle.
+     * slightly below the mechanical pitch, and also covers what the sheet and the printer are off by. Left out, it's estimated from
+     * the mechanical pitch and the viewing distance.
      */
     opticalPitch?: number;
-    /** Full viewing angle of the sheet in degrees, if its maker gives it. It's only used to work out the optical pitch. Default: 50. */
-    viewingAngle?: number;
     /**
      * How much depth, from -1 to 1. 0 is the usual amount, -1 is flat, and 1 is twice as much. At 0, the first and the last
      * viewpoint are a sixth of the distance to the paper apart. More depth blurs what's far from the paper. Default: 0.
@@ -51,12 +50,14 @@ export interface InterlacedView extends PrintView {
 }
 
 function checkSettings(settings: LenticularSettings) {
-    const {mechanicalPitch, viewingAngle = VIEWING_ANGLE, opticalPitch, depthAdjustment = 0, views} = settings;
-    for (const name of ['width', 'height', 'dpi', 'mechanicalPitch', 'viewingDistance'] as const) {
-        if (!(Number.isFinite(settings[name]) && settings[name] > 0)) throw Error(`lenticular.${name} must be above 0, received ${settings[name]}`);
+    const {mechanicalPitch, opticalPitch, depthAdjustment = 0, views} = settings;
+    if (mechanicalPitch === undefined && opticalPitch === undefined) throw Error('lenticular needs a mechanicalPitch, the LPI of the lens sheet, or an opticalPitch from a pitch test');
+    for (const name of ['width', 'height', 'dpi', 'viewingDistance', 'mechanicalPitch', 'opticalPitch'] as const) {
+        const value = settings[name];
+        if (value === undefined && name.endsWith('Pitch')) continue;
+        if (!(Number.isFinite(value) && value! > 0)) throw Error(`lenticular.${name} must be above 0, received ${value}`);
     }
-    if (!(viewingAngle > 0 && viewingAngle < 180)) throw Error(`lenticular.viewingAngle must be between 0 and 180 degrees, received ${viewingAngle}`);
-    if (opticalPitch !== undefined && !(Math.abs(opticalPitch / mechanicalPitch - 1) <= 0.1)) {
+    if (mechanicalPitch && opticalPitch && Math.abs(opticalPitch / mechanicalPitch - 1) > 0.1) {
         throw Error(`lenticular.opticalPitch must be within 10% of the mechanical pitch of ${mechanicalPitch}, received ${opticalPitch}`);
     }
     if (!(Math.abs(depthAdjustment) <= 1)) throw Error(`lenticular.depthAdjustment must be from -1 to 1, received ${depthAdjustment}`);
@@ -75,8 +76,8 @@ export function printSize(settings: LenticularSettings): RenderSize {
  * what's further out. At half the viewing angle you see exactly the edge of a lens's own strip, which says how far behind the lenses
  * the print is, as light sees it.
  */
-export function findOpticalPitch({mechanicalPitch, viewingAngle = VIEWING_ANGLE, viewingDistance}: Pick<LenticularSettings, 'mechanicalPitch' | 'viewingAngle' | 'viewingDistance'>) {
-    const depth = 0.5 / mechanicalPitch / Math.tan(viewingAngle * Math.PI / 360);
+export function estimateOpticalPitch(mechanicalPitch: number, viewingDistance: number) {
+    const depth = 0.5 / mechanicalPitch / Math.tan(VIEWING_ANGLE * Math.PI / 360);
     return mechanicalPitch / (1 + depth / viewingDistance);
 }
 
@@ -91,7 +92,7 @@ export function placeLenticular(settings: LenticularSettings, camera: CameraSett
         throw Error(`This lenticular print needs a canvas of ${size.width}×${size.height} pixels, received ${canvas.width}×${canvas.height}. printSize() gives the size.`);
     }
     if (camera.orthoScale) throw Error('A lenticular print needs a camera with perspective, without orthoScale');
-    const {height, dpi, viewingDistance, opticalPitch = findOpticalPitch(settings), depthAdjustment = 0, views, keepCamera} = settings;
+    const {height, dpi, viewingDistance, opticalPitch = estimateOpticalPitch(settings.mechanicalPitch!, viewingDistance), depthAdjustment = 0, views, keepCamera} = settings;
     const {position, lookAt, focalLength, sensorHeight} = camera;
     let distance = Math.hypot(...position.map((value, i) => value - lookAt[i]));
     if (!keepCamera) {
