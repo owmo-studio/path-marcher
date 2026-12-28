@@ -32,7 +32,7 @@ Material getMaterial(Hit hit) {
     environment: `vec3 environment(vec3 direction) { return mix(vec3(0.8, 0.76, 0.7), vec3(0.32, 0.48, 0.72), pow(max(direction.y, 0.0), 0.6)); }`,
     lights: [{type: 'sun', direction: [-0.7, 0.8, 0.45], angle: 2, radiance: [6300, 5700, 4800]}],
 };
-const view = (code, alt, shapes = steps) => still({code, alt, scene: text => ({...shapes, camera: run(text, 'camera')})});
+const view = (code, alt) => still({code, alt, scene: text => ({...steps, camera: run(text, 'camera')})});
 
 const exposed = v => `const exposure = ${v};
 // The ACES film look by Krzysztof Narkowicz
@@ -40,8 +40,8 @@ const displayTransform = \`
 ${film.trim().replace('vec3 x = max(hdr.rgb,', 'vec3 x = hdr.rgb * \${exposure.toFixed(2)};\n    x = max(x,')}\`;`;
 const tower = {...steps, camera: {position: [5.2, 5, 6.2], lookAt: [0, 1.75, 0], focalLength: 32, sensorHeight: 24, fStop: 0}};
 
-// A piece on the left at the back, the one in the middle, and one on the right at the front.
-const focusPoints = {back: [-2, 0.6, -4], middle: [0, 0.6, 0], front: [1, 0.6, 2]};
+// Two decimals at most, and never -0.
+const neat = value => String(Number(value.toFixed(2)) + 0);
 
 export const camera = {
     'camera-focal': setting('focalLength', [18, 24, 35, 50, 85, 135], 3, v => `const camera = {
@@ -54,19 +54,15 @@ export const camera = {
     fStop: ${v}, sceneUnit: 0.05,
 };`, 'Game pieces on a board, with'),
     'camera-focus': dial({
-        setting: 'focus at the', values: Object.keys(focusPoints), start: 2, alt: 'The same view of game pieces on a board, with',
-        code: name => `const camera = {
+        setting: 'focus', values: [-4, -2, 0, 2], start: 2, alt: 'Game pieces on a board, with the',
+        // Points along the line of sight, one in the middle of the picture each time.
+        code: v => `const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
-    focusAt: [${focusPoints[name].join(', ')}],
+    focusAt: [${neat(1.15 - 0.245 * (4.7 - v))}, ${neat(1.15 - 0.117 * (4.7 - v))}, ${v}],
     focalLength: 50, sensorHeight: 24,
     fStop: 1.4, sceneUnit: 0.05,
 };`, scene: lens,
     }),
-    'camera-aim': view(`const camera = {
-    position: [1.15, 1.15, 4.7], lookAt: [1, 0.6, 2],
-    focalLength: 50, sensorHeight: 24,
-    fStop: 1.4, sceneUnit: 0.05,
-};`, 'The camera has turned to the front piece, which is now sharp and in the middle of the picture.', pieces),
     'camera-unit': setting('sceneUnit', [1, 0.3, 0.1, 0.05, 0.02], 3, v => `const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
     focalLength: 50, sensorHeight: 24, fStop: 2,
