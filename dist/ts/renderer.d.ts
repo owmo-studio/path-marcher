@@ -19,6 +19,14 @@ export interface RenderProgress {
 export interface RenderOptions {
     scene?: Partial<Scene>;
     samples: number;
+    /**
+     * Stop each part of the picture once its noise falls below this, in brightness steps of 255 on screen, and spend the time on
+     * the noisy parts. `samples` is then the most that any pixel gets. 2 is clean to the eye. Left out, every
+     * pixel gets all samples.
+     */
+    noiseThreshold?: number;
+    /** With noiseThreshold: the least samples that every pixel gets, before noise decides. More find rare bright dots more reliably. Default: 64. */
+    minSamples?: number;
     tileSize?: number;
     /**
      * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
@@ -96,6 +104,14 @@ export interface Renderer {
      * for the whole canvas or once for each region of it. Later steps draw over it.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
+    /** With noiseThreshold: the samples and the noise left in each block of pixels, from the lower left. */
+    readNoise(): {
+        blockSize: number;
+        columns: number;
+        rows: number;
+        samples: Int32Array;
+        noise: Float32Array;
+    };
     dispose(): void;
 }
 /** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */

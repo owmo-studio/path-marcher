@@ -2,7 +2,7 @@ import type {GLResources} from '../gl-resources';
 import type {RenderRegion} from '../region.js';
 import type {RenderTile} from '../render-buckets.js';
 import type {Shaders} from '../shaders.js';
-import {tuning, type BlockTable} from '../adaptive-sampling.js';
+import type {BlockTable} from '../adaptive-sampling.js';
 import {makeFloatTexture, makeFrameBuffer, makeProgram, type Size} from '../webgl.js';
 
 interface Params {
@@ -105,7 +105,7 @@ export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize}
             GL.bindBuffer(GL.PIXEL_PACK_BUFFER, transfer);
             GL.getBufferSubData(GL.PIXEL_PACK_BUFFER, 0, all);
             GL.bindBuffer(GL.PIXEL_PACK_BUFFER, null);
-            return Float32Array.from({length: all.length / 4}, (_, i) => tuning.dots ? Math.max(all[4 * i], all[4 * i + 1]) : all[4 * i]);
+            return Float32Array.from({length: all.length / 4}, (_, i) => Math.max(all[4 * i], all[4 * i + 1]));
         },
     };
 }

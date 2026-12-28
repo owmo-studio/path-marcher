@@ -5,20 +5,13 @@ export const BLOCK_SIZE = 8;
 // Blocks take samples in multiples of this. The samples of a pixel are spread most evenly at such counts.
 export const SAMPLE_STEP = 16;
 
-/** Settings to compare while this is a prototype. */
-export const tuning = {
-    // A draw takes as long as its longest path, however few pixels it has. With fewer slots than this, the GPU has idle time.
-    enoughSlots: 4096,
-    // Work in one submission. Shorter ones would let the GPU run out of work before the page queues more, and longer ones make
-    // the computer less responsive.
-    submissionMs: 60,
-    // Fewer slots than this don't make a draw much shorter.
-    minSlots: 256,
-    // Count single bright dots for more than their share.
-    dots: true,
-    // Judge a block together with those around it.
-    around: true,
-};
+// A draw takes as long as its longest path, however few pixels it has. With fewer slots than this, the GPU has idle time.
+const ENOUGH_SLOTS = 4096;
+/** Fewer slots than this don't make a draw much shorter. */
+export const MIN_SLOTS = 256;
+// Work in one submission. Shorter ones would let the GPU run out of work before the page queues more, and longer ones make
+// the computer less responsive.
+const SUBMISSION_MS = 60;
 
 export interface NoiseSettings {
     /** The most samples that any pixel gets. */
@@ -28,7 +21,6 @@ export interface NoiseSettings {
     /** The noise that is clean enough, in steps of 255 on screen. */
     threshold: number;
 }
-
 
 /** For each block of the canvas: its first slot, how many slots it has, its samples so far, and the samples of each slot. */
 export type BlockTable = Float32Array;
@@ -46,7 +38,7 @@ export interface Batch {
  * are left, each gets many slots that take different samples at once, so that the GPU stays busy.
  */
 export function layOutBatches({width, height}: Size, taken: Int32Array, next: Int32Array, capacity: number): Batch[] {
-    const total = next.reduce((sum, count) => sum + count, 0), enough = Math.min(capacity, tuning.enoughSlots);
+    const total = next.reduce((sum, count) => sum + count, 0), enough = Math.min(capacity, ENOUGH_SLOTS);
     let samples = SAMPLE_STEP;
     while (samples > 1 && total / samples < enough) samples /= 2;
     // A block has to fit in one batch, or its change couldn't be measured at once.
@@ -82,7 +74,7 @@ export function layOutBatches({width, height}: Size, taken: Int32Array, next: In
 export function makeWorkPacer() {
     let workMs = Infinity, idleSince = 0;
     return {
-        room: () => Math.max(1, tuning.submissionMs / workMs),
+        room: () => Math.max(1, SUBMISSION_MS / workMs),
         /** Note submissions that were found finished at the same moment, oldest first. */
         finished(submissions: {count: number; queued: number}[], now: number) {
             if (!submissions.length) return;
@@ -145,7 +137,7 @@ export function makeNoisePlan({width, height}: Size, {samples, minSamples, thres
                         sum += own[v * width + u];
                         around++;
                     }
-                    const missing = Math.max(own[i], tuning.around ? sum / around : 0) - taken[i];
+                    const missing = Math.max(own[i], sum / around) - taken[i];
                     // At most double, since what comes to light later can change the plan. At least an eighth, so that there are few rounds.
                     count = missing > 0 ? Math.min(Math.max(stepUp(missing), stepUp(taken[i] / 8)), taken[i]) : 0;
                 }

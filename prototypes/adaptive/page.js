@@ -1,6 +1,5 @@
 // Render a scene with even or adaptive sampling, and hand its light, its samples and its time to run.mjs.
 import {CONTEXT_ATTRIBUTES, createRenderer} from '../../src/path-marcher.ts';
-import {tuning} from '../../src/ts/adaptive-sampling.ts';
 import {artworks} from '../../stress/artworks.js';
 import {film} from '../../docs/scenes/film.js';
 import {images as heroes} from '../../docs/scenes/heroes.js';
@@ -33,8 +32,7 @@ const base64 = async array => {
 };
 
 window.names = Object.keys(pictures);
-window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], limitSeconds = Infinity, keepLight = true, frame = true, tune = {}, ...options}) => {
-    Object.assign(tuning, tune);
+window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], limitSeconds = Infinity, keepLight = true, frame = true, ...options}) => {
     const picture = pictures[name], canvas = document.createElement('canvas');
     canvas.width = Math.round(picture.width * scale);
     canvas.height = Math.round(picture.height * scale);

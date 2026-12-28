@@ -15,6 +15,10 @@ export type Program<U extends string> = {
     prep(): void;
     /** Draw the quad into a viewport region. */
     draw(region: Region): void;
+    /** For a vertex shader that reads aBlock: replace the blocks, four numbers each. */
+    setBlocks(blocks: Float32Array): void;
+    /** Draw some of the blocks into a viewport region. */
+    drawBlocks(region: Region, first: number, count: number): void;
     /** Unbind the quad and framebuffer. */
     post(): void;
 } & {

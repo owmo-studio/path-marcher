@@ -5,7 +5,7 @@ import {placeStereo, type StereoSettings} from './stereo.js';
 import type {MarchLimits} from './march-limits.js';
 import {placeCanvas, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
-import {BLOCK_SIZE, layOutBatches, makeNoisePlan, makeWorkPacer, tuning} from './adaptive-sampling.js';
+import {BLOCK_SIZE, layOutBatches, makeNoisePlan, makeWorkPacer, MIN_SLOTS} from './adaptive-sampling.js';
 import {makeDrawPass} from './passes/draw';
 import {makeBlocksPass} from './passes/blocks.js';
 import {makeViewPass} from './passes/view';
@@ -238,7 +238,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
                     const samples = Math.min(samplesPerDraw, each - done);
                     // Large draws are split. That doesn't change the picture, because slots don't depend on each other.
                     for (let first = 0; first < count;) {
-                        const part = Math.min(count - first, Math.max(tuning.minSlots, Math.floor((workPacer.room() - work) / samples)));
+                        const part = Math.min(count - first, Math.max(MIN_SLOTS, Math.floor((workPacer.room() - work) / samples)));
                         draw.drawSlots(first, part, done, samples);
                         first += part;
                         work += part * samples;
