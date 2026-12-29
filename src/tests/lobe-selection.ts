@@ -18,7 +18,7 @@ export function testLobeSelection(gl: WebGL2RenderingContext) {
                 startSobol(uvec2(gl_FragCoord.xy), uint(uSample));
                 Ray ray = newRay();
                 ray.normal = vec3(0, 0, 1);
-                Material m = newMaterial();
+                Material m = newMaterial(); m.ior = 1.0;
                 m.albedo = vec3(0.95, 0.4, 0.1);
                 m.roughness = 0.0;
                 ${settings}

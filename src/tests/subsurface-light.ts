@@ -15,8 +15,8 @@ function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, check: boolean)
             SDF box = SDF(sdBox(p - vec3(200.0, 0.0, 0.0), vec3(0.4)), vec3(2.0));
             return opUnion(ball, opUnion(sheet, box));
         }`,
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material m = newMaterial(hit.matID);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial();
             m.albedo = vec3(0.2, 0.5, 0.4);
             m.subsurface = hit.matID.x > 1.5 ? 0.5 : 1.0;
             m.subsurfaceColor = vec3(0.9, 0.6, 0.3);
@@ -59,7 +59,7 @@ function read(gl: WebGL2RenderingContext, scene: Partial<Scene>, check: boolean)
 
 export function testSubsurfaceLight(gl: WebGL2RenderingContext) {
     const lines: string[] = [], failures: string[] = [];
-    const small = {type: 'sphere', position: [0.5, 1.5, 0.3], radius: 0.25, radiance: [20, 20, 20]} as Light;
+    const small = {type: 'sphere', position: [0.5, 1.5, 0.3], radius: 0.25, emission: [20, 20, 20]} as Light;
     const sky = 'vec3 environment(vec3 d) { return vec3(0.2) + 30.0 * smoothstep(0.95, 0.97, dot(d, normalize(vec3(0.6, 1.0, 0.3)))); }';
     const cases: [string, Partial<Scene>][] = [
         ['rect', {lights: [lamps[1][1]]}],

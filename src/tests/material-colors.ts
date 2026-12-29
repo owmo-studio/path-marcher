@@ -19,7 +19,7 @@ export function testMaterialColors(gl: WebGL2RenderingContext, vertex: string, d
         },
         {
             label: 'specular tint', setup: 'm.albedo = vec3(1); m.metallic = 1.0;',
-            colors: 'if (!reference) m.specularTint = vec3(0.5, 2, 1);', ratio: [0.25, 1, 0.5],
+            colors: 'if (!reference) m.specularColor = vec3(0.5, 2, 1);', ratio: [0.25, 1, 0.5],
         },
         {
             label: 'half-strength sheen above one', setup: sheen,
@@ -39,7 +39,7 @@ export function testMaterialColors(gl: WebGL2RenderingContext, vertex: string, d
                 bool reference = uSample == 1;
                 Ray ray = newRay();
                 ray.normal = vec3(0, 0, 1);
-                Material m = newMaterial();
+                Material m = newMaterial(); m.ior = 1.0;
                 ${setup}
                 ${colors}
                 Trace trace = newTrace();

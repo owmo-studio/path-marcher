@@ -1,62 +1,63 @@
-import { type BounceLimits } from './bounce-limits.js';
-import type { PrintView } from './camera.js';
+import { type Bounces } from './bounces.js';
 import { type StereoSettings } from './stereo.js';
-import type { MarchLimits } from './march-limits.js';
+import type { RayMarching } from './ray-marching.js';
 import { type RenderRegion } from './region.js';
 import { type PassName, type PassRegion, type RenderPasses } from './render-passes.js';
 import { type Scene } from './scene.js';
-import { type PresentationOptions, type ShaderDefines } from './shaders.js';
+import { type Display, type ShaderDefines } from './shaders.js';
+/** What `debugView` can show, and the macro that turns each on in the shaders. */
+declare const DEBUG_VIEWS: {
+    normals: string;
+    matIDs: string;
+    facing: string;
+    steps: string;
+    exhausted: string;
+    tiles: string;
+};
+export type DebugView = keyof typeof DEBUG_VIEWS;
 export interface RenderProgress {
-    sample: number;
-    samplesPerTile: number;
-    tileIndex: number;
-    tileCount: number;
-    sweep: number;
-    totalSweeps: number;
-    sweepStart: number;
-    sweepEnd: number;
-    /** The share of the render that is done, from 0 to 1. With adaptive sampling it's an estimate, because nobody knows yet how many samples the noisy parts need. */
+    /** The share of the render that is done, from 0 to 1. It's an estimate, because nobody knows yet how many samples the noisy parts need. */
     done: number;
+    /**
+     * Roughly how many times the render has gone over the picture as a whole. This goes on counting when only the noisy parts still
+     * get samples, up to `maxSamples` at most. With `progressive: false`, one tile is finished after another, so this is their average.
+     */
+    sweeps: number;
 }
-export interface RenderOptions {
-    scene?: Partial<Scene>;
-    /** The most samples that a pixel gets. Clean parts of the picture stop earlier, unless noiseThreshold is 0. */
-    samples: number;
+export interface RenderOptions extends Bounces, Display {
+    scene?: Scene;
+    /** The most samples that a pixel gets. Clean parts of the picture stop earlier, unless noiseThreshold is 0. Default: 1024. */
+    maxSamples?: number;
+    /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */
+    minSamples?: number;
     /**
      * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
      * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
-     * much, for up to four times the samples, and may need more `samples` too. Higher values are faster. Noise counts as
+     * much, for up to four times the samples, and may need more `maxSamples` too. Higher values are faster. Noise counts as
      * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
      * pixel gets all samples. Default: 1.
      */
     noiseThreshold?: number;
-    /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */
-    minSamples?: number;
+    /** Width and height of a tile in pixels. Smaller ones keep the computer more responsive. Default: 512. */
     tileSize?: number;
-    /**
-     * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
-     * sample as soon as a path ends, instead of waiting for its neighbors. 8 can render detailed shapes up to about 1.3
-     * times as fast, and glass gains less. A room with many lamps, or a very simple scene, gets slower, so compare a short render
-     * first. The picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
-     * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
-     * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
-     * them again at bounce 0. Only for renders with `noiseThreshold: 0`, because others were slower with it. Default: 1.
-     */
-    samplesPerDraw?: number;
+    /** Whether to refine the whole picture over and over, or to finish one tile after another. Default: true. */
     progressive?: boolean;
-    printView?: PrintView;
-    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas needs the size that stereoSize() gives. */
+    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas takes the size that it needs. */
     stereo?: StereoSettings;
-    bounceLimits?: BounceLimits;
-    marchLimits?: MarchLimits;
-    presentation?: PresentationOptions;
+    rayMarching?: RayMarching;
     /** GLSL macros and functions shared by the draw, view and post shaders, such as a host's shorthand. */
     glslLibrary?: string;
-    /** Preprocessor macros for every shader, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
+    /** GLSL constants for every shader, such as {TIME: 1.25}. false leaves one undefined. */
     defines?: ShaderDefines;
+    /**
+     * Show something about the scene instead of the picture: 'normals', the way that surfaces face, 'matIDs', the material IDs as
+     * colors, 'facing', the facingTotal of the path, or 'steps', how many steps the rays took, with 400 as white. 'exhausted' marks
+     * where rays ran out of steps, in pink, and 'tiles' marks the edges of the tiles.
+     */
+    debugView?: DebugView;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'alpha', 'normal', 'averageDepth', the light
+     * Render passes for render() to return: 'beauty', 'albedo', 'alpha', 'normal', 'averageDepth', the light
      * passes 'background', 'emission', 'volume', 'diffuse', 'specular' and 'transmission', and labels from
      * the scene's `aovs`. Left out, nothing extra is kept. They are kept in images of 16 bytes a
      * pixel. A progressive render with several tiles already keeps `beauty`. `albedo` and `alpha` share an image,
@@ -65,7 +66,7 @@ export interface RenderOptions {
      */
     passes?: PassName[];
     /**
-     * Take each tile's passes as soon as it has all its samples, instead of keeping them for readPasses().
+     * Take each tile's passes as soon as it has all its samples, instead of getting them all from render().
      * With `progressive: false`, no pass takes a full-size image, which suits large prints. The arrays
      * are yours to keep.
      */
@@ -79,13 +80,13 @@ export interface RenderOptions {
     /**
      * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many the pixels
      * have at most. The arrays are yours to keep. If this returns a promise,
-     * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
+     * the render goes on, or completes, once it settles. An error ends the render: render() rejects with it, and step() throws it.
      */
     onExport?: (passes: RenderPasses) => unknown;
     /**
-     * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas has the
-     * size of the region. The camera sees the whole picture, so regions with the same settings join into exactly the picture of
-     * one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
+     * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas takes the
+     * size of the region. The camera sees the whole picture, so regions with the same settings join without a visible edge. With
+     * `noiseThreshold: 0`, they give exactly the picture of one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
      * picture. Left out, the canvas shows the whole picture.
      */
     region?: RenderRegion;
@@ -104,17 +105,25 @@ export interface Renderer {
      * the passes line up, and 2 take about twice as long as 1. The canvas and readPasses() work as with one.
      */
     readonly renders: number;
-    /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
+    /**
+     * Render to the end, then free everything that the GPU held for it. The finished picture stays on the canvas. This gives the
+     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it.
+     */
+    render(): Promise<RenderPasses>;
+    /**
+     * For programs with a loop of their own that can't wait for render(): call this once a frame until it returns true, and
+     * dispose() after that. It queues tile samples, up to two at a time. The canvas is ready for capture once it returns true.
+     */
     step(): boolean;
     /**
-     * Copy the passes, for the whole canvas or one region of it. Works at any time before dispose(), and gives
+     * Copy the passes, for the whole canvas or one region of it. Works during a render and before dispose(), and gives
      * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
      */
     readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
      * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
      * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
-     * for the whole canvas or once for each region of it. Later steps draw over it.
+     * for the whole canvas or once for each region of it. Later steps draw over it. After render(), it takes the whole canvas.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
     /**
@@ -122,7 +131,13 @@ export interface Renderer {
      * count from the lower left. Undefined if every pixel gets all samples.
      */
     readNoise(): BlockNoise | undefined;
+    /** Stop, and free everything that the GPU holds. Only needed with step(), or to stop render() early. */
     dispose(): void;
 }
-/** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
-export declare function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer;
+type Canvas = HTMLCanvasElement | OffscreenCanvas;
+/**
+ * Render a scene to a canvas. The picture has the size of the canvas, which has to stay the same until the render ends. With `region`
+ * or `stereo`, the canvas takes the size that they need.
+ */
+export declare function createRenderer(canvas: Canvas, options?: RenderOptions): Renderer;
+export {};

@@ -3,8 +3,8 @@ import {readMaterialSamples} from './read-material-samples';
 
 export function testDebugSteps(gl: WebGL2RenderingContext) {
     // The brightest pixel of the step view, for rays that pass, graze and hit the default sphere.
-    const brightest = (setting: true | number) => {
-        const {vert: {quad}, pass: {draw}} = makeShaders({}, {}, {}, '', {DEBUG_DRAW_STEPS: setting});
+    const brightest = (stepScale: number) => {
+        const {vert: {quad}, pass: {draw}} = makeShaders({}, {stepScale}, {}, '', {DEBUG_DRAW_STEPS: true});
         const pixels = readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
             void main() {
                 startSobol(uvec2(gl_FragCoord.xy), 0u);
@@ -14,10 +14,9 @@ export function testDebugSteps(gl: WebGL2RenderingContext) {
         for (let i = 0; i < pixels.length; i += 4) max = Math.max(max, pixels[i]);
         return max;
     };
-    const byDefault = brightest(true), scaled = brightest(1024);
-    if (!(byDefault > 0.02 && byDefault <= 1)) throw Error(`The step view is too dark to read: ${byDefault}`);
-    if (byDefault < 1 && Math.abs(byDefault / scaled - 2) > 1e-3) throw Error(`Doubling full scale should halve brightness: ${byDefault}, ${scaled}`);
-    if (brightest(1) !== 1) throw Error('A full scale of one step should saturate');
+    const plain = brightest(1), careful = brightest(0.25);
+    if (!(plain > 0.02 && plain <= 1)) throw Error(`The step view is too dark to read: ${plain}`);
+    if (!(careful > 1.5 * plain)) throw Error(`Shorter steps should look brighter: ${plain} became ${careful}`);
 
     // The thickness overload is visible. The bare unsigned distance is not.
     const hits = (thickness: string) => {
@@ -33,5 +32,5 @@ export function testDebugSteps(gl: WebGL2RenderingContext) {
     };
     const solid = hits(', 0.01');
     if (solid !== 1) throw Error(`A quad with thickness should stop every ray, stopped ${100 * solid}%`);
-    return `The step view reaches ${byDefault.toFixed(3)} by default and follows its scale; a quad with thickness stops every ray (${(100 * hits('')).toFixed(0)}% without).`;
+    return `The step view reaches ${plain.toFixed(3)}, and ${careful.toFixed(3)} with steps a quarter as long; a quad with thickness stops every ray (${(100 * hits('')).toFixed(0)}% without).`;
 }

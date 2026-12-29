@@ -32,7 +32,7 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, inout vec3 rayDire
     trace.skyShare = 1.0;
     trace.lampShare = vec3(1.0);
     // A bounce off the last hit can't reach a light, so the check leaves it out as well.
-    if (!aim.checks || bounce + 1 >= MAX_SURFACE_HITS) return vec3(0.0);
+    if (!aim.checks || bounce + 1 >= MAX_BOUNCES) return vec3(0.0);
     float share = mistShare(dot(rayIncoming, rayDirection));
     trace.skyShare = share / (share + lightsPdf(aim, EITHER, point, rayDirection));
     trace.lampShare = vec3(trace.skyShare);

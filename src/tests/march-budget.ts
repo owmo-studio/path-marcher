@@ -1,4 +1,4 @@
-import type {MarchLimits} from '../ts/march-limits';
+import type {RayMarching} from '../ts/ray-marching';
 import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
@@ -13,18 +13,18 @@ interface Expectation {
 // collects nothing, instead of escaping to the sky.
 // Probe 0 grazes the floor at 0.1° and reaches it 57.3 units out, probe 1 crosses it at
 // 2°, probe 2 runs parallel one unit above it, and probe 3 leaves it at 0.005°.
-function marchProbes(gl: WebGL2RenderingContext, limits: MarchLimits, expected: Expectation[]) {
+function marchProbes(gl: WebGL2RenderingContext, limits: RayMarching, expected: Expectation[]) {
     const {maxSteps = 2048, maxDistance = 128} = limits;
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y + 0.1, vec3(0)); }',
-        surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
-            Material m = newMaterial(id);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial(); m.ior = 1.0;
             m.albedo = vec3(0.0);
             m.emission = vec3(0.5);
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
-    }, {maxSurfaceHits: 1, ...limits});
+    }, {maxBounces: 1, ...limits});
     const slope = (degrees: number) => Math.tan(degrees * Math.PI / 180).toFixed(9);
     const fragment = draw.replace('void main()', 'void originalMain()') + `
         void main() {

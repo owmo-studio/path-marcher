@@ -5,7 +5,7 @@ import {run, still} from './tools.js';
 const wall = `float wall(Hit hit) {
     return hit.matID.x == 1.0 ? 1.0 : 0.0;
 }`;
-const change = `const {beauty, aovs} = renderer.readPasses();
+const change = `const {beauty, aovs} = await renderer.render();
 const tint = [0.22, 0.95, 1.5];   // less red, more blue
 for (let i = 0; i < beauty.length; i++) {
     const color = i % 4, amount = aovs.wall[Math.floor(i / 4)];
@@ -18,7 +18,7 @@ const scene = {...courtyard, aovs: {wall}};
 /** A data pass as a picture. `color` turns one pixel's numbers into red, green and blue for the screen. It needs no light, so one landing is enough. */
 const data = ({pass, numbers, color, alt, code = ''}) => still({
     alt, code, scene: () => ({...scene, lights: []}), samples: 256, exact: true,
-    options: () => ({passes: [pass], bounceLimits: {maxSurfaceHits: 1}, presentation: {displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb; }'}}),
+    options: () => ({passes: [pass], maxBounces: 1, displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb; }'}),
     show: passes => {
         const values = passes[pass] ?? passes.aovs[pass], pixels = new Float32Array(values.length / numbers * 4).fill(1);
         for (let i = 0; i < pixels.length / 4; i++) pixels.set(color(values.subarray(i * numbers, (i + 1) * numbers)), i * 4);
@@ -49,6 +49,6 @@ export const passes = {
         alt: 'The same courtyard with a blue-green wall. The glass sphere still shows the wall in its old color.', code: change, scene: () => scene,
         options: () => ({passes: ['beauty', 'wall']}),
         // Run the code on the page with this render's passes.
-        show: passes => run(change.replace('renderer.present(beauty);', ''), 'beauty', {renderer: {readPasses: () => passes}}),
+        show: passes => run(change.replace('await renderer.render()', 'passes').replace('renderer.present(beauty);', ''), 'beauty', {passes}),
     }),
 };

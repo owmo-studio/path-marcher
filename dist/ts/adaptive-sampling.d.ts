@@ -80,5 +80,4 @@ export declare function makeNoisePlan({ width, height }: Size, { samples: most, 
     reach: () => number;
     /** The share of all samples that are taken after the coming round, as far as the noise tells so far. */
     done(): number;
-    readonly rounds: number;
 };

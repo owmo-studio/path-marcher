@@ -1,4 +1,4 @@
-import {CONTEXT_ATTRIBUTES, createRenderer, type Renderer, type RenderOptions, type Scene} from './path-marcher.js';
+import {createRenderer, type Renderer, type RenderOptions, type Scene} from './path-marcher.js';
 
 // Host capabilities used by the @owmo/engine adapter.
 interface EngineHost {
@@ -25,7 +25,7 @@ export interface AttachedRenderer {
 }
 
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
-export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions): AttachedRenderer {
+export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions = {}): AttachedRenderer {
     let renderer: Renderer | undefined;
 
     engine.entityManager.register({
@@ -34,13 +34,11 @@ export function attachToEngine(engine: EngineHost, createScene: () => Scene, opt
                 throw Error("attachToEngine renders offline. Initialize the engine with renderMethod: 'offline'");
             }
             if (engine.config.samples !== Infinity) {
-                throw Error('Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine');
+                throw Error('Initialize the offline engine with samples: Infinity. maxSamples in attachToEngine sets how many a pixel gets');
             }
-            const scene = createScene();
-            const gl = engine.canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-            if (!gl) throw Error('GL context could not be initialized');
-            renderer = createRenderer(gl, {...options, scene});
+            renderer = createRenderer(engine.canvas, {...options, scene: createScene()});
         },
+        // The engine has a loop of its own, and reads the passes in engine.export after the render, so render() doesn't fit here.
         execute() {
             if (renderer?.step()) {
                 engine.finishAndExport();

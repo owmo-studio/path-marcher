@@ -12,7 +12,7 @@ function sphereFragment(lambert: boolean, roulette: boolean) {
         #include <vectors>
         #include <materials>
         Material getMaterial(Hit hit) {
-            Material m = newMaterial(hit.matID);
+            Material m = newMaterial(); m.ior = 1.0;
             m.albedo = vec3(0.5);
             m.roughness = ${lambert ? '0.0' : '1.0'};
             return m;
@@ -23,7 +23,7 @@ function sphereFragment(lambert: boolean, roulette: boolean) {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
             startSobol(pixel, uint(uSample));
             out_rgba = pathTrace(vec3(0.0, 0.0, 2.0), vec3(0.0, 0.0, -1.0));
-        }`, {rouletteDepth: 1, modules: {map}});
+        }`, {minBounces: 1, modules: {map}});
 }
 
 export function testDiffuseWeights(gl: WebGL2RenderingContext, vertex: string) {

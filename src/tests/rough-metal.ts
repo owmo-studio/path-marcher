@@ -18,7 +18,7 @@ function reflected(gl: WebGL2RenderingContext) {
             float angles[${angles.length}] = ${floats(angles.map(angle => angle * Math.PI / 180))};
             float angle = angles[pixel.y % ${angles.length}u];
             uint kind = (pixel.x / ${roughness.length}u) % ${metals.length}u;
-            Material m = newMaterial();
+            Material m = newMaterial(); m.ior = 1.0;
             m.metallic = 1.0;
             m.albedo = kind == 3u ? vec3(1.0, 0.77, 0.34) : vec3(1.0);
             float width = widths[pixel.x % ${roughness.length}u];

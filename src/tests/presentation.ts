@@ -1,4 +1,4 @@
-import {createRenderer, type PresentationOptions} from '../path-marcher.js';
+import {createRenderer, type RenderOptions} from '../path-marcher.js';
 import {completeRender} from './complete-render';
 
 export async function testPresentation(gl: WebGL2RenderingContext) {
@@ -9,8 +9,8 @@ export async function testPresentation(gl: WebGL2RenderingContext) {
         environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0); }',
     };
 
-    async function capture(presentation?: PresentationOptions) {
-        const renderer = createRenderer(gl, {scene, samples: 1, tileSize, presentation});
+    async function capture(display: Pick<RenderOptions, 'displayTransform' | 'postShader'> = {}) {
+        const renderer = createRenderer(gl.canvas, {scene, maxSamples: 1, tileSize, ...display});
         try {
             // One sample per tile completes the sweep and its final presentation.
             await completeRender(renderer);

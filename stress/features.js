@@ -1,5 +1,5 @@
 // The features of the pair sweep. Each one is a small change to the same plain scene, so that any two can be combined.
-import {float, panel} from '../docs/scenes/tools.js';
+import {float} from '../docs/scenes/tools.js';
 
 const TAU = 2 * Math.PI;
 const vec3 = values => `vec3(${values.map(float).join(', ')})`;
@@ -29,11 +29,11 @@ function stored() {
 
 // Lamps are large here. The comparison without light checks only finds them by chance, and would never finish with small ones.
 const lamps = {
-    rect: panel({center: [-1.7, 2.7, 1.9], toward: [0, 0.4, 0], width: 1.5, height: 1.5, radiance: [12, 11, 10]}),
-    sphere: {type: 'sphere', position: [0.15, 1.75, -0.35], radius: 0.24, radiance: [22, 20, 17]},
-    tube: {type: 'tube', from: [-1.0, 1.72, -0.5], to: [0.9, 1.86, -0.3], radius: 0.08, radiance: [15, 7, 18]},
-    spot: {type: 'spot', position: [1.2, 2.0, 0.9], radius: 0.24, direction: [-0.75, -1, -0.5], angle: 80, radiance: [34, 32, 25]},
-    sun: {type: 'sun', direction: [0.6, 0.8, 0.55], angle: 20, radiance: [30, 27, 22]},
+    rect: {type: 'rect', position: [-1.7, 2.7, 1.9], lookAt: [0, 0.4, 0], width: 1.5, height: 1.5, emission: [12, 11, 10]},
+    sphere: {type: 'sphere', position: [0.15, 1.75, -0.35], radius: 0.24, emission: [22, 20, 17]},
+    tube: {type: 'tube', from: [-1.0, 1.72, -0.5], to: [0.9, 1.86, -0.3], radius: 0.08, emission: [15, 7, 18]},
+    spot: {type: 'spot', position: [1.2, 2.0, 0.9], radius: 0.24, lookAt: [0.45, 1, 0.4], spread: 80, emission: [34, 32, 25]},
+    sun: {type: 'sun', direction: [0.6, 0.8, 0.55], angle: 20, emission: [30, 27, 22]},
 };
 const can = {spread: ['rect', 'tube'], rounded: ['rect', 'tube'], feather: ['rect', 'tube', 'sphere', 'spot', 'sun'], visible: ['rect', 'tube', 'sphere', 'spot', 'sun']};
 const spreadBy = {rect: 70, tube: 60};
@@ -41,21 +41,21 @@ const spreadBy = {rect: 70, tube: 60};
 /** GLSL lines for a material, and the same thing in a white that never loses light. */
 const materials = {
     metal: 'mat.metallic = 1.0; mat.albedo = vec3(0.95, 0.75, 0.4); mat.roughness = 0.25;',
-    'clear glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.albedo = vec3(0.6, 0.9, 0.75); mat.absorptionCoefficient = 1.5;',
-    'frosted glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.4; mat.albedo = vec3(0.95);',
-    'milky glass': 'mat.transmission = 1.0; mat.ior = 1.4; mat.roughness = 0.05; mat.cloudiness = 4.0; mat.albedo = vec3(0.9, 0.85, 0.75); mat.absorptionCoefficient = 0.3;',
-    dispersion: 'mat.transmission = 1.0; mat.ior = 1.6; mat.roughness = 0.0; mat.dispersion = 0.6; mat.albedo = vec3(0.98);',
+    'clear glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.6, 0.9, 0.75); mat.absorption = 1.5;',
+    'frosted glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.4;',
+    'milky glass': 'mat.transmission = 1.0; mat.ior = 1.4; mat.roughness = 0.05; mat.cloudiness = 4.0; mat.transmissionColor = vec3(0.9, 0.85, 0.75); mat.absorption = 0.3;',
+    dispersion: 'mat.transmission = 1.0; mat.ior = 1.6; mat.roughness = 0.0; mat.dispersion = 0.6;',
     wax: 'mat.subsurface = 1.0; mat.subsurfaceColor = vec3(0.92, 0.7, 0.45); mat.subsurfaceRadius = vec3(0.18, 0.09, 0.05); mat.ior = 1.4; mat.roughness = 0.4;',
     clearcoat: 'mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.05; mat.albedo = vec3(0.6, 0.06, 0.05); mat.ior = 1.5; mat.roughness = 0.6;',
     sheen: 'mat.sheen = 1.0; mat.sheenColor = vec3(0.9, 0.55, 0.8); mat.sheenRoughness = 0.4; mat.albedo = vec3(0.25, 0.05, 0.2); mat.roughness = 0.9;',
     brushed: 'mat.metallic = 1.0; mat.anisotropy = 0.8; mat.albedo = vec3(0.85); mat.roughness = 0.35;',
     glow: 'mat.emission = vec3(2.5, 1.2, 0.4);',
-    'specular tint': 'mat.specularTint = vec3(0.3, 0.7, 1.0); mat.ior = 1.6; mat.roughness = 0.15;',
+    'specular tint': 'mat.specularColor = vec3(0.3, 0.7, 1.0); mat.ior = 1.6; mat.roughness = 0.15;',
 };
 const WHITE = `mat.albedo = vec3(1.0);
-        mat.absorptionCoefficient = 0.0;
-        if (mat.sheen > 0.0) mat.sheenColor = vec3(1.0);
-        mat.specularTint = vec3(1.0);
+        mat.transmissionColor = vec3(1.0);
+        mat.sheenColor = vec3(1.0);
+        mat.specularColor = vec3(1.0);
         mat.subsurfaceColor = vec3(1.0);
         mat.emission = vec3(0.0);`;
 
@@ -64,13 +64,10 @@ export const features = {
     ...Object.fromEntries(Object.keys(materials).map(name => [name, 'material'])),
     sphere: 'light', tube: 'light', spot: 'light', sun: 'light', 'sky sun': 'light', 'aim only': 'light',
     spread: 'setting', feather: 'setting', rounded: 'setting', visible: 'setting',
-    fog: 'air', 'depth of field': 'camera', ortho: 'camera', 'print view': 'camera',
+    fog: 'air', 'depth of field': 'camera', ortho: 'camera', stereo: 'camera',
     picture: 'data', 'stored shape': 'data', 'surface normal': 'data', 'cell cuts': 'shape',
 };
 export const names = Object.keys(features);
-
-/** Combinations that the renderer refuses, or that turn one of the two off. */
-const refused = [['ortho', 'print view'], ['depth of field', 'print view']];
 
 /**
  * The plain scene with a list of features. `white` makes a scene where nothing absorbs or adds light, under a sky of
@@ -101,13 +98,13 @@ export function build(list, {white = false, changes = ['', '']} = {}) {
         if (takes('visible')) {
             light.visible = true;
             // A panel behind the camera would never be seen, so bring it into the picture.
-            if (kind === 'rect') Object.assign(light, panel({center: [-0.9, 1.6, -0.9], toward: [0, 0.6, 1.5], width: 0.7, height: 0.7}));
+            if (kind === 'rect') Object.assign(light, {position: [-0.9, 1.6, -0.9], lookAt: [0, 0.6, 1.5], width: 0.7, height: 0.7});
         }
         return light;
     });
     // The lamp that the scene draws itself, and the entry that only says where it is.
     const glowing = has('aim only') && !white;
-    if (white) lights = lights.filter(({type}) => type !== 'sun').map(({spread, ...light}) => ({...light, radiance: [1, 1, 1]}));
+    if (white) lights = lights.filter(({type}) => type !== 'sun').map(({spread, ...light}) => ({...light, emission: [1, 1, 1]}));
     if (glowing) lights.push({type: 'sphere', position: [0.75, 1.65, -0.2], radius: 0.24});
 
     const sky = white ? 'return vec3(1.0);' : `vec3 light = mix(vec3(0.32, 0.3, 0.28), vec3(0.22, 0.3, 0.45), smoothstep(-0.2, 0.8, direction.y));
@@ -115,7 +112,6 @@ export function build(list, {white = false, changes = ['', '']} = {}) {
     return light;`;
 
     const cut = has('cell cuts');
-    const position = [0.25, 1.55, 5.4], lookAt = [0, 0.78, 0], distance = Math.hypot(...position.map((value, i) => value - lookAt[i]));
     return {
         scene: {
             map: `${cut ? `// Every slice of the shapes is shifted up or down, so nothing lines up across a cell wall. They stay clear of
@@ -135,8 +131,9 @@ SDF map(vec3 p) {
     ${glowing ? 'scene = opUnion(scene, SDF(sdSphere(p - vec3(0.75, 1.65, -0.2), 0.24), vec3(4.0)));' : ''}
     return opUnion(scene, SDF(sdSphere(p - vec3(0.06, 0.31, 0.95), 0.3), vec3(3.0)));
 }`,
-            surfaceMaterial: `Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+            getMaterial: `Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    mat.ior = 1.0;
     float id = hit.matID.x;
     if (id < 0.5) { mat.albedo = vec3(0.62, 0.6, 0.56); mat.roughness = 0.9; }
     else if (id < 1.5) { ${first} }
@@ -156,27 +153,27 @@ SDF map(vec3 p) {
 }`,
             lights,
             camera: {
-                position, lookAt, focalLength: 46, sensorHeight: 24, fStop: has('depth of field') ? 1.8 : 0, sceneUnit: 0.1,
+                position: [0.25, 1.55, 5.4], lookAt: [0, 0.78, 0], focalLength: 46, sensorHeight: 24, fStop: has('depth of field') ? 1.8 : 0, sceneUnit: 0.1,
                 ...has('ortho') && {orthoScale: 2.7},
             },
             ...has('fog') && {fog: white ? {density: 0.15, falloff: 0.4, maxScatters: 64} : {density: 0.12, falloff: 0.4, forward: 0.5}},
             ...has('surface normal') && {surfaceNormal: 'vec3 surfaceNormal(vec3 point) { return measureNormal(point, 0.01); }'},
             ...(has('picture') || has('stored shape')) && {textures: {...has('picture') && {patches: patches()}, ...has('stored shape') && {ring: stored()}}},
-            ...cut && {nextCutFace: `vec4 nextCutFace(vec3 point, vec3 direction) {
+            ...cut && {nextCellWall: `vec4 nextCellWall(vec3 point, vec3 direction) {
     if (abs(direction.x) < 1e-6) return vec4(1.0, 0.0, 0.0, 1e9);
     float side = direction.x > 0.0 ? ceil(point.x / CELL) : floor(point.x / CELL);
     return vec4(-sign(direction.x), 0.0, 0.0, max((side * CELL - point.x) / direction.x, 0.0));
 }`},
         },
         width: 256, height: 256,
-        options: {...has('print view') && {printView: {offset: 0.35, distance}}},
+        options: {...has('stereo') && {stereo: {layout: 'side-by-side', width: 256, height: 256}}},
     };
 }
 
 /** Every feature alone and every pair, by name. */
 export const lists = {plain: [], ...Object.fromEntries(names.map(name => [name, [name]]))};
 names.forEach((a, i) => names.slice(i + 1).forEach(b => {
-    if (!refused.some(pair => pair.includes(a) && pair.includes(b))) lists[`${a} + ${b}`] = [a, b];
+    lists[`${a} + ${b}`] = [a, b];
 }));
 
 
@@ -194,8 +191,7 @@ export const mixes = Object.fromEntries(Array.from({length: 144}, (_, i) => {
     };
     const between = (low, high) => float(Number((low + (high - low) * random()).toFixed(3)));
     const pick = (kinds, count) => names.filter(name => kinds.includes(features[name])).map(name => [random(), name]).sort(([a], [b]) => a - b).slice(0, count).map(([, name]) => name);
-    const list = [...pick(['material'], 2), ...pick(['light'], 1 + Math.floor(2 * random())), ...pick(['setting'], Math.floor(3 * random())), ...pick(['air', 'camera', 'data', 'shape'], 2)]
-        .filter((name, i, all) => !refused.some(pair => pair.includes(name) && all.slice(0, i).some(other => pair.includes(other))));
+    const list = [...pick(['material'], 2), ...pick(['light'], 1 + Math.floor(2 * random())), ...pick(['setting'], Math.floor(3 * random())), ...pick(['air', 'camera', 'data', 'shape'], 2)];
     const changes = [0, 1].map(() => ` mat.roughness = ${between(0, 1)}; mat.ior = ${between(1.2, 2)};`
         + (random() < 0.4 ? ` mat.clearcoat = ${between(0, 1)}; mat.clearcoatRoughness = ${between(0, 0.8)};` : '')
         + (random() < 0.2 ? ` mat.sheen = ${between(0, 1)}; mat.sheenColor = vec3(0.6, 0.8, 0.9); mat.sheenRoughness = ${between(0.1, 1)};` : '')

@@ -1,16 +1,5 @@
 // Small helpers shared by the documentation's scenes.
 
-/** A flat light at `center`, turned to face `toward`. The Light page shows this function. */
-export function panel({center, toward, width, height, ...light}) {
-    const unit = a => a.map(c => c / Math.hypot(...a));
-    const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x];
-    const facing = unit(toward.map((c, i) => c - center[i]));
-    const across = unit(cross([0, 1, 0.0001], facing));
-    const up = cross(facing, across);
-    const u = across.map(c => c * width / 2), v = up.map(c => c * height / 2);
-    return {type: 'rect', center, u, v, ...light};
-}
-
 /** One picture for each value: series('fog-density', [0, 1], v => ({scene, width, height})). */
 export const series = (name, values, make) =>
     Object.fromEntries(values.map((value, i) => [`${name}-${i}`, make(value, i)]));
@@ -47,7 +36,7 @@ export const still = ({code, scene, alt, options, ...size}) => ({code, alt, imag
 
 /** GLSL lines as a whole getMaterial-style function. */
 export const material = (name, lines) => `Material ${name}(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
 ${lines.trim().split('\n').map(line => line.trim() ? '    ' + line : '').join('\n')}
     return mat;
 }`;

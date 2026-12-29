@@ -135,7 +135,7 @@ export function makeNoisePlan({width, height}: Size, {samples: most, least, thre
     const taken = new Int32Array(blocks), next = new Int32Array(blocks);
     // Mean square noise of a single sample, summed over the samples that it was measured with.
     const spread = new Float64Array(blocks), weight = new Float64Array(blocks);
-    let rounds = 0, together = false;
+    let together = false;
 
     /** Samples a block needs until it's clean, judged by itself. */
     const needs = (i: number) => weight[i] ? spread[i] / weight[i] / threshold ** 2 : Infinity;
@@ -160,7 +160,6 @@ export function makeNoisePlan({width, height}: Size, {samples: most, least, thre
         },
         /** Choose what comes next. Returns whether anything is left to do. */
         plan() {
-            rounds++;
             let any = false;
             const own = taken[0] >= least ? Float64Array.from(taken, (_, i) => needs(i)) : undefined;
             for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i++) {
@@ -207,6 +206,5 @@ export function makeNoisePlan({width, height}: Size, {samples: most, least, thre
             }
             return have / (have + missing);
         },
-        get rounds() { return rounds; },
     };
 }

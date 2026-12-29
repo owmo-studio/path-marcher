@@ -29,3 +29,9 @@ vec3 readPanorama(in highp sampler2D photo, vec3 direction) {
     vec3 above = mix(texelFetch(photo, ivec2(x.x, y.y), 0).rgb, texelFetch(photo, ivec2(x.y, y.y), 0).rgb, part.x);
     return mix(below, above, part.y);
 }
+
+#ifndef VERTEX_SHADER
+// For displayTransform and postShader: where this pixel is in the picture, from 0 to 1 across and up. With `region`, that is
+// its place in the whole picture.
+vec2 placeInImage() { return (uCanvasCorner + gl_FragCoord.xy) / uPictureSize; }
+#endif

@@ -240,8 +240,8 @@
             <tr><td><strong>Holes or torn edges</strong></td><td>Rays step through the surface. Multiply the distance by 0.5, or lower <code>stepScale</code> for the whole scene.</td></tr>
             <tr><td><strong>Repeated shapes are cut off</strong></td><td>The shapes extend past their cells. Use larger cells or smaller shapes.</td></tr>
             <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
-            <tr><td><strong>The floor ends before the horizon</strong></td><td>Rays stop after 128 units. Set <code>marchLimits.maxDistance</code> to 1000.</td></tr>
-            <tr><td><strong>A mirror-like floor ends in a black line</strong></td><td>Reflected rays along the floor run out of steps. Set <code>marchLimits.maxSteps</code> to 8192.</td></tr>
+            <tr><td><strong>The floor ends before the horizon</strong></td><td>Rays stop after 128 units. Set <code>rayMarching.maxDistance</code> to 1000.</td></tr>
+            <tr><td><strong>A mirror-like floor ends in a black line</strong></td><td>Reflected rays along the floor run out of steps. Set <code>rayMarching.maxSteps</code> to 8192.</td></tr>
             <tr><td><strong>Distant shapes look faceted</strong></td><td>Precision decreases away from the origin. Keep the scene within about 50 units of it.</td></tr>
         </tbody>
     </table></div>

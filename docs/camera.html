@@ -77,7 +77,7 @@
     </figure>
     <div class="code" data-for="camera-focal"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
-    focalLength: <b>50</b>, sensorHeight: 24, fStop: 0,
+    focalLength: <b>50</b>,
 };</pre></div>
     </div>
 </section>
@@ -95,7 +95,7 @@
     </figure>
     <div class="code" data-for="camera-fstop"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
-    focalLength: 50, sensorHeight: 24,
+    focalLength: 50,
     fStop: <b>2</b>, sceneUnit: 0.05,
 };</pre></div>
     </div>
@@ -116,7 +116,7 @@
     <div class="code" data-for="camera-focus"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
     focusAt: [<b>0, 0.6, 0</b>],
-    focalLength: 50, sensorHeight: 24,
+    focalLength: 50,
     fStop: 1.4, sceneUnit: 0.05,
 };</pre></div>
     </div>
@@ -135,7 +135,7 @@
     </figure>
     <div class="code" data-for="camera-unit"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
-    focalLength: 50, sensorHeight: 24, fStop: 2,
+    focalLength: 50, fStop: 2,
     sceneUnit: <b>0.05</b>,
 };</pre></div>
     </div>
@@ -150,7 +150,7 @@
     </div>
     <div class="code"><pre>const camera = {
     position: [5.2, 5, 6.2], lookAt: [0, 1.75, 0],
-    focalLength: 32, sensorHeight: 24, fStop: 0,
+    focalLength: 32,
     orthoScale: 6.2,   <i>// scene units from top to bottom</i>
 };</pre></div>
 </section>
@@ -173,7 +173,7 @@
     <div>
         <h2>Exposure</h2>
         <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
-        <p>Pass it to the renderer as <code>presentation: {displayTransform}</code>.</p>
+        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
     </div>
     <div>
     <figure class="dial" id="camera-exposure" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-0.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-1.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-2.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-3.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-4.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 4.&quot;}]">
@@ -196,7 +196,7 @@ vec3 displayTransform(vec4 hdr) {
 
 <section>
     <h2>Performance</h2>
-    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. If the blur stays grainy, raise <code>samples</code>, because the sharp parts <a href="clean-images.html#noise-threshold">stop early</a>. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
+    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. If the blur stays grainy, raise <code>maxSamples</code>, because the sharp parts <a href="clean-images.html#noise-threshold">stop early</a>. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
 </section>
 
 <section>

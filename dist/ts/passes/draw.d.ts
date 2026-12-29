@@ -1,6 +1,6 @@
 import type { GLResources } from '../gl-resources';
 import type { RenderSize, RenderTile } from '../render-buckets.js';
-import type { CameraSettings, PrintView } from '../camera.js';
+import type { Camera } from '../camera.js';
 import type { StereoView } from '../stereo.js';
 import type { Shaders } from '../shaders.js';
 import { type LoadedTextures } from '../textures.js';
@@ -17,8 +17,8 @@ interface Params {
     draws?: ImageName[][];
     /** Those to keep whole, so that they can be read back. */
     keep?: ImageName[];
-    camera: CameraSettings;
-    printView?: PrintView | StereoView;
+    camera: Camera;
+    stereo?: StereoView;
     textures?: LoadedTextures;
     /** Side of the blocks of pixels to draw side by side, instead of whole tiles. */
     blockSize?: number;
@@ -33,13 +33,11 @@ export interface TileSource {
 }
 interface DrawSample {
     bucket: RenderTile;
-    /** The last sample that this draw takes, and how many it takes. */
     sample: number;
-    count?: number;
     restoreHistory: boolean;
     saveHistory: boolean;
 }
-export declare const makeDrawPass: ({ resources, SHADERS, resolution, fullResolution, tileSize, keepSweepHistory, draws, keep, camera, printView, textures, blockSize, tileByTile }: Params) => {
+export declare const makeDrawPass: ({ resources, SHADERS, resolution, fullResolution, tileSize, keepSweepHistory, draws, keep, camera, stereo, textures, blockSize, tileByTile }: Params) => {
     /** Choose the slots to draw, four numbers each as in blocks.vert.glsl. */
     setSlots: (slots: Float32Array, corner: {
         x: number;
@@ -64,13 +62,13 @@ export declare const makeDrawPass: ({ resources, SHADERS, resolution, fullResolu
     gatherSlots({ x, y }: RenderTile, gather: (image: TileSource, slots: WebGLTexture) => WebGLTexture, onBeauty: (before: TileSource, now: WebGLTexture) => void): void;
     /** Beauty of the whole canvas. */
     beauty: () => WebGLTexture;
-    beginView: (settings: CameraSettings, view?: PrintView | StereoView) => void;
+    beginView: (settings: Camera, { distance, spread, lens, grid }?: Partial<StereoView>) => void;
     /** Read a kept image, bottom row first. Tiles without a finished sweep are zero. */
     readKept: (image: ImageName, region: PassRegion) => Float32Array<ArrayBuffer>;
     /** With blocks: read a tile that has all its samples. */
     readBlocks(image: ImageName, { x, y, width, height }: PassRegion): Float32Array<ArrayBuffer>;
     /** Read the tile that was drawn last, from its lower left corner. */
     readTile: (image: ImageName, width: number, height: number) => Float32Array<ArrayBuffer>;
-    execute: ({ bucket, sample, count, restoreHistory, saveHistory }: DrawSample) => WebGLTexture;
+    execute: ({ bucket, sample, restoreHistory, saveHistory }: DrawSample) => WebGLTexture;
 };
 export {};
