@@ -4,7 +4,8 @@
     <title>Path Marcher lifecycle test</title>
     <pre id="result">Running…</pre>
     <script type="module">
-        import {CONTEXT_ATTRIBUTES, createRenderer} from '../path-marcher.ts';
+        import {createRenderer} from '../path-marcher.ts';
+        import {CONTEXT_ATTRIBUTES} from '../ts/context.ts';
         import {attachToEngine} from '../attach-to-engine.ts';
         import {testAdapterContext, testLifecycle} from './lifecycle.js';
         const result = document.querySelector('#result');

@@ -106,7 +106,7 @@ export declare function splitImageCode(images: readonly ImageName[]): string;
 /** GLSL that runs the requested passes of the scene and puts their numbers side by side. */
 export declare function aovCode({ labels }: PassPlan, aovs?: Record<string, string>): string;
 /** Turn averaged images into the passes that were asked for. */
-export declare function collectPasses({ names, images, labels }: PassPlan, read: (image: ImageName) => Float32Array): Pick<RenderPasses, "aovs" | "transmission" | "volume" | "emission" | "diffuse" | "beauty" | "background" | "specular" | "albedo" | "alpha" | "normal" | "averageDepth">;
+export declare function collectPasses({ names, images, labels }: PassPlan, read: (image: ImageName) => Float32Array): Pick<RenderPasses, "alpha" | "emission" | "aovs" | "transmission" | "volume" | "diffuse" | "beauty" | "background" | "specular" | "albedo" | "normal" | "averageDepth">;
 /** Fill in a region, which reaches the far edges of the image unless it says otherwise. The image can itself be part of a larger one. */
 export declare function resolveRegion(task: string, image: PassRegion, region?: Partial<PassRegion>): PassRegion;
 export {};

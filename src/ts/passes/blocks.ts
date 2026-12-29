@@ -33,7 +33,7 @@ export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize,
     const gatheredBuffer = makeFrameBuffer(resources, [gathered]), copyBuffer = makeFrameBuffer(resources, []);
     const color = [GL.COLOR_ATTACHMENT0], {quad} = SHADERS.vert;
     const gather = makeProgram(resources, quad, SHADERS.pass.gatherSlots, ['uTexture', 'uSlots', 'uTable', 'uSlotsAcross', 'uFirstBlock', 'uCorner'], color, gatheredBuffer);
-    const compare = makeProgram(resources, quad, SHADERS.pass.noise, ['uTexture', 'uEarlier', 'uCorner', 'uEarlierCorner', 'uTileSize', 'uRegionCorner', 'uFullSize'], color, pixelBuffer);
+    const compare = makeProgram(resources, quad, SHADERS.pass.noise, ['uTexture', 'uEarlier', 'uCorner', 'uEarlierCorner', 'uTileSize', 'uCanvasCorner', 'uPictureSize'], color, pixelBuffer);
     const average = makeProgram(resources, quad, SHADERS.pass.noiseBlocks, ['uTexture', 'uTable', 'uFirstBlock'], color, blockBuffer);
     const transfer = resources.buffer();
     GL.bindBuffer(GL.PIXEL_PACK_BUFFER, transfer);
@@ -55,7 +55,7 @@ export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize,
     compare.prep();
     GL.uniform1i(compare.uTexture, 0);
     GL.uniform1i(compare.uEarlier, OTHER);
-    GL.uniform2f(compare.uFullSize, region.fullWidth, region.fullHeight);
+    GL.uniform2f(compare.uPictureSize, region.fullWidth, region.fullHeight);
     compare.post();
     average.prep();
     GL.uniform1i(average.uTexture, 0);
@@ -109,7 +109,7 @@ export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize,
             GL.uniform2i(compare.uEarlierCorner, before.x, before.y);
             GL.uniform2i(compare.uCorner, now.x, now.y);
             GL.uniform2i(compare.uTileSize, width, height);
-            GL.uniform2f(compare.uRegionCorner, region.x + bucket.x, region.y + bucket.y);
+            GL.uniform2f(compare.uCanvasCorner, region.x + bucket.x, region.y + bucket.y);
             bind(OTHER, before.texture);
             bind(0, now.texture);
             compare.draw({resolution: tile});

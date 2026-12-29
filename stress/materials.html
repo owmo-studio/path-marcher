@@ -1,7 +1,7 @@
 <!doctype html><script type="module">
 // Thousands of random mixtures of every material setting, one per pixel, under a white sky. Nothing absorbs light,
 // so each should return exactly the light that reaches it, and none may return more.
-import {CONTEXT_ATTRIBUTES} from '/src/path-marcher.ts';
+import {CONTEXT_ATTRIBUTES} from '/src/ts/context.ts';
 import {makeShaders} from '/src/ts/shaders.ts';
 import {readMaterialSamples} from '/src/tests/read-material-samples.ts';
 
@@ -13,7 +13,7 @@ window.mixtures = ({seed, size, samples, subsurface, only}) => {
     gl.getExtension('EXT_color_buffer_float');
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.z, vec3(0)); }',
-        surfaceMaterial: `
+        getMaterial: `
 uint mixSeed;
 float number(uint k) { uint x = mixSeed * 747796405u + k * 2891336453u; x = (x ^ (x >> 16u)) * 73244475u; x = (x ^ (x >> 16u)) * 73244475u; x ^= x >> 16u; return float(x >> 8u) / 16777216.0; }
 // Often off, often full, and otherwise anything between.

@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Documentation renders</title>
 <script type="module">
-import {CONTEXT_ATTRIBUTES, createRenderer} from '/src/path-marcher.ts';
+import {createRenderer} from '/src/path-marcher.ts';
 import {images} from '/docs/scenes/index.js';
 import {film} from '/docs/scenes/film.js';
 
@@ -11,21 +11,19 @@ const render = async (name, samples, scale, finish) => {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
-    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
     const before = performance.now();
     // Every pixel gets all samples, so that the counts on the pages are exact and noise can be measured from two renders.
-    const renderer = createRenderer(gl, {scene, samples, noiseThreshold: 0, progressive: false, presentation: {displayTransform: film}, ...options});
-    const start = performance.now();
+    const renderer = createRenderer(canvas, {scene, maxSamples: samples, noiseThreshold: 0, progressive: false, displayTransform: film, ...options});
+    const gl = canvas.getContext('webgl2'), start = performance.now();
     const setup = (start - before) / 1000;
     try {
-        while (!renderer.step()) await new Promise(resolve => setTimeout(resolve, 0));
-        if (show) renderer.present(show(renderer.readPasses()));
+        const passes = await renderer.render();
+        if (show) renderer.present(show(passes));
         const result = finish(canvas, gl);
         // A lost context leaves an empty canvas behind instead of an error.
         if (gl.isContextLost()) throw Error('WebGL context lost');
         return {result, seconds: (performance.now() - start) / 1000, setup};
     } finally {
-        renderer.dispose();
         gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
 };

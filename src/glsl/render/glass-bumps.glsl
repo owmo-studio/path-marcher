@@ -48,7 +48,7 @@ vec4 bounceBetweenBumps(in Lobes s, vec3 carried, float iorTransmitted, out vec3
         vec3 F_dielectric, F;
         float reflectance = baseReflectance(s, clamp(dot(s.view, facet), 0.0, 1.0), F_dielectric, F);
         float density = reflectionLobe(s, rayOutgoing, NoL, NoV, facet, F, reflectionChance(s, reflectance, F_dielectric)).a;
-        return vec4(carried * s.mat.specularTint * density, density);
+        return vec4(carried * s.mat.specularColor * density, density);
     }
     return vec4(0.0);
 }

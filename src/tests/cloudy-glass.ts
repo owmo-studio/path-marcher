@@ -49,7 +49,7 @@ export function testCloudyGlass(gl: WebGL2RenderingContext, vertex: string) {
     const failures: string[] = [], lines: string[] = [];
     // Scenes that never set cloudiness get a shader without its code, so they don't slow down.
     const compiled = (line: string) => makeShaders({
-        surfaceMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); ${line}\n return m; }`,
+        getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); m.ior = 1.0; ${line}\n return m; }`,
     }).pass.draw.includes('#define CLOUDY_GLASS');
     if (!compiled('m.cloudiness = 1.0;') || compiled('m.ior = 1.5; // no cloudiness')) failures.push('Cloudy glass code is compiled for the wrong scenes');
     for (const [row, {ior, crosses}] of reference.entries()) {

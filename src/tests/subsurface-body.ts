@@ -33,7 +33,7 @@ function meanLight(gl: WebGL2RenderingContext, vertex: string, body: Body) {
             m.ior = ${ior.toFixed(6)};
             m.roughness = 0.0;
             m.albedo = ${vec3(albedo)};
-            m.absorptionCoefficient = 0.0;
+            m.absorption = 0.0;
             m.transmission = ${transmission.toFixed(6)};
             m.subsurface = ${strength.toFixed(6)};
             m.subsurfaceColor = ${vec3(color)};

@@ -9,8 +9,8 @@ function testPrism(gl: WebGL2RenderingContext, vertex: string) {
     }`;
     const fragment = assembleShader(`
         #define DISABLE_RUSSIAN_ROULETTE
-        #undef MAX_SURFACE_HITS
-        #define MAX_SURFACE_HITS 3
+        #undef MAX_BOUNCES
+        #define MAX_BOUNCES 3
         in vec2 vTexcoord;
         layout(location = 0) out vec4 out_rgba;
         #include <random>

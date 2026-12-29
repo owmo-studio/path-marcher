@@ -5,7 +5,7 @@ struct Hit {
     vec3 normal;         // unit surface normal, facing the arriving ray
     vec3 rayDirection;   // unit direction the ray was traveling
     float facing;        // this hit alone: 1 seen head-on, 0 edge-on
-    float facingTotal;   // running sum over the path, the same value as the older facingRatio
+    float facingTotal;   // running sum of `facing` over the path, where hits inside glass count as negative
     int bounce;          // 0 where the camera ray lands, then 1, 2, ...
     int steps;           // march steps along the path so far, including the ray that landed here
     bool inside;         // true when the ray arrives from inside glass
@@ -23,27 +23,27 @@ struct Material {
     vec3 subsurfaceRadius;       // distance red, green and blue travel between scatters, in scene units
     float metallic;              // 0 dielectric, 1 metallic
     float roughness;             // [0, 1] smooth to rough, on the same scale as Blender
-    vec3 specularTint;           // peak-limited reflection tint, vec3(0) uses white
+    vec3 specularColor;          // peak-limited color that reflections take on
     float anisotropy;            // [-1, 1] 0 round highlights, > 0 stretched along tangent, < 0 across it
     vec3 tangent;                // direction for anisotropy, any length, vec3(0) picks one from the normal
     float clearcoat;             // [0, 1] clearcoat
     float clearcoatRoughness;    // [0, 1] clearcoat smooth to rough
     float sheen;                 // [0, 1] sheen
-    vec3 sheenColor;             // peak-limit sheen * color, vec3(0) uses white
+    vec3 sheenColor;             // peak-limit sheen * color
     float sheenRoughness;        // [0, 1] sheen smooth to rough
-    float transmission;          // [0, 1]
-    float absorptionCoefficient; // [0, ∞] amount of absorption
+    float transmission;          // [0, 1] share of the light that passes through
+    vec3 transmissionColor;      // color that light takes on inside glass, vec3(1) leaves it clear
+    float absorption;            // [0, ∞] how strongly glass takes on transmissionColor, per scene unit
     float cloudiness;            // [0, ∞] how often light scatters inside glass, per scene unit
     float ior;                   // [0, ∞] index of refraction
     float dispersion;            // [0, ∞] how far glass spreads colors apart, 20 / Abbe number
 
     // DO NOT SET
-    vec3 matID;
     float roughnessX;
     float roughnessY;
 };
 
-Material newMaterial(vec3 matID) {
+Material newMaterial() {
     Material mat;
 
     mat.albedo = vec3(0.5);
@@ -53,28 +53,26 @@ Material newMaterial(vec3 matID) {
     mat.subsurfaceRadius = vec3(0.1);
     mat.metallic = 0.0;
     mat.roughness = 0.7;
-    mat.specularTint = vec3(0.0);
+    mat.specularColor = vec3(1.0);
     mat.anisotropy = 0.0;
     mat.tangent = vec3(0.0);
     mat.clearcoat = 0.0;
-    mat.clearcoatRoughness = 0.3;
+    mat.clearcoatRoughness = 0.03;
     mat.sheen = 0.0;
-    mat.sheenColor = vec3(0.0);
-    mat.sheenRoughness = 0.1;
+    mat.sheenColor = vec3(1.0);
+    mat.sheenRoughness = 0.5;
     mat.transmission = 0.0;
-    mat.absorptionCoefficient = 0.01;
+    mat.transmissionColor = vec3(1.0);
+    mat.absorption = 1.0;
     mat.cloudiness = 0.0;
-    mat.ior = 1.0;
+    mat.ior = 1.5;
     mat.dispersion = 0.0;
 
-    mat.matID = matID;
     mat.roughnessX = 0.0;
     mat.roughnessY = 0.0;
 
     return mat;
 }
-
-Material newMaterial() { return newMaterial(vec3(0.0)); }
 
 // Preserve linear RGB ratios when an authored reflectance exceeds one.
 vec3 boundedReflectance(vec3 color) {

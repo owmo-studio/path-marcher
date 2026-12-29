@@ -33,15 +33,11 @@ description: Render a scene from many viewpoints at once for 3D TVs, Looking Gla
     </table></div>
     <p>The code is the same for all of them. The layout decides the size of the canvas and the name of the file.</p>
     <js>
-import {createRenderer, createStereoFile, stereoSize, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
+import {createRenderer, createStereoFile} from '@owmo/path-marcher';
 
 const stereo = {layout: 'quilt', display: 'go'};
 
-Object.assign(canvas, stereoSize(stereo));
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const renderer = createRenderer(gl, {scene, stereo, samples: 1024, progressive: false});
-
-// When the render is complete:
+await createRenderer(canvas, {scene, stereo, progressive: false}).render();
 const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a0.5625.png
 </js>
     <p>All views together take as long as one normal image with the same number of pixels.</p>
@@ -71,7 +67,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
     <js>
 const stereo = {
     layout: 'lenticular',
-    width: 6, height: 4, dpi: 720,   // inches
+    printWidth: 6, printHeight: 4, dpi: 720,   // inches
     viewingDistance: 24,
     mechanicalPitch: 50,             // LPI
 };
@@ -144,7 +140,6 @@ const fStop = focalLength * (views - 1) / (0.63 * distance * sceneUnit * 1000);
         <li>Don’t resize, crop, sharpen or denoise the finished file. Neighboring pixels can belong to different views.</li>
         <li>A quilt for a Go has 16.7 million pixels, about eight times as many as a full HD image, and takes that much longer.</li>
         <li>An image that is too large for one canvas can be rendered in <a href="regions.html">regions</a>. <code>listRegions(stereoSize(stereo), 2, 2)</code> divides it.</li>
-        <li><code>printView</code> renders one view at a time and can’t be combined with <code>stereo</code>.</li>
     </ul>
     <p><a href="settings.html#stereo">Settings</a> lists every setting.</p>
 </section>

@@ -22,12 +22,12 @@ const materials = {
 type Kind = keyof typeof materials;
 // Balls that aren't listed are matte, like the floor. Every material at once takes minutes to compile with fog and lamps.
 const balls = (list: Kind[]) => ({
-    surfaceMaterial: `int kindOf(Hit hit) {
+    getMaterial: `int kindOf(Hit hit) {
         int kind = int(hit.matID.x + 0.5);
         return ${list.map(kind => `kind == ${kinds.indexOf(kind)}`).join(' || ')} ? kind : 0;
     }
     Material getMaterial(Hit hit) {
-        Material mat = newMaterial(hit.matID);
+        Material mat = newMaterial(); mat.ior = 1.0;
         mat.albedo = vec3(0.8, 0.5, 0.3);
         int kind = kindOf(hit);
         ${list.map(kind => `if (kind == ${kinds.indexOf(kind)}) { ${materials[kind]} }`).join('\n        ')}
@@ -50,20 +50,20 @@ const scene: NonNullable<RenderOptions['scene']> = {
 const drawnSun: Light = {type: 'sun', direction: [-1, 1, 1], angle: 28};
 const lights: Record<string, Light[]> = {
     sky: [],
-    'sphere and sun': [{type: 'sphere', position: [2, 2.6, 0], radius: 0.4, radiance: [20, 16, 12], visible: true}, {type: 'sun', direction: [1, 2, 1], angle: 5, radiance: [90, 80, 60]}],
-    'panel, drawn sun': [{type: 'rect', center: [-1.5, 2.8, 1.5], u: [1, 0, 0], v: [0, 0.4, 0.8], radiance: [9, 8, 7]}, drawnSun],
+    'sphere and sun': [{type: 'sphere', position: [2, 2.6, 0], radius: 0.4, emission: [20, 16, 12], visible: true}, {type: 'sun', direction: [1, 2, 1], angle: 5, emission: [90, 80, 60]}],
+    'panel, drawn sun': [{type: 'rect', position: [-1.5, 2.8, 1.5], lookAt: [-1.5, 1.8, 2], width: 2, height: 1.7889, emission: [9, 8, 7]}, drawnSun],
     'feathered lamps': [
-        {type: 'sphere', position: [0.5, 2.6, 0.5], radius: 0.6, feather: 1, radiance: [9, 8, 7], visible: true},
-        {type: 'tube', from: [-2, -0.9, 2], to: [2, -0.9, 2], radius: 0.2, feather: 0.6, radiance: [6, 5, 4], visible: true},
+        {type: 'sphere', position: [0.5, 2.6, 0.5], radius: 0.6, feather: 1, emission: [9, 8, 7], visible: true},
+        {type: 'tube', from: [-2, -0.9, 2], to: [2, -0.9, 2], radius: 0.2, feather: 0.6, emission: [6, 5, 4], visible: true},
     ],
-    spot: [{type: 'spot', position: [1.5, 3.4, 3], radius: 0.3, direction: [-0.4, -1, -0.9], angle: 70, feather: 0.5, radiance: [60, 50, 40]}, drawnSun],
+    spot: [{type: 'spot', position: [1.5, 3.4, 3], radius: 0.3, lookAt: [1.1, 2.4, 2.1], spread: 70, feather: 0.5, emission: [60, 50, 40]}, drawnSun],
 };
 const fog = {density: 0.12, falloff: 0.2, ground: -1.6, forward: 0.4, maxScatters: 3};
 
 type Changes = Partial<NonNullable<RenderOptions['scene']>>;
 
 async function render(gl: WebGL2RenderingContext, changes: Changes = {}, options: Partial<RenderOptions> = {}) {
-    const renderer = createRenderer(gl, {samples: 6, tileSize: 13, passes: ['beauty', ...LIGHT, 'alpha', 'kind'], ...options, scene: {...scene, ...changes}});
+    const renderer = createRenderer(gl.canvas, {maxSamples: 6, tileSize: 13, passes: ['beauty', ...LIGHT, 'alpha', 'kind'], ...options, scene: {...scene, ...changes}});
     try {
         await completeRender(renderer);
         return {...options.onTile ? undefined! : renderer.readPasses(), renders: renderer.renders};
@@ -139,7 +139,7 @@ export async function testLightPasses(gl: WebGL2RenderingContext, foggy: boolean
     }
 
     // A pass that the scene can't have is left out. alpha is the fourth number of albedo.
-    const plain = await render(gl, {surfaceMaterial: 'Material getMaterial(Hit hit) { return newMaterial(hit.matID); }'}, {passes: [...LIGHT, 'albedo', 'alpha']});
+    const plain = await render(gl, {getMaterial: 'Material getMaterial(Hit hit) { return newMaterial(); }'}, {passes: [...LIGHT, 'albedo', 'alpha']});
     if (plain.emission || plain.transmission || plain.volume || !plain.diffuse || !plain.specular || !plain.background) throw Error('Wrong passes for a plain scene');
     expectSame('alpha', plain.alpha, plain.albedo!.filter((_, i) => i % 4 === 3), 0);
     expectNoError(gl);
@@ -189,13 +189,13 @@ export async function testSplitRenders(gl: WebGL2RenderingContext) {
 export async function testSpecularPass(gl: WebGL2RenderingContext) {
     const plastic = (albedo: string, light: Light[]) => render(gl, {
         map: 'SDF map(vec3 p) { return SDF(sdSphere(p - vec3(0.0, 0.6, 0.0), 2.0), vec3(0)); }',
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material mat = newMaterial(hit.matID);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material mat = newMaterial();
             mat.albedo = ${albedo}; mat.ior = 1.8; mat.roughness = 0.6; mat.clearcoat = 0.5; mat.clearcoatRoughness = 0.5;
             return mat;
         }`,
         lights: light,
-    }, {samples: 512, tileSize: 64, progressive: false, passes: ['beauty', 'specular', 'background'], bounceLimits: {maxSurfaceHits: 2}});
+    }, {maxSamples: 512, tileSize: 64, progressive: false, passes: ['beauty', 'specular', 'background'], maxBounces: 2});
     const mean = (values: Float32Array, c: number) => values.reduce((sum, value, i) => i % 4 === c ? sum + value * 4 / values.length : sum, 0);
     const errors: string[] = [];
     for (const [label, light] of Object.entries({'a lamp': [lights['sphere and sun'][0]], 'a drawn sun': [drawnSun], both: lights['panel, drawn sun']})) {

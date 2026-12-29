@@ -26,7 +26,7 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
 
     const framebuffer = makeFrameBuffer(resources, [image]);
     const program = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.view,
-        ['uTexture', 'uCanvasResolution', 'uRegionCorner', 'uFullSize'], [GL.COLOR_ATTACHMENT0], framebuffer);
+        ['uTexture', 'uCanvasResolution', 'uCanvasCorner', 'uPictureSize'], [GL.COLOR_ATTACHMENT0], framebuffer);
     program.prep();
     if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
         throw Error('Could not allocate the post-processing image');
@@ -35,12 +35,12 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
     GL.clear(GL.COLOR_BUFFER_BIT);
     program.post();
 
-    const post = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, ['uTexture', 'uRegionCorner', 'uFullSize']);
+    const post = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.post, ['uTexture', 'uCanvasCorner', 'uPictureSize']);
     // Uniforms rather than constants, so that every region runs the same program and rounds in the same way.
     for (const shader of [program, post]) {
         shader.prep();
-        GL.uniform2f(shader.uRegionCorner, shown.x, shown.y);
-        GL.uniform2f(shader.uFullSize, shown.fullWidth, shown.fullHeight);
+        GL.uniform2f(shader.uCanvasCorner, shown.x, shown.y);
+        GL.uniform2f(shader.uPictureSize, shown.fullWidth, shown.fullHeight);
         shader.post();
     }
     const fullFrame = {resolution};

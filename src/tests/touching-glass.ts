@@ -5,10 +5,10 @@ import {fresnelReflectance} from './dielectric-interface';
 
 type Scene = NonNullable<RenderOptions['scene']>;
 
-const CLEAR = 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.albedo = vec3(1.0);';
+const CLEAR = 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0;';
 const WHITE = 'mat.albedo = vec3(1.0);';
 const box = (size: number, y = 0.49) => `sdBox(p - vec3(0.0, ${y}, 0.0), vec3(${size.toFixed(2)}))`;
-const halfUnitCells = `vec4 nextCutFace(vec3 point, vec3 direction) {
+const halfUnitCells = `vec4 nextCellWall(vec3 point, vec3 direction) {
     vec2 cell = point.xz / 0.5, along = mix(direction.xz, vec2(1e-7), lessThan(abs(direction.xz), vec2(1e-7)));
     vec2 far = max((mix(floor(cell), ceil(cell), step(0.0, along)) * 0.5 - point.xz) / along, 0.0);
     return far.x < far.y ? vec4(1, 0, 0, far.x) : vec4(0, 0, 1, far.y);
@@ -23,8 +23,8 @@ function join(shapes: [distance: string, material: string][], more: Partial<Scen
             ${shapes.slice(1).map(([distance], i) => `scene = opUnion(scene, SDF(${distance}, vec3(${i + 1})));`).join('\n            ')}
             return scene;
         }`,
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material mat = newMaterial(hit.matID);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material mat = newMaterial(); mat.ior = 1.0;
             int shape = int(hit.matID.x + 0.5);
             ${shapes.map(([, material], i) => `if (shape == ${i}) { ${material} }`).join('\n            ')}
             return mat;
@@ -36,7 +36,7 @@ function join(shapes: [distance: string, material: string][], more: Partial<Scen
 }
 
 async function render(gl: WebGL2RenderingContext, scene: Partial<Scene>, options: Partial<RenderOptions> = {}): Promise<RenderPasses> {
-    const renderer = createRenderer(gl, {samples: 24, tileSize: 32, passes: ['beauty'], bounceLimits: {maxSurfaceHits: 512}, ...options, scene});
+    const renderer = createRenderer(gl.canvas, {maxSamples: 24, tileSize: 32, passes: ['beauty'], maxBounces: 512, ...options, scene});
     try {
         await completeRender(renderer);
         return renderer.readPasses();
@@ -65,7 +65,7 @@ async function testEvenLight(gl: WebGL2RenderingContext) {
         'a floor over a ball': join([['sdSphere(p - vec3(0.0, 0.5, 0.0), 0.6)', CLEAR], block[0]]),
         'a floor that is partly glass': join([['max(p.y, -0.4 - p.y)', `${WHITE} mat.transmission = 0.5; mat.ior = 1.4; mat.roughness = 0.3;`], block[1]]),
         'a glowing floor': join([['p.y', 'mat.albedo = vec3(0.0); mat.emission = vec3(1.0);'], block[1]]),
-        'ice in a drink': join([...block, [box(0.4), 'mat = newMaterial(); mat.transmission = 1.0; mat.albedo = vec3(1.0); mat.ior = 1.33; mat.cloudiness = 2.0;'],
+        'ice in a drink': join([...block, [box(0.4), 'mat = newMaterial(); mat.transmission = 1.0; mat.ior = 1.33; mat.cloudiness = 2.0;'],
             [`sdBox(p - vec3(0.1, 0.7, 0.1), vec3(0.15))`, `${CLEAR} mat.ior = 1.31; mat.roughness = 0.3;`], ['sdSphere(p - vec3(-0.15, 0.4, 0.1), 0.12)', WHITE]], {bounds: {max: [Infinity, 1.1, Infinity]}}),
         'a prism in two halves': join([block[0], [`max(${box(0.5)}, ${half})`, `${CLEAR} mat.dispersion = 1.0;`], [`max(${box(0.5)}, -(${half}))`, `${CLEAR} mat.ior = 1.7; mat.dispersion = 0.5;`]]),
         // Blocks of different glass, height and place. Cell walls cut them all, and each starts again from one.
@@ -77,7 +77,7 @@ async function testEvenLight(gl: WebGL2RenderingContext) {
                 if (kind < 0.5) block = max(block, length(q) - 0.2);
                 return opUnion(SDF(max(p.y, -0.4 - p.y), vec3(0)), SDF(block, vec3(1.0, kind, 0.0)));
             }`,
-            nextCutFace: halfUnitCells,
+            nextCellWall: halfUnitCells,
         }),
     };
     const found: string[] = [];
@@ -110,7 +110,7 @@ async function testSheets(gl: WebGL2RenderingContext) {
         ], {
             environment: `vec3 environment(vec3 direction) { return vec3(length(direction + vec3(${x}, ${y}, ${z})) < 0.01 ? 1.0 : 0.0); }`,
             camera: {position: [4 * x, 4 * y, 4 * z], lookAt: [0, 0, 0], orthoScale: 1, focalLength: 50, sensorHeight: 24, fStop: 0},
-        }), {samples: 64}));
+        }), {maxSamples: 64}));
         expectNear(`Light through sheets at ${degrees} degrees, ${overlap} into each other,`, actual, expected, 0.004);
         found.push(`${actual.toFixed(4)} of ${expected.toFixed(4)}`);
     }
@@ -119,12 +119,12 @@ async function testSheets(gl: WebGL2RenderingContext) {
 
 // Cutting a piece of tinted, frosted glass in two changes nothing, and neither does joining it with something else in reach.
 async function testCut(gl: WebGL2RenderingContext) {
-    const glass = 'mat.transmission = 1.0; mat.ior = 1.5; mat.albedo = vec3(0.4, 0.8, 1.0); mat.absorptionCoefficient = 1.0; mat.roughness = 0.4;';
+    const glass = 'mat.transmission = 1.0; mat.ior = 1.5; mat.transmissionColor = vec3(0.4, 0.8, 1.0); mat.roughness = 0.4;';
     const lamp: Partial<Scene> = {
         environment: 'vec3 environment(vec3 direction) { return vec3(0.1); }',
-        lights: [{type: 'sphere', position: [1.2, 2.2, 1.0], radius: 0.6, radiance: [20, 20, 20]}],
+        lights: [{type: 'sphere', position: [1.2, 2.2, 1.0], radius: 0.6, emission: [20, 20, 20]}],
     };
-    const floor: [string, string] = ['p.y', 'mat.albedo = vec3(0.7, 0.6, 0.5);'], options = {samples: 96};
+    const floor: [string, string] = ['p.y', 'mat.albedo = vec3(0.7, 0.6, 0.5);'], options = {maxSamples: 96};
     const whole = mean(await render(gl, join([floor, [box(0.5, 0.52), glass]], lamp), options));
     const cut = mean(await render(gl, join([floor, [box(0.5, 0.52), glass], [`max(${box(0.5, 0.52)}, ${half})`, glass]], lamp), options));
     cut.forEach((value, c) => expectNear(`Light on cut glass, channel ${c},`, value, whole[c], 0.02 * whole[c]));
@@ -135,13 +135,12 @@ async function testCut(gl: WebGL2RenderingContext) {
     const joined = mean(await render(gl, {...halves, map: halves.map!.replace('vec3(2)', 'vec3(1)')}, options));
     joined.forEach((value, c) => expectNear(`Light on two shapes with one ID, channel ${c},`, value, single[c], 0.002 * single[c]));
 
-    // Several samples in one draw march in another loop, and the light passes split what the paths find.
+    // The light passes split what the paths find.
     const wet = join([floor, [box(0.5), glass], [box(0.4), `${CLEAR} mat.ior = 1.33;`]], lamp), light = ['background', 'diffuse', 'specular', 'transmission'] as const;
-    const one = await render(gl, wet, {samples: 8, passes: ['beauty', ...light]}), many = await render(gl, wet, {samples: 8, samplesPerDraw: 8});
+    const one = await render(gl, wet, {maxSamples: 8, passes: ['beauty', ...light]});
     one.beauty!.forEach((value, i) => {
         if (i % 4 === 3) return;
         expectNear(`Sum of the light passes at value ${i}`, light.reduce((sum, name) => sum + one[name]![i], 0), value, 1e-4 * Math.max(1, value));
-        expectNear(`Light with several samples per draw at value ${i}`, many.beauty![i], value, 1e-3 * Math.max(1, value));
     });
     const change = (light: number[], from: number[]) => light.map((value, c) => `${((value / from[c] - 1) * 100).toFixed(2)}%`).join(', ');
     return `Cut glass kept its light (${change(cut, whole)}), and so did two shapes with one ID (${change(joined, single)}).`;
@@ -157,14 +156,14 @@ async function testCheckerboard(gl: WebGL2RenderingContext) {
             vec3 id = vec3(1.0, mod(cell.x + cell.y + 40.0, 2.0), ${drift});
             return opUnion(SDF(p.z + 6.0, vec3(0)), SDF(sdBox(p, vec3(1.9, 0.5, 1.9)), id));
         }`,
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material mat = newMaterial(hit.matID);
-            if (hit.matID.x > 0.5) { mat.transmission = 1.0; mat.albedo = vec3(1.0 - hit.matID.y); mat.absorptionCoefficient = 1.0; }
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material mat = newMaterial(); mat.ior = 1.0;
+            if (hit.matID.x > 0.5) { mat.transmission = 1.0; mat.transmissionColor = vec3(1.0 - hit.matID.y); }
             else { mat.albedo = vec3(0.0); mat.emission = vec3(${seen}); }
             return mat;
         }`,
         environment: 'vec3 environment(vec3 direction) { return vec3(0.0); }',
-        nextCutFace: halfUnitCells,
+        nextCellWall: halfUnitCells,
         camera: {position: [6 * x, 6 * y, 6 * z], lookAt: [0, 0, 0], orthoScale: 1, focalLength: 50, sensorHeight: 24, fStop: 0},
     });
     // Walk along straight lines through the board and add up the way through tinted cells.
@@ -180,7 +179,7 @@ async function testCheckerboard(gl: WebGL2RenderingContext) {
         }
         expected += Math.exp(-tinted) / size ** 2;
     }
-    const options = {samples: 32}, gradual = '0.3 * p.x + 0.2 * p.y', found: string[] = [];
+    const options = {maxSamples: 32}, gradual = '0.3 * p.x + 0.2 * p.y', found: string[] = [];
     for (const drift of ['0.0', gradual]) {
         const [light] = mean(await render(gl, board(drift, '1.0'), options));
         expectNear(`Light through a checkerboard of glass with IDs of ${drift}`, light, expected, 0.001);

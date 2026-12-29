@@ -1,12 +1,12 @@
 import {GLResources} from '../ts/gl-resources';
-import type {CameraSettings} from '../path-marcher.js';
+import type {Camera} from '../ts/camera';
 import {makeShaders} from '../ts/shaders';
 import {makeDrawPass} from '../ts/passes/draw';
 import {renderBuckets} from '../ts/render-buckets';
 
-// Use the generated camera rays to intersect three planes perpendicular to the original viewing axis.
+// Two views of a camera that looks down at an angle. Follow its rays to three planes across the viewing axis.
 export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
-    const camera: CameraSettings = {
+    const camera: Camera = {
         position: [50, 50, 50], lookAt: [0, 0, 0], focalLength: 160, sensorHeight: 24, fStop: 96,
         // The registration plane stays at lookAt.
         focusAt: [10, 20, 30],
@@ -30,43 +30,34 @@ export function testCameraRegistration(gl: WebGL2RenderingContext, size = 32) {
         startSample(uv, rayOrigin, rayDirection);
         ${probe}
         out_rgba = result;`);
-    const resolution = {width: size, height: size, aspectRatio: 1, devicePixelRatio: 1};
+    const resolution = {width: size, height: size}, distance = Math.sqrt(7500), spread = 6;
     const [bucket] = renderBuckets(resolution, size);
     const resources = new GLResources(gl);
     try {
-        const draw = makeDrawPass({resources, SHADERS: shaders, resolution, camera, tileSize: size, keepSweepHistory: false});
-        const fb = resources.framebuffer();
-        const distance = Math.sqrt(7500), scale = 24 / 160;
-        const toPixels = size / (scale * distance);
-        function capture(offset: number) {
-            draw.beginView(camera, {offset});
-            const tex = draw.execute({bucket, sample: 1, restoreHistory: false, saveHistory: false});
-            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
-            gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-            gl.readBuffer(gl.COLOR_ATTACHMENT0);
-            const data = new Float32Array(size * size * 4);
-            gl.readPixels(0, 0, size, size, gl.RGBA, gl.FLOAT, data);
-            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-            if (gl.getError() || gl.isContextLost() || !data.every(Number.isFinite)) throw Error('Invalid camera-plane readback');
-            return data;
+        const draw = makeDrawPass({resources, SHADERS: shaders, resolution, camera, stereo: {distance, spread, grid: {columns: 2, rows: 1, aspect: 1}}, tileSize: size, keepSweepHistory: false});
+        const tex = draw.execute({bucket, sample: 1, restoreHistory: false, saveHistory: false}), fb = resources.framebuffer();
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        gl.readBuffer(gl.COLOR_ATTACHMENT0);
+        const data = new Float32Array(size * size * 4);
+        gl.readPixels(0, 0, size, size, gl.RGBA, gl.FLOAT, data);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+        if (gl.getError() || gl.isContextLost() || !data.every(Number.isFinite)) throw Error('Invalid camera-plane readback');
+        // Both views show the same part of the plane at lookAt, squeezed to half of the width.
+        const frame = distance * camera.sensorHeight / camera.focalLength, half = size / 2;
+        let placement = 0, disparity = 0;
+        for (let i = 0; i < size * size; i++) {
+            const x = i % size, y = Math.floor(i / size), eye = x < half ? -spread / 2 : spread / 2;
+            const [across, up, near, far] = data.subarray(i * 4);
+            // How far a ray lands outside of its own pixel.
+            const right = (across / frame + 0.5) * half - x % half, top = (up / frame + 0.5) * size - y;
+            placement = Math.max(placement, -right, right - 1, -top, top - 1);
+            // Halfway to the plane, a view is shifted by half of its place in the row. Twice as far, it's shifted the other way.
+            disparity = Math.max(disparity, Math.abs(near - across / 2 - eye / 2) * 2, Math.abs(far - across * 2 + eye) / 2);
         }
-        const centre = capture(0);
-        let horizontal = 0, vertical = 0, disparityError = 0;
-        for (const offset of [-3, 3]) {
-            const view = capture(offset);
-            for (let i = 0; i < centre.length; i += 4) {
-                horizontal = Math.max(horizontal, Math.abs(view[i] - centre[i]) * toPixels);
-                vertical = Math.max(vertical, Math.abs(view[i + 1] - centre[i + 1]) * toPixels);
-                // At the same pixel, near and far intersections should shift by +offset/2 and -offset.
-                disparityError = Math.max(disparityError,
-                    Math.abs((view[i + 2] - centre[i + 2]) - offset / 2) * toPixels * 2,
-                    Math.abs((view[i + 3] - centre[i + 3]) + offset) * toPixels / 2);
-            }
-        }
-        if (Math.max(horizontal, vertical, disparityError) > 0.001) {
-            throw Error(`Registration drift in pixels: ${horizontal}, ${vertical}, near/far error ${disparityError}`);
-        }
-        return {size, horizontal, vertical, disparityError};
+        // The small lens blurs both a little, because the focus is elsewhere.
+        if (placement > 0.003 || disparity / frame * size > 0.01) throw Error(`Rays land ${placement} pixels outside of their own, and views are ${disparity} units apart from where they belong`);
+        return {size, placement, disparity};
     } finally {
         resources.dispose();
     }

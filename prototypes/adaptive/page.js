@@ -1,5 +1,6 @@
 // Render a scene with even or adaptive sampling, and hand its light, its samples and its time to run.mjs.
-import {CONTEXT_ATTRIBUTES, createRenderer} from '../../src/path-marcher.ts';
+import {createRenderer} from '../../src/path-marcher.ts';
+import {CONTEXT_ATTRIBUTES} from '../../src/ts/context.ts';
 import {artworks} from '../../stress/artworks.js';
 import {film} from '../../docs/scenes/film.js';
 import {images as heroes} from '../../docs/scenes/heroes.js';
@@ -37,16 +38,17 @@ window.renderPicture = async ({name, scale = 0.5, samples, skip = 0, at = [], no
     canvas.width = Math.round(picture.width * scale);
     canvas.height = Math.round(picture.height * scale);
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    // The renderer takes over this context.
     if (skip) startAfter(gl, skip);
     const wanted = new Set(at), frames = {}, marks = [], rounds = [];
     let start, last = 0, submissions = 0;
-    const renderer = createRenderer(gl, {
-        scene: picture.scene, samples, noiseThreshold, passes: ['beauty'], presentation: {displayTransform: film}, ...picture.options, ...options,
-        onProgress: ({sample, tileIndex, tileCount, sweep}) => {
-            last = sample;
+    const renderer = createRenderer(canvas, {
+        scene: picture.scene, maxSamples: samples, noiseThreshold, passes: ['beauty'], displayTransform: film, ...picture.options, ...options,
+        onProgress: ({sweeps}) => {
+            if (noiseThreshold && sweeps > last) rounds.push([sweeps, (performance.now() - start) / 1000]);
+            last = sweeps;
             submissions++;
-            if (noiseThreshold && rounds.length < sweep) rounds.push([sample, (performance.now() - start) / 1000]);
-            if (!noiseThreshold && tileIndex === tileCount - 1 && wanted.delete(sample)) { frames[sample] = renderer.readPasses().beauty; marks.push([sample, (performance.now() - start) / 1000]); }
+            if (!noiseThreshold && wanted.delete(sweeps)) { frames[sweeps] = renderer.readPasses().beauty; marks.push([sweeps, (performance.now() - start) / 1000]); }
         },
     });
     try {

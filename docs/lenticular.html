@@ -65,23 +65,19 @@
 
 <section>
     <h2>Render a print</h2>
-    <div class="code"><pre>import {createRenderer, createStereoFile, stereoSize, CONTEXT_ATTRIBUTES} from '@owmo/path-marcher';
+    <div class="code"><pre>import {createRenderer, createStereoFile} from '@owmo/path-marcher';
 
 const stereo = {
     layout: 'lenticular',
     <i>// The print, in inches, and the pixels per inch that the printer takes</i>
-    width: 11, height: 11, dpi: 720,
+    printWidth: 11, printHeight: 11, dpi: 720,
     <i>// From the eye to the print, in inches</i>
     viewingDistance: 36,
     <i>// The lenses per inch of the sheet, sold as LPI. After a pitch test, use opticalPitch instead</i>
     mechanicalPitch: 40,
 };
 
-Object.assign(canvas, stereoSize(stereo));
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const renderer = createRenderer(gl, {scene, stereo, samples: 1024, progressive: false});
-
-<i>// When the render is complete:</i>
+await createRenderer(canvas, {scene, stereo, progressive: false}).render();
 const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that opens at 11 × 11 inches</i></pre></div>
     <p>The picture is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
     <p><a href="settings.html#stereo">Settings</a> lists the whole config.</p>
@@ -91,7 +87,7 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
     <h2>Find the settings for a sheet</h2>
     <p>Most sheets only come with their size and LPI. That is enough:</p>
     <ul>
-        <li><strong><code>width</code> and <code>height</code>:</strong> the lenses have to run up and down the picture. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
+        <li><strong><code>printWidth</code> and <code>printHeight</code>:</strong> the lenses have to run up and down the picture. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
         <li><strong><code>mechanicalPitch</code>:</strong> the LPI on the label.</li>
         <li><strong><code>viewingDistance</code>:</strong> your choice. Measure from where people will stand, or how far away the print will be held.</li>
         <li><strong><code>opticalPitch</code>:</strong> leave it out at first, then measure it with a <a href="#test">pitch test</a>. It replaces <code>mechanicalPitch</code>.</li>
@@ -149,9 +145,10 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
     renderMethod: 'offline', samples: Infinity,
     fitMode: 'exact', ...stereoSize(stereo), devicePixelRatio: 1,
 });
-attachToEngine(engine, createScene, {stereo, samples: 1024});
+attachToEngine(engine, createScene, {stereo});
 
-<i>// downloadFile comes from '@owmo/path-marcher/save-passes'.</i>
+<i>// stereoSize and createStereoFile come from '@owmo/path-marcher',</i>
+<i>// and downloadFile from '@owmo/path-marcher/save-passes'.</i>
 engine.export = async () =&gt; {
     downloadFile(await createStereoFile(engine.canvas, stereo), 'print.png');
 };</pre></div>

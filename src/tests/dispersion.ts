@@ -97,7 +97,7 @@ export function testDispersion(gl: WebGL2RenderingContext, vertex: string) {
     const report = `${entries} entries from ${shortest.toFixed(0)} to ${longest.toFixed(0)} nm. Average color ${mean.map(v => v.toFixed(4)).join(', ')} ± ${noise.toFixed(4)}. In the wrong part of the spectrum: ${misplaced.map(v => `${(100 * v).toFixed(1)}%`).join(', ')}. `
         + `Index of refraction: ${parts.map(p => `${p.name} ${(p.measured / p.n).toFixed(5)} (expected ${(p.expected / p.n).toFixed(5)})`).join(', ')}. ${enters.toFixed(4)} enters, and red, green and blue cross: ${crossed.map(v => v.toFixed(4)).join(', ')}.`;
     const compiled = (line: string) => makeShaders({
-        surfaceMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); ${line}\n return m; }`,
+        getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); m.ior = 1.0; ${line}\n return m; }`,
     }).pass.draw.includes('#define DISPERSIVE_GLASS');
     const bends = parts.every(p => Math.abs(p.measured - p.expected) / p.n < 2e-4);
     const white = mean.every(value => Math.abs(value - 1) < noise);

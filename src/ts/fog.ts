@@ -1,4 +1,4 @@
-import {glslCount} from './bounce-limits.js';
+import {glslCount} from './bounces.js';
 
 /** Mist that fills the air of a scene. It never fills glass. */
 export interface Fog {

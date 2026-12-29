@@ -1,24 +1,11 @@
-import {makeShaders, takesHit} from '../ts/shaders';
+import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
-const OLD = 'Material getMaterial(vec3 id, int steps, float facingRatio, vec3 point, vec3 normal)';
-
 export function testMaterialHit(gl: WebGL2RenderingContext) {
-    const forms: [string, boolean][] = [
-        ['Material getMaterial(Hit hit) {', true],
-        ['Material  getMaterial( const in Hit h ) {', true],
-        [`${OLD} {`, false],
-        [`// Material getMaterial(Hit hit)\n${OLD} {`, false],
-        [`/* Material getMaterial(Hit hit) */ ${OLD} {`, false],
-    ];
-    for (const [source, expected] of forms) {
-        if (takesHit(source) !== expected) throw Error(`Misread the form of: ${source}`);
-    }
-
     // Rays bounce inside a closed box-like cavity. Record what the material sees at each hit.
     const cavity = {map: 'SDF map(vec3 p) { return SDF(3.0 - length(p), vec3(0)); }', environment: 'vec3 environment(vec3 d) { return vec3(0); }'};
-    const record = (surfaceMaterial: string, output: string, extra: object = {}) => {
-        const {vert: {quad}, pass: {draw}} = makeShaders({...cavity, ...extra, surfaceMaterial}, {maxSurfaceHits: 4});
+    const record = (getMaterial: string, output: string, extra: object = {}) => {
+        const {vert: {quad}, pass: {draw}} = makeShaders({...cavity, ...extra, getMaterial}, {maxBounces: 4});
         return readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
             void main() {
                 startSobol(uvec2(gl_FragCoord.xy), 0u);
@@ -26,18 +13,11 @@ export function testMaterialHit(gl: WebGL2RenderingContext) {
                 out_rgba = ${output};
             }`);
     };
-    const body = 'Material m = newMaterial(ID); m.albedo = 0.5 + 0.4 * normal; m.emission = vec3(0.1) * facingRatio + 0.01 * point; m.metallic = 0.3; return m; }';
-    const older = record(`${OLD} { ${body.replace('ID', 'id')}`, 'path');
-    const newer = record(`Material getMaterial(Hit hit) { vec3 normal = hit.normal, point = hit.point; float facingRatio = hit.facingTotal; ${body.replace('ID', 'hit.matID')}`, 'path');
-    for (let i = 0; i < older.length; i++) {
-        if (Math.abs(older[i] - newer[i]) > 1e-5 * Math.max(1, Math.abs(older[i]))) throw Error(`The two forms disagree: ${older[i]} and ${newer[i]}`);
-    }
-
     // Per-hit values: facing stands alone, facingTotal adds up, bounce counts and steps include the current ray.
     const watch = `vec4 seen[3]; float worst = 0.0; Material getMaterial(Hit hit) {
         if (hit.bounce < 3) seen[hit.bounce] = vec4(hit.facing, hit.facingTotal, float(hit.bounce), float(hit.steps));
         worst = max(worst, abs(hit.facing - dot(-hit.rayDirection, hit.normal)));
-        Material m = newMaterial(hit.matID); m.albedo = vec3(1.0); return m;
+        Material m = newMaterial(); m.ior = 1.0; m.albedo = vec3(1.0); return m;
     }`;
     const hits = [0, 1, 2].map(n => record(watch, `seen[${n}]`));
     const consistency = record(watch, 'vec4(worst)');
@@ -57,7 +37,7 @@ export function testMaterialHit(gl: WebGL2RenderingContext) {
     const glass = record(`float entered = -1.0, left = -1.0; Material getMaterial(Hit hit) {
         if (hit.bounce == 0) entered = float(hit.inside);
         if (hit.bounce == 1) left = float(hit.inside);
-        Material m = newMaterial(hit.matID); m.transmission = 1.0; return m;
+        Material m = newMaterial(); m.ior = 1.0; m.transmission = 1.0; return m;
     }`, 'vec4(entered, left, 0, 0)', {map: 'SDF map(vec3 p) { return SDF(sdSphere(p + vec3(0, 0, 3), 1.9), vec3(0)); }'});
     let through = 0;
     for (let i = 0; i < glass.length; i += 4) {
@@ -66,7 +46,7 @@ export function testMaterialHit(gl: WebGL2RenderingContext) {
         if (glass[i + 1] === 1) through++;
     }
     if (!through) throw Error('No ray passed through the glass ball');
-    return `Both getMaterial forms agree; facing, bounce, steps and inside are right over three bounces (${through} rays through glass).`;
+    return `Facing, bounce, steps and inside are right over three bounces (${through} rays through glass).`;
 }
 
 // Step across n.z = 0, where the automatic direction jumps.

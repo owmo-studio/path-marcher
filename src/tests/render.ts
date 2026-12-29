@@ -1,0 +1,144 @@
+import {createRenderer, type RenderOptions, type RenderProgress} from '../path-marcher.js';
+
+const scene: RenderOptions['scene'] = {
+    map: 'SDF map(vec3 p) { return SDF(sdSphere(p, 1.0), vec3(0)); }',
+    environment: 'vec3 environment(vec3 d) { return d.y > 0.0 ? vec3(1.6, 0.8, 0.4) : vec3(0.0, 0.1, 0.4); }',
+};
+const makeCanvas = (width = 24, height = 16) => Object.assign(document.createElement('canvas'), {width, height});
+
+/** The pixels of the canvas, as they are in a saved file. */
+function look(canvas: HTMLCanvasElement) {
+    const context = Object.assign(document.createElement('canvas'), {width: canvas.width, height: canvas.height}).getContext('2d')!;
+    context.drawImage(canvas, 0, 0);
+    return context.getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+async function expectError(run: () => unknown, pattern: RegExp) {
+    let message = 'no error';
+    try {
+        await run();
+    } catch (error) {
+        message = error instanceof Error ? error.message : String(error);
+    }
+    if (!pattern.test(message)) throw Error(`Expected ${pattern}, received "${message}"`);
+}
+
+function expectSame(label: string, actual: ArrayLike<number>, expected: ArrayLike<number>, tolerance = 0) {
+    if (actual.length !== expected.length) throw Error(`${label}: received ${actual.length} values, expected ${expected.length}`);
+    for (let i = 0; i < expected.length; i++) if (!(Math.abs(actual[i] - expected[i]) <= tolerance)) throw Error(`${label}: value ${i} is ${actual[i]}, expected ${expected[i]}`);
+}
+
+/** render() draws everything, hands over the passes, cleans up, and leaves the picture on the canvas. */
+async function testRender() {
+    const canvas = makeCanvas(), renderer = createRenderer(canvas, {scene, maxSamples: 6, tileSize: 10, passes: ['beauty', 'normal']});
+    const rendering = renderer.render();
+    if (renderer.render() !== rendering) throw Error('A second render() started over');
+    const passes = await rendering, picture = look(canvas);
+    if (passes.width !== 24 || passes.height !== 16 || passes.samples !== 6 || !passes.beauty || !passes.normal) throw Error(`Wrong passes: ${Object.keys(passes)}, ${passes.samples} samples`);
+    if (picture.every((value, i) => i < 4 || value === picture[i % 4])) throw Error('The canvas holds no picture');
+
+    // The same as calling step() until it's done.
+    const other = makeCanvas(), stepped = createRenderer(other, {scene, maxSamples: 6, tileSize: 10, passes: ['beauty', 'normal']});
+    while (!stepped.step()) await new Promise(resolve => setTimeout(resolve));
+    expectSame('beauty of render()', passes.beauty!, stepped.readPasses().beauty!);
+    expectSame('canvas of render()', picture, look(other));
+    stepped.dispose();
+
+    // What needs the GPU's memory says why it can't work any more, but changed light can still be shown.
+    await expectError(() => renderer.readPasses(), /render\(\) has finished and cleaned up. It returns the passes/);
+    await expectError(() => renderer.step(), /render\(\) has finished/);
+    renderer.present(new Float32Array(passes.beauty!.length));
+    if (!look(canvas).every((value, i) => value === (i % 4 === 3 ? 255 : 0))) throw Error('Black light was not shown');
+    renderer.present(passes.beauty!);
+    expectSame('picture shown again', look(canvas), picture);
+    await expectError(() => renderer.present(new Float32Array(4 * 24 * 8), {height: 8}), /after render\(\), pass the light of the whole canvas/);
+    renderer.dispose();
+
+    // Without any passes, there is still something to read: the size and the samples.
+    const {samples, beauty} = await createRenderer(canvas, {scene, maxSamples: 3}).render();
+    if (samples !== 3 || beauty) throw Error(`A render without passes gave ${samples} samples`);
+
+    // It ends when something goes wrong, and frees the canvas for the next one.
+    const stopped = createRenderer(canvas, {scene, maxSamples: 6, tileSize: 10});
+    await expectError(() => { const ending = stopped.render(); stopped.dispose(); return ending; }, /dispose\(\) stopped the render/);
+    const failing = createRenderer(canvas, {scene, maxSamples: 6, passes: ['beauty'], exportEvery: 2, onExport() { throw Error('disk full'); }});
+    await expectError(() => failing.render(), /^disk full$/);
+    await expectError(() => failing.step(), /disposed/);
+    await createRenderer(canvas, {scene, maxSamples: 6, tileSize: 10}).render();
+    expectSame('picture after failures', look(canvas), picture);
+}
+
+/** `done` only grows and ends at 1. `sweeps` follows how often the picture as a whole was drawn, whatever the order. */
+async function testProgress() {
+    const canvas = makeCanvas(32, 32);
+    // Half of the picture is an even sky, which is clean early.
+    const halfClean = {...scene, camera: {position: [0, 1.2, 4] as [number, number, number], lookAt: [0, 1.2, 0] as [number, number, number]}};
+    for (const [label, options, last] of [
+        ['progressive', {maxSamples: 20}, 20], ['tile by tile', {maxSamples: 20, progressive: false}, 20],
+        ['adaptive', {maxSamples: 200, minSamples: 16}, 200], ['adaptive, tile by tile', {maxSamples: 200, minSamples: 16, progressive: false}, 200],
+    ] as [string, RenderOptions, number][]) {
+        const seen: RenderProgress[] = [];
+        await createRenderer(canvas, {scene: halfClean, tileSize: 16, ...options, onProgress: progress => seen.push(progress)}).render();
+        for (const [i, {done, sweeps}] of seen.entries()) {
+            const before = seen[i - 1] ?? {done: 0, sweeps: 0};
+            if (!(done >= before.done && done <= 1 && Number.isInteger(sweeps) && sweeps >= before.sweeps)) throw Error(`${label}: progress went from ${JSON.stringify(before)} to ${JSON.stringify(seen[i])}`);
+        }
+        const end = seen[seen.length - 1];
+        if (end.done !== 1 || (last === 20 ? end.sweeps !== 20 : end.sweeps < 16 || end.sweeps > last)) throw Error(`${label}: ended with ${JSON.stringify(end)}`);
+        const middle = seen[seen.length >> 1];
+        if (last === 20 && Math.abs(middle.sweeps - 10) > 2) throw Error(`${label}: ${middle.sweeps} of 20 sweeps halfway`);
+    }
+}
+
+/** The renderer makes the context and sets the size, so that a page only needs a canvas. */
+async function testCanvas(gl: WebGL2RenderingContext) {
+    await expectError(() => createRenderer(gl as unknown as HTMLCanvasElement), /needs a canvas/);
+    const flat = makeCanvas();
+    flat.getContext('2d');
+    await expectError(() => createRenderer(flat), /a canvas without another kind of context/);
+    const careless = makeCanvas();
+    careless.getContext('webgl2');
+    await expectError(() => createRenderer(careless), /without preserveDrawingBuffer/);
+
+    const canvas = makeCanvas(5, 5);
+    createRenderer(canvas, {stereo: {layout: 'side-by-side', width: 48, height: 20}}).dispose();
+    if (canvas.width !== 48 || canvas.height !== 20) throw Error(`The canvas of a side-by-side image has ${canvas.width} × ${canvas.height} pixels`);
+    const region = {x: 24, y: 0, width: 24, height: 20, fullWidth: 48, fullHeight: 20};
+    createRenderer(canvas, {stereo: {layout: 'side-by-side', width: 48, height: 20}, region}).dispose();
+    if (Number(canvas.width) !== 24) throw Error(`The canvas of a region is ${canvas.width} pixels wide`);
+}
+
+/** Names from version 1.6 and before stop the render and say what to use now. */
+async function testOldNames(canvas: HTMLCanvasElement) {
+    const material = (line: string) => ({scene: {getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); ${line} return m; }`}});
+    const cases: [object, RegExp][] = [
+        [{samples: 8}, /^samples is now maxSamples/],
+        [{bounceLimits: {rouletteDepth: 2}}, /bounceLimits.rouletteDepth is now minBounces/],
+        [{marchLimits: {}}, /^marchLimits is now rayMarching/],
+        [{rayMarching: {cutFaceReach: 8}}, /^rayMarching.cutFaceReach is now cellWallReach/],
+        [{presentation: {}}, /^presentation is gone. Pass displayTransform/],
+        [{printView: {}}, /^printView is gone. stereo/],
+        [{samplesPerDraw: 8}, /^samplesPerDraw is gone/],
+        [{defines: {DEBUG_DRAW_NORMALS: true}}, /^defines.DEBUG_DRAW_NORMALS is now debugView: 'normals'/],
+        [{scene: {surfaceMaterial: ''}}, /surfaceMaterial is now getMaterial/],
+        [{scene: {nextCutFace: ''}}, /nextCutFace is now nextCellWall/],
+        [material('m.specularTint = vec3(1.0);'), /specularTint is now specularColor/],
+        [material('m.absorptionCoefficient = 1.0;'), /absorptionCoefficient is now absorption. transmissionColor/],
+        [material('m = newMaterial(hit.matID);'), /newMaterial\(\) takes no material ID/],
+        [material('m.albedo = m.matID;'), /Use hit.matID/],
+        [{scene: {getMaterial: 'Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) { return newMaterial(); }'}}, /needs the form Material getMaterial\(Hit hit\)/],
+        [{scene: {nextCellWall: 'float nextCutFace(vec3 p, vec3 d) { return 1.0; }'}}, /nextCutFace is now nextCellWall/],
+        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3((gl_FragCoord.xy + uRegionCorner) / uFullSize, 0.0); }'}, /placeInImage\(\)/],
+    ];
+    for (const [options, pattern] of cases) await expectError(() => createRenderer(canvas, options).dispose(), pattern);
+    return cases.length;
+}
+
+export async function testRendering(gl: WebGL2RenderingContext) {
+    await testRender();
+    await testProgress();
+    await testCanvas(gl);
+    const names = await testOldNames(gl.canvas as HTMLCanvasElement);
+    if (gl.getError() !== gl.NO_ERROR) throw Error('render() raised a WebGL error');
+    return `render() gives the passes and the same picture as step(), cleans up, and reports its progress. The canvas needs no setup, and ${names} old names say what to use now.`;
+}

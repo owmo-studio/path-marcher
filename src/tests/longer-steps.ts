@@ -1,4 +1,4 @@
-import type {MarchLimits} from '../ts/march-limits';
+import type {RayMarching} from '../ts/ray-marching';
 import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
@@ -9,7 +9,7 @@ const map = `SDF map(vec3 p) {
     return SDF(min(d, sdBox(p - vec3(-2, 0.7, -1), vec3(0.7))), vec3(0));
 }`;
 
-function march(gl: WebGL2RenderingContext, limits: MarchLimits, probe: string, scene = map) {
+function march(gl: WebGL2RenderingContext, limits: RayMarching, probe: string, scene = map) {
     const {vert: {quad}, pass: {draw}} = makeShaders({map: scene}, {maxSteps: 8192, ...limits});
     return readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
         void main() {

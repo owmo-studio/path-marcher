@@ -1,7 +1,7 @@
 #include <sdf>
 
 #include <materials>
-#include <surfaceMaterial>
+#include <getMaterial>
 
 #include <random>
 
@@ -47,13 +47,12 @@ void finishSample(vec4 result, inout vec4 average) {
     if (any(equal(floatBitsToUint(result.rgb) & 0x7f800000u, uvec3(0x7f800000u)))) clearSplit();
     averageSplit();
 #endif
-    average += (finiteSample(result) - average) / float(CURRENT_SAMPLE);
+    average += (finiteSample(result) - average) / float(uSample);
 #ifdef RECORDS_LANDING
     averageLanded();
 #endif
 }
 
-#ifndef MARCH_CHUNK
 vec4 render(in vec4 average) {
     vec2 uv;
     vec3 rayOrigin, rayDirection;
@@ -61,75 +60,3 @@ vec4 render(in vec4 average) {
     finishSample(pathTrace(rayOrigin, rayDirection), average);
     return average;
 }
-#else
-// A GPU works on neighboring pixels together, and each step takes as long as the slowest of them. If every pixel
-// finished its march before any could go on, many would wait most of the time. So march a few steps at a time, let
-// the rays that are done bounce, and start the next sample as soon as a path ends. The neighbors then wait for every
-// bounce instead, which costs more than it saves where bounces are slow, such as between many lamps. Fog never gets
-// here, because the renderer gives those scenes one sample per draw.
-vec4 render(in vec4 average) {
-    Path path;
-    bool goesOn = false;
-    March march;
-    vec3 from, toward;
-    float limit;
-    march.over = true;
-#ifdef LIGHT_COUNT
-    LightCheck check;
-    bool checking = false; // whether this march is a light check rather than the path's own ray
-#else
-    const bool checking = false;
-#endif
-    // This always ends long before the count does. The count shows graphics drivers that it ends.
-    for (int turn = 0; turn < 0x7fffffff; ++turn) {
-        if (march.over) {
-#ifdef LIGHT_COUNT
-            if (checking) {
-                from = check.point;
-                toward = check.toward;
-                limit = check.limit;
-            } else
-#endif
-            {
-                if (!goesOn) {
-                    vec2 uv;
-                    startSample(uv, from, toward);
-                    path = startPath(from, toward);
-                }
-                aimPath(path);
-                from = path.origin;
-                toward = path.direction;
-                limit = path.limit;
-            }
-            march = startMarch(from, toward, limit, !checking && path.trace.isRefracted);
-        }
-        if (!march.over) for (int i = 0; i < MARCH_CHUNK; ++i) {
-            march.over = !marchStep(march, from, toward, !checking);
-            if (march.over) break;
-        }
-        if (!march.over) continue;
-
-        Ray ray = finishMarch(march, from, toward, limit, !checking);
-#ifdef LIGHT_COUNT
-        if (checking) {
-            addChecked(path, finishCheck(check, ray));
-            checking = false;
-        } else {
-            goesOn = followPath(path, ray);
-            if (ANY_DRAWN && path.checkWeight != vec3(0.0)) {
-                checking = startCheck(check, path.trace.checkFrom, path.trace.checkToward, false);
-                if (checking) continue;
-                addChecked(path, check.radiance);
-            }
-        }
-#else
-        goesOn = followPath(path, ray);
-#endif
-        if (!goesOn) {
-            finishSample(pathResult(path), average);
-            if (++laterSamples >= uSampleCount) break;
-        }
-    }
-    return average;
-}
-#endif
