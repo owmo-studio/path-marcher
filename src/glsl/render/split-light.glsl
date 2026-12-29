@@ -59,8 +59,8 @@ void splitHit(vec3 emitted, vec3 walked, bool refracted) {
 }
 
 void averageLight(inout vec4 average, vec3 light) {
-    if (CURRENT_SAMPLE == 1) average = vec4(0.0);
-    average += (vec4(light, 0.0) - average) / float(CURRENT_SAMPLE);
+    if (uSample == 1) average = vec4(0.0);
+    average += (vec4(light, 0.0) - average) / float(uSample);
 }
 
 #include <splitImages>

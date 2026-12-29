@@ -5,8 +5,6 @@ uniform float uSensorHeight;
 uniform float uApertureRadius;
 uniform float uFocusDistance;
 uniform float uOrthoScale;
-uniform float uViewOffset;
-uniform float uFilmShift;
 uniform float uViewDistance; // from the camera to the paper or the screen
 uniform vec3 uLens; // columns under a lens, left edge of the first lens, and distance between viewpoints a whole lens apart
 uniform float uLensViews; // separate views under a lens, or 0 for a viewpoint of its own for every column
@@ -62,8 +60,8 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     // uv spans one image height vertically. Map it onto the image plane at unit distance.
     vec2 film = uv * (uSensorHeight / uFocalLength);
     // Translate the eye along the image axis. The opposite film shift keeps the paper or the screen in place.
-    vec3 eye = uCameraPosition + right * (uViewOffset + stereoOffset);
-    film.x += uFilmShift - stereoOffset / uViewDistance;
+    vec3 eye = uCameraPosition + right * stereoOffset;
+    film.x -= stereoOffset / uViewDistance;
     vec3 direction = mat3(right, up, -forward) * normalize(vec3(film, -1.0));
     if (uApertureRadius <= 0.0) {
         rayOrigin = eye;

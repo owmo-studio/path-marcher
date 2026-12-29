@@ -12,6 +12,19 @@ interface Params {
 export declare const makeViewPass: ({ resources, SHADERS, region: shown }: Params) => {
     /** Show a beauty pass that the host hands back, one tile at a time as in a render, then post-process it all. */
     showBeauty(beauty: Float32Array, region: PassRegion, buckets: RenderTile[]): void;
+    /** Put a tile of light into the image without showing it yet. */
+    develop: (bucket: RenderTile, texture: WebGLTexture) => {
+        x: number;
+        y: number;
+        resolution: {
+            width: number;
+            height: number;
+        };
+    };
+    /** The same for the whole canvas. */
+    developAll(light: WebGLTexture): void;
+    /** Show the image as it is now. */
+    showAll(): void;
     execute: (bucket: RenderTile, texture: WebGLTexture, sweepComplete: boolean) => void;
     finishPreview: () => void;
 };

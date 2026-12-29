@@ -1,6 +1,6 @@
 // Shapes: join, cut, round, repeat and bend.
 import {backdrop} from './ball.js';
-import {dial, float, panel, still} from './tools.js';
+import {dial, float, still} from './tools.js';
 
 const studio = (code, colors, {helpers = '', camera} = {}) => ({
     map: `${backdrop}${helpers}
@@ -9,10 +9,10 @@ SDF map(vec3 p) {
     SDF scene = shape(p);
     return opUnion(SDF(backdrop(p), vec3(-1.0)), scene);
 }`,
-    surfaceMaterial: `
+    getMaterial: `
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
-    if (hit.matID.x < -0.5) { mat.albedo = vec3(0.56, 0.54, 0.5); mat.roughness = 0.95; return mat; }
+    Material mat = newMaterial();
+    if (hit.matID.x < -0.5) { mat.albedo = vec3(0.56, 0.54, 0.5); mat.ior = 1.0; mat.roughness = 0.95; return mat; }
     ${colors}
     mat.ior = 1.45;
     mat.roughness = 0.4;
@@ -20,8 +20,8 @@ Material getMaterial(Hit hit) {
 }`,
     environment: `vec3 environment(vec3 direction) { return vec3(0.5, 0.52, 0.56) * (0.55 + 0.6 * max(direction.y, 0.0)); }`,
     lights: [
-        panel({center: [-4.6, 5, 4], toward: [0, 0.8, 0], width: 2.4, height: 2.4, feather: 0.2, radiance: [27, 25.4, 23]}),
-        panel({center: [5, 2.8, 0], toward: [0, 1, 0], width: 1, height: 3.4, feather: 0.3, radiance: [9, 9.7, 11]}),
+        {type: 'rect', position: [-4.6, 5, 4], lookAt: [0, 0.8, 0], width: 2.4, height: 2.4, feather: 0.2, emission: [27, 25.4, 23]},
+        {type: 'rect', position: [5, 2.8, 0], lookAt: [0, 1, 0], width: 1, height: 3.4, feather: 0.3, emission: [9, 9.7, 11]},
     ],
     camera: camera ?? {position: [0, 2.2, 7.4], lookAt: [0, 0.95, 0], focalLength: 54, sensorHeight: 24, fStop: 0},
 });

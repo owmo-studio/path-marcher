@@ -13,7 +13,7 @@ description: Set up a project, build a scene with shapes, materials and lights, 
     <sh>
 mkdir my-scene && cd my-scene
 npm init -y
-npm install vite git+https://github.com/owmo-studio/path-marcher.git#v{version}
+npm install vite git+https://github.com/owmo-studio/path-marcher.git{tag}
 </sh>
     <p>Add two files. The <code>width</code> and <code>height</code> of the canvas set the image size in pixels.</p>
     <h3>index.html</h3>
@@ -22,18 +22,12 @@ npm install vite git+https://github.com/owmo-studio/path-marcher.git#v{version}
 &lt;script type="module" src="main.js"&gt;&lt;/script&gt;</pre></div>
     <h3>main.js</h3>
     <js>
-import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
+import {createRenderer} from '@owmo/path-marcher';
 
 const canvas = document.querySelector('canvas');
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
 const scene = {};
-const renderer = createRenderer(gl, {scene, samples: 256});
-
-function draw() {
-    if (renderer.step()) renderer.dispose();   // finished
-    else requestAnimationFrame(draw);
-}
-draw();
+const renderer = createRenderer(canvas, {scene, maxSamples: 256});
+await renderer.render();
 </js>
     <p>Start the server and open the URL it prints.</p>
     <sh>npx vite</sh>
@@ -55,7 +49,7 @@ draw();
 
 <demo name="first-material" title="Assign materials">
         <p><code>getMaterial</code> runs at every surface hit and returns the material at that point. Compare <code>hit.matID</code> to select a shape. See <a href="materials.html">Materials</a>.</p>
-        <p>The scene is now <code>{map, camera, surfaceMaterial}</code>.</p>
+        <p>The scene is now <code>{map, camera, getMaterial}</code>.</p>
 </demo>
 
 <demo name="first-light" title="Add lights">
@@ -65,7 +59,7 @@ draw();
 
 <section>
     <h2>Save the image</h2>
-    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, raise <code>samples</code> to 1,024 or more. See <a href="clean-images.html">Reducing noise</a>.</p>
+    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, leave out <code>maxSamples</code>. The default is 1,024. See <a href="clean-images.html">Reducing noise</a>.</p>
     <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="camera.html#display">Camera</a> page.</p>
 </section>
 

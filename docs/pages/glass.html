@@ -10,22 +10,35 @@ description: Clear, tinted, frosted and cloudy glass, dispersion, and glass that
 
 <section>
     <h2>Clear glass</h2>
-    <p><code>transmission</code> sets how much light passes through the surface. <code>ior</code>, the index of refraction, sets how much it bends. Both are required: at the default <code>ior</code> of 1, glass is invisible.</p>
+    <p><code>transmission</code> sets how much light passes through the surface. The default material is rough, so set <code>roughness</code> to 0 as well for clear glass.</p>
     <glsl>
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     mat.transmission = 1.0;   // 1 is fully transparent
-    mat.ior = 1.5;            // 1.5 glass, 1.33 water, 2.42 diamond
     mat.roughness = 0.0;      // polished
-    mat.albedo = vec3(1.0);   // no tint
     return mat;
 }
 </glsl>
     <p>The examples below add their lines to this material, before <code>return mat;</code>.</p>
 </section>
 
-<demo name="glass-tint" title="Tint">
-        <p><code>albedo</code> sets the color. <code>absorptionCoefficient</code> sets how much light the glass absorbs per scene unit, so thick parts are darker than thin ones.</p>
+<section id="glass-steps">
+    <h2>From a grey ball to colored glass</h2>
+    <p>The default material is a solid, neutral grey. Each line changes one thing about it.</p>
+    <glsl>
+Material mat = newMaterial();                    // a solid grey ball
+mat.transmission = 1.0;                          // frosted glass
+mat.roughness = 0.0;                             // clear glass
+mat.transmissionColor = vec3(0.25, 0.8, 0.62);   // green glass
+mat.absorption = 3.0;                            // a stronger green
+</glsl>
+    <p><code>ior</code>, the index of refraction, sets how much light bends. The default of 1.5 is glass. Water is 1.33, and diamond is 2.42.</p>
+    <p><code>albedo</code> doesn’t affect glass. It colors the part of the light that doesn’t pass through, if <code>transmission</code> is below 1.</p>
+</section>
+
+<demo name="glass-tint" title="Colored glass">
+        <p><code>transmissionColor</code> sets the color. The glass absorbs light along the way, so thick parts are darker than thin ones.</p>
+        <p><code>absorption</code> sets how strongly it does that per scene unit. 2 gives the same color in half the thickness, and 0 gives clear glass.</p>
 </demo>
 
 <demo name="glass-frost" title="Frosted glass">
@@ -54,16 +67,19 @@ Material getMaterial(Hit hit) {
     <h2>Performance</h2>
     <p>Glass is one of the slowest materials to render. <code>roughness</code>, <code>cloudiness</code> and <code>dispersion</code> each add more noise, so use the lowest values that give the intended look.</p>
     <p>Larger lights reduce the noise, because paths inside glass rarely reach small ones. The <a href="speed.html#cost">Performance page</a> compares glass with other features.</p>
+    <p>If glass stays grainy while the rest of the image is clean, raise <code>maxSamples</code> to 8,192. The clean parts <a href="clean-images.html#noise-threshold">stop early</a>, so the extra time goes to the glass.</p>
 </section>
 
 <section>
     <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t bend or reflect light.</td></tr>
+            <tr><td><strong>The glass is invisible</strong></td><td>Set <code>ior</code> above 1. At 1, glass doesn’t bend or reflect light.</td></tr>
             <tr><td><strong>A shape that touches glass is black or invisible</strong></td><td>Join the shapes with <code>opUnion</code> instead of <code>min</code>, and give them different material IDs. If one is inside the other, join the inner one last.</td></tr>
             <tr><td><strong>Bright dots around the glass</strong></td><td>Glass focuses light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
-            <tr><td><strong>The tint is too strong or too weak</strong></td><td><code>absorptionCoefficient</code> applies per scene unit, so larger objects need a lower value.</td></tr>
+            <tr><td><strong>The glass is frosted</strong></td><td>Set <code>roughness</code> to 0. The default is 0.7.</td></tr>
+            <tr><td><strong>The color is too strong or too weak</strong></td><td><code>absorption</code> applies per scene unit. Lower it for larger objects, and raise it for smaller ones.</td></tr>
+            <tr><td><strong>The color has no effect</strong></td><td>Set <code>transmissionColor</code>. <code>albedo</code> doesn’t color glass.</td></tr>
         </tbody>
     </table></div>
 </section>

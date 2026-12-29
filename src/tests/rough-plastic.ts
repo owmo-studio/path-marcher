@@ -24,7 +24,7 @@ export function testRoughPlastic(gl: WebGL2RenderingContext) {
             float widths[${roughness.length}] = ${floats(roughness)};
             float angles[${angles.length}] = ${floats(angles.map(angle => angle * Math.PI / 180))};
             float r = widths[cell % ${roughness.length}u], angle = angles[cell / ${columns}u];
-            Material m = newMaterial();
+            Material m = newMaterial(); m.ior = 1.0;
             m.albedo = vec3(1.0);
             switch (cell / ${roughness.length}u % ${names.length}u) {
                 ${names.map((name, kind) => `case ${kind}u: ${materials[name]} break;`).join('\n                ')}

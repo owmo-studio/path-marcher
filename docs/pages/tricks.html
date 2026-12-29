@@ -78,7 +78,7 @@ description: View-dependent colors, thin films, patterns, layers and per-bounce 
     <p>A material ID can be any number, and <code>opUnionSmooth</code> interpolates it across the seam. The result can blend one material into another.</p>
     <glsl>
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     float blend = hit.matID.x;   // 0 on one shape, 1 on the other
     mat.albedo = mix(vec3(0.1, 0.34, 0.34), vec3(0.85, 0.3, 0.14), blend);
     mat.roughness = mix(0.2, 0.8, blend);
@@ -102,7 +102,7 @@ const palette = `
 vec3 palette(float t) {
     return 0.5 + 0.5 * cos(TAU * (t + vec3(0.0, 0.33, 0.67)));
 }`;
-const renderer = createRenderer(gl, {scene, samples: 256, glslLibrary: palette});
+const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
 </js>
-    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>surfaceMaterial</code>.</p>
+    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>getMaterial</code>.</p>
 </section>

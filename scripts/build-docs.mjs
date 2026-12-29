@@ -10,7 +10,7 @@
 //   <demo name="glass-tint" title="Tint">…    a section: text and code beside a picture or a slider
 //   <glsl>…</glsl>  <js>…</js>  <sh>…</sh>    code
 //   <scene-code name="first-map">             the code of one picture
-//   <helper name="panel">                     a whole helper or file from docs/scenes
+//   <helper name="film">                      a whole helper or file from docs/scenes
 //   <studies>, <setups>                       the shader balls and the lighting setups
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -20,10 +20,11 @@ import {setups} from '../docs/scenes/lighting.js';
 import {engineProgram, firstProgram} from '../docs/scenes/start.js';
 import {studies} from '../docs/scenes/studies.js';
 import {knotMap} from '../docs/scenes/textures.js';
-import {panel} from '../docs/scenes/tools.js';
 
 const docs = fileURLToPath(new URL('../docs/', import.meta.url));
 const {version} = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url)));
+// The pages describe the newest code. Until that has a version, they install it without one.
+const unreleased = /^## Unreleased$/m.test(fs.readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'));
 const repository = 'https://github.com/owmo-studio/path-marcher';
 
 const sections = [
@@ -77,7 +78,7 @@ function demo(name) {
     };
 }
 
-const helpers = {panel: String(panel), film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
+const helpers = {film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
 
 const gallery = groups => groups.map(({group, list}) => `<section>
     <h2>${group}</h2>
@@ -114,7 +115,7 @@ ${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}
         .replace(/<sh>([\s\S]*?)<\/sh>/g, (_, text) => code(escape(trim(text))))
         .replace('<studies>', () => gallery(studies))
         .replace('<setups>', () => gallery(setups))
-        .replaceAll('{version}', version);
+        .replaceAll('{tag}', unreleased ? '' : `#v${version}`);
 }
 
 const pages = Object.fromEntries(order.map(name => {

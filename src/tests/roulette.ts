@@ -1,10 +1,10 @@
-import type {BounceLimits} from '../path-marcher.js';
+import type {Bounces} from '../ts/bounces';
 import pathTrace from '../glsl/render/path-trace.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
 import {assembleShader} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
-function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
+function rouletteFragment(enabled: boolean, depthProbe?: Bounces) {
     const map = 'SDF map(vec3 p) { return SDF(max(p.z, -1.0 - p.z), vec3(0)); }';
     const observed = bsdf.replace('vec4 BSDF(', 'vec4 materialSample(') + `
         vec4 BSDF(vec3 incoming, out vec3 outgoing, inout Ray ray, in Material mat, inout Trace trace) {
@@ -37,7 +37,7 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
             m.albedo = vec3(0);
             m.ior = 1.5;
             m.roughness = 0.0;
-            m.absorptionCoefficient = 0.0;
+            m.absorption = 0.0;
             m.subsurfaceColor = vec3(0.6);
             m.subsurfaceRadius = vec3(0.3);
             m.subsurface = control == 0 ? 1.0 : 0.0;
@@ -57,19 +57,19 @@ function rouletteFragment(enabled: boolean, depthProbe?: BounceLimits) {
                 // Flag glass paths that transmitted at entry and reached the next interface.
                 out_rgba = vec4(rgb, control == 1 && firstWeight > 0.4 && firstWeight < 0.5 ? float(hits) : firstWeight);
             }
-        }`, {...(depthProbe ?? {rouletteDepth: 1, maxSurfaceHits: 4}), modules: {map, bsdf: observed,
+        }`, {...(depthProbe ?? {minBounces: 1, maxBounces: 4}), modules: {map, bsdf: observed,
             pathTrace: pathTrace.replace('if (survival < 1.0) {', 'if (survival < 1.0) { sampledRoulette = true;')}});
 }
 
-function testBounceLimits(gl: WebGL2RenderingContext, vertex: string) {
-    const cases: [BounceLimits, number, number][] = [
+function testBounces(gl: WebGL2RenderingContext, vertex: string) {
+    const cases: [Bounces, number, number][] = [
         [{}, 4, 64],
-        [{maxSurfaceHits: 5}, 4, 5],
-        [{rouletteDepth: 1, maxSurfaceHits: 2}, 1, 2],
-        [{rouletteDepth: 2, maxSurfaceHits: 3}, 2, 3],
-        [{rouletteDepth: 2, maxSurfaceHits: 4}, 2, 4],
-        [{rouletteDepth: 8, maxSurfaceHits: 8}, 8, 8],
-        [{rouletteDepth: 6, maxSurfaceHits: 2}, 2, 2],
+        [{maxBounces: 5}, 4, 5],
+        [{minBounces: 1, maxBounces: 2}, 1, 2],
+        [{minBounces: 2, maxBounces: 3}, 2, 3],
+        [{minBounces: 2, maxBounces: 4}, 2, 4],
+        [{minBounces: 8, maxBounces: 8}, 8, 8],
+        [{minBounces: 6, maxBounces: 2}, 2, 2],
     ];
     for (const [limits, first, last] of cases) {
         const pixels = readMaterialSamples(gl, vertex, rouletteFragment(true, limits));
@@ -88,7 +88,7 @@ function testBounceLimits(gl: WebGL2RenderingContext, vertex: string) {
 export function testRoulette(gl: WebGL2RenderingContext, vertex: string) {
     const off = readMaterialSamples(gl, vertex, rouletteFragment(false), 64);
     const on = readMaterialSamples(gl, vertex, rouletteFragment(true), 64);
-    const failures: string[] = [], lines: string[] = [testBounceLimits(gl, vertex)];
+    const failures: string[] = [], lines: string[] = [testBounces(gl, vertex)];
     for (const [control, label] of ['IOR 1.5 subsurface slab', 'clear glass', 'zero', 'unit'].entries()) {
         let paths = 0, offSum = 0, onSum = 0, delta2 = 0, bright = 0, wrongBright = 0;
         let entries = 0, culled = 0, brightOff = 0, brightOn = 0;

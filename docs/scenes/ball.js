@@ -1,6 +1,6 @@
 // The shader ball. One shape with a bit of everything: broad and tight curves, flat faces, sharp and
 // soft edges, a corner that catches bounced light, and thick and thin parts.
-import {FRESH, panel, SOFTEN, SPREAD} from './tools.js';
+import {FRESH, SOFTEN, SPREAD} from './tools.js';
 
 export const ballShape = `
 float hexPrism(vec3 p, float radius, float halfHeight) {
@@ -57,9 +57,9 @@ SDF map(vec3 p) {
 }`;
 
 export const softboxes = [
-    panel({center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0], width: 3.2, height: 3.2, rounded: 0.15, feather: 0.15, radiance: [11, 10.6, 10]}),
-    panel({center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0], width: 0.9, height: 3.6, rounded: 0.3, feather: 0.2, radiance: [13, 13.5, 14.5]}),
-    panel({center: [0.6, 6.2, -1.0], toward: [0, 0.5, -0.6], width: 4, height: 1.6, rounded: 0.3, feather: 0.3, radiance: [5, 5.1, 5.4]}),
+    {type: 'rect', position: [-4.2, 4.6, 3.4], lookAt: [0, 1.2, 0], width: 3.2, height: 3.2, rounded: 0.15, feather: 0.15, emission: [11, 10.6, 10]},
+    {type: 'rect', position: [4.6, 2.6, -0.6], lookAt: [0, 1.4, 0], width: 0.9, height: 3.6, rounded: 0.3, feather: 0.2, emission: [13, 13.5, 14.5]},
+    {type: 'rect', position: [0.6, 6.2, -1.0], lookAt: [0, 0.5, -0.6], width: 4, height: 1.6, rounded: 0.3, feather: 0.3, emission: [5, 5.1, 5.4]},
 ];
 
 /**
@@ -70,7 +70,7 @@ export function ball(code, scene = {}, floor = '0.5, 0.49, 0.475') {
     const name = code.match(/Material (\w+)\(Hit hit\)/)[1];
     return {
         map,
-        surfaceMaterial: `${code}
+        getMaterial: `${code}
 
 ${SPREAD}
 Material getMaterial(Hit hit) {
@@ -82,8 +82,9 @@ Material getMaterial(Hit hit) {
         return mat;
     }
     spread = true;
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     mat.albedo = vec3(${floor});
+    mat.ior = 1.0;
     mat.roughness = 0.9;
     return mat;
 }`.replace(name === 'getMaterial' ? 'Material getMaterial(Hit hit)' : '\0', 'Material ballMaterial(Hit hit)'),

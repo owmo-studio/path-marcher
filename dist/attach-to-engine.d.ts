@@ -30,5 +30,5 @@ export interface AttachedRenderer {
     readonly renderer: Renderer;
 }
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
-export declare function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions): AttachedRenderer;
+export declare function attachToEngine(engine: EngineHost, createScene: () => Scene, options?: AdapterOptions): AttachedRenderer;
 export {};

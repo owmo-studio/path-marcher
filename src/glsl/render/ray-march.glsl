@@ -28,7 +28,7 @@ Ray newRay() {
 #include <sdf>
 
 #include <map>
-#include <cutFace>
+#include <nextCellWall>
 #include <sceneBounds>
 
 // 32-bit floats get coarser with distance: beyond 1,024 units, neighbors are more than EPSILON
@@ -142,7 +142,7 @@ struct March {
 #ifdef LONGER_STEPS
     float slope;     // how fast the clearance has been changing along the ray, from -1 to 1
 #endif
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     // The next cell plane on this ray, and the point just before the plane that the last step crossed.
     float nextFaceDist, beforeFace;
     vec4 cut;        // for a surface that a plane cuts off, the way it faces and a point beyond it
@@ -164,7 +164,7 @@ March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool inside) {
 #ifdef LONGER_STEPS
     march.slope = -1.0;
 #endif
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     march.nextFaceDist = march.beforeFace = -1.0;
     march.cut = vec4(0.0);
 #endif
@@ -207,7 +207,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     if (march.inside && clearance > 0.0) {
         // Another shape starts here, so this is as far beyond the glass as inside that. finishMarch() finds out what it is.
         bool ends = here.piece != march.piece;
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
         // The next cell can hold another shape under the same number. Only compare points on both sides of the cell plane
         // that are close together, since an ID can also change gradually within a shape.
         if (!ends && (march.upper < 0.0 ? march.beforeFace >= 0.0 : dist - march.lower < 4.0 * surfaceEpsilon(point))) {
@@ -227,7 +227,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
         if (march.lower + plain < dist && walked > 1.0001 * STEP_SCALE * (march.lowerClearance + abs(clearance))) {
             march.slope = -1.0;
             march.dist = march.lower + plain;
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
             march.nextFaceDist = march.beforeFace = -1.0;
 #endif
             march.steps++;
@@ -255,11 +255,11 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
         nextDist = 0.5 * (lower + upper);
         if (upper - lower <= EPSILON || (LONG_RANGE && (nextDist <= lower || nextDist >= upper))) {
             march.hit = true;
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
             // Both sides stay far from zero at a discontinuity. Only use a cut
             // normal when a known cell plane is inside this crossing bracket.
             if (min(march.lowerClearance, -march.upperClearance) > 10.0 * EPSILON) {
-                vec4 face = nextCutFace(rayOrigin + rayDirection * lower, rayDirection);
+                vec4 face = nextCellWall(rayOrigin + rayDirection * lower, rayDirection);
                 float incidence = dot(face.xyz, rayDirection);
                 if (face.w <= upper - lower + 0.04 * EPSILON && abs(incidence) > 1e-6) {
                     march.dist = clamp(lower + face.w, lower, upper);
@@ -272,7 +272,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
             march.dist = mix(lower, upper, march.lowerClearance / (march.lowerClearance - march.upperClearance));
             return false;
         }
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
         if (march.beforeFace > lower && march.beforeFace < upper) nextDist = march.beforeFace;
         march.beforeFace = -1.0;
 #endif
@@ -283,17 +283,17 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
 #ifdef LONGER_STEPS
         // If the slope stays the same, the clear space around the next point just touches this one's. The method is
         // from "Automatic Step Size Relaxation in Sphere Tracing" by Bán and Valasek, 2023.
-#ifdef SCENE_HAS_CUT_FACES
-        if (clearance <= CUT_FACE_REACH)
+#ifdef SCENE_HAS_CELL_WALLS
+        if (clearance <= CELL_WALL_REACH)
 #endif
         stride *= 2.0 / (1.0 - min(march.slope, 0.9));
 #endif
         nextDist = min(dist + max(stride, shortest), march.end);
-#ifdef SCENE_HAS_CUT_FACES
-        if (clearance <= CUT_FACE_REACH) {
+#ifdef SCENE_HAS_CELL_WALLS
+        if (clearance <= CELL_WALL_REACH) {
             // Along this ray the next cell plane stays fixed until we cross it.
             if (march.nextFaceDist < dist) {
-                march.nextFaceDist = dist + nextCutFace(point, rayDirection).w;
+                march.nextFaceDist = dist + nextCellWall(point, rayDirection).w;
             }
             if (march.nextFaceDist <= nextDist && march.nextFaceDist < march.end) {
                 float before = march.nextFaceDist - 0.5 * EPSILON;
@@ -343,7 +343,7 @@ void leaveGlass(inout Ray ray, March march, vec3 rayOrigin, vec3 rayDirection) {
         return;
     }
 
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     ray.normal = march.cut.xyz;
 #endif
     if (ray.normal == vec3(0.0)) ray.normal = glassNormal(within, here, rayDirection);
@@ -384,7 +384,7 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
         return ray;
     }
 #endif
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     if (march.cut.xyz != vec3(0.0)) {
         SDF beyond = map(rayOrigin + rayDirection * march.cut.w);
         ray.matID = beyond.matID;

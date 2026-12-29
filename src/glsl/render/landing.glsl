@@ -27,9 +27,9 @@ vec4 averageAovs;
 
 // As with light, a NaN or infinite number would stay for the rest of the render.
 void averageLanding(inout vec4 average, inout vec4 value) {
-    if (CURRENT_SAMPLE == 1) average = vec4(0.0);
+    if (uSample == 1) average = vec4(0.0);
     value = mix(vec4(0.0), value, lessThan(floatBitsToUint(value) & 0x7f800000u, uvec4(0x7f800000u)));
-    average += (value - average) / float(CURRENT_SAMPLE);
+    average += (value - average) / float(uSample);
     value = vec4(0.0);
 }
 

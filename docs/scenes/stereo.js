@@ -1,7 +1,7 @@
 // Stereo camera: the game pieces for a TV, the tower for a quilt, and layers of paper for a lenticular print.
 import {camera as views} from './camera.js';
 import {pieces} from './heroes.js';
-import {dial, panel, run, still} from './tools.js';
+import {dial, run, still} from './tools.js';
 
 // One scene unit is one inch of a 6 × 4 inch print, and the paper is at z = 0.
 export const layers = {
@@ -23,9 +23,10 @@ SDF map(vec3 p) {
     scene = opUnion(scene, SDF(sdSphere(p - vec3(0.95, 0.42, 0.3), 0.17), vec3(2.0, 1.0, 0.0)));
     return opUnion(scene, SDF(sdSphere(p - vec3(-1.15, -0.6, 0.5), 0.13), vec3(2.0, 2.0, 0.0)));
 }`,
-    surfaceMaterial: `
+    getMaterial: `
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
+    mat.ior = 1.0;
     mat.roughness = 0.9;
     float n = hit.matID.y;
     if (hit.matID.x < 0.5) mat.albedo = vec3(0.9, 0.62, 0.25);
@@ -37,7 +38,7 @@ Material getMaterial(Hit hit) {
     return mat;
 }`,
     environment: `vec3 environment(vec3 direction) { return mix(vec3(0.675, 0.61, 0.54), vec3(0.675, 0.765, 0.9), 0.5 + 0.5 * direction.y); }`,
-    lights: [panel({center: [-5, 6, 7], toward: [0, 0, 0], width: 3, height: 3, radiance: [30, 27, 23]})],
+    lights: [{type: 'rect', position: [-5, 6, 7], lookAt: [0, 0, 0], width: 3, height: 3, emission: [30, 27, 23]}],
     camera: {position: [0, 0, 24], lookAt: [0, 0, 0], focalLength: 144, sensorHeight: 24, fStop: 0},
 };
 export const tower = {...views['camera-perspective'].image.scene, camera: {position: [5.2, 5, 6.2], lookAt: [0, 2.05, 0], focalLength: 26, sensorHeight: 24, fStop: 0}};
@@ -63,7 +64,7 @@ export const stereo = {
     'stereo-lenticular': still({
         code: `const stereo = {
     layout: 'lenticular',
-    width: 3, height: 2, dpi: 360,   // inches
+    printWidth: 3, printHeight: 2, dpi: 360,   // inches
     viewingDistance: 12,
     mechanicalPitch: 50,             // LPI
 };`, scene: () => layers, options: settings,
@@ -86,7 +87,7 @@ export const stereo = {
     ...Object.fromEntries(['camera', 'human'].map(optics => [`stereo-optics-${optics}`, still({
         code: `const camera = {
     position: [0.75, 0.95, 2.6], lookAt: [0, 0.6, 0],
-    focalLength: 20, sensorHeight: 24, fStop: 0,
+    focalLength: 20,
 };
 const stereo = {
     ${pair}

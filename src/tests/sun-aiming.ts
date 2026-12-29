@@ -19,6 +19,7 @@ function read(gl: WebGL2RenderingContext, lights: Light[]) {
             startSobol(pixel, uint(uSample));
             uint kind = pixel.x % 4u;
             Material m = newMaterial();
+            m.ior = 1.0;
             m.albedo = vec3(0.8, 0.5, 0.3);
             m.roughness = sqrt(0.4);
             if (kind == 1u) { m.sheen = 1.0; m.sheenRoughness = 1.0; m.albedo = vec3(0.1); }

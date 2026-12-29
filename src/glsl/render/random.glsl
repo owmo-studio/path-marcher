@@ -1,8 +1,11 @@
 // Fast Owen scrambling adapted from pbrt-v4. See THIRD_PARTY_NOTICES.md.
 uniform highp usampler2D uSobolDirections;
-// How many samples this draw has finished. It can take several.
-int laterSamples = 0;
-#define CURRENT_SAMPLE (uSample + laterSamples)
+// The current one among all samples of the pixel, counted from 1. An average can start in the middle.
+#ifdef DRAWS_BLOCKS
+#define SAMPLE_NUMBER (blockSamples + uSample)
+#else
+#define SAMPLE_NUMBER uSample
+#endif
 
 uint sobolIndex, sobolGray, sobolPixelKey, sobolBounce;
 

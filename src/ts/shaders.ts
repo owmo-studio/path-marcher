@@ -1,10 +1,10 @@
 import {boundsConstants} from './bounds.js';
-import {resolveBounceLimits, type BounceLimits} from './bounce-limits.js';
+import {resolveBounces, type Bounces} from './bounces.js';
 import {fogConstants} from './fog.js';
 import {lightConstants, type SkyLight} from './lights.js';
 import {aovCode, imageDefines, planPasses, splitImageCode, type PassPlan} from './render-passes.js';
-import {resolveMarchLimits, type MarchLimits} from './march-limits.js';
-import {defineScene, type Scene} from './scene.js';
+import {resolveRayMarching, type RayMarching} from './ray-marching.js';
+import {resolveScene, type FullScene, type Scene} from './scene.js';
 import {rememberOrigins, type LineOrigin} from './shader-sources.js';
 import {SOBOL_ROWS} from './sobol.js';
 import {declareTextures} from './textures.js';
@@ -15,6 +15,7 @@ import uniforms from '../glsl/common/uniforms.glsl';
 
 // Vertex
 import quad from '../glsl/common/quad.vert.glsl';
+import blocks from '../glsl/common/blocks.vert.glsl';
 
 // Library
 import lib_noise from '../glsl/library/noise.glsl';
@@ -52,19 +53,22 @@ import geometricAttenuation from '../glsl/render/bsdf-geometry.glsl';
 import pass_draw from '../glsl/passes/draw.glsl';
 import pass_view from '../glsl/passes/view.glsl';
 import pass_post from '../glsl/passes/post.glsl';
+import pass_gather_slots from '../glsl/passes/gather-slots.glsl';
+import pass_noise from '../glsl/passes/noise.glsl';
+import pass_noise_blocks from '../glsl/passes/noise-blocks.glsl';
 import pass_sky_scan from '../glsl/passes/sky-scan.glsl';
 import defaultDisplay from '../glsl/passes/default-display.glsl';
 
 // Expand parent modules before the includes they introduce. Test scenes can
 // substitute geometry or instrument one module while using the same assembler.
-const {map, surfaceMaterial, environment} = defineScene();
+const {map, getMaterial, environment} = resolveScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, skyLight, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, surfaceMaterial, cutFace: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', materialForm: '', displayTransform: defaultDisplay,
+    map, getMaterial, nextCellWall: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', sceneDefines: '', displayTransform: defaultDisplay,
 };
 
-interface ShaderOptions extends BounceLimits, MarchLimits {
+interface ShaderOptions extends Bounces, RayMarching {
     modules?: Partial<typeof modules>;
     /** Host GLSL placed once after the header, uniforms and utilities. */
     library?: string;
@@ -74,11 +78,14 @@ interface ShaderOptions extends BounceLimits, MarchLimits {
     name?: string;
     /** Whether glass shows what touches it. */
     touchingGlass?: boolean;
-    /** Preprocessor macros defined right after #version, such as {DEBUG_DRAW_NORMALS: true}. */
+    /** Preprocessor macros defined right after #version. */
     defines?: ShaderDefines;
 }
 
 export type ShaderDefines = Record<string, boolean | number | string>;
+
+/** A vertex shader has no pixel, so utils.glsl leaves out what depends on it. */
+const inVertexShader = (defines: ShaderDefines): ShaderDefines => ({...defines, VERTEX_SHADER: true});
 
 function defineLines(defines: ShaderDefines = {}) {
     const lines: string[] = [];
@@ -128,11 +135,6 @@ const withoutComments = (glsl: string) => glsl.replace(/\/\*[\s\S]*?\*\/|\/\/.*/
 /** Whether the sky comes from a 360° photo, with bright parts that a few suns can't describe. */
 export const readsPhoto = (environment: string, library = '') => /\breadPanorama\b/.test(withoutComments(environment + library));
 
-/** Whether the scene defines getMaterial(Hit hit) rather than the older five-argument form. */
-export function takesHit(surfaceMaterial: string) {
-    return /\bMaterial\s+getMaterial\s*\(\s*(?:(?:const|in|highp|mediump|lowp)\s+)*Hit\b/.test(withoutComments(surfaceMaterial));
-}
-
 // Material settings whose code is left out of the shader unless the scene mentions them by name.
 // Without this, scenes that don't use them would still render a few percent slower.
 const optionalSettings = {subsurface: 'SUBSURFACE', transmission: 'GLASS', cloudiness: 'CLOUDY_GLASS', dispersion: 'DISPERSIVE_GLASS'};
@@ -145,31 +147,30 @@ function settingDefines(sceneCode: string) {
 }
 
 /** The light passes that a scene can't have, so that they take no memory or time. */
-export function absentLight({map, surfaceMaterial, surfaceNormal, nextCutFace, fog}: Scene, library = '') {
-    const code = withoutComments([map, surfaceMaterial, surfaceNormal, nextCutFace, library].join('\n'));
+export function absentLight({map, getMaterial, surfaceNormal, nextCellWall, fog}: Scene, library = '') {
+    const code = withoutComments([map, getMaterial, surfaceNormal, nextCellWall, library].join('\n'));
     // A material that is built in one go sets everything without naming it.
     const sets = (setting: string) => new RegExp(`\\b${setting}\\b|\\bMaterial\\s*\\(`).test(code);
     return [...fog?.density ? [] : ['volume'], ...['emission', 'transmission'].filter(setting => !sets(setting))];
 }
 
 export function assembleShader(source: string, options: ShaderOptions = {}) {
-    const {rouletteDepth, maxSurfaceHits} = resolveBounceLimits(options);
-    const {maxSteps, maxDistance, stepScale, cutFaceReach, longerSteps} = resolveMarchLimits(options);
+    const {minBounces, maxBounces} = resolveBounces(options);
+    const {maxSteps, maxDistance, stepScale, cellWallReach, longerSteps} = resolveRayMarching(options);
     const shaderHeader = header
-        .replaceAll('_ROULETTE_DEPTH_', String(rouletteDepth))
-        .replaceAll('_MAX_SURFACE_HITS_', String(maxSurfaceHits))
+        .replaceAll('_MIN_BOUNCES_', String(minBounces))
+        .replaceAll('_MAX_BOUNCES_', String(maxBounces))
         .replaceAll('_MAX_STEPS_', String(maxSteps))
         // An exponent literal is always a valid GLSL float, including for whole numbers.
         .replaceAll('_MAX_DISTANCE_', maxDistance.toExponential())
         .replaceAll('_STEP_SCALE_', stepScale.toExponential())
-        .replaceAll('_CUT_FACE_REACH_', cutFaceReach.toExponential());
+        .replaceAll('_CELL_WALL_REACH_', cellWallReach.toExponential());
     const bodies = {...modules, ...options.modules};
-    if (takesHit(bodies.surfaceMaterial)) bodies.materialForm = '#define MATERIAL_TAKES_HIT\n';
     if (longerSteps) bodies.sceneBounds += '\n#define LONGER_STEPS\n';
-    if (bodies.surfaceNormal) bodies.materialForm += '#define SCENE_HAS_SURFACE_NORMAL\n';
+    if (bodies.surfaceNormal) bodies.sceneDefines += '#define SCENE_HAS_SURFACE_NORMAL\n';
     const sceneCode = [source, options.library ?? '', ...Object.values(options.modules ?? {})].join('\n');
     const settings = settingDefines(sceneCode);
-    bodies.materialForm += settings;
+    bodies.sceneDefines += settings;
     // Shapes touch without air only where the scene joins them. Other scenes keep the simpler union.
     const keepsPieces = (options.touchingGlass ?? true) && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
     const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
@@ -194,6 +195,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
 export interface Shaders {
     vert: {
         quad: string;
+        blocks: string;
     };
     pass: {
         draw: string;
@@ -201,14 +203,18 @@ export interface Shaders {
         moreDraws: string[];
         view: string;
         post: string;
+        /** Measure the noise of each pixel, then average it over blocks. */
+        noise: string;
+        gatherSlots: string;
+        noiseBlocks: string;
     };
 }
 
-export interface PresentationOptions {
+export interface Display {
     /**
-     * GLSL vec3 displayTransform(vec4 hdr). RGB is linear radiance, alpha is the accumulated facing ratio. Here and in postShader,
-     * (uRegionCorner + gl_FragCoord.xy) / uFullSize is the pixel's place in the whole picture, from 0 to 1, also when
-     * the canvas shows one `region` of it.
+     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance, alpha is the accumulated
+     * facing ratio. Here and in postShader, placeInImage() is the place of the pixel in the whole picture, from 0 to 1, also when
+     * the canvas shows one `region` of it. Default: Reinhard.
      */
     displayTransform?: string;
     /** Fragment shader body with main(). uTexture holds the full display-encoded RGBA8 image. */
@@ -216,44 +222,48 @@ export interface PresentationOptions {
 }
 
 /** The shaders that measure how much light comes from each part of the sky, on a cube or in the table of sky-light.glsl. */
-export function makeSkyScan(scene: Scene, shape: {SKY_CELLS: number} | {SKY_TABLE: string}, library = '', defines: ShaderDefines = {}) {
+export function makeSkyScan(scene: FullScene, shape: {SKY_CELLS: number} | {SKY_TABLE: string}, library = '', defines: ShaderDefines = {}) {
     return {
-        vert: assembleShader(quad, {name: 'quad', defines}),
+        vert: assembleShader(quad, {name: 'quad', defines: inVertexShader(defines)}),
         frag: assembleShader(pass_sky_scan, {
             library, defines: {...defines, ...shape}, name: 'sky-scan', textures: declareTextures(scene.textures),
-            modules: {surfaceMaterial: scene.surfaceMaterial, environment: scene.environment},
+            modules: {getMaterial: scene.getMaterial, environment: scene.environment},
         }),
     };
 }
 
 export function makeShaders(
-    scene: Partial<Scene> = {},
-    limits: BounceLimits & MarchLimits = {},
-    {displayTransform = defaultDisplay, postShader = pass_post}: PresentationOptions = {},
+    scene: Scene = {},
+    limits: Bounces & RayMarching = {},
+    {displayTransform = defaultDisplay, postShader = pass_post}: Display = {},
     library = '',
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
     sky?: SkyLight,
+    blockSize?: number,
 ): Shaders {
-    const {map, touchingGlass, surfaceMaterial, environment, bounds, nextCutFace, surfaceNormal = '', aovs, textures} = defineScene(scene);
-    const cutFace = nextCutFace ? `#define SCENE_HAS_CUT_FACES\n${nextCutFace}` : '';
+    const {map, touchingGlass, getMaterial, environment, bounds, nextCellWall, surfaceNormal = '', aovs, textures} = resolveScene(scene);
     const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
-        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images)}, name: 'draw', textures: declareTextures(textures),
+        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images), ...blockSize && {DRAWS_BLOCKS: true}}, name: 'draw', textures: declareTextures(textures),
         modules: {
-            map, surfaceMaterial, environment, cutFace, sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
+            map, getMaterial, environment, nextCellWall: nextCellWall ? `#define SCENE_HAS_CELL_WALLS\n${nextCellWall}` : '', sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
             lightConstants: lightConstants(scene.lights, sky), fogConstants: fogConstants(scene.fog),
         },
     }));
     return {
         vert: {
-            quad: assembleShader(quad, {name: 'quad', defines}),
+            quad: assembleShader(quad, {name: 'quad', defines: inVertexShader(defines)}),
+            blocks: assembleShader(blocks, {name: 'blocks', defines: {...inVertexShader(defines), BLOCK_SIZE: blockSize ?? 0}}),
         },
         pass: {
             draw,
             moreDraws,
             view: assembleShader(pass_view, {library, defines, name: 'view', modules: {displayTransform}}),
             post: assembleShader(postShader, {library, defines, name: 'post'}),
+            noise: assembleShader(pass_noise, {library, defines, name: 'noise', modules: {displayTransform}}),
+            gatherSlots: assembleShader(pass_gather_slots, {defines: {...defines, BLOCK_SIZE: blockSize ?? 0}, name: 'gather-slots'}),
+            noiseBlocks: assembleShader(pass_noise_blocks, {defines: {...defines, BLOCK_SIZE: blockSize ?? 0}, name: 'noise-blocks'}),
         },
     };
 }

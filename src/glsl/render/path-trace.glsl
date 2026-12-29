@@ -1,4 +1,4 @@
-#include <materialForm>
+#include <sceneDefines>
 #include <fogConstants>
 #include <fog>
 #include <lights>
@@ -287,7 +287,7 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
 
 // Take on what the inside of a material does to light.
 void enterMedium(inout Path path, in Material mat) {
-    path.mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
+    path.mediumAbsorption = (1.0 - boundedReflectance(mat.transmissionColor)) * max(mat.absorption, 0.0);
 #ifdef CLOUDY_GLASS
     path.mediumCloudiness = mat.cloudiness;
 #endif
@@ -454,12 +454,8 @@ bool turnPath(inout Path path, Ray ray) {
     if (path.trace.isRefracted)
         ray.normal = -ray.normal;
 
-#ifdef MATERIAL_TAKES_HIT
     Material mat = getMaterial(Hit(ray.matID, ray.point, ray.normal, path.direction,
         clamp(dot(-path.direction, ray.normal), 0.0, 1.0), path.facingRatio, path.bounce, path.steps + ray.steps, path.trace.isRefracted));
-#else
-    Material mat = getMaterial(ray.matID, path.steps, path.facingRatio, ray.point, ray.normal);
-#endif
 #ifdef RECORDS_LANDING
     if (path.bounce == 0) recordLanding(ray, mat, Hit(ray.matID, ray.point, ray.normal, path.direction,
         clamp(dot(-path.direction, ray.normal), 0.0, 1.0), path.facingRatio, path.bounce, path.steps + ray.steps, path.trace.isRefracted));
@@ -469,7 +465,7 @@ bool turnPath(inout Path path, Ray ray) {
 #endif
 
 #ifdef DEBUG_DRAW_MATIDS
-    path.light = mat.matID;
+    path.light = ray.matID;
     return false;
 #endif
 
@@ -510,9 +506,9 @@ bool turnPath(inout Path path, Ray ray) {
 
 #ifdef LIGHT_COUNT
     // A bounce off the last hit can't reach a lamp, so the check leaves it out as well.
-    if (ANY_DRAWN && path.bounce + 1 < MAX_SURFACE_HITS) path.checkWeight = path.throughput * path.trace.checkLight;
+    if (ANY_DRAWN && path.bounce + 1 < MAX_BOUNCES) path.checkWeight = path.throughput * path.trace.checkLight;
 #ifdef CHECKS_SUBSURFACE
-    if (path.bounce + 1 < MAX_SURFACE_HITS) {
+    if (path.bounce + 1 < MAX_BOUNCES) {
         walked = path.throughput * path.trace.walkLight;
         path.light += walked;
     }
@@ -542,7 +538,7 @@ bool turnPath(inout Path path, Ray ray) {
     float peak = max(path.throughput.r, max(path.throughput.g, path.throughput.b));
     if (!(peak > 0.0)) return false;
     int surfaceHits = path.bounce + 1;
-    if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS && endsPath(path.throughput, path.trace)) return false;
+    if (surfaceHits >= MIN_BOUNCES && surfaceHits < MAX_BOUNCES && endsPath(path.throughput, path.trace)) return false;
 #endif
 
 #ifdef CLOUDY_GLASS
@@ -579,40 +575,33 @@ bool startMist(inout Path path) {
 #endif
     path.throughput = path.mistThrough * FOG_COLOR;
     path.scatters = 1;
-    return path.bounce < MAX_SURFACE_HITS;
+    return path.bounce < MAX_BOUNCES;
 }
 #endif
 
 // Handle what a march came to. Returns whether the path goes on.
 bool followPath(inout Path path, Ray ray) {
-    return turnPath(path, ray) && ++path.bounce < MAX_SURFACE_HITS;
+    return turnPath(path, ray) && ++path.bounce < MAX_BOUNCES;
 }
 
 // Light in RGB, and how much the surfaces along the path face it in alpha.
 vec4 pathResult(Path path) {
 #ifdef DEBUG_DRAW_STEPS
-    // The macro's number is the step count drawn at full brightness. It is empty when set to true.
-    int fullScale = DEBUG_DRAW_STEPS + 0;
-    path.light = vec3(min(float(path.marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
+    path.light = vec3(min(float(path.marched) / 400.0, 1.0));
 #endif
     return vec4(path.light, path.facingAlpha);
 }
 
 #ifdef LIGHT_COUNT
-// Add what the light check from the last hit found.
-void addChecked(inout Path path, vec3 radiance) {
-    vec3 checked = path.checkWeight * radiance;
+// Do the light check that a hit left, if any.
+void checkLights(inout Path path) {
+    if (!ANY_DRAWN || path.checkWeight == vec3(0.0)) return;
+    vec3 checked = path.checkWeight * checkedLight(path.trace.checkFrom, path.trace.checkToward, false);
     path.light += checked;
 #ifdef SPLITS_LIGHT
     splitCheck(checked);
 #endif
     path.checkWeight = vec3(0.0);
-}
-
-// Do the light check that a hit left, if any.
-void checkLights(inout Path path) {
-    if (!ANY_DRAWN || path.checkWeight == vec3(0.0)) return;
-    addChecked(path, checkedLight(path.trace.checkFrom, path.trace.checkToward, false));
 }
 #endif
 

@@ -16,7 +16,7 @@ vec3 scatterFrom(vec3 direction, vec2 random) {
 // pixels, because a GPU keeps neighboring pixels waiting for the longest path among them. Paths soon
 // leave mist that thins with height, so this would only add grain there.
 bool stopsScattering(int scatters, out float weight) {
-    uint turn = uint(CURRENT_SAMPLE);
+    uint turn = uint(SAMPLE_NUMBER);
     bool endless = FOG_FALLOFF == 0.0, rare = endless && scatters == 8, rarer = endless && scatters == 24;
     weight = rare || rarer ? 4.0 : 1.0;
     return (rare && turn % 4u != 2u) || (rarer && turn % 16u != 10u);
@@ -32,7 +32,7 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, inout vec3 rayDire
     trace.skyShare = 1.0;
     trace.lampShare = vec3(1.0);
     // A bounce off the last hit can't reach a light, so the check leaves it out as well.
-    if (!aim.checks || bounce + 1 >= MAX_SURFACE_HITS) return vec3(0.0);
+    if (!aim.checks || bounce + 1 >= MAX_BOUNCES) return vec3(0.0);
     float share = mistShare(dot(rayIncoming, rayDirection));
     trace.skyShare = share / (share + lightsPdf(aim, EITHER, point, rayDirection));
     trace.lampShare = vec3(trace.skyShare);
