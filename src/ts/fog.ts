@@ -1,4 +1,5 @@
 import {glslCount} from './bounces.js';
+import {rejectUnknownNames, settingNames} from './old-names.js';
 
 /** Mist that fills the air of a scene. It never fills glass. */
 export interface Fog {
@@ -25,9 +26,12 @@ export interface Fog {
     maxScatters?: number;
 }
 
+const NAMES = settingNames<Fog>({density: true, color: true, falloff: true, ground: true, forward: true, maxScatters: true});
+
 /** Check the scene's fog and turn it into GLSL constants. No fog gives no code. */
 export function fogConstants(fog?: Fog) {
     if (!fog) return '';
+    rejectUnknownNames(fog, NAMES, 'fog.');
     const {density, color = [1, 1, 1], falloff = 1, ground = 0, forward = 0, maxScatters = 1} = fog;
     if (!(Number.isFinite(density) && density >= 0)) throw Error(`fog.density must be 0 or more, received ${density}`);
     if (!(Number.isFinite(falloff) && falloff >= 0)) throw Error(`fog.falloff must be 0 or more, received ${falloff}`);

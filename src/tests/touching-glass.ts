@@ -158,7 +158,7 @@ async function testCheckerboard(gl: WebGL2RenderingContext) {
         }`,
         getMaterial: `Material getMaterial(Hit hit) {
             Material mat = newMaterial(); mat.ior = 1.0;
-            if (hit.matID.x > 0.5) { mat.transmission = 1.0; mat.transmissionColor = vec3(1.0 - hit.matID.y); }
+            if (hit.matID.x > 0.5) { mat.transmission = 1.0; mat.transmissionColor = vec3(exp(-hit.matID.y)); }
             else { mat.albedo = vec3(0.0); mat.emission = vec3(${seen}); }
             return mat;
         }`,
@@ -166,7 +166,7 @@ async function testCheckerboard(gl: WebGL2RenderingContext) {
         nextCellWall: halfUnitCells,
         camera: {position: [6 * x, 6 * y, 6 * z], lookAt: [0, 0, 0], orthoScale: 1, focalLength: 50, sensorHeight: 24, fStop: 0},
     });
-    // Walk along straight lines through the board and add up the way through tinted cells.
+    // Walk along straight lines through the board and add up the way through tinted cells, which leave 1 / e of the light per unit.
     const size = 64, steps = 2000, aspect = gl.drawingBufferWidth / gl.drawingBufferHeight;
     let expected = 0;
     for (let row = 0; row < size; row++) for (let column = 0; column < size; column++) {

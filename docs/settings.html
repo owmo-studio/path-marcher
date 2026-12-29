@@ -60,7 +60,7 @@
 <main>
 <header>
     <h1>Settings</h1>
-    <p class="lead" style="margin-top:1.25rem">All settings and their defaults. Settings are optional unless they are marked as required.</p>
+    <p class="lead" style="margin-top:1.25rem">All settings and their defaults. Settings are optional unless they are marked as required. A name that isn’t a setting, such as a misspelled one, gives an error that lists the names there are.</p>
     <p class="jump"><a href="#renderer">Renderer</a> <a href="#scene">Scene</a> <a href="#textures">Textures</a> <a href="#camera">Camera</a> <a href="#lights">Lights</a> <a href="#fog">Fog</a> <a href="#materials">Materials</a> <a href="#hit">Hit</a> <a href="#stereo">Stereo</a> <a href="#advanced">Advanced</a></p>
 </header>
 
@@ -79,7 +79,7 @@ await renderer.render();</pre></div>
             <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
         </tbody>
     </table></div>
-    <p><code>render()</code> renders to the end and leaves the image on the canvas. The image has the size of the canvas, so set it before you create the renderer. <code>stereo</code> and <code>region</code> set the canvas to the size that they need. To render again, create a new renderer. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
+    <p><code>render()</code> renders to the end and leaves the image on the canvas. The image has the size of the canvas, so set it before you create the renderer. <code>stereo</code> and <code>region</code> set the canvas to the size that they need. To render again, create a new renderer. To stop a render early, call <code>renderer.dispose()</code>. <code>render()</code> then rejects with an error named <code>AbortError</code>. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
 </section>
 
 <section id="scene">
@@ -121,7 +121,7 @@ await renderer.render();</pre></div>
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>position</code></td><td><code>[0, 0, 4]</code></td><td>The position of the camera.</td></tr>
-            <tr><td><code>lookAt</code></td><td><code>[0, 0, 0]</code></td><td>The point that the camera faces.</td></tr>
+            <tr><td><code>lookAt</code></td><td><code>[0, 0, 0]</code></td><td>The point that the camera faces. The picture stays upright, with y at the top. Straight down, x goes to the right and −z is at the top.</td></tr>
             <tr><td><code>focusAt</code></td><td><code>lookAt</code></td><td>The point that the camera focuses on, in front of the camera.</td></tr>
             <tr><td><code>focalLength</code></td><td>35</td><td>The focal length of the lens in millimeters.</td></tr>
             <tr><td><code>sensorHeight</code></td><td>24</td><td>The height of the sensor in millimeters. 24 is full-frame.</td></tr>
@@ -151,7 +151,7 @@ await renderer.render();</pre></div>
             <tr><td><code>emission</code></td><td>None</td><td>Color and brightness of the light’s surface. Without it, the light only marks the position of an emissive shape, so that some bounces are directed toward it.</td></tr>
             <tr><td><code>feather</code></td><td>0</td><td>Fades the brightness toward the edge, from 0 to 1.</td></tr>
             <tr><td><code>visible</code></td><td>false</td><td>Shows the light to the camera. It is always visible in reflections.</td></tr>
-            <tr><td><code>rounded</code></td><td>0</td><td>For <code>rect</code> and <code>tube</code>. At 1, a panel has fully rounded corners and a tube has round ends.</td></tr>
+            <tr><td><code>rounded</code></td><td>0</td><td>For <code>rect</code> and <code>tube</code>. At 1, a rect light has fully rounded corners and a tube has round ends.</td></tr>
             <tr><td><code>spread</code></td><td>180</td><td>For <code>rect</code>, <code>tube</code> and <code>spot</code>. The angle in which light is emitted, in degrees. Required for <code>spot</code>.</td></tr>
         </tbody>
     </table></div>
@@ -183,7 +183,7 @@ await renderer.render();</pre></div>
             <tr><td><code>metallic</code></td><td>0</td><td>1 is metal.</td></tr>
             <tr><td><code>ior</code></td><td>1.5</td><td>Index of refraction, which controls reflection and refraction. Plastic and glass are 1.5, water is 1.33 and diamond 2.42. 1 has no reflection.</td></tr>
             <tr><td><code>emission</code></td><td><code>vec3(0)</code></td><td>Light that the surface gives off. Values can exceed 1.</td></tr>
-            <tr><td><code>specularColor</code></td><td><code>vec3(1)</code></td><td>Color of reflections on non-metals.</td></tr>
+            <tr><td><code>specularColor</code></td><td><code>vec3(1)</code></td><td>Color that reflections take on. On a metal, it multiplies the color that <code>albedo</code> gives them.</td></tr>
             <tr><td><code>clearcoat</code></td><td>0</td><td>The strength of a clear layer on top, from 0 to 1.</td></tr>
             <tr><td><code>clearcoatRoughness</code></td><td>0.03</td><td>Roughness of the clear layer.</td></tr>
             <tr><td><code>sheen</code></td><td>0</td><td>The strength of a soft reflection for cloth, from 0 to 1.</td></tr>
@@ -192,8 +192,8 @@ await renderer.render();</pre></div>
             <tr><td><code>anisotropy</code></td><td>0</td><td>Stretches highlights, from -1 to 1.</td></tr>
             <tr><td><code>tangent</code></td><td><code>vec3(0)</code></td><td>The direction in which highlights stretch. <code>vec3(0)</code> selects one automatically.</td></tr>
             <tr><td><code>transmission</code></td><td>0</td><td>How much light passes through, from 0 to 1. With the default <code>roughness</code>, 1 is frosted glass.</td></tr>
-            <tr><td><code>transmissionColor</code></td><td><code>vec3(1)</code></td><td>The color that light takes on inside glass. <code>vec3(1)</code> is clear. See <a href="glass.html#glass-tint-demo">Colored glass</a>.</td></tr>
-            <tr><td><code>absorption</code></td><td>1</td><td>How strongly glass takes on <code>transmissionColor</code>, per scene unit. 2 gives the same color in half the thickness.</td></tr>
+            <tr><td><code>transmissionColor</code></td><td><code>vec3(1)</code></td><td>The color of white light after 1 / <code>absorption</code> scene units of glass. <code>vec3(1)</code> is clear, and a channel at 0 lets no light through. See <a href="glass.html#glass-tint-demo">Colored glass</a>.</td></tr>
+            <tr><td><code>absorption</code></td><td>1</td><td>How quickly glass takes on <code>transmissionColor</code>, which it has after 1 / <code>absorption</code> scene units. 2 gives the same color in half the thickness, and 0 gives clear glass.</td></tr>
             <tr><td><code>cloudiness</code></td><td>0</td><td>How often light scatters inside glass, per scene unit.</td></tr>
             <tr><td><code>dispersion</code></td><td>0</td><td>How much glass separates colors: 20 divided by the Abbe number of the glass.</td></tr>
             <tr><td><code>subsurface</code></td><td>0</td><td>The fraction of light that scatters below the surface, from 0 to 1.</td></tr>

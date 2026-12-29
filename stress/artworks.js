@@ -43,7 +43,7 @@ Material getMaterial(Hit hit) {
         if (kind == 1) { mat.albedo = mix(vec3(0.55, 0.05, 0.04), vec3(0.75, 0.2, 0.05), shade); mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.05; mat.roughness = 0.5; }
         if (kind == 2) { mat.metallic = 1.0; mat.albedo = vec3(0.92, 0.72, 0.38); mat.roughness = 0.3; }
         if (kind == 3) { mat.metallic = 1.0; mat.albedo = vec3(0.75, 0.76, 0.78); mat.roughness = 0.3; mat.anisotropy = 0.6; }
-        if (kind == 4) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.35; mat.transmissionColor = vec3(0.4, 0.75, 0.85); mat.absorption = 0.8; }
+        if (kind == 4) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.35; mat.transmissionColor = vec3(0.549, 0.779, 0.861); mat.absorption = 0.8; }
         if (kind == 5) { mat.albedo = vec3(0.05, 0.12, 0.3); mat.sheen = 1.0; mat.sheenColor = vec3(0.4, 0.55, 0.9); mat.sheenRoughness = 0.4; }
         if (kind == 6) { mat.subsurface = 1.0; mat.subsurfaceColor = vec3(0.93, 0.8, 0.6); mat.subsurfaceRadius = vec3(0.09, 0.05, 0.03); mat.ior = 1.45; mat.roughness = 0.4; }
         if (kind == 7) { mat.albedo = mix(vec3(0.03, 0.2, 0.16), vec3(0.1, 0.12, 0.4), shade); mat.ior = 1.5; mat.roughness = 0.2; }
@@ -154,7 +154,7 @@ Material getMaterial(Hit hit) {
     if (id == 3) { mat.albedo = vec3(0.78, 0.8, 0.78); mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.06; }
     if (id == 4) { mat.albedo = vec3(0.13, 0.03, 0.09); mat.ior = 1.45; mat.roughness = 0.38; mat.sheen = 0.4; mat.sheenColor = vec3(0.5, 0.45, 0.6); mat.sheenRoughness = 0.1; }
     if (id == 5 || id == 6) { mat.transmission = 1.0; mat.ior = id == 5 ? 1.5 : 1.33; mat.roughness = 0.0; }
-    if (id == 6) { mat.transmissionColor = vec3(0.85, 0.42, 0.1); mat.absorption = 2.2; }
+    if (id == 6) { mat.transmissionColor = vec3(0.861, 0.56, 0.407); mat.absorption = 2.2; }
     if (id == 7) { mat.metallic = 1.0; mat.albedo = vec3(0.8, 0.79, 0.77); mat.roughness = 0.35; mat.anisotropy = 0.7; mat.tangent = vec3(0.0, 1.0, 0.0); }
     if (id == 8) { mat.subsurface = 0.6; mat.albedo = vec3(0.86, 0.62, 0.06); mat.subsurfaceRadius = vec3(0.05, 0.03, 0.01); mat.ior = 1.45; mat.roughness = 0.4; }
     if (id == 9) { mat.albedo = vec3(0.5, 0.06, 0.05); mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.0; mat.roughness = 0.6; }
@@ -206,8 +206,8 @@ Material getMaterial(Hit hit) {
     mat.albedo = vec3(0.62, 0.6, 0.57);
     mat.roughness = 0.95;
     if (abs(id - 1.0) < 0.5) mat.albedo = vec3(0.4, 0.4, 0.41) * (0.9 + 0.1 * snoise(hit.point * 9.0));
-    if (abs(id - 2.0) < 0.5) { mat.transmission = 1.0; mat.ior = 1.52; mat.roughness = 0.0; mat.dispersion = 0.5; mat.transmissionColor = vec3(0.75, 0.9, 0.95); mat.absorption = 0.35; }
-    if (abs(id - 3.0) < 0.5) { mat.transmission = 1.0; mat.ior = 1.45; mat.transmissionColor = vec3(1.0, 0.84, 0.76); mat.absorption = 0.4; mat.cloudiness = 5.0; mat.roughness = hit.inside ? 0.6 : 0.1; }
+    if (abs(id - 2.0) < 0.5) { mat.transmission = 1.0; mat.ior = 1.52; mat.roughness = 0.0; mat.dispersion = 0.5; mat.transmissionColor = vec3(0.779, 0.905, 0.951); mat.absorption = 0.35; }
+    if (abs(id - 3.0) < 0.5) { mat.transmission = 1.0; mat.ior = 1.45; mat.transmissionColor = vec3(1.0, 0.852, 0.787); mat.absorption = 0.4; mat.cloudiness = 5.0; mat.roughness = hit.inside ? 0.6 : 0.1; }
     if (abs(id - 4.0) < 0.5) { mat.albedo = vec3(0.72, 0.3, 0.16); mat.ior = 1.5; mat.roughness = 0.55; }
     ${SOFTEN}
     ${SPREADS}
@@ -320,7 +320,7 @@ Material getMaterial(Hit hit) {
     mat.roughness = 0.9;
     if (id == 0) mat.albedo = vec3(0.5, 0.46, 0.41);
     if (id == 1) mat.albedo = vec3(0.42, 0.43, 0.42);
-    if (id > 1) { mat.transmission = 1.0; mat.roughness = 0.0; mat.ior = id == 2 ? 1.36 : 1.52; mat.transmissionColor = id == 2 ? vec3(0.9, 0.42, 0.08) : vec3(0.8, 0.95, 0.9); mat.absorption = id == 2 ? 2.4 : 0.12; }
+    if (id > 1) { mat.transmission = 1.0; mat.roughness = 0.0; mat.ior = id == 2 ? 1.36 : 1.52; mat.transmissionColor = id == 2 ? vec3(0.905, 0.56, 0.399) : vec3(0.819, 0.951, 0.905); mat.absorption = id == 2 ? 2.4 : 0.12; }
     ${SOFTEN}
     ${SPREADS}
     return mat;

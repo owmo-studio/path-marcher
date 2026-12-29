@@ -196,13 +196,13 @@ mat.roughness = 0.04;`],
 mat.transmission = 1.0;
 mat.ior = 1.49;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.98, 0.32, 0.03);
+mat.transmissionColor = vec3(0.98, 0.507, 0.379);
 mat.absorption = 1.0;`],
         ['frostedAcrylic', 'Frosted acrylic', `
 mat.transmission = 1.0;
 mat.ior = 1.49;
 mat.roughness = 0.25;
-mat.transmissionColor = vec3(0.55, 0.8, 0.95);
+mat.transmissionColor = vec3(0.638, 0.819, 0.951);
 mat.absorption = 0.5;`],
         ['milkyPlastic', 'Milky plastic', `
 mat.subsurface = 1.0;
@@ -295,7 +295,7 @@ mat.roughness = 0.0;`],
 mat.transmission = 1.0;
 mat.ior = 1.52;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.78, 0.94, 0.87);
+mat.transmissionColor = vec3(0.803, 0.942, 0.878);
 mat.absorption = 0.3;`],
         ['frostedGlass', 'Frosted glass', `
 mat.transmission = 1.0;
@@ -305,31 +305,31 @@ mat.roughness = 0.4;`],
 mat.transmission = 1.0;
 mat.ior = 1.52;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.76, 0.38, 0.05);
+mat.transmissionColor = vec3(0.787, 0.538, 0.387);
 mat.absorption = 1.2;`],
         ['bottleGlass', 'Bottle glass', `
 mat.transmission = 1.0;
 mat.ior = 1.5;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.12, 0.62, 0.22);
+mat.transmissionColor = vec3(0.415, 0.684, 0.458);
 mat.absorption = 1.3;`],
         ['cobaltGlass', 'Cobalt glass', `
 mat.transmission = 1.0;
 mat.ior = 1.52;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.05, 0.13, 0.8);
+mat.transmissionColor = vec3(0.387, 0.419, 0.819);
 mat.absorption = 1.3;`],
         ['smokedGlass', 'Smoked glass', `
 mat.transmission = 1.0;
 mat.ior = 1.52;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.38, 0.36, 0.35);
+mat.transmissionColor = vec3(0.538, 0.527, 0.522);
 mat.absorption = 0.9;`],
         ['seaGlass', 'Sea glass', `
 mat.transmission = 1.0;
 mat.ior = 1.5;
 mat.roughness = 0.55;
-mat.transmissionColor = vec3(0.35, 0.85, 0.75);
+mat.transmissionColor = vec3(0.522, 0.861, 0.779);
 mat.absorption = 0.7;
 mat.cloudiness = 0.8;`],
         ['opal', 'Milk glass', `
@@ -351,13 +351,13 @@ mat.dispersion = 0.36;`],
 mat.transmission = 1.0;
 mat.ior = 1.77;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.85, 0.02, 0.06);
+mat.transmissionColor = vec3(0.861, 0.375, 0.391);
 mat.absorption = 1.4;`],
         ['amethyst', 'Amethyst', `
 mat.transmission = 1.0;
 mat.ior = 1.54;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.55, 0.25, 0.8);
+mat.transmissionColor = vec3(0.638, 0.472, 0.819);
 mat.absorption = 1.1;`],
     ]],
     ['Liquids and ice', [
@@ -365,34 +365,34 @@ mat.absorption = 1.1;`],
 mat.transmission = 1.0;
 mat.ior = 1.33;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.75, 0.92, 0.97);
+mat.transmissionColor = vec3(0.779, 0.923, 0.97);
 mat.absorption = 0.15;`],
         ['deepWater', 'Deep water', `
 mat.transmission = 1.0;
 mat.ior = 1.33;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.04, 0.4, 0.55);
+mat.transmissionColor = vec3(0.383, 0.549, 0.638);
 mat.absorption = 0.9;`],
         ['ice', 'Ice', `
 float cracks = smoothstep(0.1, 0.5, layers(hit.point * 2.0));
 mat.transmission = 1.0;
 mat.ior = 1.31;
 mat.roughness = 0.35 * cracks;
-mat.transmissionColor = vec3(0.7, 0.9, 1.0);
+mat.transmissionColor = vec3(0.741, 0.905, 1.0);
 mat.absorption = 0.5;
 mat.cloudiness = 0.5;`, layers],
         ['honey', 'Honey', `
 mat.transmission = 1.0;
 mat.ior = 1.49;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.97, 0.66, 0.1);
+mat.transmissionColor = vec3(0.97, 0.712, 0.407);
 mat.absorption = 1.3;
 mat.cloudiness = 0.4;`],
         ['coffee', 'Coffee', `
 mat.transmission = 1.0;
 mat.ior = 1.33;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.3, 0.09, 0.02);
+mat.transmissionColor = vec3(0.497, 0.403, 0.375);
 mat.absorption = 1.8;`],
         ['orangeJuice', 'Orange juice', `
 mat.subsurface = 1.0;

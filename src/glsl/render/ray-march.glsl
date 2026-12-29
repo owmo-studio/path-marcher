@@ -14,7 +14,7 @@ struct Ray {
 
 Ray newRay() {
     Ray ray;
-    ray.dist = float(MAX_DIST);
+    ray.dist = float(MAX_DISTANCE);
     ray.matID = vec3(-1.0);
     ray.point = vec3(0.0);
     ray.steps = 0;
@@ -34,7 +34,7 @@ Ray newRay() {
 // 32-bit floats get coarser with distance: beyond 1,024 units, neighbors are more than EPSILON
 // apart. Scenes that raise maxDistance past 200 pay for the wider tolerances below. The
 // constant folds away for everyone else.
-const bool LONG_RANGE = float(MAX_DIST) > 200.0;
+const bool LONG_RANGE = float(MAX_DISTANCE) > 200.0;
 
 // Smallest offset that floats resolve cleanly around a point.
 float surfaceEpsilon(vec3 p) { return LONG_RANGE ? max(EPSILON, 5e-7 * vmax(abs(p))) : EPSILON; }
@@ -420,7 +420,7 @@ Ray rayMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool shade) {
     return rayMarch(rayOrigin, rayDirection, limit, shade, false);
 }
 
-Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) { return rayMarch(rayOrigin, rayDirection, float(MAX_DIST), true); }
+Ray rayMarch(vec3 rayOrigin, vec3 rayDirection) { return rayMarch(rayOrigin, rayDirection, float(MAX_DISTANCE), true); }
 
 // Travel up to `flight` inside a body, stopping where the ray leaves it. Returns the distance.
 // `clearance` is the depth below the surface at the origin, then at the end of the flight.

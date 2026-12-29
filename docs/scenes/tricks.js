@@ -74,7 +74,7 @@ mat.albedo = mix(vec3(0.5), rainbow, 0.75);
 mat.roughness = 0.12;`, 'A dark metal shader ball with rainbow bands like oil on water.'),
     'trick-inside': trick('frostedOutside', `
 mat.transmission = 1.0;
-mat.transmissionColor = vec3(0.55, 0.85, 1.0);
+mat.transmissionColor = vec3(0.638, 0.861, 1.0);
 mat.absorption = 0.6;
 mat.roughness = hit.inside ? 0.0 : 0.45;`, 'A pale blue glass shader ball, frosted on the outside only.'),
     'trick-etched': trick('etchedGlass', `
