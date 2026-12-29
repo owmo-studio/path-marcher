@@ -2,7 +2,11 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
-## Unreleased
+## 1.0.0
+
+The first stable version. From here on, a scene keeps working with every 1.x version. The versions before it were first
+released as 1.0.0 to 1.6.1 and are now called 0.0.0 to 0.6.1. Their code is the same, so their `package.json` still has
+the old number.
 
 Clearer names and defaults that need no setup, so existing scenes have to change. Every old name gives an error that says what to
 use now. With the old defaults set in a scene, its pictures stay the same.
@@ -95,7 +99,7 @@ await renderer.render();
 - **Fixed** a rect light that shines straight up or down and turned by 90 degrees. It happened when its `position` and
   `lookAt` differed by a rounding error, as `0.1 + 0.2` and `0.3` do. Its width now stays along x.
 
-## 1.6.1
+## 0.6.1
 
 - **Fixed** slow renders of glass in grids with `nextCutFace`, up to about 16 times slower than with `touchingGlass: false`.
   It happened where a material ID changes gradually within a glass shape, such as with height. Every cell wall then
@@ -104,7 +108,7 @@ await renderer.render();
 - **Fixed** pictures with the wrong size and proportions from a canvas larger than the browser allows. `createRenderer` now
   throws an error that names both sizes.
 
-## 1.6.0
+## 0.6.0
 
 Glass shows what touches it, without a gap. Detailed scenes render faster, most of all grids with `nextCutFace`, and a
 render can be split into its light and saved as one EXR file. Pictures stay the same, apart from glass that touches
@@ -152,7 +156,7 @@ something and the changes under **Fixed**.
   cells, and now it's smooth. Its pattern keeps its size, strength and place, but shapes and textures made with it change
   a little. To keep an old artwork exactly as it was, stay on the version it was made with.
 
-## 1.5.0
+## 0.5.0
 
 **Scenes with fog render darker.** Light now scatters once in fog by default. To keep the previous result, set
 `maxScatters: 64` in `fog`.
@@ -172,7 +176,7 @@ something and the changes under **Fixed**.
   now dithered, which changes a color by at most one level. Colors that the canvas can show exactly, such as pure
   black, don't change. PNG files of images with little noise get larger. `beauty` and the other passes don't change.
 
-## 1.4.0
+## 0.4.0
 
 Scenes can use data made elsewhere, renders can hand over more than a picture, and many materials have less
 grain. Existing artworks work without changes. Where a scene uses something listed under **Less grain**, its
@@ -213,7 +217,7 @@ pixels change but its average brightness doesn't.
   This removes bands of grain where a light sets behind a curve. Brushed steel in a studio needs about a fifth
   fewer samples. Average brightness stays the same.
 
-## 1.3.0
+## 0.3.0
 
 Lights, fog, milky glass and rainbow colors, plus brighter rough metals and rough glass.
 
@@ -256,7 +260,7 @@ last. The defaults changed from 0.5 to 0.7 and from 0.1 to 0.3, which look the s
   its light at `roughness` 0.45, 71% at 0.7 and 39% at 1.0. Now white glass returns all of it at any
   `roughness` and `ior`, so rough glass looks brighter. Smooth glass renders as before.
 
-## 1.2.0
+## 0.2.0
 
 Renders are faster and cleaner, and materials can read more about where a ray landed. Existing
 artworks work without changes, but their pixels differ slightly.
@@ -279,7 +283,7 @@ artworks work without changes, but their pixels differ slightly.
 - **Fixed** `DEBUG_DRAW_STEPS`, which was effectively black. Set it to a number to choose the scale.
 - **Documented** every `Material` setting.
 
-## 1.1.0
+## 0.1.0
 
 Subsurface scattering is now a random walk with a separate travel distance for red, green
 and blue. It has no thickness cutoff, so the dark circle on thick shapes is gone.
@@ -292,6 +296,6 @@ and blue. It has no thickness cutoff, so the dark circle on thick shapes is gone
   Scenes that set them fail to compile. Use `subsurfaceRadius` for depth and color shift, and
   `subsurfaceColor` for color.
 
-## 1.0.0
+## 0.0.0
 
 First versioned release.

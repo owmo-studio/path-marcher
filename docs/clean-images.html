@@ -93,7 +93,7 @@
             <tr><td><strong>Fog</strong></td><td>Mist in daylight stops early like other scenes. Light beams and glowing lamps leave noise in the whole image, so only a higher <code>maxSamples</code> helps there. If that takes too long, try <code>noiseThreshold: 2</code>.</td></tr>
             <tr><td><strong>Dark image that is brightened later</strong></td><td><code>noiseThreshold: 0.5</code>. Noise counts as <code>displayTransform</code> shows it, so noise in dark areas can appear when you brighten the image, in <code>postShader</code> or another program.</td></tr>
             <tr><td><strong>A few bright dots in clean areas</strong></td><td><code>minSamples: 256</code>. Every pixel gets at least this many samples, so rare dots are found more reliably. The default is 64.</td></tr>
-            <tr><td><strong>The same samples in every pixel</strong></td><td><code>noiseThreshold: 0</code>. Use it to compare settings, or to render as version 1.6.1 and older did.</td></tr>
+            <tr><td><strong>The same samples in every pixel</strong></td><td><code>noiseThreshold: 0</code>. Use it to compare settings, or to render as version 0.6.1 and older did.</td></tr>
         </tbody>
     </table></div>
     <p>You don’t have to turn the check off for scenes where it can’t help. At 64 samples, and again each time the count doubles, the renderer works out how many samples it could skip. Below 15%, it renders the whole image as it would with <code>noiseThreshold: 0</code>, until the next check. Parts that get clean later, such as glass, still stop then.</p>
@@ -180,7 +180,7 @@ Material getMaterial(Hit hit) {
     <a class="next" href="tricks.html"><span class="label">Next</span>Material effects</a>
 </nav>
 
-<footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
 </main>
 </div>
 </body>
