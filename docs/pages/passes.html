@@ -1,9 +1,9 @@
 <!--
-title: Render passes
+title: Passes
 description: Light passes, albedo, normals, depth and custom masks from a render, and one EXR file with all of them.
 -->
 <header>
-    <h1>Render passes</h1>
+    <h1>Passes</h1>
     <p class="lead" style="margin-top:1.25rem">Render passes are additional images from the same render, such as reflections, albedo, normals and depth. They can be used for color changes, denoising and depth effects without rendering again.</p>
 </header>
 
@@ -22,11 +22,10 @@ const {beauty, albedo, normal, averageDepth} = await renderer.render();
 
 <section>
     <h2>Standard passes</h2>
-    <div class="pair">
-        <figure><shot-only name="passes-beauty"><figcaption><code>beauty</code>, the full render</figcaption></figure>
+    <div class="grid">
+        <figure><shot-only name="passes-beauty"><figcaption><code>beauty</code>, the full image</figcaption></figure>
         <figure><shot-only name="passes-albedo"><figcaption><code>albedo</code>, color without light</figcaption></figure>
-    </div>
-    <div class="pair">
+        <figure><shot-only name="passes-alpha"><figcaption><code>alpha</code>, where there is a surface</figcaption></figure>
         <figure><shot-only name="passes-normal"><figcaption><code>normal</code>, the direction surfaces face</figcaption></figure>
         <figure><shot-only name="passes-depth"><figcaption><code>averageDepth</code>, shown here with near as light</figcaption></figure>
     </div>
@@ -46,17 +45,16 @@ const {beauty, albedo, normal, averageDepth} = await renderer.render();
 <section id="light-passes">
     <h2>Light passes</h2>
     <p>Six passes divide <code>beauty</code> by what the camera sees first. Added together, they give <code>beauty</code> again. Use them to make reflections darker or fog brighter, for example, without rendering again.</p>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Pass</th><th scope="col">What it contains</th></tr></thead>
-        <tbody>
-            <tr><td><code>background</code></td><td>The sky, and lights seen directly.</td></tr>
-            <tr><td><code>emission</code></td><td>Glowing surfaces seen directly.</td></tr>
-            <tr><td><code>volume</code></td><td>Light scattered by fog.</td></tr>
-            <tr><td><code>diffuse</code></td><td>Matte light, including light from below the surface of wax.</td></tr>
-            <tr><td><code>specular</code></td><td>Reflections, including those of clear coats and sheen.</td></tr>
-            <tr><td><code>transmission</code></td><td>Everything seen through glass.</td></tr>
-        </tbody>
-    </table></div>
+    <p>These are the six passes of the same courtyard with thin fog and a glowing ball:</p>
+    <figure class="medium"><shot-only name="passes-misty"><figcaption><code>beauty</code>, the sum of the images below</figcaption></figure>
+    <div class="grid">
+        <figure><shot-only name="passes-background"><figcaption><code>background</code>: the sky, and lights seen directly.</figcaption></figure>
+        <figure><shot-only name="passes-emission"><figcaption><code>emission</code>: glowing surfaces seen directly.</figcaption></figure>
+        <figure><shot-only name="passes-volume"><figcaption><code>volume</code>: light scattered by fog.</figcaption></figure>
+        <figure><shot-only name="passes-diffuse"><figcaption><code>diffuse</code>: matte light, including light from below the surface of wax.</figcaption></figure>
+        <figure><shot-only name="passes-specular"><figcaption><code>specular</code>: reflections, including those of clear coats and sheen.</figcaption></figure>
+        <figure><shot-only name="passes-transmission"><figcaption><code>transmission</code>: everything seen through glass.</figcaption></figure>
+    </div>
     <p>Each one has red, green and blue, with no upper limit, and a fourth value that is always 0. A pass that the scene can’t have is left out, such as <code>volume</code> in a scene without fog.</p>
     <p>All light belongs to the pass of the first thing the camera sees. A lamp reflected in a mirror is in <code>specular</code>, and a red wall behind glass is in <code>transmission</code>.</p>
 </section>
@@ -72,7 +70,7 @@ const file = createPassFile({width: canvas.width, height: canvas.height});
 file.add(passes);
 downloadFile(await file.finish(), 'render.exr');
 </js>
-    <p>For <a href="#large-prints">large prints</a>, pass each tile to <code>file.add</code> in <code>onTile</code>. Set <code>colorBits: 16</code> to make the color passes about half as large. They are then exact to about 0.05%.</p>
+    <p>For large images, <a href="regions.html#region-passes">add one tile at a time</a>. Set <code>colorBits: 16</code> to make the color passes about half as large. They are then exact to about 0.05%.</p>
     <p>To see the passes in Blender, open the Compositing workspace and add an Image node with the file. Each pass is one output of the node, and <code>beauty</code> is called Combined.</p>
 </section>
 
@@ -92,7 +90,7 @@ const renderer = createRenderer(canvas, {
 });
 </js>
     <p><code>passes.samples</code> is the most that any pixel has. Parts that are <a href="clean-images.html#noise-threshold">already clean</a> have fewer. The finished image is the same with and without exports.</p>
-    <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy takes 16 bytes per pixel and pass, which is about 130 MB at 4K.</p>
+    <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy <a href="#memory">takes a lot of memory</a>.</p>
     <p>To display a denoised version, pass it to <a href="#present"><code>renderer.present()</code></a> in <code>onExport</code>. The render draws over it when it continues, but the last one stays.</p>
     <p><code>readPasses()</code> also works at any time during a render. Some tiles may then have more samples than others.</p>
 </section>
@@ -120,7 +118,7 @@ const {beauty, aovs} = await renderer.render();   // the mask is aovs.wall
 </section>
 
 <section id="present">
-    <h2>Display a modified render</h2>
+    <h2>Display a modified image</h2>
     <p><code>present()</code> displays a modified <code>beauty</code> pass with the same display curve as the original.</p>
     <div class="pair">
         <figure><shot-only name="passes-beauty"><figcaption>As rendered</figcaption></figure>
@@ -137,24 +135,9 @@ const {beauty, aovs} = await renderer.render();   // the mask is aovs.wall
     <p><strong>Depth:</strong> <code>averageDepth</code> is averaged over each pixel. At an edge, the value lies between the near and the far surface, which can cause halos in depth-based blur, such as Nuke’s ZDefocus. The <a href="camera.html#camera-fstop-demo">camera’s depth of field</a> doesn’t have this limitation.</p>
 </section>
 
-<section id="large-prints">
-    <h2>Large prints</h2>
-    <p>At print sizes, complete passes may not fit in GPU memory. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
-    <js>
-const renderer = createRenderer(canvas, {
-    scene, progressive: false,
-    passes: ['beauty', 'albedo'],
-    onTile({x, y, width, height, beauty, albedo}) {
-        // Store this tile. x and y count from the bottom left.
-    },
-});
-</js>
-    <p>With <code>onTile</code>, <code>render()</code> doesn’t return the passes, and <code>exportEvery</code> isn’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
-</section>
-
-<section>
+<section id="memory">
     <h2>Performance</h2>
-    <p>Passes add almost no render time, but they use GPU memory. They are stored as images of 16 bytes per pixel, which is about 130 MB at 4K. <code>beauty</code> and each light pass have their own image. <code>albedo</code> shares one with <code>alpha</code>, <code>normal</code> with <code>averageDepth</code>, and the custom passes with each other. <code>averageDepth</code> also requires the image of <code>albedo</code>.</p>
+    <p>Passes add almost no render time, but they use GPU memory. They are stored as images of 16 bytes per pixel, which is about 130 MB at 4K. <code>beauty</code> and each light pass have their own image. <code>albedo</code> shares one with <code>alpha</code>, <code>normal</code> with <code>averageDepth</code>, and the custom passes with each other. <code>averageDepth</code> also requires the image of <code>albedo</code>. If that is too much, receive the passes <a href="regions.html#region-passes">one tile at a time</a>.</p>
     <p>A GPU can write a limited number of images at once, often eight. If the light passes don’t fit, the renderer repeats the same samples for the rest, which takes about twice as long. <code>renderer.renders</code> gives the number of renders before it starts.</p>
 </section>
 

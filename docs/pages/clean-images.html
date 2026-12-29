@@ -1,9 +1,9 @@
 <!--
-title: Reducing noise
+title: Noise
 description: Sample counts, common causes of noise, and how to reduce it.
 -->
 <header>
-    <h1>Reducing noise</h1>
+    <h1>Noise</h1>
     <p class="lead" style="margin-top:1.25rem">Noise appears when a pixel has too few samples to average. More samples always reduce it. Changes to the scene often reduce it more efficiently.</p>
 </header>
 
@@ -23,7 +23,7 @@ description: Sample counts, common causes of noise, and how to reduce it.
         <thead><tr><th scope="col">Image</th><th scope="col">What to change</th></tr></thead>
         <tbody>
             <tr><td><strong>Quick preview</strong></td><td><code>noiseThreshold: 2</code>. It leaves about twice the noise and takes up to four times fewer samples.</td></tr>
-            <tr><td><strong>Final print</strong></td><td><code>noiseThreshold: 0.5</code> and a <code>maxSamples</code> of 8,192 or more. It leaves half the noise, for up to four times the samples.</td></tr>
+            <tr><td><strong>Final image</strong></td><td><code>noiseThreshold: 0.5</code> and a <code>maxSamples</code> of 8,192 or more. It leaves half the noise, for up to four times the samples.</td></tr>
             <tr><td><strong>Glass, liquids and other parts that stay grainy</strong></td><td>These parts have reached <code>maxSamples</code>, so only a higher value helps. A lower threshold doesn’t.</td></tr>
             <tr><td><strong>Fog</strong></td><td>Mist in daylight stops early like other scenes. Light beams and glowing lamps leave noise in the whole image, so only a higher <code>maxSamples</code> helps there. If that takes too long, try <code>noiseThreshold: 2</code>.</td></tr>
             <tr><td><strong>Dark image that is brightened later</strong></td><td><code>noiseThreshold: 0.5</code>. Noise counts as <code>displayTransform</code> shows it, so noise in dark areas can appear when you brighten the image, in <code>postShader</code> or another program.</td></tr>
@@ -76,7 +76,7 @@ description: Sample counts, common causes of noise, and how to reduce it.
 
 <section>
     <h2>Downsampling</h2>
-    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and the larger image is available for printing.</p>
+    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and you also have the larger image.</p>
 </section>
 
 <section>

@@ -25,6 +25,22 @@ const data = ({pass, numbers, color, alt, code = ''}) => still({
         return pixels;
     },
 });
+
+// The light passes: the same courtyard in thin fog, with a glowing ball on the floor, so that none of them is empty.
+const lamp = {position: [-0.62, 0.3, 1.9], radius: 0.3};
+const misty = {
+    ...courtyard,
+    map: courtyard.map.replace('SDF scene = SDF(p.y, vec3(0.0));', `$&
+    scene = opUnion(scene, SDF(sdSphere(p - vec3(${lamp.position.join(', ')}), ${lamp.radius}), vec3(8.0)));`),
+    getMaterial: courtyard.getMaterial.replace('if (id < 0.5)', `if (id > 7.5) { mat.albedo = vec3(0.0); mat.emission = vec3(5.0, 2.3, 0.8); }
+    else $&`),
+    fog: {density: 0.028, falloff: 0.3, forward: 0.4, maxScatters: 4},
+    // Without emission, this light only tells the renderer where the ball is.
+    lights: [...courtyard.lights, {type: 'sphere', ...lamp}],
+};
+const light = (pass, alt) => still({
+    alt, code: '', scene: () => misty, options: () => ({passes: [pass]}), show: passes => passes[pass],
+});
 const screen = x => x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
 
 export const passes = {
@@ -41,6 +57,17 @@ export const passes = {
         pass: 'averageDepth', numbers: 1, color: ([distance]) => Array(3).fill(Math.min(Math.max(1 - (distance - 5) / 11, 0), 1)),
         alt: 'The courtyard in grey, light where it is near and dark where it is far.',
     }),
+    'passes-alpha': data({
+        pass: 'alpha', numbers: 1, color: ([covered]) => Array(3).fill(covered),
+        alt: 'The courtyard as a white silhouette. Only the sky above and behind the arches is black.',
+    }),
+    'passes-misty': still({alt: 'The courtyard in thin fog, with a glowing ball on the floor.', code: '', scene: () => misty}),
+    'passes-background': light('background', 'The sky above the wall and behind the arches. Everything else is black.'),
+    'passes-emission': light('emission', 'Only the glowing ball, on black.'),
+    'passes-volume': light('volume', 'The fog without the courtyard, brightest where the sun comes through the arches.'),
+    'passes-diffuse': light('diffuse', 'The matte floor, wall and stairs in sunlight. The glass sphere and the gold sphere are black.'),
+    'passes-specular': light('specular', 'Only reflections: the gold sphere, highlights on the smaller shapes and the outline of the glass sphere.'),
+    'passes-transmission': light('transmission', 'Only the glass sphere, with the courtyard upside down in it.'),
     'passes-wall': data({
         pass: 'wall', numbers: 1, color: ([amount]) => Array(3).fill(amount), code: wall,
         alt: 'The wall with its arches in white, and everything else in black.',

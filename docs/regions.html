@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Large images · Path Marcher</title>
-    <meta name="description" content="How to render an image in regions, for images that are too large for one canvas or one computer, and join them.">
+    <title>Regions · Path Marcher</title>
+    <meta name="description" content="Render a large image in parts, for images that are too large for one canvas or one computer, and join them.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -25,16 +25,26 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="regions.html" aria-current="page">Regions</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,21 +56,12 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
-        <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html" aria-current="page">Large images</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
-        </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Large images</h1>
-    <p class="lead" style="margin-top:1.25rem">A large image can be rendered in regions, one at a time or on several computers, and joined afterwards. The edges line up without a seam.</p>
+    <h1>Regions</h1>
+    <p class="lead" style="margin-top:1.25rem">Regions are the parts of a large image. Render them one at a time or on several computers, and join them afterwards. The edges line up without a seam.</p>
 </header>
 
 <section>
@@ -74,6 +75,7 @@
         </tbody>
     </table></div>
     <p>Regions don’t make a render faster on one computer. Each one also has to compile the scene again.</p>
+    <p>For a print, multiply its size in inches by the resolution (DPI) to get the size of the image. A print of 40 × 60 inches at 300 DPI is 12,000 × 18,000 pixels, which is above the usual canvas limit.</p>
 </section>
 
 <section id="divide">
@@ -116,7 +118,16 @@ Object.assign(canvas, image);            <i>// the size without a region</i></pr
 </section>
 
 <section id="region-passes">
-    <h2>Join render passes</h2>
+    <h2>Render passes</h2>
+    <p>The complete <a href="passes.html">passes</a> of a large image may not fit in GPU memory, even without regions. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
+    <div class="code"><pre>const renderer = createRenderer(canvas, {
+    scene, progressive: false,
+    passes: ['beauty', 'albedo'],
+    onTile({x, y, width, height, beauty, albedo}) {
+        <i>// Store this tile. x and y count from the bottom left.</i>
+    },
+});</pre></div>
+    <p>With <code>onTile</code>, <code>render()</code> doesn’t return the passes, and <code>exportEvery</code> isn’t available.</p>
     <p>With <code>region</code>, <code>onTile</code> and <code>render()</code> give positions in the whole image. One <a href="passes.html#exr">EXR file</a> can therefore collect all regions if the same page renders them in turn:</p>
     <div class="code"><pre>import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
 
@@ -131,9 +142,20 @@ for (const region of listRegions({width: 16000, height: 16000}, 2, 2)) {
 downloadFile(await file.finish(), 'image.exr');</pre></div>
 </section>
 
+<section id="region-stereo">
+    <h2>Stereo images</h2>
+    <p>For a <a href="stereo.html">stereo image</a>, <code>stereoSize</code> gives the size to divide. Save each region with <code>createStereoFile</code>. When lenticular prints are joined, the file keeps its size in inches.</p>
+    <div class="code"><pre>import {createRenderer, createStereoFile, listRegions, stereoSize} from '@owmo/path-marcher';
+
+const region = listRegions(stereoSize(stereo), 2, 2)[1];
+
+await createRenderer(canvas, {scene, stereo, region, progressive: false}).render();
+const file = await createStereoFile(canvas, stereo, 'region-2');</pre></div>
+</section>
+
 <section id="region-effects">
     <h2>Display effects</h2>
-    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
+    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
     <div class="code"><pre>vec3 displayTransform(vec4 hdr) {
     vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));
     return color * (1.0 - 0.5 * length(placeInImage() - 0.5));
@@ -159,8 +181,8 @@ attachToEngine(engine, createScene, {region});</pre></div>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="passes.html"><span class="label">Previous</span>Render passes</a>
-    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
+    <a class="previous" href="passes.html"><span class="label">Previous</span>Passes</a>
+    <a class="next" href="lenticular.html"><span class="label">Next</span>Lenticulars</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

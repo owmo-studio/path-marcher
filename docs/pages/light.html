@@ -120,7 +120,6 @@ vec3 environment(vec3 direction) {
 
 <section>
     <h2>Performance</h2>
-    <p>Sampling a light adds time to each sample, but the image needs far fewer samples than with an emissive shape, so the total time is usually shorter.</p>
     <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
     <p>For a sky that uses <code>readPanorama</code>, the renderer measures how bright each part is and checks the bright parts directly, as it does with <code>lights</code>. Photos of studios and rooms with many lamps work as well as photos taken outdoors.</p>
 </section>

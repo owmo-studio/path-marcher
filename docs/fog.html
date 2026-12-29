@@ -25,16 +25,26 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html" aria-current="page">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -45,15 +55,6 @@
         <ul>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
-        </ul>
-        <p class="label">Advanced</p>
-        <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
     </div>
 </nav>
@@ -166,7 +167,7 @@ const lights = [{
     <h2>Performance</h2>
     <p>Fog increases render time considerably. Set up the scene without it, then add it.</p>
     <p>Higher values of <code>density</code>, <code>maxScatters</code> and <code>forward</code> add more noise. Use the lowest values that give the intended look.</p>
-    <p>Fog may also need another <a href="clean-images.html#noise-threshold">noise threshold</a> than the default. Mist in daylight gets clean sooner with the default. Light beams and glowing lamps leave noise in the whole image, so nothing stops early and only a higher <code>maxSamples</code> helps. If that takes too long, try a <code>noiseThreshold</code> of 2. The <a href="speed.html#cost">Performance page</a> compares fog with other features.</p>
+    <p>Mist and light beams need <a href="clean-images.html#noise-threshold">different settings</a> to come out clean. The <a href="speed.html#cost">Performance page</a> compares fog with other features.</p>
 </section>
 
 <section>

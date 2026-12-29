@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Render passes · Path Marcher</title>
+    <title>Passes · Path Marcher</title>
     <meta name="description" content="Light passes, albedo, normals, depth and custom masks from a render, and one EXR file with all of them.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -25,16 +25,26 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html" aria-current="page">Passes</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,20 +56,11 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
-        <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html" aria-current="page">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
-        </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Render passes</h1>
+    <h1>Passes</h1>
     <p class="lead" style="margin-top:1.25rem">Render passes are additional images from the same render, such as reflections, albedo, normals and depth. They can be used for color changes, denoising and depth effects without rendering again.</p>
 </header>
 
@@ -76,11 +77,10 @@ const {beauty, albedo, normal, averageDepth} = await renderer.render();</pre></d
 
 <section>
     <h2>Standard passes</h2>
-    <div class="pair">
-        <figure><img src="assets/img/passes-beauty.webp" alt="The courtyard, with sun falling through its arches." width="1080" height="720" loading="lazy"><figcaption><code>beauty</code>, the full render</figcaption></figure>
+    <div class="grid">
+        <figure><img src="assets/img/passes-beauty.webp" alt="The courtyard, with sun falling through its arches." width="1080" height="720" loading="lazy"><figcaption><code>beauty</code>, the full image</figcaption></figure>
         <figure><img src="assets/img/passes-albedo.webp" alt="The courtyard in flat colors, without any light or shadow. The glass sphere is white and the sky is black." width="1080" height="720" loading="lazy"><figcaption><code>albedo</code>, color without light</figcaption></figure>
-    </div>
-    <div class="pair">
+        <figure><img src="assets/img/passes-alpha.webp" alt="The courtyard as a white silhouette. Only the sky above and behind the arches is black." width="1080" height="720" loading="lazy"><figcaption><code>alpha</code>, where there is a surface</figcaption></figure>
         <figure><img src="assets/img/passes-normal.webp" alt="The courtyard colored by direction: the floor is green, the wall is blue and the spheres blend from one color to the next." width="1080" height="720" loading="lazy"><figcaption><code>normal</code>, the direction surfaces face</figcaption></figure>
         <figure><img src="assets/img/passes-depth.webp" alt="The courtyard in grey, light where it is near and dark where it is far." width="1080" height="720" loading="lazy"><figcaption><code>averageDepth</code>, shown here with near as light</figcaption></figure>
     </div>
@@ -100,17 +100,16 @@ const {beauty, albedo, normal, averageDepth} = await renderer.render();</pre></d
 <section id="light-passes">
     <h2>Light passes</h2>
     <p>Six passes divide <code>beauty</code> by what the camera sees first. Added together, they give <code>beauty</code> again. Use them to make reflections darker or fog brighter, for example, without rendering again.</p>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Pass</th><th scope="col">What it contains</th></tr></thead>
-        <tbody>
-            <tr><td><code>background</code></td><td>The sky, and lights seen directly.</td></tr>
-            <tr><td><code>emission</code></td><td>Glowing surfaces seen directly.</td></tr>
-            <tr><td><code>volume</code></td><td>Light scattered by fog.</td></tr>
-            <tr><td><code>diffuse</code></td><td>Matte light, including light from below the surface of wax.</td></tr>
-            <tr><td><code>specular</code></td><td>Reflections, including those of clear coats and sheen.</td></tr>
-            <tr><td><code>transmission</code></td><td>Everything seen through glass.</td></tr>
-        </tbody>
-    </table></div>
+    <p>These are the six passes of the same courtyard with thin fog and a glowing ball:</p>
+    <figure class="medium"><img src="assets/img/passes-misty.webp" alt="The courtyard in thin fog, with a glowing ball on the floor." width="1080" height="720" loading="lazy"><figcaption><code>beauty</code>, the sum of the images below</figcaption></figure>
+    <div class="grid">
+        <figure><img src="assets/img/passes-background.webp" alt="The sky above the wall and behind the arches. Everything else is black." width="1080" height="720" loading="lazy"><figcaption><code>background</code>: the sky, and lights seen directly.</figcaption></figure>
+        <figure><img src="assets/img/passes-emission.webp" alt="Only the glowing ball, on black." width="1080" height="720" loading="lazy"><figcaption><code>emission</code>: glowing surfaces seen directly.</figcaption></figure>
+        <figure><img src="assets/img/passes-volume.webp" alt="The fog without the courtyard, brightest where the sun comes through the arches." width="1080" height="720" loading="lazy"><figcaption><code>volume</code>: light scattered by fog.</figcaption></figure>
+        <figure><img src="assets/img/passes-diffuse.webp" alt="The matte floor, wall and stairs in sunlight. The glass sphere and the gold sphere are black." width="1080" height="720" loading="lazy"><figcaption><code>diffuse</code>: matte light, including light from below the surface of wax.</figcaption></figure>
+        <figure><img src="assets/img/passes-specular.webp" alt="Only reflections: the gold sphere, highlights on the smaller shapes and the outline of the glass sphere." width="1080" height="720" loading="lazy"><figcaption><code>specular</code>: reflections, including those of clear coats and sheen.</figcaption></figure>
+        <figure><img src="assets/img/passes-transmission.webp" alt="Only the glass sphere, with the courtyard upside down in it." width="1080" height="720" loading="lazy"><figcaption><code>transmission</code>: everything seen through glass.</figcaption></figure>
+    </div>
     <p>Each one has red, green and blue, with no upper limit, and a fourth value that is always 0. A pass that the scene can’t have is left out, such as <code>volume</code> in a scene without fog.</p>
     <p>All light belongs to the pass of the first thing the camera sees. A lamp reflected in a mirror is in <code>specular</code>, and a red wall behind glass is in <code>transmission</code>.</p>
 </section>
@@ -124,7 +123,7 @@ const passes = await renderer.render();
 const file = createPassFile({width: canvas.width, height: canvas.height});
 file.add(passes);
 downloadFile(await file.finish(), 'render.exr');</pre></div>
-    <p>For <a href="#large-prints">large prints</a>, pass each tile to <code>file.add</code> in <code>onTile</code>. Set <code>colorBits: 16</code> to make the color passes about half as large. They are then exact to about 0.05%.</p>
+    <p>For large images, <a href="regions.html#region-passes">add one tile at a time</a>. Set <code>colorBits: 16</code> to make the color passes about half as large. They are then exact to about 0.05%.</p>
     <p>To see the passes in Blender, open the Compositing workspace and add an Image node with the file. Each pass is one output of the node, and <code>beauty</code> is called Combined.</p>
 </section>
 
@@ -142,7 +141,7 @@ downloadFile(await file.finish(), 'render.exr');</pre></div>
     },
 });</pre></div>
     <p><code>passes.samples</code> is the most that any pixel has. Parts that are <a href="clean-images.html#noise-threshold">already clean</a> have fewer. The finished image is the same with and without exports.</p>
-    <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy takes 16 bytes per pixel and pass, which is about 130 MB at 4K.</p>
+    <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy <a href="#memory">takes a lot of memory</a>.</p>
     <p>To display a denoised version, pass it to <a href="#present"><code>renderer.present()</code></a> in <code>onExport</code>. The render draws over it when it continues, but the last one stays.</p>
     <p><code>readPasses()</code> also works at any time during a render. Some tiles may then have more samples than others.</p>
 </section>
@@ -170,7 +169,7 @@ const {beauty, aovs} = await renderer.render();   <i>// the mask is aovs.wall</i
 </section>
 
 <section id="present">
-    <h2>Display a modified render</h2>
+    <h2>Display a modified image</h2>
     <p><code>present()</code> displays a modified <code>beauty</code> pass with the same display curve as the original.</p>
     <div class="pair">
         <figure><img src="assets/img/passes-beauty.webp" alt="The courtyard, with sun falling through its arches." width="1080" height="720" loading="lazy"><figcaption>As rendered</figcaption></figure>
@@ -193,22 +192,9 @@ renderer.present(beauty);</pre></div>
     <p><strong>Depth:</strong> <code>averageDepth</code> is averaged over each pixel. At an edge, the value lies between the near and the far surface, which can cause halos in depth-based blur, such as Nuke’s ZDefocus. The <a href="camera.html#camera-fstop-demo">camera’s depth of field</a> doesn’t have this limitation.</p>
 </section>
 
-<section id="large-prints">
-    <h2>Large prints</h2>
-    <p>At print sizes, complete passes may not fit in GPU memory. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
-    <div class="code"><pre>const renderer = createRenderer(canvas, {
-    scene, progressive: false,
-    passes: ['beauty', 'albedo'],
-    onTile({x, y, width, height, beauty, albedo}) {
-        <i>// Store this tile. x and y count from the bottom left.</i>
-    },
-});</pre></div>
-    <p>With <code>onTile</code>, <code>render()</code> doesn’t return the passes, and <code>exportEvery</code> isn’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
-</section>
-
-<section>
+<section id="memory">
     <h2>Performance</h2>
-    <p>Passes add almost no render time, but they use GPU memory. They are stored as images of 16 bytes per pixel, which is about 130 MB at 4K. <code>beauty</code> and each light pass have their own image. <code>albedo</code> shares one with <code>alpha</code>, <code>normal</code> with <code>averageDepth</code>, and the custom passes with each other. <code>averageDepth</code> also requires the image of <code>albedo</code>.</p>
+    <p>Passes add almost no render time, but they use GPU memory. They are stored as images of 16 bytes per pixel, which is about 130 MB at 4K. <code>beauty</code> and each light pass have their own image. <code>albedo</code> shares one with <code>alpha</code>, <code>normal</code> with <code>averageDepth</code>, and the custom passes with each other. <code>averageDepth</code> also requires the image of <code>albedo</code>. If that is too much, receive the passes <a href="regions.html#region-passes">one tile at a time</a>.</p>
     <p>A GPU can write a limited number of images at once, often eight. If the light passes don’t fit, the renderer repeats the same samples for the rest, which takes about twice as long. <code>renderer.renders</code> gives the number of renders before it starts.</p>
 </section>
 
@@ -227,8 +213,8 @@ renderer.present(beauty);</pre></div>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="tricks.html"><span class="label">Previous</span>Material effects</a>
-    <a class="next" href="regions.html"><span class="label">Next</span>Large images</a>
+    <a class="previous" href="tonemapping.html"><span class="label">Previous</span>Tonemapping</a>
+    <a class="next" href="regions.html"><span class="label">Next</span>Regions</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

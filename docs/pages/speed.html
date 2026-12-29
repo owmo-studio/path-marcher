@@ -9,8 +9,8 @@ description: What determines render time, and how to reduce it.
 
 <section>
     <h2>Previews</h2>
-    <p>A canvas with half the width and height renders about four times as fast. Use about 32 samples while setting up a scene, and add slow features, such as fog, depth of field and glass, last.</p>
-    <p>A higher <a href="clean-images.html#noise-threshold"><code>noiseThreshold</code></a> also makes previews faster. At 2, an image takes up to four times fewer samples than with the default of 1, and has about twice the noise.</p>
+    <p>A canvas with half the width and height renders about four times as fast. Add slow features, such as fog, depth of field and glass, last.</p>
+    <p>Fewer samples also make previews faster. <a href="clean-images.html">Noise</a> lists how many are enough, and which <code>noiseThreshold</code> suits a preview.</p>
 </section>
 
 <section>
@@ -24,13 +24,15 @@ description: What determines render time, and how to reduce it.
     <p>White is 400 steps or more. Rays that pass close to a surface without hitting it take the most steps, as do rays along the ground toward the horizon.</p>
 </section>
 
-<section>
+<section id="map">
     <h2>Optimizing map</h2>
+    <p>Every shape in <code>map</code> adds time to every step. These changes make the most difference:</p>
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>Repeat shapes</strong></td><td>A <code>pMod2</code> grid of one shape costs about the same as a single shape.</td></tr>
             <tr><td><strong>Mirror shapes</strong></td><td><code>p.x = abs(p.x)</code> produces both sides of a symmetric shape from one half.</td></tr>
             <tr><td><strong>Skip distant detail</strong></td><td>Evaluate noise only near the surface.</td></tr>
+            <tr><td><strong>Shorten steps sparingly</strong></td><td>Multiplying a distance by 0.5 takes about twice as many steps. Do it only for the shapes that need it.</td></tr>
             <tr><td><strong>Move patterns to the material</strong></td><td><code>getMaterial</code> runs once per surface hit, while <code>map</code> runs at every step.</td></tr>
         </tbody>
     </table></div>

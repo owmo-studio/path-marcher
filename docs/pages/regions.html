@@ -1,10 +1,10 @@
 <!--
-title: Large images
-description: How to render an image in regions, for images that are too large for one canvas or one computer, and join them.
+title: Regions
+description: Render a large image in parts, for images that are too large for one canvas or one computer, and join them.
 -->
 <header>
-    <h1>Large images</h1>
-    <p class="lead" style="margin-top:1.25rem">A large image can be rendered in regions, one at a time or on several computers, and joined afterwards. The edges line up without a seam.</p>
+    <h1>Regions</h1>
+    <p class="lead" style="margin-top:1.25rem">Regions are the parts of a large image. Render them one at a time or on several computers, and join them afterwards. The edges line up without a seam.</p>
 </header>
 
 <section>
@@ -18,6 +18,7 @@ description: How to render an image in regions, for images that are too large fo
         </tbody>
     </table></div>
     <p>Regions don’t make a render faster on one computer. Each one also has to compile the scene again.</p>
+    <p>For a print, multiply its size in inches by the resolution (DPI) to get the size of the image. A print of 40 × 60 inches at 300 DPI is 12,000 × 18,000 pixels, which is above the usual canvas limit.</p>
 </section>
 
 <section id="divide">
@@ -66,7 +67,18 @@ Object.assign(canvas, image);            // the size without a region
 </section>
 
 <section id="region-passes">
-    <h2>Join render passes</h2>
+    <h2>Render passes</h2>
+    <p>The complete <a href="passes.html">passes</a> of a large image may not fit in GPU memory, even without regions. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
+    <js>
+const renderer = createRenderer(canvas, {
+    scene, progressive: false,
+    passes: ['beauty', 'albedo'],
+    onTile({x, y, width, height, beauty, albedo}) {
+        // Store this tile. x and y count from the bottom left.
+    },
+});
+</js>
+    <p>With <code>onTile</code>, <code>render()</code> doesn’t return the passes, and <code>exportEvery</code> isn’t available.</p>
     <p>With <code>region</code>, <code>onTile</code> and <code>render()</code> give positions in the whole image. One <a href="passes.html#exr">EXR file</a> can therefore collect all regions if the same page renders them in turn:</p>
     <js>
 import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
@@ -83,9 +95,22 @@ downloadFile(await file.finish(), 'image.exr');
 </js>
 </section>
 
+<section id="region-stereo">
+    <h2>Stereo images</h2>
+    <p>For a <a href="stereo.html">stereo image</a>, <code>stereoSize</code> gives the size to divide. Save each region with <code>createStereoFile</code>. When lenticular prints are joined, the file keeps its size in inches.</p>
+    <js>
+import {createRenderer, createStereoFile, listRegions, stereoSize} from '@owmo/path-marcher';
+
+const region = listRegions(stereoSize(stereo), 2, 2)[1];
+
+await createRenderer(canvas, {scene, stereo, region, progressive: false}).render();
+const file = await createStereoFile(canvas, stereo, 'region-2');
+</js>
+</section>
+
 <section id="region-effects">
     <h2>Display effects</h2>
-    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
+    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
     <glsl>
 vec3 displayTransform(vec4 hdr) {
     vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));

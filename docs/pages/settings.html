@@ -20,7 +20,7 @@ await renderer.render();</js>
             <tr><td><code>noiseThreshold</code></td><td>1</td><td>How much noise may be left. Lower values are cleaner, and higher values are faster. 0 gives every pixel all samples. See <a href="clean-images.html#noise-threshold">Noise threshold</a>.</td></tr>
             <tr><td><code>progressive</code></td><td>true</td><td>Renders the whole image and refines it. <code>false</code> completes one tile at a time.</td></tr>
             <tr><td><code>tileSize</code></td><td>512</td><td>Width and height of a tile in pixels. Smaller tiles keep the computer more responsive.</td></tr>
-            <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
+            <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="tonemapping.html">Tonemapping</a>.</td></tr>
         </tbody>
     </table></div>
     <p><code>render()</code> renders to the end and leaves the image on the canvas. The image has the size of the canvas, so set it before you create the renderer. <code>stereo</code> and <code>region</code> set the canvas to the size that they need. To render again, create a new renderer. To stop a render early, call <code>renderer.dispose()</code>. <code>render()</code> then rejects with an error named <code>AbortError</code>. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
@@ -65,7 +65,7 @@ await renderer.render();</js>
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>position</code></td><td><code>[0, 0, 4]</code></td><td>The position of the camera.</td></tr>
-            <tr><td><code>lookAt</code></td><td><code>[0, 0, 0]</code></td><td>The point that the camera faces. The picture stays upright, with y at the top. Straight down, x goes to the right and −z is at the top.</td></tr>
+            <tr><td><code>lookAt</code></td><td><code>[0, 0, 0]</code></td><td>The point that the camera faces. The image stays upright, with y at the top. Straight down, x goes to the right and −z is at the top.</td></tr>
             <tr><td><code>focusAt</code></td><td><code>lookAt</code></td><td>The point that the camera focuses on, in front of the camera.</td></tr>
             <tr><td><code>focalLength</code></td><td>35</td><td>The focal length of the lens in millimeters.</td></tr>
             <tr><td><code>sensorHeight</code></td><td>24</td><td>The height of the sensor in millimeters. 24 is full-frame.</td></tr>
@@ -149,19 +149,19 @@ await renderer.render();</js>
 
 <section id="hit">
     <h2>Hit</h2>
-    <p><code>getMaterial</code> receives these fields. See <a href="tricks.html">Material effects</a> for examples.</p>
+    <p><code>getMaterial</code> receives these fields for each surface that a path hits. See <a href="tricks.html">Material effects</a> for examples.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What it is</th></tr></thead>
         <tbody>
-            <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>.</td></tr>
-            <tr><td><code>point</code></td><td><code>vec3</code></td><td>The position of the hit.</td></tr>
-            <tr><td><code>normal</code></td><td><code>vec3</code></td><td>The direction the surface faces, always toward the ray.</td></tr>
-            <tr><td><code>rayDirection</code></td><td><code>vec3</code></td><td>The direction of the incoming ray.</td></tr>
-            <tr><td><code>facing</code></td><td><code>float</code></td><td>1 where the surface faces the ray, 0 at its edge.</td></tr>
-            <tr><td><code>facingTotal</code></td><td><code>float</code></td><td>The sum of <code>facing</code> along the path. Hits inside glass are subtracted.</td></tr>
-            <tr><td><code>bounce</code></td><td><code>int</code></td><td>0 for the first hit, then 1, 2 and so on.</td></tr>
-            <tr><td><code>steps</code></td><td><code>int</code></td><td>The number of steps along the path so far.</td></tr>
-            <tr><td><code>inside</code></td><td><code>bool</code></td><td>True when the ray arrives from inside glass.</td></tr>
+            <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>, for choosing a material.</td></tr>
+            <tr><td><code>point</code></td><td><code>vec3</code></td><td>The position of the hit. For patterns, height and distance.</td></tr>
+            <tr><td><code>normal</code></td><td><code>vec3</code></td><td>The direction the surface faces, always toward the ray. For snow or dust on top, and for brushing.</td></tr>
+            <tr><td><code>rayDirection</code></td><td><code>vec3</code></td><td>The direction of the incoming ray. For colors that depend on the view.</td></tr>
+            <tr><td><code>facing</code></td><td><code>float</code></td><td>1 where the surface faces the ray, 0 at its edge. For edge tints, velvet and oil films.</td></tr>
+            <tr><td><code>facingTotal</code></td><td><code>float</code></td><td>The sum of <code>facing</code> along the path. Hits inside glass are subtracted. For effects that build up through glass.</td></tr>
+            <tr><td><code>bounce</code></td><td><code>int</code></td><td>0 for the first hit, then 1, 2 and so on. For effects that only the camera sees.</td></tr>
+            <tr><td><code>steps</code></td><td><code>int</code></td><td>The number of steps along the path so far. For outlines and glitch effects.</td></tr>
+            <tr><td><code>inside</code></td><td><code>bool</code></td><td>True when the ray arrives from inside glass. For inner and outer surfaces that differ.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -193,7 +193,7 @@ await renderer.render();</js>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
             <tr><td><code>exportEvery</code></td><td>None</td><td>The number of samples between <a href="passes.html#during">exports during a render</a>. Requires <code>passes</code> and <code>onExport</code>.</td></tr>
             <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>
-            <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
+            <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="regions.html#region-passes">large images</a>.</td></tr>
             <tr><td><code>region</code></td><td>The whole image</td><td><code>{x, y, width, height, fullWidth, fullHeight}</code> renders one part of a <a href="regions.html">large image</a>. <code>listRegions</code> creates them.</td></tr>
         </tbody>
     </table></div>
@@ -208,7 +208,7 @@ await renderer.render();</js>
             <tr><td><code>layout</code></td><td>Required</td><td><code>'side-by-side'</code>, <code>'quilt'</code> or <code>'lenticular'</code>.</td></tr>
             <tr><td><code>depthAdjustment</code></td><td>0</td><td>How much depth, from -1 to 1. 0 is the usual amount for the layout, -1 is flat and 1 is twice as much. See <a href="stereo.html#depth">Depth</a>.</td></tr>
             <tr><td><code>convergeAt</code></td><td><code>lookAt</code></td><td>A point that sits on the paper or the screen. Anything nearer floats in front, and anything further sinks behind.</td></tr>
-            <tr><td><code>optics</code></td><td><code>'human'</code>, or <code>'camera'</code> for side by side</td><td><code>'human'</code> moves the camera to where the picture is seen from, so depth looks natural. <code>'camera'</code> uses the scene’s own <code>position</code> and <code>focalLength</code>. See <a href="stereo.html#optics">Optics</a>.</td></tr>
+            <tr><td><code>optics</code></td><td><code>'human'</code>, or <code>'camera'</code> for side by side</td><td><code>'human'</code> moves the camera to where the image is seen from, so depth looks natural. <code>'camera'</code> uses the scene’s own <code>position</code> and <code>focalLength</code>. See <a href="stereo.html#optics">Optics</a>.</td></tr>
         </tbody>
     </table></div>
     <h3>Side by side</h3>
@@ -216,9 +216,9 @@ await renderer.render();</js>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
         <tbody>
-            <tr><td><code>width</code>, <code>height</code></td><td>1920, 1080</td><td>Size of the picture on the TV in pixels.</td></tr>
+            <tr><td><code>width</code>, <code>height</code></td><td>1920, 1080</td><td>Size of the image on the TV in pixels.</td></tr>
             <tr><td><code>squeeze</code></td><td>true</td><td>Squeezes both views into that size, as 3D TVs expect. <code>false</code> keeps each at its full width, so the image is twice as wide.</td></tr>
-            <tr><td><code>interaxial</code></td><td>1/30 of the picture’s width</td><td>Distance between the two viewpoints in scene units.</td></tr>
+            <tr><td><code>interaxial</code></td><td>1/30 of the image’s width</td><td>Distance between the two viewpoints in scene units.</td></tr>
         </tbody>
     </table></div>
     <h3>Quilt</h3>
@@ -230,7 +230,7 @@ await renderer.render();</js>
             <tr><td><code>columns</code>, <code>rows</code></td><td>From the display</td><td>Number of views across and up. They have to fit evenly into the size.</td></tr>
             <tr><td><code>width</code>, <code>height</code></td><td>From the display</td><td>Size of the whole quilt in pixels.</td></tr>
             <tr><td><code>aspect</code></td><td>From the display</td><td>Width of the display divided by its height. The views are stretched to it.</td></tr>
-            <tr><td><code>viewCone</code></td><td>35</td><td>Angle from the first viewpoint to the last, in degrees around the picture.</td></tr>
+            <tr><td><code>viewCone</code></td><td>35</td><td>Angle from the first viewpoint to the last, in degrees around the image.</td></tr>
         </tbody>
     </table></div>
     <h3>Lenticular</h3>

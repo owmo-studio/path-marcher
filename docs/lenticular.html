@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lenticular prints · Path Marcher</title>
+    <title>Lenticulars · Path Marcher</title>
     <meta name="description" content="Match a 3D lenticular print to a real lens sheet, and print it.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -25,16 +25,26 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html" aria-current="page">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="lenticular.html" aria-current="page">Lenticulars</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,21 +56,12 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
-        <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
-        </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Lenticular prints</h1>
-    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. The <a href="stereo.html">stereo camera</a> renders the finished, interlaced print at once. Its settings describe the print, the lens sheet and where it is seen from.</p>
+    <h1>Lenticulars</h1>
+    <p class="lead" style="margin-top:1.25rem">A lenticular is a print that shows depth through a sheet of tiny lenses. The <a href="stereo.html">stereo camera</a> renders the finished, interlaced image at once. Its settings describe the print, the lens sheet and where it is seen from.</p>
 </header>
 
 <section>
@@ -79,7 +80,7 @@ const stereo = {
 
 await createRenderer(canvas, {scene, stereo, progressive: false}).render();
 const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that opens at 11 × 11 inches</i></pre></div>
-    <p>The picture is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
+    <p>The image is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
     <p><a href="settings.html#stereo">Settings</a> lists the whole config.</p>
 </section>
 
@@ -87,7 +88,7 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
     <h2>Find the settings for a sheet</h2>
     <p>Most sheets only come with their size and LPI. That is enough:</p>
     <ul>
-        <li><strong><code>printWidth</code> and <code>printHeight</code>:</strong> the lenses have to run up and down the picture. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
+        <li><strong><code>printWidth</code> and <code>printHeight</code>:</strong> the lenses have to run up and down the image. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
         <li><strong><code>mechanicalPitch</code>:</strong> the LPI on the label.</li>
         <li><strong><code>viewingDistance</code>:</strong> your choice. Measure from where people will stand, or how far away the print will be held.</li>
         <li><strong><code>opticalPitch</code>:</strong> leave it out at first, then measure it with a <a href="#test">pitch test</a>. It replaces <code>mechanicalPitch</code>.</li>
@@ -115,15 +116,9 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
     <p>It covers the sheet, the printer and the viewing distance together. If one of them changes, test again. Don’t enter it as <code>mechanicalPitch</code>, or the viewing distance counts twice.</p>
 </section>
 
-<section>
-    <h2>What sits on the paper</h2>
-    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. <a href="stereo.html#converge"><code>convergeAt</code></a> puts another point on the paper.</p>
-    <p>The camera moves to where the print is seen from, and its focal length changes to frame the same area. If it would move into a wall, or to keep the look of a wide lens, use <a href="stereo.html#optics"><code>optics: 'camera'</code></a>.</p>
-</section>
-
 <section id="depth">
     <h2>Depth</h2>
-    <p><code>depthAdjustment</code> goes from -1 to 1, and 0 is the usual amount. Every 0.1 adds or removes a tenth of it.</p>
+    <p>What is at the distance of <code>lookAt</code> sits on the paper. <a href="stereo.html#converge">Stereoscopy</a> explains how to move it, and how <a href="stereo.html#optics"><code>optics</code></a> places the camera. <code>depthAdjustment</code> sets how far the rest floats in front or sinks behind. It goes from -1 to 1, and every 0.1 adds or removes a tenth of the usual amount.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Value</th><th scope="col">Depth</th><th scope="col">Good for</th></tr></thead>
         <tbody>
@@ -134,7 +129,6 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
             <tr><td>1</td><td>Double</td><td>Shallow reliefs.</td></tr>
         </tbody>
     </table></div>
-    <p>More depth blurs whatever is far in front of the paper or behind it, because neighboring views show it further apart.</p>
     <p>At 0, the first and the last viewpoint are a sixth of the distance to the paper apart. <a href="https://parallaxprinting.squarespace.com/lenticular-3d-guide">Parallax Printing</a> suggests a sixth to a fifth, which is 0 to 0.2. <a href="https://www.vicgi.com/lenticular-interlacing-algorithm.html">ViCGI</a> suggests a fifteenth, which is -0.6.</p>
 </section>
 
@@ -158,15 +152,14 @@ engine.export = async () =&gt; {
     <h2>Limits</h2>
     <ul>
         <li>Print at exactly 100%, without borderless expansion. Any scaling changes the pitch.</li>
-        <li>Don’t blur, denoise, sharpen or resize the picture. Pixels next to each other belong to different views.</li>
-        <li>The lenses run up and down the print.</li>
-        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch. Render larger prints in <a href="regions.html">regions</a>: divide <code>stereoSize(stereo)</code> with <code>listRegions</code>, and save each region with <code>createStereoFile</code>. The joined file keeps its print size.</li>
+        <li>The <a href="stereo.html#limits">limits of all stereo images</a> also apply. Don’t resize, sharpen or denoise the file.</li>
+        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch. Render larger prints in <a href="regions.html#region-stereo">regions</a>.</li>
     </ul>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="stereo.html"><span class="label">Previous</span>Stereo camera</a>
-    <a class="next" href="studies.html"><span class="label">Next</span>Shader balls</a>
+    <a class="previous" href="regions.html"><span class="label">Previous</span>Regions</a>
+    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

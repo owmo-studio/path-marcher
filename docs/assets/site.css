@@ -26,14 +26,14 @@ h3 { font-size: 1.1875rem; letter-spacing: -.02em; line-height: 1.2; }
 
 /* Layout: navigation on the left, content on the right. */
 .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); max-width: 90rem; margin: 0 auto; }
-nav.site { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 2.5rem 1.5rem 2rem 2rem; }
-nav.site .name { display: block; font-weight: 700; font-size: 1.25rem; letter-spacing: -.035em; text-decoration: none; margin-bottom: 2.25rem; }
-nav.site .label { margin: 1.75rem 0 .5rem; }
+nav.site { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 2.5rem 1.5rem 1.5rem 2rem; }
+nav.site .name { display: block; font-weight: 700; font-size: 1.25rem; letter-spacing: -.035em; text-decoration: none; margin-bottom: 1.5rem; }
+nav.site .label { margin: 1.25rem 0 .25rem; }
 nav.site ul { list-style: none; margin: 0; padding: 0; }
-nav.site li > * { display: block; padding: .3rem 0 .3rem .875rem; margin-left: -.875rem; font-size: .9375rem; line-height: 1.35; text-decoration: none; position: relative; }
+nav.site li > * { display: block; padding: .175rem 0 .175rem .875rem; margin-left: -.875rem; font-size: .9375rem; line-height: 1.35; text-decoration: none; position: relative; }
 nav.site a:hover { text-decoration: underline; }
 nav.site li a[aria-current] { font-weight: 700; }
-nav.site li a[aria-current]::before { content: ''; position: absolute; left: 0; top: .68rem; width: .375rem; height: .375rem; background: var(--orange); }
+nav.site li a[aria-current]::before { content: ''; position: absolute; left: 0; top: .555rem; width: .375rem; height: .375rem; background: var(--orange); }
 nav.site .menu { display: none; }
 main { padding: 2.5rem 3rem 6rem 2rem; min-width: 0; }
 section { margin-top: clamp(4rem, 8vw, 6.5rem); }
@@ -84,7 +84,9 @@ section h3 { margin: 2.25rem 0 .5rem; }
 .part + section { margin-top: 2.5rem; }
 .wide img { aspect-ratio: 2.1; object-fit: cover; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
-.pair figcaption, .strip figcaption { margin-top: .625rem; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.medium { max-width: 46rem; }
+:is(.pair, .strip, .grid, .medium) figcaption { margin-top: .625rem; }
 figcaption { font-size: .9375rem; line-height: 1.45; color: var(--graphite); max-width: 38rem; }
 .turn { display: flex; justify-content: space-between; gap: 1.5rem; margin-top: 6rem; padding-top: 1.5rem; border-top: 1px solid #d4d4d4; }
 .turn a { font-size: clamp(1.375rem, 4vw, 1.75rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; text-transform: lowercase; text-decoration: none; }
@@ -153,12 +155,12 @@ a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; te
     main { padding: 1.25rem 1.25rem 4rem; }
     .split, .hero { grid-template-columns: minmax(0, 1fr); }
     .hero img { aspect-ratio: 3 / 2; }
-    .cards, .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards, .strip, .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .viewer[open] { grid-template: auto / minmax(0, 1fr); overflow: auto; }
     .viewer > div { padding: 1.25rem; }
     .viewer .code { overflow: visible; }
 }
-@media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards, .pair { grid-template-columns: minmax(0, 1fr); } .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards, .pair, .grid { grid-template-columns: minmax(0, 1fr); } .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
 /* On a phone, a setting and its default share a line, with the description under them. */
 @media (max-width: 34rem) {
     table.settings, table.settings :is(thead, tbody) { display: block; }

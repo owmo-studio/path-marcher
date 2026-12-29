@@ -1,12 +1,31 @@
 <!--
 title: Camera
-description: Focal length, depth of field, scene scale, orthographic views, display curves and exposure.
+description: The base camera that all others are built from: focal length, depth of field, focus, scene scale and orthographic views.
 -->
 <header>
     <h1>Camera</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">The camera uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
+    <p class="lead" style="margin:1.25rem 0 2rem">This is the base camera, and all other cameras are built from it. It uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
     <hero name="camera-hero">
 </header>
+
+<section id="base">
+    <h2>One base for every camera</h2>
+    <p>The other cameras have no position or lens of their own. They start from the settings on this page and change how the view is built. Set up the framing, focus and scale here first, whichever camera you use in the end.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Camera</th><th scope="col">Add to the base camera</th><th scope="col">What it changes</th></tr></thead>
+        <tbody>
+            <tr><td><a href="#ortho">Orthographic</a></td><td><code>orthoScale</code>, in <code>camera</code></td><td>Shows the scene without perspective.</td></tr>
+            <tr><td><a href="stereo.html">Stereoscopic</a></td><td><code>stereo</code>, next to <code>scene</code></td><td>Sees the scene from many viewpoints at once, for 3D TVs, light field displays and lenticular prints.</td></tr>
+        </tbody>
+    </table></div>
+    <js>
+const camera = {position: [0, 1, 6], lookAt: [0, 1, 0], focalLength: 50};   // the base
+
+createRenderer(canvas, {scene: {map, camera}});                              // a normal view
+createRenderer(canvas, {scene: {map, camera: {...camera, orthoScale: 4}}});  // without perspective
+createRenderer(canvas, {scene: {map, camera}, stereo: {layout: 'side-by-side'}});   // for both eyes
+</js>
+</section>
 
 <demo name="camera-focal" title="Focal length">
         <p><code>focalLength</code> is in millimeters. Low values give a wide view with strong perspective, and high values give a narrow view with little perspective.</p>
@@ -29,7 +48,7 @@ description: Focal length, depth of field, scene scale, orthographic views, disp
         <p>If <code>fStop</code> has no visible effect, the scene scale is usually too large. Try a <code>sceneUnit</code> of 0.1 or 0.01.</p>
 </demo>
 
-<section>
+<section id="ortho">
     <h2>Orthographic view</h2>
     <p><code>orthoScale</code> turns off perspective, as in isometric drawings. It sets the height of the view in scene units and replaces <code>focalLength</code>.</p>
     <div class="pair">
@@ -40,27 +59,8 @@ description: Focal length, depth of field, scene scale, orthographic views, disp
 </section>
 
 <section>
-    <h2>Several views at once</h2>
-    <p>The <a href="stereo.html">stereo camera</a> uses the same settings to render a scene from many viewpoints, for 3D TVs, light field displays and lenticular prints.</p>
-</section>
-
-<section id="display">
-    <h2>Display curve</h2>
-    <p>A render contains a wider range of brightness than a screen can show. A display curve, also called tone mapping, compresses it. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
-    <div class="pair">
-        <figure><shot-only name="camera-default"><figcaption>The default</figcaption></figure>
-        <figure><shot-only name="camera-perspective"><figcaption>The ACES film look</figcaption></figure>
-    </div>
-</section>
-
-<demo name="camera-exposure" title="Exposure">
-        <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
-        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
-</demo>
-
-<section>
     <h2>Performance</h2>
-    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. If the blur stays grainy, raise <code>maxSamples</code>, because the sharp parts <a href="clean-images.html#noise-threshold">stop early</a>. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
+    <p>Focal length and orthographic views don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. Set up the scene with <code>fStop: 0</code> and add depth of field last. <a href="clean-images.html">Noise</a> explains what to do if the blur stays grainy.</p>
 </section>
 
 <section>
@@ -69,7 +69,8 @@ description: Focal length, depth of field, scene scale, orthographic views, disp
         <tbody>
             <tr><td><strong>There is no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
             <tr><td><strong>Everything is blurry</strong></td><td>The camera focuses on empty space. Place <code>focusAt</code> on the surface that should be sharp.</td></tr>
-            <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape.</td></tr>
+            <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
+            <tr><td><strong>The image is too bright or too dark</strong></td><td>The camera has no exposure setting. Change the lights, or the <a href="tonemapping.html#camera-exposure-demo">exposure</a> of the finished image.</td></tr>
             <tr><td><strong>Shapes near the edge of the frame look stretched</strong></td><td>Low focal lengths have this effect. Move the camera back and use a higher <code>focalLength</code>.</td></tr>
         </tbody>
     </table></div>

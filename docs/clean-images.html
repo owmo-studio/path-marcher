@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reducing noise · Path Marcher</title>
+    <title>Noise · Path Marcher</title>
     <meta name="description" content="Sample counts, common causes of noise, and how to reduce it.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -25,16 +25,26 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html" aria-current="page">Noise</a></li>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,20 +56,11 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
-        <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html" aria-current="page">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
-        </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Reducing noise</h1>
+    <h1>Noise</h1>
     <p class="lead" style="margin-top:1.25rem">Noise appears when a pixel has too few samples to average. More samples always reduce it. Changes to the scene often reduce it more efficiently.</p>
 </header>
 
@@ -88,7 +89,7 @@
         <thead><tr><th scope="col">Image</th><th scope="col">What to change</th></tr></thead>
         <tbody>
             <tr><td><strong>Quick preview</strong></td><td><code>noiseThreshold: 2</code>. It leaves about twice the noise and takes up to four times fewer samples.</td></tr>
-            <tr><td><strong>Final print</strong></td><td><code>noiseThreshold: 0.5</code> and a <code>maxSamples</code> of 8,192 or more. It leaves half the noise, for up to four times the samples.</td></tr>
+            <tr><td><strong>Final image</strong></td><td><code>noiseThreshold: 0.5</code> and a <code>maxSamples</code> of 8,192 or more. It leaves half the noise, for up to four times the samples.</td></tr>
             <tr><td><strong>Glass, liquids and other parts that stay grainy</strong></td><td>These parts have reached <code>maxSamples</code>, so only a higher value helps. A lower threshold doesn’t.</td></tr>
             <tr><td><strong>Fog</strong></td><td>Mist in daylight stops early like other scenes. Light beams and glowing lamps leave noise in the whole image, so only a higher <code>maxSamples</code> helps there. If that takes too long, try <code>noiseThreshold: 2</code>.</td></tr>
             <tr><td><strong>Dark image that is brightened later</strong></td><td><code>noiseThreshold: 0.5</code>. Noise counts as <code>displayTransform</code> shows it, so noise in dark areas can appear when you brighten the image, in <code>postShader</code> or another program.</td></tr>
@@ -167,7 +168,7 @@ Material getMaterial(Hit hit) {
 
 <section>
     <h2>Downsampling</h2>
-    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and the larger image is available for printing.</p>
+    <p>Reducing the size of an image averages its pixels, which also averages the noise. An image rendered at twice the width and height with 256 samples has about the same noise, once reduced, as one rendered at the final size with 1,024 samples. The render time is the same, and you also have the larger image.</p>
 </section>
 
 <section>
@@ -177,7 +178,7 @@ Material getMaterial(Hit hit) {
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="speed.html"><span class="label">Previous</span>Performance</a>
-    <a class="next" href="tricks.html"><span class="label">Next</span>Material effects</a>
+    <a class="next" href="tonemapping.html"><span class="label">Next</span>Tonemapping</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

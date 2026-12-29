@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Stereo camera · Path Marcher</title>
+    <title>Stereoscopy · Path Marcher</title>
     <meta name="description" content="Render a scene from many viewpoints at once for 3D TVs, Looking Glass displays and lenticular prints.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -25,16 +25,26 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Material effects</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html" aria-current="page">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html" aria-current="page">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="speed.html">Performance</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,25 +56,17 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
-        <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
-        </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Stereo camera</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">A stereo camera sees the scene from several viewpoints next to each other. Give each eye a different one, and the picture has depth. One render makes the finished file for a 3D TV, a light field display or a lenticular print.</p>
+    <h1>Stereoscopy</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">A stereo camera sees the scene from several viewpoints next to each other. Give each eye a different one, and the image has depth. One render makes the finished file for a 3D TV, a light field display or a lenticular print.</p>
 </header>
 
 <section>
     <h2>How it works</h2>
+    <p>A stereo camera is built from the base <a href="camera.html">camera</a>. Frame the scene with that one first, then add <code>stereo</code>.</p>
     <p>The viewpoints sit in a row, and all look straight ahead. Each sees the same area at the distance of <code>lookAt</code>, so whatever is there looks the same from everywhere. That area becomes the paper or the screen. Shapes in front of it shift one way from view to view, and shapes behind it shift the other way. Your eyes read that shift as depth.</p>
     <figure class="drawing"><svg viewBox="0 0 960 380" role="img" aria-label="Seen from above: three viewpoints in a row look at the same stretch of paper. One ball is in front of the paper and one is behind it.">
         <g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".3">
@@ -102,7 +104,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   <i>// tower_qs11
     <p>The left eye’s view is on the left. Both are squeezed to half their width, and a TV in its side-by-side 3D mode stretches them back. For players and headsets that expect each view at its full width, set <code>squeeze: false</code>.</p>
     <figure><img src="assets/img/stereo-side-by-side.webp" alt="Two views of game pieces on a board next to each other, squeezed to half their width." width="1920" height="1080" loading="lazy"></figure>
     <div class="code"><pre>const stereo = {layout: 'side-by-side'};</pre></div>
-    <p>This layout keeps your camera as it is. The two viewpoints are far enough apart for the furthest background to shift by 1/30 of the picture’s width. That stays comfortable on TVs up to about 85 inches. <code>interaxial</code> sets another distance between them, in scene units.</p>
+    <p>This layout keeps your camera as it is. The two viewpoints are far enough apart for the furthest background to shift by 1/30 of the image’s width. That stays comfortable on TVs up to about 85 inches. <code>interaxial</code> sets another distance between them, in scene units.</p>
 </section>
 
 <section id="quilt">
@@ -124,7 +126,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   <i>// tower_qs11
     viewingDistance: 24,
     mechanicalPitch: 50,             <i>// LPI</i>
 };</pre></div>
-    <p><a href="lenticular.html">Lenticular prints</a> explains how to match a lens sheet and print the file.</p>
+    <p><a href="lenticular.html">Lenticulars</a> explains how to match a lens sheet and print the file.</p>
 </section>
 
 <section id="depth">
@@ -137,13 +139,13 @@ const file = await createStereoFile(canvas, stereo, 'tower');   <i>// tower_qs11
 <section id="converge">
     <h2>In front or behind</h2>
     <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. Move it away from the camera and more of the scene floats in front. Move it closer and more of the scene sinks behind.</p>
-    <p>Shapes that float in front look best when the edge of the picture doesn’t cut them off.</p>
+    <p>Shapes that float in front look best when the edge of the image doesn’t cut them off.</p>
     <div class="code"><pre>const stereo = {layout: 'side-by-side', convergeAt: [0, 0.6, -2]};</pre></div>
 </section>
 
 <section id="optics">
     <h2>Optics</h2>
-    <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the picture is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
+    <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the image is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length, for example if the camera would otherwise move into a wall. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
     <div class="code"><pre>const camera = {
     position: [0.75, 0.95, 2.6], lookAt: [0, 0.6, 0],
     focalLength: 20, sensorHeight: 24, fStop: 0,
@@ -160,7 +162,7 @@ const stereo = {layout: 'quilt', display: 'go', optics: 'camera'};</pre></div>
         <tbody>
             <tr><td><code>position</code></td><td>Sets the direction of view. The distance changes.</td><td>As usual.</td></tr>
             <tr><td><code>lookAt</code></td><td>Sits on the paper or screen, unless there is a <code>convergeAt</code>.</td><td>The same.</td></tr>
-            <tr><td><code>focalLength</code>, <code>sensorHeight</code></td><td>Set how much of the scene is in the picture, like a zoom.</td><td>As usual. Below about 28 mm and above about 85 mm, depth looks distorted.</td></tr>
+            <tr><td><code>focalLength</code>, <code>sensorHeight</code></td><td>Set how much of the scene is in the image, like a zoom.</td><td>As usual. Below about 28 mm and above about 85 mm, depth looks distorted.</td></tr>
             <tr><td><code>focusAt</code></td><td>What should be sharp. It doesn’t change what sits on the paper or screen.</td><td>The same.</td></tr>
             <tr><td><code>fStop</code>, <code>sceneUnit</code></td><td>Work in every view. A strong blur leaves less depth to see.</td><td>The same.</td></tr>
             <tr><td><code>orthoScale</code></td><td>Works. Depth comes only from the shift between views, because nothing gets smaller with distance.</td><td>The same.</td></tr>
@@ -178,19 +180,19 @@ const fStop = focalLength * (views - 1) / (0.63 * distance * sceneUnit * 1000);<
     <p>That is about 15 for a Portrait quilt of the game pieces above. For a lenticular print without <code>views</code>, use the pixels per inch divided by the pitch.</p>
 </section>
 
-<section>
+<section id="limits">
     <h2>Limits</h2>
     <ul>
         <li>Don’t resize, crop, sharpen or denoise the finished file. Neighboring pixels can belong to different views.</li>
         <li>A quilt for a Go has 16.7 million pixels, about eight times as many as a full HD image, and takes that much longer.</li>
-        <li>An image that is too large for one canvas can be rendered in <a href="regions.html">regions</a>. <code>listRegions(stereoSize(stereo), 2, 2)</code> divides it.</li>
+        <li>An image that is too large for one canvas can be rendered in <a href="regions.html#region-stereo">regions</a>.</li>
     </ul>
     <p><a href="settings.html#stereo">Settings</a> lists every setting.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="camera.html"><span class="label">Previous</span>Camera</a>
-    <a class="next" href="lenticular.html"><span class="label">Next</span>Lenticular prints</a>
+    <a class="next" href="speed.html"><span class="label">Next</span>Performance</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
