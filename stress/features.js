@@ -104,7 +104,7 @@ export function build(list, {white = false, changes = ['', '']} = {}) {
     });
     // The lamp that the scene draws itself, and the entry that only says where it is.
     const glowing = has('aim only') && !white;
-    if (white) lights = lights.filter(({type}) => type !== 'sun').map(({spread, ...light}) => ({...light, emission: [1, 1, 1]}));
+    if (white) lights = lights.filter(({type}) => type !== 'sun').map(({spread, ...light}) => ({...light, ...light.type === 'spot' && {spread}, emission: [1, 1, 1]}));
     if (glowing) lights.push({type: 'sphere', position: [0.75, 1.65, -0.2], radius: 0.24});
 
     const sky = white ? 'return vec3(1.0);' : `vec3 light = mix(vec3(0.32, 0.3, 0.28), vec3(0.22, 0.3, 0.45), smoothstep(-0.2, 0.8, direction.y));
