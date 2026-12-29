@@ -176,7 +176,7 @@ async function testCanvas(gl: WebGL2RenderingContext) {
     if (Number(canvas.width) !== 24) throw Error(`The canvas of a region is ${canvas.width} pixels wide`);
 }
 
-/** Names from version 1.6 and before stop the render and say what to use now. */
+/** Names from version 0.6 and before stop the render and say what to use now. */
 async function testOldNames(canvas: HTMLCanvasElement) {
     const material = (line: string) => ({scene: {getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); ${line} return m; }`}});
     const cases: [object, RegExp][] = [
