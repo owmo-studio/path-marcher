@@ -4,6 +4,61 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+Clearer names and defaults that need no setup, so existing scenes have to change. Every old name gives an error that says what to
+use now. With the old defaults set in a scene, its pictures stay the same.
+
+```js
+const renderer = createRenderer(canvas, {scene});
+await renderer.render();
+```
+
+- **Changed** `createRenderer`, which takes the canvas instead of a WebGL context. It makes the context itself, and sets the
+  size of the canvas for `region` and `stereo`. `CONTEXT_ATTRIBUTES` is gone.
+- **Added** `render()`, which renders to the end, cleans up and returns the passes. `step()` and `dispose()` are now only for
+  programs with a loop of their own, such as `@owmo/engine`.
+- **Changed** these names:
+
+  | Before | Now |
+  | --- | --- |
+  | `samples` | `maxSamples` |
+  | `bounceLimits: {rouletteDepth, maxSurfaceHits}` | `minBounces`, `maxBounces` |
+  | `presentation: {displayTransform, postShader}` | `displayTransform`, `postShader` |
+  | `marchLimits` | `rayMarching` |
+  | `marchLimits.cutFaceReach` | `rayMarching.cellWallReach` |
+  | `defines: {DEBUG_DRAW_NORMALS: true}` | `debugView: 'normals'`, and the same for `matIDs`, `facing`, `steps` and `exhausted` |
+  | `DEBUG_DRAW_STITCH` | `debugView: 'tiles'` |
+  | `surfaceMaterial` in the scene | `getMaterial` |
+  | `nextCutFace` in the scene | `nextCellWall` |
+  | `newMaterial(hit.matID)` | `newMaterial()` |
+  | `mat.specularTint` | `mat.specularColor` |
+  | `mat.absorptionCoefficient` | `mat.absorption` |
+  | `mat.albedo` as the color of glass | `mat.transmissionColor` |
+  | `radiance` of a light | `emission` |
+  | `center`, `u`, `v` of a panel | `position`, `lookAt`, `width`, `height` |
+  | `direction`, `angle` of a spot | `lookAt`, `spread` |
+
+- **Changed** these defaults. A scene that relied on an old one has to set it to look the same.
+
+  | Setting | Before | Now |
+  | --- | --- | --- |
+  | `mat.ior` | 1, without reflections | 1.5, like plastic and glass |
+  | `mat.clearcoatRoughness` | 0.3 | 0.03 |
+  | `mat.sheenRoughness` | 0.1 | 0.5 |
+  | `mat.specularColor`, `mat.sheenColor` | `vec3(0)`, which meant white | `vec3(1)`. Black now means black. |
+  | `mat.absorptionCoefficient`, now `mat.absorption` | 0.01 | 1, with a `transmissionColor` of `vec3(1)`, which is clear |
+
+- **Changed** settings that were required and are now optional: `maxSamples` (1,024), all camera settings, and the `angle` of a sun
+  (0.53, like the real one).
+- **Changed** `onProgress`, which now gives only `done`, the share of the render that is done, and `sweeps`, roughly how many times
+  the render has gone over the whole image.
+- **Removed** `printView`, because `stereo` renders all views at once, and `samplesPerDraw`, because `noiseThreshold` saves more
+  time. Also `defineScene`, the `DEFAULT_…` constants, and the form of `getMaterial` with five arguments.
+- **Changed** how samples are spent. Clean parts of an image now stop early, and the time goes to the noisy parts, so `maxSamples`
+  is the most that a pixel gets, and `samples` in the render passes is the most that any pixel has. Artworks look the same and
+  usually render faster, but don't match older renders pixel for pixel. `noiseThreshold: 0` gives every pixel all samples, as
+  before. Where hardly anything would stop, such as with light beams in fog, the image renders that way by itself.
+- **Added** `noiseThreshold`, how much noise may be left. The default of 1 suits most scenes, 0.5 leaves half the noise and 2 is
+  faster. `minSamples` sets the fewest samples per pixel, and `readNoise()` tells where the samples went.
 - **Added** `stereo`, a stereo camera that renders every view of a scene at once. `layout` picks a side-by-side image for 3D
   TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
   orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
@@ -11,10 +66,10 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `focusAt` to the camera, the point to focus on. `lookAt` still aims the camera, so the focus can sit anywhere in
   the frame without changing the framing. Without `focusAt`, the camera focuses on `lookAt` as before.
 - **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
-  Regions join into exactly the image of one full render. `listRegions` divides an image into columns and rows, and
-  `npx join-regions` joins their PNG files. Without `region`, nothing changes.
-- **Added** `uRegionCorner` and `uFullSize` to `displayTransform` and `postShader`, for effects that depend on the place
-  in the image, such as a vignette.
+  Regions join without visible edges, and with `noiseThreshold: 0` into exactly the image of one full render. `listRegions`
+  divides an image into columns and rows, and `npx join-regions` joins their PNG files. Without `region`, nothing changes.
+- **Added** `placeInImage()` to `displayTransform` and `postShader`, the place in the image from 0 to 1, for effects such as a
+  vignette.
 - **Added** `exportEvery` and `onExport`, which hand over the render passes every so many samples during a render, such as
   for a denoiser. The finished picture stays the same, and nothing changes without them.
 - **Added** light from 360° photos. `loadTexture` now loads `.hdr` files, and `readPanorama(photo, direction)` reads one in

@@ -17,7 +17,7 @@ window.draft = async (name, samples, scale) => {
     return {url, setup, seconds, invalid: light.filter((value, i) => !(Number.isFinite(value) && (value >= 0 || i % 4 === 3))).length};
 };
 window.room = async (name, samples, scale) => {
-    const {light, frames, width, height} = await render(build(lists[name], {white: true}), samples, {at: [samples / 2], scale, bounceLimits: {maxSurfaceHits: 512}});
+    const {light, frames, width, height} = await render(build(lists[name], {white: true}), samples, {at: [samples / 2], scale, maxBounces: 512});
     // Rows from the top, as a rough picture in numbers.
     const rows = [];
     for (let y = height - 4; y >= 0; y -= 4) { let row = ''; for (let x = 0; x < width; x += 4) { let sum = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) sum += light[((y + j) * width + x + i) * 4 + 1] / 16; row += String(Math.round(1000 * (sum - 1))).padStart(5); } rows.push(row); }

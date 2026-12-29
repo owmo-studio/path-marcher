@@ -68,25 +68,19 @@
     <p>Create a folder, then install Path Marcher and Vite, a development server.</p>
     <div class="code"><pre>mkdir my-scene &amp;&amp; cd my-scene
 npm init -y
-npm install vite git+https://github.com/owmo-studio/path-marcher.git#v1.6.1</pre></div>
+npm install vite git+https://github.com/owmo-studio/path-marcher.git</pre></div>
     <p>Add two files. The <code>width</code> and <code>height</code> of the canvas set the image size in pixels.</p>
     <h3>index.html</h3>
     <div class="code"><pre>&lt;!doctype html&gt;
 &lt;canvas width="1080" height="720"&gt;&lt;/canvas&gt;
 &lt;script type="module" src="main.js"&gt;&lt;/script&gt;</pre></div>
     <h3>main.js</h3>
-    <div class="code"><pre>import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
+    <div class="code"><pre>import {createRenderer} from '@owmo/path-marcher';
 
 const canvas = document.querySelector('canvas');
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
 const scene = {};
-const renderer = createRenderer(gl, {scene, samples: 256});
-
-function draw() {
-    if (renderer.step()) renderer.dispose();   <i>// finished</i>
-    else requestAnimationFrame(draw);
-}
-draw();</pre></div>
+const renderer = createRenderer(canvas, {scene, maxSamples: 256});
+await renderer.render();</pre></div>
     <p>Start the server and open the URL it prints.</p>
     <div class="code"><pre>npx vite</pre></div>
 </section>
@@ -121,7 +115,7 @@ SDF map(vec3 p) {
 const camera = {
     position: [2.2, 1.0, 6.5],   <i>// position of the camera</i>
     lookAt: [0.2, 0.8, 0],       <i>// point to face and focus on</i>
-    focalLength: 40, sensorHeight: 24, fStop: 0,
+    focalLength: 40,             <i>// lens in mm</i>
 };</pre></div>
     </div>
 </section>
@@ -130,13 +124,13 @@ const camera = {
     <div>
         <h2>Assign materials</h2>
         <p><code>getMaterial</code> runs at every surface hit and returns the material at that point. Compare <code>hit.matID</code> to select a shape. See <a href="materials.html">Materials</a>.</p>
-        <p>The scene is now <code>{map, camera, surfaceMaterial}</code>.</p>
+        <p>The scene is now <code>{map, camera, getMaterial}</code>.</p>
     </div>
     <div>
     <figure><img src="assets/img/first-material.webp" alt="The same scene with a gold sphere and a glossy blue block." width="1080" height="720" loading="lazy"></figure>
-    <div class="code"><pre>const surfaceMaterial = `
+    <div class="code"><pre>const getMaterial = `
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     if (hit.matID.x == 1.0) {   <i>// sphere: gold</i>
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
@@ -144,7 +138,6 @@ Material getMaterial(Hit hit) {
     }
     if (hit.matID.x == 2.0) {   <i>// box: glossy blue plastic</i>
         mat.albedo = vec3(0.05, 0.2, 0.45);
-        mat.ior = 1.5;
         mat.roughness = 0.15;
     }
     return mat;
@@ -168,12 +161,11 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left.</i>
-    <i>// u and v run from its center to two of its edges.</i>
+    <i>// A panel above and to the left, facing the middle of the scene.</i>
     {
-        type: 'rect', center: [-3, 4, 3],
-        u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
-        radiance: [60, 54, 46],
+        type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
+        width: 2, height: 2,
+        emission: [60, 54, 46],
     },
 ];</pre></div>
     </div>
@@ -181,14 +173,14 @@ const lights = [
 
 <section>
     <h2>Save the image</h2>
-    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, raise <code>samples</code> to 1,024 or more. See <a href="clean-images.html">Reducing noise</a>.</p>
+    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, leave out <code>maxSamples</code>. The default is 1,024. See <a href="clean-images.html">Reducing noise</a>.</p>
     <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="camera.html#display">Camera</a> page.</p>
 </section>
 
 <section>
     <h2>Complete code</h2>
     <p>This is <code>main.js</code> with all of the steps above.</p>
-    <div class="code"><pre>import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
+    <div class="code"><pre>import {createRenderer} from '@owmo/path-marcher';
 
 const map = `
 SDF map(vec3 p) {
@@ -200,9 +192,9 @@ SDF map(vec3 p) {
     return opUnion(floor, opUnion(sphere, box));
 }`;
 
-const surfaceMaterial = `
+const getMaterial = `
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     if (hit.matID.x == 1.0) {   <i>// sphere: gold</i>
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
@@ -210,7 +202,6 @@ Material getMaterial(Hit hit) {
     }
     if (hit.matID.x == 2.0) {   <i>// box: glossy blue plastic</i>
         mat.albedo = vec3(0.05, 0.2, 0.45);
-        mat.ior = 1.5;
         mat.roughness = 0.15;
     }
     return mat;
@@ -224,31 +215,24 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left.</i>
-    <i>// u and v run from its center to two of its edges.</i>
+    <i>// A panel above and to the left, facing the middle of the scene.</i>
     {
-        type: 'rect', center: [-3, 4, 3],
-        u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
-        radiance: [60, 54, 46],
+        type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
+        width: 2, height: 2,
+        emission: [60, 54, 46],
     },
 ];
 
 const camera = {
     position: [2.2, 1.0, 6.5],   <i>// position of the camera</i>
     lookAt: [0.2, 0.8, 0],       <i>// point to face and focus on</i>
-    focalLength: 40, sensorHeight: 24, fStop: 0,
+    focalLength: 40,             <i>// lens in mm</i>
 };
 
 const canvas = document.querySelector('canvas');
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const scene = {map, surfaceMaterial, environment, lights, camera};
-const renderer = createRenderer(gl, {scene, samples: 256});
-
-function draw() {
-    if (renderer.step()) renderer.dispose();   <i>// finished</i>
-    else requestAnimationFrame(draw);
-}
-draw();</pre></div>
+const scene = {map, getMaterial, environment, lights, camera};
+const renderer = createRenderer(canvas, {scene, maxSamples: 256});
+await renderer.render();</pre></div>
     <p><a href="engine.html">@owmo/engine</a> shows how to build the same scene with an engine that creates the canvas and exports the image.</p>
 </section>
 

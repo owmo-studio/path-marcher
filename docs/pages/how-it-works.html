@@ -60,4 +60,5 @@ SDF map(vec3 p) {
 <demo name="samples" title="Samples">
         <p>Each path is one sample. The color of a pixel is the average of its samples, so noise decreases as the sample count increases.</p>
         <p>Halving the noise takes about four times as many samples. Use 256 to evaluate an image and 1,024 or more for a final render.</p>
+        <p>Parts of the image that are clean stop early, and the noisy parts get the time instead. See <a href="clean-images.html#noise-threshold">Noise threshold</a>.</p>
 </demo>

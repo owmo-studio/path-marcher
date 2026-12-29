@@ -1,6 +1,6 @@
 // Textures: a picture on a floor, around a jar, pressed into clay and used as a mask, and a shape from stored data.
 import {backdrop} from './ball.js';
-import {dial, float, FRESH, material, panel, run, SOFTEN, SPREAD, still, WIDE} from './tools.js';
+import {dial, float, FRESH, material, run, SOFTEN, SPREAD, still, WIDE} from './tools.js';
 
 // The page's build reads this file too, but only for its code. Pictures load where they are rendered.
 const load = async (file, settings) => typeof window === 'undefined' ? {} :
@@ -31,7 +31,7 @@ SDF map(vec3 p) {
     ${turn ? `b.xz = vec2(dot(p.xz, vec2(${Math.cos(turn)}, ${-Math.sin(turn)})), dot(p.xz, vec2(${Math.sin(turn)}, ${Math.cos(turn)})));` : ''}
     return opUnion(SDF(backdrop(b), vec3(0.0)), SDF(shape(p), vec3(1.0)));
 }`,
-    surfaceMaterial: `${code}
+    getMaterial: `${code}
 ${SPREAD}
 Material getMaterial(Hit hit) {
     ${FRESH}
@@ -42,16 +42,17 @@ Material getMaterial(Hit hit) {
         return mat;
     }
     spread = true;
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     mat.albedo = vec3(0.56, 0.54, 0.5);
+    mat.ior = 1.0;
     mat.roughness = 0.9;
     ${rest}
     return mat;
 }`,
     environment: 'vec3 environment(vec3 direction) { return vec3(0.46, 0.48, 0.52) * (0.55 + 0.6 * max(direction.y, 0.0)); }',
     lights: [
-        panel({center: around([-4.4, 4.6, 4]), toward: [0, 1, 0], width: 2.8, height: 2.8, rounded: 0.15, feather: 0.2, radiance: [16, 15.3, 14.2]}),
-        panel({center: around([4.6, 2.8, -0.4]), toward: [0, 1.2, 0], width: 1, height: 3.6, rounded: 0.3, feather: 0.2, radiance: [11, 11.6, 12.6]}),
+        {type: 'rect', position: around([-4.4, 4.6, 4]), lookAt: [0, 1, 0], width: 2.8, height: 2.8, rounded: 0.15, feather: 0.2, emission: [16, 15.3, 14.2]},
+        {type: 'rect', position: around([4.6, 2.8, -0.4]), lookAt: [0, 1.2, 0], width: 1, height: 3.6, rounded: 0.3, feather: 0.2, emission: [11, 11.6, 12.6]},
     ],
     camera: {position: around([0, 2.5, 7.2]), lookAt: [0, 1.08, 0], focalLength: 62, sensorHeight: 24, fStop: 0},
     ...scene,
@@ -109,7 +110,7 @@ const knotScene = surfaceNormal => studio({
 
 // All four together: a stored knot, a painted jar, a jar inlaid with gold and one with a relief.
 const group = {
-    ...studio({shape: '', code: 'Material unused(Hit hit) { return newMaterial(hit.matID); }'}),
+    ...studio({shape: '', code: 'Material unused(Hit hit) { return newMaterial(); }'}),
     map: `${backdrop}${jar}
 ${relief(0.05).replace('shape', 'reliefJar')}
 ${knotMap.replace('shape', 'storedKnot')}
@@ -125,12 +126,13 @@ SDF map(vec3 p) {
     // The knot's cells are much larger than the relief's, so measure it wider.
     surfaceNormal: 'vec3 surfaceNormal(vec3 point) { return measureNormal(point, point.x < -2.05 ? 0.04 : 0.004); }',
     textures: {fans, fansHeight: height, knot},
-    surfaceMaterial: `${SPREAD}
+    getMaterial: `${SPREAD}
 Material getMaterial(Hit hit) {
     ${FRESH}
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     float id = hit.matID.x;
     mat.albedo = vec3(0.56, 0.54, 0.5);
+    mat.ior = 1.0;
     mat.roughness = 0.9;
     vec3 p = hit.point - (id < 2.5 ? vec3(-1.0, 0.0, 0.3) : vec3(1.1, 0.0, -0.1));
     ${AROUND.replaceAll('\n', '\n    ')}
@@ -146,8 +148,8 @@ Material getMaterial(Hit hit) {
     return mat;
 }`,
     lights: [
-        panel({center: [-5.4, 5.4, 5], toward: [0, 0.8, 0], width: 4, height: 3.4, rounded: 0.15, feather: 0.2, radiance: [16, 15.3, 14.2]}),
-        panel({center: [6.8, 3.2, 0.4], toward: [0, 1.0, 0], width: 1.4, height: 4.2, rounded: 0.3, feather: 0.2, radiance: [11, 11.6, 12.6]}),
+        {type: 'rect', position: [-5.4, 5.4, 5], lookAt: [0, 0.8, 0], width: 4, height: 3.4, rounded: 0.15, feather: 0.2, emission: [16, 15.3, 14.2]},
+        {type: 'rect', position: [6.8, 3.2, 0.4], lookAt: [0, 1.0, 0], width: 1.4, height: 4.2, rounded: 0.3, feather: 0.2, emission: [11, 11.6, 12.6]},
     ],
     camera: {position: [0, 2.9, 10.4], lookAt: [0, 1.05, 0], focalLength: 57, sensorHeight: 24, fStop: 0},
 };

@@ -11,8 +11,8 @@ export function testHalfGlass(gl: WebGL2RenderingContext) {
     ];
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(sdSphere(p, 1.0), vec3(1.0)); }',
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material m = newMaterial(hit.matID);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial();
             m.albedo = vec3(1.0);
             m.ior = 1.5;
             int ball = int(gl_FragCoord.x) % ${balls.length};
@@ -20,7 +20,7 @@ export function testHalfGlass(gl: WebGL2RenderingContext) {
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
-    }, {maxSurfaceHits: 256});
+    }, {maxBounces: 256});
     const pixels = readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
         void main() {
             startSobol(uvec2(gl_FragCoord.xy), uint(uSample));

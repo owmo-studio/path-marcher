@@ -55,12 +55,12 @@ description: Focal length, depth of field, scene scale, orthographic views, disp
 
 <demo name="camera-exposure" title="Exposure">
         <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
-        <p>Pass it to the renderer as <code>presentation: {displayTransform}</code>.</p>
+        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
 </demo>
 
 <section>
     <h2>Performance</h2>
-    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
+    <p>Focal length, orthographic views and exposure don’t affect render time. Depth of field adds noise, mostly around small, bright lights. Larger, dimmer lights produce a similar blur with far fewer samples. If the blur stays grainy, raise <code>maxSamples</code>, because the sharp parts <a href="clean-images.html#noise-threshold">stop early</a>. Set up the scene with <code>fStop: 0</code> and add depth of field last.</p>
 </section>
 
 <section>

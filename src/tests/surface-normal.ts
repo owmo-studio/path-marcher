@@ -44,8 +44,8 @@ function difference(a: Float32Array, b: Float32Array) {
 function sphereLight(gl: WebGL2RenderingContext, settings: string, surfaceNormal?: string) {
     const pixels = draw(gl, {
         map: SPHERE, surfaceNormal,
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material mat = newMaterial(hit.matID);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material mat = newMaterial(); mat.ior = 1.0;
             ${settings}
             return mat;
         }`,
@@ -100,10 +100,10 @@ export function testSurfaceNormal(gl: WebGL2RenderingContext) {
     near('reversed', sphereNormals(gl, 'vec3 surfaceNormal(vec3 p) { return -p; }'), builtIn, 0);
     near('measured flat, touching boxes', seamNormals(gl, 'vec3 surfaceNormal(vec3 p) { return measureNormal(p, 0.01); }'), builtInSeam, 0);
 
-    // Cell boundaries keep the angle that nextCutFace returns.
+    // Cell boundaries keep the angle that nextCellWall returns.
     const cut = draw(gl, {
         map: 'SDF map(vec3 p) { return SDF(p.x < 0.0 ? 1.0 : -1.0, vec3(0)); }',
-        nextCutFace: 'vec4 nextCutFace(vec3 p, vec3 d) { float t = -p.x / d.x; return vec4(1, 0, 0, t > 0.0 ? t : 1e6); }',
+        nextCellWall: 'vec4 nextCellWall(vec3 p, vec3 d) { float t = -p.x / d.x; return vec4(1, 0, 0, t > 0.0 ? t : 1e6); }',
         surfaceNormal: 'vec3 surfaceNormal(vec3 p) { return vec3(-1, 1, 0); }',
     }, `
         void main() {

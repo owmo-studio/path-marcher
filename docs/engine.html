@@ -80,7 +80,7 @@
     <p>Create a folder, then install both packages and Vite, a development server.</p>
     <div class="code"><pre>mkdir my-scene &amp;&amp; cd my-scene
 npm init -y
-npm install vite @owmo/engine git+https://github.com/owmo-studio/path-marcher.git#v1.6.1</pre></div>
+npm install vite @owmo/engine git+https://github.com/owmo-studio/path-marcher.git</pre></div>
     <p>The engine creates the canvas, so the page only loads the script.</p>
     <h3>index.html</h3>
     <div class="code"><pre>&lt;!doctype html&gt;
@@ -97,7 +97,7 @@ await engine.init({
 });
 
 const createScene = () =&gt; ({});
-attachToEngine(engine, createScene, {samples: 256});
+attachToEngine(engine, createScene, {maxSamples: 256});
 await engine.run();</pre></div>
     <p>Start the server and open the URL it prints. The page shows the default scene, a grey sphere. Press Escape to cancel a render.</p>
     <div class="code"><pre>npx vite</pre></div>
@@ -110,7 +110,7 @@ await engine.run();</pre></div>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>renderMethod: 'offline'</code></td><td>Renders one still image. The default, <code>'realtime'</code>, doesn’t work with <code>attachToEngine</code>.</td></tr>
-            <tr><td><code>samples: Infinity</code></td><td>Lets Path Marcher decide when the image is complete. Pass the real sample count to <code>attachToEngine</code>.</td></tr>
+            <tr><td><code>samples: Infinity</code></td><td>Lets Path Marcher decide when the image is complete. To limit the samples, pass <code>maxSamples</code> to <code>attachToEngine</code>.</td></tr>
             <tr><td><code>fitMode: 'exact'</code></td><td>Uses <code>width</code> and <code>height</code> instead of the size of the window.</td></tr>
             <tr><td><code>devicePixelRatio: 1</code></td><td>Makes <code>width</code> and <code>height</code> the size of the image in pixels.</td></tr>
             <tr><td><code>keepCanvasOnDestroy: true</code></td><td>Leaves the finished image on the page.</td></tr>
@@ -126,7 +126,7 @@ await engine.run();</pre></div>
         <p>Add their code above <code>createScene</code>, then return them:</p>
         <div class="code"><pre>const createScene = () =&gt; ({
     map, camera,
-    surfaceMaterial,
+    getMaterial,
     environment, lights,
 });</pre></div>
     </div>
@@ -160,9 +160,9 @@ SDF map(vec3 p) {
     return opUnion(floor, opUnion(sphere, box));
 }`;
 
-const surfaceMaterial = `
+const getMaterial = `
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     if (hit.matID.x == 1.0) {   <i>// sphere: gold</i>
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
@@ -170,7 +170,6 @@ Material getMaterial(Hit hit) {
     }
     if (hit.matID.x == 2.0) {   <i>// box: glossy blue plastic</i>
         mat.albedo = vec3(0.05, 0.2, 0.45);
-        mat.ior = 1.5;
         mat.roughness = 0.15;
     }
     return mat;
@@ -184,19 +183,18 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left.</i>
-    <i>// u and v run from its center to two of its edges.</i>
+    <i>// A panel above and to the left, facing the middle of the scene.</i>
     {
-        type: 'rect', center: [-3, 4, 3],
-        u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
-        radiance: [60, 54, 46],
+        type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
+        width: 2, height: 2,
+        emission: [60, 54, 46],
     },
 ];
 
 const camera = {
     position: [2.2, 1.0, 6.5],   <i>// position of the camera</i>
     lookAt: [0.2, 0.8, 0],       <i>// point to face and focus on</i>
-    focalLength: 40, sensorHeight: 24, fStop: 0,
+    focalLength: 40,             <i>// lens in mm</i>
 };
 
 const engine = new Engine();
@@ -206,8 +204,8 @@ await engine.init({
     keepCanvasOnDestroy: true,
 });
 
-const createScene = () =&gt; ({map, camera, surfaceMaterial, environment, lights});
-attachToEngine(engine, createScene, {samples: 256});
+const createScene = () =&gt; ({map, camera, getMaterial, environment, lights});
+attachToEngine(engine, createScene, {maxSamples: 256});
 
 engine.export = async () =&gt; {
     const link = document.createElement('a');
@@ -229,7 +227,7 @@ const defines = {
     BOX_X: random.uniform(1.0, 1.8),
     BOX_HEIGHT: random.uniform(0.3, 1.2),
 };
-attachToEngine(engine, createScene, {samples: 256, defines});</pre></div>
+attachToEngine(engine, createScene, {defines});</pre></div>
     <p>Then use the names in <code>map</code>:</p>
     <div class="code"><pre>vec3 center = vec3(BOX_X, BOX_HEIGHT, 0.5);
 SDF box = SDF(sdBox(p - center, vec3(0.6, BOX_HEIGHT, 0.6)), vec3(2.0));</pre></div>
@@ -250,7 +248,7 @@ const defines = {TIME: `float(${frame / framerate})`};</pre></div>
     <h2>Render passes</h2>
     <p><code>attachToEngine</code> returns an object with the <code>renderer</code>. Use it in <code>engine.export</code> to read the <a href="passes.html">render passes</a>.</p>
     <div class="code"><pre>const attached = attachToEngine(engine, createScene, {
-    samples: 256, passes: ['beauty', 'albedo'],
+    passes: ['beauty', 'albedo'],
 });
 engine.export = async () =&gt; {
     const {beauty, albedo} = attached.renderer.readPasses();

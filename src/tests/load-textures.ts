@@ -1,5 +1,6 @@
 import {framePath, loadTexture} from '../load-textures';
-import {CONTEXT_ATTRIBUTES, createRenderer, type SceneTexture} from '../path-marcher';
+import {createRenderer, type SceneTexture} from '../path-marcher';
+import {CONTEXT_ATTRIBUTES} from '../ts/context';
 import {makeShaders} from '../ts/shaders';
 import {readMaterialSamples} from './read-material-samples';
 
@@ -95,14 +96,14 @@ async function testSequence() {
         for (const frame of [0, 1, 2]) {
             const color = await loadTexture(framePath('paint/color.NNNN.png', frame));
             const glow = await loadTexture(framePath('paint/glow.N.raw.gz', frame), {width: 1, height: 1, depth: 1, format: 'r16f'});
-            const renderer = createRenderer(gl, {
-                samples: 1,
+            const renderer = createRenderer(canvas, {
+                maxSamples: 1,
                 scene: {
                     textures: {color, glow},
                     map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
                     environment: 'vec3 environment(vec3 d) { return vec3(texture(color, vec2(0.5)).rg, texture(glow, vec3(0.5)).r); }',
                 },
-                presentation: {displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb; }'},
+                displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb; }',
             });
             try {
                 const deadline = performance.now() + 10_000;

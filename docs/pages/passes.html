@@ -9,15 +9,13 @@ description: Light passes, albedo, normals, depth and custom masks from a render
 
 <section>
     <h2>Request passes</h2>
-    <p>List the passes when creating the renderer. Read them after <code>step()</code> returns <code>true</code> and before calling <code>dispose()</code>.</p>
+    <p>List the passes when creating the renderer. <code>render()</code> returns them with the finished image.</p>
     <js>
-const renderer = createRenderer(gl, {
-    scene, samples: 1024,
+const renderer = createRenderer(canvas, {
+    scene,
     passes: ['beauty', 'albedo', 'normal', 'averageDepth'],
 });
-
-// When the render is complete:
-const {beauty, albedo, normal, averageDepth} = renderer.readPasses();
+const {beauty, albedo, normal, averageDepth} = await renderer.render();
 </js>
     <p>All passes come from the same samples, so they align exactly. Requesting passes doesn’t change the image.</p>
 </section>
@@ -69,9 +67,9 @@ const {beauty, albedo, normal, averageDepth} = renderer.readPasses();
     <js>
 import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
 
-// When the render is complete:
+const passes = await renderer.render();
 const file = createPassFile({width: canvas.width, height: canvas.height});
-file.add(renderer.readPasses());
+file.add(passes);
 downloadFile(await file.finish(), 'render.exr');
 </js>
     <p>For <a href="#large-prints">large prints</a>, pass each tile to <code>file.add</code> in <code>onTile</code>. Set <code>colorBits: 16</code> to make the color passes about half as large. They are then exact to about 0.05%.</p>
@@ -82,8 +80,8 @@ downloadFile(await file.finish(), 'render.exr');
     <h2>Export during a render</h2>
     <p>With <code>exportEvery</code>, <code>onExport</code> receives the passes at regular intervals during the render, and once more when it is complete. Use it to test a denoiser early, or to keep results from a long render. This example saves a file after 256, 512, 768 and 1,024 samples:</p>
     <js>
-const renderer = createRenderer(gl, {
-    scene, samples: 1024,
+const renderer = createRenderer(canvas, {
+    scene,
     passes: ['beauty', 'albedo', 'normal'],
     exportEvery: 256,
     async onExport(passes) {
@@ -93,10 +91,15 @@ const renderer = createRenderer(gl, {
     },
 });
 </js>
-    <p>In each export, every pixel has the same number of samples. The finished image is the same with and without exports.</p>
+    <p><code>passes.samples</code> is the most that any pixel has. Parts that are <a href="clean-images.html#noise-threshold">already clean</a> have fewer. The finished image is the same with and without exports.</p>
     <p>The render pauses while the passes are copied from the GPU, and until <code>onExport</code> is done if it is <code>async</code>. Short intervals are fine for small images. For large ones, use 64 samples or more, because each copy takes 16 bytes per pixel and pass, which is about 130 MB at 4K.</p>
     <p>To display a denoised version, pass it to <a href="#present"><code>renderer.present()</code></a> in <code>onExport</code>. The render draws over it when it continues, but the last one stays.</p>
     <p><code>readPasses()</code> also works at any time during a render. Some tiles may then have more samples than others.</p>
+</section>
+
+<section>
+    <h2>Noise in passes</h2>
+    <p>The renderer stops where the finished image is clean, as described in <a href="clean-images.html#noise-threshold">Noise threshold</a>. It doesn’t check the passes on their own. A single light pass can be noisier than the image, and brightening one makes its noise visible. If you plan to edit passes, set <code>noiseThreshold</code> to 0.5, or to 0 for the same samples in every pixel.</p>
 </section>
 
 <section>
@@ -108,11 +111,9 @@ const renderer = createRenderer(gl, {
     </div>
     <js>
 // wall is the GLSL above, as a string.
-const scene = {map, surfaceMaterial, lights, camera, aovs: {wall}};
-const renderer = createRenderer(gl, {scene, samples: 1024, passes: ['beauty', 'wall']});
-
-// When the render is complete:
-const {beauty, aovs} = renderer.readPasses();   // the mask is aovs.wall
+const scene = {map, getMaterial, lights, camera, aovs: {wall}};
+const renderer = createRenderer(canvas, {scene, passes: ['beauty', 'wall']});
+const {beauty, aovs} = await renderer.render();   // the mask is aovs.wall
 </js>
     <p>A pass can return a <code>float</code>, <code>vec2</code>, <code>vec3</code> or <code>vec4</code>. The custom passes of one render can have up to four components in total, such as four masks, or one color and one mask.</p>
     <p>Values are averaged over each pixel, which gives masks smooth edges. Object ID numbers are averaged too, which makes them invalid where two objects meet. Use a separate mask for each object instead.</p>
@@ -140,21 +141,21 @@ const {beauty, aovs} = renderer.readPasses();   // the mask is aovs.wall
     <h2>Large prints</h2>
     <p>At print sizes, complete passes may not fit in GPU memory. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
     <js>
-const renderer = createRenderer(gl, {
-    scene, samples: 1024, progressive: false,
+const renderer = createRenderer(canvas, {
+    scene, progressive: false,
     passes: ['beauty', 'albedo'],
     onTile({x, y, width, height, beauty, albedo}) {
         // Store this tile. x and y count from the bottom left.
     },
 });
 </js>
-    <p>With <code>onTile</code>, <code>readPasses()</code> and <code>exportEvery</code> aren’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
+    <p>With <code>onTile</code>, <code>render()</code> doesn’t return the passes, and <code>exportEvery</code> isn’t available. If the image is also too large for the canvas, render it <a href="regions.html">in regions</a>.</p>
 </section>
 
 <section>
     <h2>Performance</h2>
     <p>Passes add almost no render time, but they use GPU memory. They are stored as images of 16 bytes per pixel, which is about 130 MB at 4K. <code>beauty</code> and each light pass have their own image. <code>albedo</code> shares one with <code>alpha</code>, <code>normal</code> with <code>averageDepth</code>, and the custom passes with each other. <code>averageDepth</code> also requires the image of <code>albedo</code>.</p>
-    <p>A GPU can write a limited number of images at once, often eight. If the light passes don’t fit, the renderer repeats the same samples for the rest, which takes about twice as long. <code>renderer.renders</code> gives the number of renders before the first step.</p>
+    <p>A GPU can write a limited number of images at once, often eight. If the light passes don’t fit, the renderer repeats the same samples for the rest, which takes about twice as long. <code>renderer.renders</code> gives the number of renders before it starts.</p>
 </section>
 
 <section>
@@ -164,7 +165,7 @@ const renderer = createRenderer(gl, {
             <tr><td><strong>The image is upside down</strong></td><td>Passes start with the bottom row, while most image files start with the top row. Reverse the order of the rows.</td></tr>
             <tr><td><strong>The image looks dark in another program</strong></td><td>The program is showing linear values without a display curve. Import the pass as linear Rec. 709.</td></tr>
             <tr><td><strong>Colors have dark edges against the sky</strong></td><td>The sky is black in <code>albedo</code>. Divide the color by the fourth value.</td></tr>
-            <tr><td><strong>“Nothing to read”</strong></td><td>List the pass in <code>passes</code>. If the renderer uses <code>onTile</code>, <code>readPasses()</code> isn’t available.</td></tr>
+            <tr><td><strong>“Nothing to read”</strong></td><td>List the pass in <code>passes</code> before calling <code>readPasses()</code>. It isn’t available with <code>onTile</code>.</td></tr>
             <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>diffuse</code>, are reserved. Use a different name for the custom pass.</td></tr>
         </tbody>
     </table></div>

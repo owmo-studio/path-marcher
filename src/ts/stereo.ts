@@ -1,4 +1,5 @@
-import type {CameraSettings, PrintView} from './camera.js';
+import type {Camera} from './camera.js';
+import {OLD_PRINT, rejectOldNames} from './old-names.js';
 import type {RenderSize} from './render-buckets.js';
 
 // Lens sheets are mostly sold with 30 to 55 degrees.
@@ -39,8 +40,8 @@ interface StereoCamera {
 export interface LenticularSettings extends StereoCamera {
     layout: 'lenticular';
     /** Size of the print. */
-    width: number;
-    height: number;
+    printWidth: number;
+    printHeight: number;
     /** Pixels per inch that the printer takes. */
     dpi: number;
     /** From the eye to the print. */
@@ -95,8 +96,10 @@ export interface SideBySideSettings extends StereoCamera {
 
 export type StereoSettings = LenticularSettings | QuiltSettings | SideBySideSettings;
 
-/** All views of a stereo image at once. The viewpoints run from `offset` - `spread` / 2 to `offset` + `spread` / 2. */
-export interface StereoView extends PrintView {
+/** All views of a stereo image at once, in an even row with the camera in its middle. */
+export interface StereoView {
+    /** Distance from the camera to the paper or the screen in scene units. */
+    distance: number;
     /** Distance between the first and the last viewpoint in scene units. */
     spread: number;
     /** Interlaced views: columns of pixels for each lens, which don't have to be a whole number, and the number of separate views. */
@@ -108,9 +111,10 @@ export interface StereoView extends PrintView {
 const isAbove0 = (value?: number) => Number.isFinite(value) && value! > 0;
 
 function checkPrint({mechanicalPitch, opticalPitch, viewingAngle = VIEWING_ANGLE, views, ...settings}: LenticularSettings) {
+    rejectOldNames(settings, OLD_PRINT, 'stereo.');
     if (mechanicalPitch === undefined && opticalPitch === undefined) throw Error('stereo needs a mechanicalPitch, the LPI of the lens sheet, or an opticalPitch from a pitch test');
-    const {width, height, dpi, viewingDistance} = settings;
-    for (const [name, value] of Object.entries({width, height, dpi, viewingDistance, mechanicalPitch, opticalPitch})) {
+    const {printWidth, printHeight, dpi, viewingDistance} = settings;
+    for (const [name, value] of Object.entries({printWidth, printHeight, dpi, viewingDistance, mechanicalPitch, opticalPitch})) {
         if (!isAbove0(value) && !(value === undefined && name.endsWith('Pitch'))) throw Error(`stereo.${name} must be above 0, received ${value}`);
     }
     if (mechanicalPitch && opticalPitch && Math.abs(opticalPitch / mechanicalPitch - 1) > 0.1) {
@@ -144,15 +148,15 @@ function checkGrid(grid: Partial<typeof DISPLAYS.go>) {
     return {columns, rows, width, height, aspect};
 }
 
-/** The size of the whole image in pixels: the canvas needs to have it, or the regions that it's divided into. */
+/** The size of the whole image in pixels, such as for listRegions(). */
 export function stereoSize(settings: StereoSettings): RenderSize {
     if (settings.layout !== 'lenticular') {
         const {width, height} = findGrid(settings);
         return {width, height};
     }
     checkPrint(settings);
-    const {width, height, dpi} = settings;
-    return {width: Math.round(width * dpi), height: Math.round(height * dpi)};
+    const {printWidth, printHeight, dpi} = settings;
+    return {width: Math.round(printWidth * dpi), height: Math.round(printHeight * dpi)};
 }
 
 /**
@@ -169,7 +173,7 @@ export function estimateOpticalPitch(mechanicalPitch: number, viewingDistance: n
  * The camera and all views of a stereo image. What the camera shows at the distance of `lookAt` sits on the paper or the screen. Every
  * viewpoint looks straight ahead through a skewed frustum, so that this area stays still from view to view.
  */
-export function placeStereo(settings: StereoSettings, camera: CameraSettings, image: RenderSize): {camera: CameraSettings; printView: StereoView} {
+export function placeStereo(settings: StereoSettings, camera: Camera, image: RenderSize): {camera: Camera; view: StereoView} {
     const {layout, depthAdjustment = 0, optics = layout === 'side-by-side' ? 'camera' : 'human'} = settings;
     if (!['lenticular', 'quilt', 'side-by-side'].includes(layout)) throw Error(`stereo.layout must be lenticular, quilt or side-by-side, received ${layout}`);
     if (optics !== 'human' && optics !== 'camera') throw Error(`stereo.optics must be human or camera, received ${optics}`);
@@ -187,12 +191,12 @@ export function placeStereo(settings: StereoSettings, camera: CameraSettings, im
     // An orthographic camera has no perspective to change.
     if (optics === 'human' && !orthoScale) {
         // The camera moves along its line of sight until the picture looks as tall as it does to the person who sees it.
-        const heights = layout === 'lenticular' ? settings.viewingDistance / settings.height : layout === 'quilt' ? 0.5 / Math.tan(QUILT_HEIGHT * Math.PI / 360) : TV_DISTANCE;
+        const heights = layout === 'lenticular' ? settings.viewingDistance / settings.printHeight : layout === 'quilt' ? 0.5 / Math.tan(QUILT_HEIGHT * Math.PI / 360) : TV_DISTANCE;
         const moved = heights * frame;
         if (away - distance + moved <= 0) throw Error("The camera would move past lookAt. Bring convergeAt closer to it, or use optics: 'camera'");
         camera = {
             ...camera,
-            position: position.map((value, i) => value + ahead[i] / away * (distance - moved)) as CameraSettings['position'],
+            position: position.map((value, i) => value + ahead[i] / away * (distance - moved)) as Camera['position'],
             focalLength: sensorHeight * heights,
         };
         distance = moved;
@@ -204,11 +208,11 @@ export function placeStereo(settings: StereoSettings, camera: CameraSettings, im
         // For a TV, this is how far apart the furthest background ends up. 1/30 of the width is less than the distance between two eyes on
         // TVs up to 85 inches, so the eyes never have to turn outward.
         const usual = layout === 'quilt' ? 2 * distance * Math.tan(viewCone * Math.PI / 360) : interaxial ?? frame * aspect / 30;
-        return {camera, printView: {offset: 0, distance, spread: depth * usual, grid: {columns, rows, aspect}}};
+        return {camera, view: {distance, spread: depth * usual, grid: {columns, rows, aspect}}};
     }
     const {dpi, viewingDistance, mechanicalPitch, viewingAngle, opticalPitch = estimateOpticalPitch(mechanicalPitch!, viewingDistance, viewingAngle), views} = settings;
     // Lenticular printers suggest a sixth to a fifth of the distance.
-    return {camera, printView: {offset: 0, distance, spread: depth * distance / 6, lens: {columns: dpi / opticalPitch, views}}};
+    return {camera, view: {distance, spread: depth * distance / 6, lens: {columns: dpi / opticalPitch, views}}};
 }
 
 function checksum(bytes: Uint8Array) {

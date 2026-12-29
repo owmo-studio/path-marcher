@@ -19,7 +19,10 @@ export interface PassRegion {
 }
 /** The passes that were asked for, bottom row first. */
 export interface RenderPasses extends PassRegion {
-    /** The fewest samples per pixel anywhere in the region. Tiles differ while a render is under way. */
+    /**
+     * The samples per pixel that the whole region has. Clean parts stop at fewer, unless noiseThreshold is 0, so this is the most that
+     * any pixel has. 0 while part of it has none.
+     */
     samples: number;
     /** Each tile's part of the region, with the samples per pixel behind it. 0 means nothing is finished there yet. */
     tiles: (PassRegion & {
@@ -103,7 +106,7 @@ export declare function splitImageCode(images: readonly ImageName[]): string;
 /** GLSL that runs the requested passes of the scene and puts their numbers side by side. */
 export declare function aovCode({ labels }: PassPlan, aovs?: Record<string, string>): string;
 /** Turn averaged images into the passes that were asked for. */
-export declare function collectPasses({ names, images, labels }: PassPlan, read: (image: ImageName) => Float32Array): Pick<RenderPasses, "aovs" | "transmission" | "volume" | "emission" | "diffuse" | "beauty" | "background" | "specular" | "albedo" | "alpha" | "normal" | "averageDepth">;
+export declare function collectPasses({ names, images, labels }: PassPlan, read: (image: ImageName) => Float32Array): Pick<RenderPasses, "alpha" | "emission" | "aovs" | "transmission" | "volume" | "diffuse" | "beauty" | "background" | "specular" | "albedo" | "normal" | "averageDepth">;
 /** Fill in a region, which reaches the far edges of the image unless it says otherwise. The image can itself be part of a larger one. */
 export declare function resolveRegion(task: string, image: PassRegion, region?: Partial<PassRegion>): PassRegion;
 export {};

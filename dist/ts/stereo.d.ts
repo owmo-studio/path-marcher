@@ -1,4 +1,4 @@
-import type { CameraSettings, PrintView } from './camera.js';
+import type { Camera } from './camera.js';
 import type { RenderSize } from './render-buckets.js';
 declare const DISPLAYS: {
     go: {
@@ -42,8 +42,8 @@ interface StereoCamera {
 export interface LenticularSettings extends StereoCamera {
     layout: 'lenticular';
     /** Size of the print. */
-    width: number;
-    height: number;
+    printWidth: number;
+    printHeight: number;
     /** Pixels per inch that the printer takes. */
     dpi: number;
     /** From the eye to the print. */
@@ -94,8 +94,10 @@ export interface SideBySideSettings extends StereoCamera {
     interaxial?: number;
 }
 export type StereoSettings = LenticularSettings | QuiltSettings | SideBySideSettings;
-/** All views of a stereo image at once. The viewpoints run from `offset` - `spread` / 2 to `offset` + `spread` / 2. */
-export interface StereoView extends PrintView {
+/** All views of a stereo image at once, in an even row with the camera in its middle. */
+export interface StereoView {
+    /** Distance from the camera to the paper or the screen in scene units. */
+    distance: number;
     /** Distance between the first and the last viewpoint in scene units. */
     spread: number;
     /** Interlaced views: columns of pixels for each lens, which don't have to be a whole number, and the number of separate views. */
@@ -110,7 +112,7 @@ export interface StereoView extends PrintView {
         aspect: number;
     };
 }
-/** The size of the whole image in pixels: the canvas needs to have it, or the regions that it's divided into. */
+/** The size of the whole image in pixels, such as for listRegions(). */
 export declare function stereoSize(settings: StereoSettings): RenderSize;
 /**
  * The strips are slightly wider than the lenses: away from the middle of the print, you look through the lenses at a slant and see
@@ -122,9 +124,9 @@ export declare function estimateOpticalPitch(mechanicalPitch: number, viewingDis
  * The camera and all views of a stereo image. What the camera shows at the distance of `lookAt` sits on the paper or the screen. Every
  * viewpoint looks straight ahead through a skewed frustum, so that this area stays still from view to view.
  */
-export declare function placeStereo(settings: StereoSettings, camera: CameraSettings, image: RenderSize): {
-    camera: CameraSettings;
-    printView: StereoView;
+export declare function placeStereo(settings: StereoSettings, camera: Camera, image: RenderSize): {
+    camera: Camera;
+    view: StereoView;
 };
 /**
  * The canvas as a PNG file. A lenticular print says how large it is, because any scaling would change the spacing of the strips. The

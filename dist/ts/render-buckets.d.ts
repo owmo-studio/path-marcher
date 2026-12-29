@@ -10,5 +10,5 @@ export interface RenderTile {
     uvOffset: [number, number];
     uvScale: [number, number];
 }
-/** The tiles of a canvas. Their place in uv counts in the whole picture, which is larger where the canvas shows a region of it. */
-export declare function renderBuckets({ width, height }: RenderSize, bucketSize: number, region?: RenderRegion): RenderTile[];
+/** The tiles of a canvas. Their place in uv counts in the whole picture, which is larger where the canvas shows a region of it. Tiles are a multiple of `step` pixels wide. */
+export declare function renderBuckets({ width, height }: RenderSize, bucketSize: number, region?: RenderRegion, step?: number): RenderTile[];

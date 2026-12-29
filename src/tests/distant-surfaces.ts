@@ -10,8 +10,8 @@ export function testDistantSurfaces(gl: WebGL2RenderingContext) {
     for (const distance of distances) {
         const {vert: {quad}, pass: {draw}} = makeShaders({
             map: `SDF map(vec3 p) { return SDF(dot(p, ${normal}) + ${distance}.37, vec3(0)); }`,
-            surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
-                Material m = newMaterial(id);
+            getMaterial: `Material getMaterial(Hit hit) {
+                Material m = newMaterial(); m.ior = 1.0;
                 m.albedo = vec3(0.0);
                 return m;
             }`,

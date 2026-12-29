@@ -1,11 +1,11 @@
 import {GLResources} from '../ts/gl-resources';
-import type {CameraSettings} from '../path-marcher.js';
+import type {Camera} from '../ts/camera';
 import {makeShaders} from '../ts/shaders';
 import {makeDrawPass} from '../ts/passes/draw';
 import {renderBuckets} from '../ts/render-buckets';
 
 // Read generated camera rays for a camera looking down -Z from z = 10.
-function readRays(gl: WebGL2RenderingContext, camera: CameraSettings, probe: string, size: number) {
+function readRays(gl: WebGL2RenderingContext, camera: Camera, probe: string, size: number) {
     const shaders = makeShaders();
     shaders.pass.draw = shaders.pass.draw.replace('out_rgba = render(history);', `
         vec2 uv;
@@ -35,7 +35,7 @@ function readRays(gl: WebGL2RenderingContext, camera: CameraSettings, probe: str
 
 export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     // A 12 mm lens on a 24 mm sensor: the image-plane slope at the top edge is 1 (90° vertical view).
-    const pinhole: CameraSettings = {position: [0, 0, 10], lookAt: [0, 0, 0], focalLength: 12, sensorHeight: 24, fStop: 0};
+    const pinhole: Camera = {position: [0, 0, 10], lookAt: [0, 0, 0], focalLength: 12, sensorHeight: 24, fStop: 0};
     const slopes = readRays(gl, pinhole, `
         vec4 result = vec4(rayDirection.x / -rayDirection.z, rayDirection.y / -rayDirection.z, uv);`, size);
     let slopeError = 0;
@@ -45,7 +45,7 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     if (slopeError > 1e-5) throw Error(`Pinhole slope differs from sensorHeight / focalLength by ${slopeError}`);
 
     // 50 mm at f/2 has a 12.5 mm pupil radius. With centimetre scene units that is 1.25 units.
-    const lens: CameraSettings = {position: [0, 0, 10], lookAt: [0, 0, 0], focalLength: 50, sensorHeight: 24, fStop: 2, sceneUnit: 0.01};
+    const lens: Camera = {position: [0, 0, 10], lookAt: [0, 0, 0], focalLength: 50, sensorHeight: 24, fStop: 2, sceneUnit: 0.01};
     const radius = 1.25;
     const points = readRays(gl, lens, `vec4 result = vec4(rayOrigin.xy, 0.0, 0.0);`, size);
     const apothem = radius * Math.sqrt(3) / 2;
@@ -83,7 +83,7 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     if (cells.size < 250) throw Error(`Lens samples cover only ${cells.size} of 256 cells`);
     // Every lens sample for a pixel must cross the look-at plane at that pixel's pinhole point,
     // including at the corners. Both the plane and the camera axis are along Z here.
-    const wide: CameraSettings = {...lens, focalLength: 24};
+    const wide: Camera = {...lens, focalLength: 24};
     const crossings = readRays(gl, wide, `
         vec3 onPlane = rayOrigin - rayDirection * (rayOrigin.z / rayDirection.z);
         vec4 result = vec4(onPlane.xy - uv * 10.0, uv);`, size);

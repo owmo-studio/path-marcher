@@ -1,7 +1,6 @@
-uniform int uSample;      // the first sample of this draw, counted from 1
-uniform int uSampleCount; // how many it takes
+uniform int uSample; // how many samples the running averages have with the current one
 uniform vec2 uResolution;
 uniform sampler2D uTexture;
-// Set while the picture is shown, in displayTransform and postShader: the place of the canvas in the whole picture, and its size.
-uniform vec2 uRegionCorner;
-uniform vec2 uFullSize;
+// Set while the picture is shown: the place of the canvas in the whole picture, and the size of that.
+uniform vec2 uCanvasCorner;
+uniform vec2 uPictureSize;

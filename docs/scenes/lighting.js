@@ -1,10 +1,10 @@
 // The lighting setups. The gallery page shows this code, and the pictures are rendered from it.
 import {backdrop, ball, ballShape} from './ball.js';
-import {panel, run} from './tools.js';
+import {run} from './tools.js';
 
 // Light grey with a chrome core, so one picture shows both the shading and the reflections of a setup.
 const grey = `Material grey(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     mat.albedo = vec3(0.62, 0.61, 0.59);
     mat.ior = 1.45;
     mat.roughness = 0.4;
@@ -32,105 +32,116 @@ const groups = [
     ['Studio', [
         ['three-softboxes', 'Three softboxes', 'soft light from the left, with a bright edge on the right', `const lights = [
     // Key light: large, high on the left.
-    panel({
-        center: [-4.2, 4.6, 3.4], toward: [0, 1.2, 0],
+    {
+        type: 'rect',
+        position: [-4.2, 4.6, 3.4], lookAt: [0, 1.2, 0],
         width: 3.2, height: 3.2,
         rounded: 0.15, feather: 0.15,
-        radiance: [11, 10.6, 10],
-    }),
+        emission: [11, 10.6, 10],
+    },
     // Rim light: tall and narrow, behind on the right.
-    panel({
-        center: [4.6, 2.6, -0.6], toward: [0, 1.4, 0],
+    {
+        type: 'rect',
+        position: [4.6, 2.6, -0.6], lookAt: [0, 1.4, 0],
         width: 0.9, height: 3.6,
         rounded: 0.3, feather: 0.2,
-        radiance: [13, 13.5, 14.5],
-    }),
+        emission: [13, 13.5, 14.5],
+    },
     // Fill light: dim, overhead.
-    panel({
-        center: [0.6, 6.2, -1], toward: [0, 0.5, -0.6],
+    {
+        type: 'rect',
+        position: [0.6, 6.2, -1], lookAt: [0, 0.5, -0.6],
         width: 4, height: 1.6,
         rounded: 0.3, feather: 0.3,
-        radiance: [5, 5.1, 5.4],
-    }),
+        emission: [5, 5.1, 5.4],
+    },
 ];
 
 ${sky('return vec3(0.42, 0.44, 0.47) * (0.55 + 0.6 * max(direction.y, 0.0));')}`],
         ['single-softbox', 'Single softbox', 'light from the left only, with dark shadows on the right', `const lights = [
-    panel({
-        center: [-3.8, 3.4, 1.8], toward: [0, 1.2, 0],
+    {
+        type: 'rect',
+        position: [-3.8, 3.4, 1.8], lookAt: [0, 1.2, 0],
         width: 2.4, height: 2.4,
         feather: 0.15,
-        radiance: [22, 21, 19.5],
-    }),
+        emission: [22, 21, 19.5],
+    },
 ];
 
 ${sky('return vec3(0.02);')}`],
         ['overhead-softbox', 'Overhead softbox', 'light from directly above', `const lights = [
-    panel({
-        center: [0, 5.2, 0.2], toward: [0, 0, 0.2],
+    {
+        type: 'rect',
+        position: [0, 5.2, 0.2], lookAt: [0, 0, 0.2],
         width: 3.4, height: 3.4,
         feather: 0.2,
-        radiance: [7, 7, 7],
-    }),
+        emission: [7, 7, 7],
+    },
 ];
 
 ${sky('return vec3(0.05);')}`],
         ['high-key', 'High key', 'bright, even light with almost no shadows, on a white background', `// For scenes with a white background.
 const lights = [
     // Two large panels in front, left and right.
-    panel({
-        center: [-4.5, 3.5, 4.5], toward: [0, 1.2, 0],
+    {
+        type: 'rect',
+        position: [-4.5, 3.5, 4.5], lookAt: [0, 1.2, 0],
         width: 4, height: 4,
         feather: 0.3,
-        radiance: [9, 9, 9],
-    }),
-    panel({
-        center: [4.5, 3.5, 4.5], toward: [0, 1.2, 0],
+        emission: [9, 9, 9],
+    },
+    {
+        type: 'rect',
+        position: [4.5, 3.5, 4.5], lookAt: [0, 1.2, 0],
         width: 4, height: 4,
         feather: 0.3,
-        radiance: [4, 4, 4],
-    }),
+        emission: [4, 4, 4],
+    },
 ];
 
 ${sky('return vec3(1.5);')}`, white],
     ]],
     ['Low key', [
         ['rim-lights', 'Rim lights', 'a bright line along both edges and a dark front', `const lights = [
-    panel({
-        center: [-3.4, 2, -2.4], toward: [0, 1.3, 0],
+    {
+        type: 'rect',
+        position: [-3.4, 2, -2.4], lookAt: [0, 1.3, 0],
         width: 0.7, height: 3.6,
         spread: 60,   // keeps the light off the backdrop
-        radiance: [9, 9, 9.4],
-    }),
-    panel({
-        center: [3.4, 2, -2.4], toward: [0, 1.3, 0],
+        emission: [9, 9, 9.4],
+    },
+    {
+        type: 'rect',
+        position: [3.4, 2, -2.4], lookAt: [0, 1.3, 0],
         width: 0.7, height: 3.6,
         spread: 60,
-        radiance: [9, 9, 9.4],
-    }),
+        emission: [9, 9, 9.4],
+    },
 ];
 
 ${sky('return vec3(0.012);')}`],
         ['spotlight', 'Spotlight', 'a round beam from above in a dark room', `const lights = [{
     type: 'spot',
     position: [-1.6, 7, 3.2], radius: 0.12,
-    direction: [0.23, -0.86, -0.46],
-    angle: 24, feather: 0.25,
-    radiance: [5000, 4600, 3900],
+    lookAt: [0, 1, 0],
+    spread: 24, feather: 0.25,
+    emission: [5000, 4600, 3900],
 }];
 
 ${sky('return vec3(0.01);')}`],
         ['two-colors', 'Two colors', 'orange light from the left and blue light from the right', `const lights = [
-    panel({
-        center: [-3.6, 2.6, 1.2], toward: [0, 1.2, 0],
+    {
+        type: 'rect',
+        position: [-3.6, 2.6, 1.2], lookAt: [0, 1.2, 0],
         width: 1.4, height: 3,
-        radiance: [34, 9, 1.6],
-    }),
-    panel({
-        center: [3.6, 2.2, 0.8], toward: [0, 1.2, 0],
+        emission: [34, 9, 1.6],
+    },
+    {
+        type: 'rect',
+        position: [3.6, 2.2, 0.8], lookAt: [0, 1.2, 0],
         width: 1.4, height: 3,
-        radiance: [1.5, 9, 34],
-    }),
+        emission: [1.5, 9, 34],
+    },
 ];
 
 ${sky('return vec3(0.01);')}`],
@@ -139,14 +150,14 @@ ${sky('return vec3(0.01);')}`],
         type: 'tube',
         from: [-1.28, 0.35, 0.5], to: [-1.28, 2.5, 0.5],
         radius: 0.035, rounded: 1,
-        radiance: [30, 0.6, 9],
+        emission: [30, 0.6, 9],
         visible: true,
     },
     {
         type: 'tube',
         from: [1.28, 0.35, 0.5], to: [1.28, 2.5, 0.5],
         radius: 0.035, rounded: 1,
-        radiance: [0.6, 8, 30],
+        emission: [0.6, 8, 30],
         visible: true,
     },
 ];
@@ -158,7 +169,7 @@ ${sky('return vec3(0.01);')}`],
     type: 'sun',
     direction: [-0.5, 0.9, 0.5],
     angle: 0.5,
-    radiance: [82000, 77000, 68000],
+    emission: [82000, 77000, 68000],
 }];
 
 ${sky(`float height = sqrt(max(direction.y, 0.0));
@@ -172,7 +183,7 @@ return vec3(0.46, 0.49, 0.52) * (1.0 + 2.0 * height);`)}`, outdoors],
     type: 'sun',
     direction: [-0.9, 0.24, 0.4],
     angle: 0.5,
-    radiance: [90000, 46000, 17000],
+    emission: [90000, 46000, 17000],
 }];
 
 ${sky(`float height = sqrt(max(direction.y, 0.0));
@@ -189,16 +200,16 @@ return sky + vec3(2.6, 0.85, 0.2) * pow(glow, 3.0) * exp(-7.0 * height);`)}`, ou
         ['window', 'Window', 'light from a window with four panes on the left', `const lights = [];
 for (const y of [1.5, 2.7]) for (const z of [-0.1, 1.1]) lights.push({
     type: 'rect',
-    center: [-2.8, y, z],
-    u: [0, 0, -0.52], v: [0, 0.52, 0],
-    radiance: [17, 18.5, 21],
+    position: [-2.8, y, z], lookAt: [0, y, z],
+    width: 1.04, height: 1.04,
+    emission: [17, 18.5, 21],
 });
 
 ${sky('return vec3(0.03, 0.028, 0.025);')}`],
         ['candle', 'Candle', 'a small, warm light close to the ball', `const lights = [{
     type: 'sphere',
     position: [1.15, 0.7, 1.1], radius: 0.04,
-    radiance: [900, 380, 95],
+    emission: [900, 380, 95],
     visible: true,
 }];
 
@@ -207,7 +218,7 @@ ${sky('return vec3(0.006, 0.007, 0.01);')}`],
     type: 'sun',
     direction: [0.55, 0.7, -0.5],
     angle: 0.5,
-    radiance: [15000, 21000, 32000],
+    emission: [15000, 21000, 32000],
 }];
 
 ${sky(`float height = sqrt(max(direction.y, 0.0));
@@ -219,7 +230,7 @@ export const setups = groups.map(([group, list]) => ({
     group,
     list: list.map(([name, title, alt, code, {map, floor = '0.3, 0.295, 0.285'} = studio]) => ({
         image: `setup-${name}`, title, code, alt,
-        scene: ball(grey, {map, lights: run(code, 'lights', {panel}), environment: run(code, 'environment', {panel})}, floor),
+        scene: ball(grey, {map, lights: run(code, 'lights'), environment: run(code, 'environment')}, floor),
     })),
 }));
 

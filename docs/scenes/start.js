@@ -1,6 +1,6 @@
 // "Your first scene", one step at a time, and an image at increasing sample counts.
 import {ballShape} from './ball.js';
-import {dial, panel, run, still} from './tools.js';
+import {dial, run, still} from './tools.js';
 
 const firstMap = `SDF map(vec3 p) {
     SDF floor = SDF(p.y, vec3(0.0));
@@ -11,7 +11,7 @@ const firstMap = `SDF map(vec3 p) {
     return opUnion(floor, opUnion(sphere, box));
 }`;
 const firstMaterial = `Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     if (hit.matID.x == 1.0) {   // sphere: gold
         mat.metallic = 1.0;
         mat.albedo = vec3(0.96, 0.79, 0.34);
@@ -19,7 +19,6 @@ const firstMaterial = `Material getMaterial(Hit hit) {
     }
     if (hit.matID.x == 2.0) {   // box: glossy blue plastic
         mat.albedo = vec3(0.05, 0.2, 0.45);
-        mat.ior = 1.5;
         mat.roughness = 0.15;
     }
     return mat;
@@ -32,25 +31,24 @@ const firstSky = `vec3 environment(vec3 direction) {
 const cameraCode = `const camera = {
     position: [2.2, 1.0, 6.5],   // position of the camera
     lookAt: [0.2, 0.8, 0],       // point to face and focus on
-    focalLength: 40, sensorHeight: 24, fStop: 0,
+    focalLength: 40,             // lens in mm
 };`;
 const lightCode = `const lights = [
-    // A panel above and to the left.
-    // u and v run from its center to two of its edges.
+    // A panel above and to the left, facing the middle of the scene.
     {
-        type: 'rect', center: [-3, 4, 3],
-        u: [0.7, 0, 0.7], v: [-0.4, -0.8, 0.4],
-        radiance: [60, 54, 46],
+        type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
+        width: 2, height: 2,
+        emission: [60, 54, 46],
     },
 ];`;
 const steps = {
     map: `const map = \`\n${firstMap}\`;`,
-    material: `const surfaceMaterial = \`\n${firstMaterial}\`;`,
+    material: `const getMaterial = \`\n${firstMaterial}\`;`,
     light: `const environment = \`\n${firstSky}\`;\n\n${lightCode}`,
 };
 
 /** The whole first scene, as one file that runs as it is. */
-export const firstProgram = `import {CONTEXT_ATTRIBUTES, createRenderer} from '@owmo/path-marcher';
+export const firstProgram = `import {createRenderer} from '@owmo/path-marcher';
 
 ${steps.map}
 
@@ -61,15 +59,9 @@ ${steps.light}
 ${cameraCode}
 
 const canvas = document.querySelector('canvas');
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const scene = {map, surfaceMaterial, environment, lights, camera};
-const renderer = createRenderer(gl, {scene, samples: 256});
-
-function draw() {
-    if (renderer.step()) renderer.dispose();   // finished
-    else requestAnimationFrame(draw);
-}
-draw();
+const scene = {map, getMaterial, environment, lights, camera};
+const renderer = createRenderer(canvas, {scene, maxSamples: 256});
+await renderer.render();
 `;
 
 /** The same scene with @owmo/engine. */
@@ -91,8 +83,8 @@ await engine.init({
     keepCanvasOnDestroy: true,
 });
 
-const createScene = () => ({map, camera, surfaceMaterial, environment, lights});
-attachToEngine(engine, createScene, {samples: 256});
+const createScene = () => ({map, camera, getMaterial, environment, lights});
+attachToEngine(engine, createScene, {maxSamples: 256});
 
 engine.export = async () => {
     const link = document.createElement('a');
@@ -116,41 +108,42 @@ SDF map(vec3 p) {
     if (p.z > 2.6) scene.dist = max(scene.dist, 0.4);
     return opUnion(scene, SDF(shaderBall(p - vec3(0.0, 0.0, -0.1)), vec3(3.0)));
 }`,
-    surfaceMaterial: `
+    getMaterial: `
 Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     float id = hit.matID.x;
+    mat.ior = 1.0;
     mat.roughness = 0.95;
     mat.albedo = id < 0.5 ? vec3(0.72, 0.68, 0.6) : id < 1.5 ? vec3(0.66, 0.16, 0.07) : vec3(0.06, 0.3, 0.3);
     if (id > 2.5) { mat.albedo = vec3(0.78, 0.76, 0.72); mat.ior = 1.5; mat.roughness = 0.3; }
     return mat;
 }`,
     environment: 'vec3 environment(vec3 direction) { return vec3(0.02); }',
-    lights: [panel({center: [0, 3.45, 0.1], toward: [0, 0, 0.1], width: 1.5, height: 1.1, visible: true, radiance: [15, 13, 10]})],
+    lights: [{type: 'rect', position: [0, 3.45, 0.1], lookAt: [0, 0, 0.1], width: 1.5, height: 1.1, visible: true, emission: [15, 13, 10]}],
     camera: {position: [0, 1.75, 8.6], lookAt: [0, 1.72, 0], focalLength: 48, sensorHeight: 24, fStop: 0},
 };
 
 // These use the default display, so they match what you see when you follow along.
 const plain = {map: firstMap, camera: run(cameraCode, 'camera')};
-const first = (code, alt, scene) => still({code, alt, scene: () => scene, options: () => ({presentation: undefined})});
+const first = (code, alt, scene) => still({code, alt, scene: () => scene, options: () => ({displayTransform: undefined})});
 
 export const start = {
     'first-sphere': first('', 'A grey sphere under a blue sky.', {}),
     'first-map': first(`${steps.map}\n\n${cameraCode}`, 'A grey sphere and a grey block on a floor.', plain),
-    'first-material': first(steps.material, 'The same scene with a gold sphere and a glossy blue block.', {...plain, surfaceMaterial: firstMaterial}),
+    'first-material': first(steps.material, 'The same scene with a gold sphere and a glossy blue block.', {...plain, getMaterial: firstMaterial}),
     'first-light': first(steps.light, 'The same scene lit by a warm panel and a dim evening sky.',
-        {...plain, surfaceMaterial: firstMaterial, environment: firstSky, lights: run(lightCode, 'lights')}),
+        {...plain, getMaterial: firstMaterial, environment: firstSky, lights: run(lightCode, 'lights')}),
     samples: dial({
-        setting: 'samples', values: [1, 4, 16, 64, 256, 1024, 4096], start: 0, alt: 'A shader ball in a warm room, rendered with', code: () => '',
+        setting: 'maxSamples', values: [1, 4, 16, 64, 256, 1024, 4096], start: 0, alt: 'A shader ball in a warm room, rendered with', code: () => '',
         scene: () => room,
     }),
     bounces: dial({
-        setting: 'maxSurfaceHits', values: [1, 2, 3, 5, 9, 64], start: 1, alt: 'A shader ball in a warm room, with',
-        code: v => `const renderer = createRenderer(gl, {
-    scene, samples: 256,
-    bounceLimits: {maxSurfaceHits: ${v}},
+        setting: 'maxBounces', values: [1, 2, 3, 5, 9, 64], start: 1, alt: 'A shader ball in a warm room, with',
+        code: v => `const renderer = createRenderer(canvas, {
+    scene, maxSamples: 256,
+    maxBounces: ${v},
 });`,
-        scene: () => room, options: (code, v) => ({bounceLimits: {maxSurfaceHits: v, rouletteDepth: Math.max(4, v)}}),
+        scene: () => room, options: (code, v) => ({maxBounces: v, minBounces: Math.max(4, v)}),
     }),
 };
 start.samples.images.forEach((image, i) => { image.samples = start.samples.values[i]; image.exact = true; });

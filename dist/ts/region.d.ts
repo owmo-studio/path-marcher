@@ -6,11 +6,11 @@ export interface RenderRegion extends PassRegion {
     fullWidth: number;
     fullHeight: number;
 }
-/** What the canvas shows: a region of a larger picture, or without one the whole picture. */
-export declare function placeCanvas({ width, height }: RenderSize, region?: RenderRegion): RenderRegion;
+/** Stop at a region that doesn't fit into its picture. */
+export declare function checkRegion({ x, y, width, height, fullWidth, fullHeight }: RenderRegion): void;
 /**
- * Divide a picture into columns × rows regions, from the lower left to the right and then up. Give the canvas the width and height of
- * a region and pass it to the renderer as `region`. They don't depend on each other, so they can be rendered in any order and on
+ * Divide a picture into columns × rows regions, from the lower left to the right and then up. Pass one to the renderer as `region`,
+ * and the canvas takes its size. They don't depend on each other, so they can be rendered in any order and on
  * different computers. Where the size doesn't divide evenly, some are a pixel larger than others.
  */
 export declare function listRegions({ width, height }: RenderSize, columns: number, rows: number): RenderRegion[];

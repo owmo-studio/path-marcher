@@ -11,8 +11,8 @@ const scene: NonNullable<RenderOptions['scene']> = {
         if (box < ball.dist) return SDF(box, vec3(2));
         return ball;
     }`,
-    surfaceMaterial: `Material getMaterial(Hit hit) {
-        Material mat = newMaterial(hit.matID);
+    getMaterial: `Material getMaterial(Hit hit) {
+        Material mat = newMaterial(); mat.ior = 1.0;
         mat.albedo = hit.matID.x == 1.0 ? vec3(0.8, 0.4, 0.2) : vec3(0.1, 0.3, 0.6);
         return mat;
     }`,
@@ -37,9 +37,9 @@ function expectSame(label: string, actual: ArrayLike<number> | undefined, expect
 
 export async function testSurfacePasses(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-    const settings: RenderOptions = {scene, samples: 6, tileSize: 13, passes: [...EVERY]};
+    const settings: RenderOptions = {scene, maxSamples: 6, tileSize: 13, passes: [...EVERY]};
     async function render(options: Partial<RenderOptions> = {}) {
-        const renderer = createRenderer(gl, {...settings, ...options});
+        const renderer = createRenderer(gl.canvas, {...settings, ...options});
         try {
             await completeRender(renderer);
             return options.onTile ? undefined! : renderer.readPasses();
@@ -124,10 +124,10 @@ export async function testSurfacePasses(gl: WebGL2RenderingContext) {
 
     // Callbacks may stop the render, and nothing is kept once tiles are handed over.
     let handed = 0;
-    const stopped = createRenderer(gl, {...settings, progressive: false, samples: 1, onTile: () => { handed++; stopped.dispose(); }});
+    const stopped = createRenderer(gl.canvas, {...settings, progressive: false, maxSamples: 1, onTile: () => { handed++; stopped.dispose(); }});
     stopped.step();
     if (handed !== 1) throw Error(`${handed} tiles after stopping at the first`);
-    const handing = createRenderer(gl, {...settings, onTile: () => {}});
+    const handing = createRenderer(gl.canvas, {...settings, onTile: () => {}});
     const messageOf = (run: () => unknown) => {
         try {
             run();
@@ -142,8 +142,8 @@ export async function testSurfacePasses(gl: WebGL2RenderingContext) {
     };
     expectError(() => handing.readPasses(), /onTile takes the passes/);
     handing.dispose();
-    expectError(() => createRenderer(gl, {...settings, passes: undefined, onTile: () => {}}), /onTile needs passes/);
-    const withLabels = (aovs: Record<string, string>, passes: string[] = []) => () => createRenderer(gl, {...settings, passes, scene: {...scene, aovs}}).dispose();
+    expectError(() => createRenderer(gl.canvas, {...settings, passes: undefined, onTile: () => {}}), /onTile needs passes/);
+    const withLabels = (aovs: Record<string, string>, passes: string[] = []) => () => createRenderer(gl.canvas, {...settings, passes, scene: {...scene, aovs}}).dispose();
     const float = (name: string) => `float ${name}(Hit hit) { return 1.0; }`;
     expectError(withLabels({}, ['place']), /"place" is not available. Choose from beauty, albedo, alpha, normal, averageDepth, .*, transmission$/);
     expectError(withLabels({dust: float('dust')}, ['dusk']), /"dusk" is not available. Choose from .*, dust$/);
@@ -156,7 +156,7 @@ export async function testSurfacePasses(gl: WebGL2RenderingContext) {
     withLabels(wide, ['slope'])();
 
     // Glass is described as itself, in white. Metal keeps its color, and light from below the surface counts.
-    const material = (lines: string) => ({surfaceMaterial: `Material getMaterial(Hit hit) { Material mat = newMaterial(hit.matID); mat.albedo = vec3(0.8, 0.4, 0.2); ${lines} return mat; }`});
+    const material = (lines: string) => ({getMaterial: `Material getMaterial(Hit hit) { Material mat = newMaterial(); mat.ior = 1.0; mat.albedo = vec3(0.8, 0.4, 0.2); ${lines} return mat; }`});
     const middlePixel = (Math.floor(height / 2) * width + Math.floor(width * 0.35)), middle = middlePixel * 4;
     const kinds: [string, string, number[]][] = [
         ['glass', 'mat.transmission = 1.0; mat.ior = 1.5;', [1, 1, 1]],
@@ -164,7 +164,7 @@ export async function testSurfacePasses(gl: WebGL2RenderingContext) {
         ['wax', 'mat.subsurface = 0.5; mat.subsurfaceColor = vec3(0.2, 0.6, 0.4); mat.subsurfaceRadius = vec3(0.1);', [0.5, 0.5, 0.3]],
     ];
     for (const [label, lines, color] of kinds) {
-        const {albedo, normal, aovs} = await withScene(material(lines), {samples: 2});
+        const {albedo, normal, aovs} = await withScene(material(lines), {maxSamples: 2});
         expectSame(`${label} color`, albedo!.subarray(middle, middle + 4), [...color, 1], 1e-4);
         expectSame(`${label} angle`, normal!.subarray(middle, middle + 3), BALL.map((v, c) => aovs.place[middlePixel * 3 + c] - v), 4e-3);
     }
@@ -190,9 +190,9 @@ export async function testSurfacePasses(gl: WebGL2RenderingContext) {
     // The images take texture units, which leaves fewer for the scene.
     const room = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) - 2;
     const fill = (count: number) => Object.fromEntries(Array.from({length: count}, (_, i) => [`t${i}`, textures.tone]));
-    const {albedo} = await withScene({textures: fill(room - 3)}, {samples: 1});
+    const {albedo} = await withScene({textures: fill(room - 3)}, {maxSamples: 1});
     if (albedo!.every(v => v === 0)) throw Error('Nothing landed beside a full set of textures');
-    expectError(() => createRenderer(gl, {...settings, scene: {...scene, textures: fill(room - 2)}}), /room for \d+ in a scene with these passes/);
+    expectError(() => createRenderer(gl.canvas, {...settings, scene: {...scene, textures: fill(room - 2)}}), /room for \d+ in a scene with these passes/);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Surface passes raised a WebGL error');
     return `Color, angle, distance and the scene's own passes match where rays landed (${JSON.stringify(seen)}), through a lens and in a flat view, and leave beauty unchanged. Tiles handed over add up to the whole image.`;
 }

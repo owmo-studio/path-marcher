@@ -60,13 +60,13 @@ export function testFog(gl: WebGL2RenderingContext) {
     if (makeShaders({fog: {density: 1}}).pass.draw !== makeShaders({fog: {density: 1, falloff: 1, ground: 0, forward: 0, maxScatters: 1}}).pass.draw) throw Error('Fog has other defaults than documented');
 
     const failures: string[] = [], lines: string[] = [];
-    const black = 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.0); m.emission = vec3(1.0); return m; }';
+    const black = 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.ior = 1.0; m.albedo = vec3(0.0); m.emission = vec3(1.0); return m; }';
     const directions = [[0, 0, -1], [0, 0.6, -0.8], [0, -0.6, -0.8], [0.6, 0, -0.8]];
 
     // A glowing wall behind black mist dims by exactly how much mist lies on the way.
     for (const fog of [{density: 0.1, falloff: 0}, {density: 0.1, falloff: 0.3}, {density: 0.1, falloff: 0.3, ground: -2}]) {
         const scene: Partial<Scene> = {
-            fog: {...fog, color: [0, 0, 0]}, surfaceMaterial: black,
+            fog: {...fog, color: [0, 0, 0]}, getMaterial: black,
             map: 'SDF map(vec3 p) { return SDF(p.z + 8.0, vec3(0.0)); }',
             environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
         };
@@ -89,7 +89,7 @@ export function testFog(gl: WebGL2RenderingContext) {
 
     // From high above thinning mist, where its density rounds to zero, looking down at a glowing floor.
     const above = read(gl, {
-        fog: {density: 0.4, falloff: 0.8, color: [0, 0, 0]}, surfaceMaterial: black,
+        fog: {density: 0.4, falloff: 0.8, color: [0, 0, 0]}, getMaterial: black,
         map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }', environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
     }, `vec3 origin = vec3(0, view < 2u ? 40.0 : 400.0, 0), d = normalize(vec3(0.75, -1.0, 0.0));
         out_rgba = vec4(view % 2u == 0u ? fogTransmittance(origin, d, origin.y / -d.y)
@@ -119,13 +119,13 @@ export function testFog(gl: WebGL2RenderingContext) {
 
     // White mist and a white floor under a white sky show nothing but white, even through the faded edges
     // of lights that are just as bright.
-    const glow = {radiance: [1, 1, 1] as [number, number, number], feather: 1, visible: true};
+    const glow = {emission: [1, 1, 1] as [number, number, number], feather: 1, visible: true};
     const whiteLights: Light[] = [{type: 'sphere', position: [0, 1, -3], radius: 1.5, ...glow},
-        {type: 'rect', center: [0.3, 1, -2], u: [1, 0, 0], v: [0, 1, 0], ...glow}];
+        {type: 'rect', position: [0.3, 1, -2], lookAt: [0.3, 1, -1], width: 2, height: 2, ...glow}];
     for (const [lights, forward] of [[[], 0], [whiteLights, 0], [whiteLights, 0.8], [whiteLights, -0.8]] as [Light[], number][]) {
         const white = read(gl, {
             lights, fog: {density: 0.1, falloff: 0, forward, maxScatters: 64}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
-            surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(1.0); m.roughness = 0.0; return m; }',
+            getMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.ior = 1.0; m.albedo = vec3(1.0); m.roughness = 0.0; return m; }',
             environment: 'vec3 environment(vec3 d) { return vec3(1.0); }',
         }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 15});
         for (const {mean, error} of white) if (Math.abs(mean - 1) > 5 * error + 1e-3) failures.push(`White fog with ${lights.length} lights and forward ${forward} averages ${mean}`);
@@ -146,7 +146,7 @@ export function testFog(gl: WebGL2RenderingContext) {
     // Only some samples follow long walks through the mist. The average is the same as when all of them do.
     const [every, some] = [false, true].map(shorten => read(gl, {
         fog: {density: 0.6, falloff: 0, forward: 0.5, maxScatters: 64}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
-        surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.9); m.roughness = 0.0; return m; }',
+        getMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.ior = 1.0; m.albedo = vec3(0.9); m.roughness = 0.0; return m; }',
         environment: 'vec3 environment(vec3 d) { return vec3(max(d.y, 0.0)); }',
     }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 8, batches: 96, shorten}));
     for (const [view, a] of every.entries()) {
@@ -158,8 +158,8 @@ export function testFog(gl: WebGL2RenderingContext) {
     // The camera ray follows mist more often than it meets it. That leaves the average and cuts grain.
     const sunlit: Partial<Scene> = {
         fog: {density: 0.05, falloff: 0}, map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }',
-        surfaceMaterial: black.replace('vec3(1.0)', 'vec3(0.0)'), environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
-        lights: [{type: 'sun', direction: [0.3, 1, 0.2], angle: 1, radiance: [10000, 10000, 10000]}],
+        getMaterial: black.replace('vec3(1.0)', 'vec3(0.0)'), environment: 'vec3 environment(vec3 d) { return vec3(0.0); }',
+        lights: [{type: 'sun', direction: [0.3, 1, 0.2], angle: 1, emission: [10000, 10000, 10000]}],
     };
     const [met, followed] = [true, false].map(meet => read(gl, sunlit,
         'out_rgba = vec4(pathTrace(vec3(0, 1, 0), normalize(vec3(0.0, float(view) * 0.4 - 0.7, -1.0))).rgb, 1.0);', {maxDistance: 8, batches: 64, meet}));
@@ -174,8 +174,8 @@ export function testFog(gl: WebGL2RenderingContext) {
     const glass = read(gl, {
         fog: {density: 0.5, falloff: 0, color: [0, 0, 0]},
         map: 'SDF map(vec3 p) { return opUnion(SDF(max(p.z + 1.0, -4.0 - p.z), vec3(1.0)), SDF(p.z + 5.0, vec3(0.0))); }',
-        surfaceMaterial: `Material getMaterial(Hit hit) {
-            Material m = newMaterial();
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial(); m.ior = 1.0;
             m.albedo = vec3(hit.matID.x);
             m.emission = vec3(1.0 - hit.matID.x);
             m.transmission = hit.matID.x;
@@ -189,20 +189,20 @@ export function testFog(gl: WebGL2RenderingContext) {
 
     // Checking lights from the mist changes the noise, not the average.
     const lights: [string, Light, string, number?, number?][] = [
-        ['sphere', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, feather: 0.8, radiance: [6, 6, 6]}, '0.0', 0.7],
-        ['sphere, one scatter', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, feather: 0.8, radiance: [6, 6, 6]}, '0.0', 0.7, 1],
-        ['spot', {type: 'spot', position: [0, 2.5, -2], radius: 0.4, direction: [0, -1, 0], angle: 60, radiance: [20, 20, 20]}, '0.0', -0.6],
-        ['narrow panel', {type: 'rect', center: [0, 2.5, -2], u: [0.6, 0, 0], v: [0, 0, 0.5], spread: 30, radiance: [4, 4, 4]}, '0.0'],
-        ['narrow tube', {type: 'tube', from: [-0.4, 2.2, -2], to: [0.4, 2.2, -2], radius: 0.1, spread: 40, radiance: [20, 20, 20]}, '0.0'],
-        ['sun', {type: 'sun', direction: [0.4, 1, 0.3], angle: 28, radiance: [12, 12, 12]}, '0.0'],
-        ['sun ahead', {type: 'sun', direction: [0.2, 0.5, -1], angle: 28, radiance: [12, 12, 12]}, '0.0', 0.8],
+        ['sphere', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, feather: 0.8, emission: [6, 6, 6]}, '0.0', 0.7],
+        ['sphere, one scatter', {type: 'sphere', position: [0.4, 1.8, -2], radius: 0.4, feather: 0.8, emission: [6, 6, 6]}, '0.0', 0.7, 1],
+        ['spot', {type: 'spot', position: [0, 2.5, -2], radius: 0.4, lookAt: [0, 1.5, -2], spread: 60, emission: [20, 20, 20]}, '0.0', -0.6],
+        ['narrow panel', {type: 'rect', position: [0, 2.5, -2], lookAt: [0, 1.5, -2], width: 1.2, height: 1, spread: 30, emission: [4, 4, 4]}, '0.0'],
+        ['narrow tube', {type: 'tube', from: [-0.4, 2.2, -2], to: [0.4, 2.2, -2], radius: 0.1, spread: 40, emission: [20, 20, 20]}, '0.0'],
+        ['sun', {type: 'sun', direction: [0.4, 1, 0.3], angle: 28, emission: [12, 12, 12]}, '0.0'],
+        ['sun ahead', {type: 'sun', direction: [0.2, 0.5, -1], angle: 28, emission: [12, 12, 12]}, '0.0', 0.8],
         ['sun in the sky', {type: 'sun', direction: [0.4, 1, 0.3], angle: 26}, '12.0 * pow(max(0.0, dot(d, normalize(vec3(0.4, 1.0, 0.3)))), 27.0)', 0.4],
     ];
     for (const [name, light, sky, forward, maxScatters = 64] of lights) {
         const [bounced, checked] = [false, true].map(check => read(gl, {
             fog: {density: 0.15, color: [0.9, 0.9, 0.9], falloff: 0.1, forward, maxScatters}, lights: [light],
             map: 'SDF map(vec3 p) { return opUnion(SDF(p.y, vec3(0.0)), SDF(sdSphere(p - vec3(-0.8, 0.5, -2.2), 0.5), vec3(1.0))); }',
-            surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.6); m.ior = 1.5; m.roughness = sqrt(0.4); return m; }',
+            getMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = vec3(0.6); m.ior = 1.5; m.roughness = sqrt(0.4); return m; }',
             environment: `vec3 environment(vec3 d) { return vec3(${sky}); }`,
         }, 'out_rgba = vec4(pathTrace(vec3(0, 1, 2), normalize(vec3(float(view) * 0.25 - 0.4, float(view % 2u) * 0.35 - 0.25, -1.0))).rgb, 1.0);', {batches: 48, check}));
         let before = 0, after = 0;

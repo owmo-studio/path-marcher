@@ -3,7 +3,7 @@ import {assembleShader} from '../ts/shaders';
 import {fresnelReflectance} from './dielectric-interface';
 import {readMaterialSamples} from './read-material-samples';
 
-function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.8, 0.5, 0.2)') {
+function slabFragment(thickness: number, emissiveExit = false, color = 'vec3(0.8, 0.5, 0.2)') {
     const map = `SDF map(vec3 p) { return SDF(max(p.z, -${thickness.toFixed(6)} - p.z), vec3(0.0)); }`;
     // Observe the actual glass segment so the ray-origin offset can be distinguished
     // from an error in absorption. The production marcher still computes every hit.
@@ -18,8 +18,8 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
     `;
     return assembleShader(`
         #define DISABLE_RUSSIAN_ROULETTE
-        #undef MAX_SURFACE_HITS
-        #define MAX_SURFACE_HITS 3
+        #undef MAX_BOUNCES
+        #define MAX_BOUNCES 3
         in vec2 vTexcoord;
         layout(location = 0) out vec4 out_rgba;
         #include <random>
@@ -30,14 +30,13 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
             m.ior = ${emissiveExit ? '1.0' : '1.5'};
             m.transmission = 1.0;
             m.roughness = 0.0;
-            m.albedo = ${albedo};
-            m.absorptionCoefficient = uSample == 0 ? 0.0 : 1.0;
+            m.transmissionColor = ${color};
+            m.absorption = uSample == 0 ? 0.0 : 1.0;
             ${emissiveExit ? `
                 if (hit.point.z < -0.1) {
                     m.emission = vec3(1.0);
                     m.transmission = 0.0;
                     m.albedo = vec3(0.0);
-                    m.absorptionCoefficient = 0.0;
                 }` : ''}
             return m;
         }
@@ -54,7 +53,7 @@ function slabFragment(thickness: number, emissiveExit = false, albedo = 'vec3(0.
 }
 
 export function testGlassAbsorption(gl: WebGL2RenderingContext, vertex: string) {
-    const sigma = [0.2, 0.5, 0.8]; // (1 - albedo) * absorptionCoefficient, per scene unit
+    const sigma = [0.2, 0.5, 0.8]; // (1 - transmissionColor) * absorption, per scene unit
     const reports = [1, 2].map(thickness => {
         // Two matched batches: clear glass followed by tinted glass with the same seed.
         const pixels = readMaterialSamples(gl, vertex, slabFragment(thickness), 2);
@@ -94,11 +93,11 @@ export function testGlassAbsorption(gl: WebGL2RenderingContext, vertex: string) 
     // The far surface emits and absorbs all incident light. Attenuation belongs to
     // the medium entered at the front, including when the far surface rejects its BSDF sample.
     const failures: string[] = [];
-    for (const {thickness, albedo, coefficients = sigma} of [
+    for (const {thickness, color, coefficients = sigma} of [
         {thickness: 0.35}, {thickness: 1},
-        {thickness: 0.35, albedo: 'vec3(2, 1, 0.5)', coefficients: [0, 0.5, 0.75]},
+        {thickness: 0.35, color: 'vec3(2, 1, 0.5)', coefficients: [0, 0.5, 0.75]},
     ]) {
-        const pixels = readMaterialSamples(gl, vertex, slabFragment(thickness, true, albedo), 2);
+        const pixels = readMaterialSamples(gl, vertex, slabFragment(thickness, true, color), 2);
         const stride = pixels.length / 2;
         let maxError = 0;
         for (let i = 0; i < stride; i += 4) {
@@ -112,7 +111,7 @@ export function testGlassAbsorption(gl: WebGL2RenderingContext, vertex: string) 
             }
         }
         const rgb = Array.from(pixels.subarray(stride, stride + 3), v => v.toFixed(6));
-        const report = `Emissive slab ${thickness}${albedo ? ' with over-range albedo' : ''}: linear RGB (${rgb.join(', ')}), maximum absolute error ${maxError.toExponential(2)}.`;
+        const report = `Emissive slab ${thickness}${color ? ' with an over-range color' : ''}: linear RGB (${rgb.join(', ')}), maximum absolute error ${maxError.toExponential(2)}.`;
         reports.push(report);
         if (!(maxError < 2e-6)) failures.push(report);
     }

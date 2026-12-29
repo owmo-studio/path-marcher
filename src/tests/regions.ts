@@ -1,27 +1,23 @@
-import {CONTEXT_ATTRIBUTES, createRenderer, listRegions, type Renderer, type RenderOptions, type RenderRegion} from '../path-marcher.js';
+import {createRenderer, listRegions, type Renderer, type RenderOptions, type RenderRegion} from '../path-marcher.js';
 import {createPassFile} from '../save-passes.js';
+import {CONTEXT_ATTRIBUTES} from '../ts/context';
 import {completeRender} from './complete-render';
 
 const settings: RenderOptions = {
-    samples: 4, tileSize: 16,
+    maxSamples: 4, tileSize: 16,
     passes: ['beauty', 'normal', 'averageDepth'],
     scene: {
         map: 'SDF map(vec3 p) { return opUnion(SDF(p.y, vec3(1)), SDF(sdSphere(p - vec3(-0.8, 1, 0), 1.0), vec3(2))); }',
-        surfaceMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.albedo = 0.5 + 0.4 * sin(hit.point * 9.0); return m; }',
+        getMaterial: 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.ior = 1.0; m.albedo = 0.5 + 0.4 * sin(hit.point * 9.0); return m; }',
         camera: {position: [0, 2, 8], lookAt: [0, 1, 0], focalLength: 35, sensorHeight: 24, fStop: 0.05},
     },
     // Both depend on the place in the whole picture.
-    presentation: {
-        displayTransform: `vec3 displayTransform(vec4 hdr) {
-            vec2 place = (uRegionCorner + gl_FragCoord.xy) / uFullSize;
-            return hdr.rgb / (1.0 + hdr.rgb) * (1.0 - length(place - 0.5));
-        }`,
-        postShader: `layout(location = 0) out vec4 out_rgba;
-        void main() {
-            float line = step(0.5, fract((uRegionCorner.x + gl_FragCoord.x) / 7.0));
-            out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0) * vec4(1.0, line, uFullSize.y / 100.0, 1.0);
-        }`,
-    },
+    displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb / (1.0 + hdr.rgb) * (1.0 - length(placeInImage() - 0.5)); }',
+    postShader: `layout(location = 0) out vec4 out_rgba;
+    void main() {
+        float line = step(0.5, fract(placeInImage().x * 8.0));
+        out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0) * vec4(1.0, line, 1.0, 1.0);
+    }`,
 };
 // Neither size divides evenly, and the regions don't line up with the tiles.
 const full = {width: 57, height: 41};
@@ -31,15 +27,15 @@ const whole: RenderRegion = {x: 0, y: 0, ...full, fullWidth: full.width, fullHei
 const canvas = document.createElement('canvas');
 
 async function render({region, ...options}: Partial<RenderOptions>, use?: (renderer: Renderer) => void) {
-    canvas.width = region?.width ?? full.width;
-    canvas.height = region?.height ?? full.height;
+    // A region sets the size of the canvas itself.
+    if (!region) Object.assign(canvas, full);
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES)!;
     const shown = () => {
         const pixels = new Uint8Array(canvas.width * canvas.height * 4);
         gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         return pixels;
     };
-    const renderer = createRenderer(gl, {...settings, ...options, region});
+    const renderer = createRenderer(canvas, {...settings, ...options, region});
     try {
         await completeRender(renderer);
         const pixels = shown();
@@ -81,8 +77,8 @@ export async function testRegions() {
 
     const cases: [string, Partial<RenderOptions>, boolean][] = [
         ['progressive', {}, false],
-        ['tile by tile', {progressive: false, samplesPerDraw: 8, samples: 9}, true],
-        ['lenticular', {stereo: {layout: 'lenticular', width: 5.7, height: 4.1, dpi: 10, viewingDistance: 20, mechanicalPitch: 1.5}}, false],
+        ['tile by tile', {progressive: false, maxSamples: 9}, true],
+        ['lenticular', {stereo: {layout: 'lenticular', printWidth: 5.7, printHeight: 4.1, dpi: 10, viewingDistance: 20, mechanicalPitch: 1.5}}, false],
         ['quilt', {stereo: {layout: 'quilt', columns: 3, rows: 1, width: full.width, height: full.height, aspect: 0.9}}, false],
     ];
     for (const [label, options, byTile] of cases) {
@@ -117,9 +113,12 @@ export async function testRegions() {
 
     canvas.width = canvas.height = 8;
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES)!, eight = {x: 0, y: 0, width: 8, height: 8, fullWidth: 10, fullHeight: 10};
-    expectError(() => createRenderer(gl, {samples: 1, region: {...eight, x: 4}}), /8 × 8 pixels at 4, 0 don't fit in a picture of 10 × 10/);
-    expectError(() => createRenderer(gl, {samples: 1, region: {...eight, y: 0.5}}), /whole numbers/);
-    expectError(() => createRenderer(gl, {samples: 1, region: {...eight, width: 5}}), /region is 5 × 8 pixels, but the canvas is 8 × 8/);
+    expectError(() => createRenderer(canvas, {maxSamples: 1, region: {...eight, x: 4}}), /8 × 8 pixels at 4, 0 don't fit in a picture of 10 × 10/);
+    expectError(() => createRenderer(canvas, {maxSamples: 1, region: {...eight, y: 0.5}}), /whole numbers/);
+    const size = () => `${canvas.width} × ${canvas.height}`;
+    if (size() !== '8 × 8') throw Error('A region that does not fit changed the canvas');
+    createRenderer(canvas, {maxSamples: 1, region: {...eight, width: 5}}).dispose();
+    if (size() !== '5 × 8') throw Error(`The canvas of a region of 5 × 8 pixels has ${size()}`);
     expectError(() => listRegions({width: 2, height: 2}, 3, 1), /can't divide 2 × 2 pixels into 3 × 1/);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Regions raised a WebGL error');
     return 'Four uneven regions joined into exactly the picture and the file of one full render, and so did a detail that was read and shown again.';

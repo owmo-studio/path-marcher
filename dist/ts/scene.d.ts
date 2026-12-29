@@ -1,12 +1,12 @@
 import type { Bounds } from './bounds.js';
-import type { CameraSettings } from './camera.js';
+import { type Camera, type CameraSettings } from './camera.js';
 import type { Fog } from './fog.js';
 import type { Light } from './lights.js';
 import type { SceneTextures } from './textures.js';
-/** GLSL scene inputs for the WebGL 2 path marcher, plus the initial view. */
+/** What to render: GLSL functions, plus the camera, lights and data. Everything left out comes from the default scene, a gray ball under a plain sky. */
 export interface Scene {
     /** SDF map(vec3 point) returns signed distance and material ID. */
-    map: string;
+    map?: string;
     /**
      * Whether glass shows what touches it, such as a floor it stands on or a drink inside it. This works for shapes
      * that opUnion() joins. The second of two shapes wins where they overlap. With false, light inside glass goes on
@@ -14,13 +14,10 @@ export interface Scene {
      * faster. Default: true.
      */
     touchingGlass?: boolean;
-    /**
-     * Material getMaterial(Hit hit). The older form, getMaterial(vec3 id, int steps, float facingRatio,
-     * vec3 point, vec3 normal), also works.
-     */
-    surfaceMaterial: string;
+    /** Material getMaterial(Hit hit) returns the material where a ray lands, usually by hit.matID. */
+    getMaterial?: string;
     /** vec3 environment(vec3 direction) returns linear RGB radiance on a miss. readPanorama(photo, direction) reads a 360° photo from `textures`. */
-    environment: string;
+    environment?: string;
     /**
      * A box that holds every shape, from its lowest corner to its highest. Rays cross the space outside it in one
      * step, which can save a lot of time under an open sky. Leave out a corner, or set a side to Infinity, where the
@@ -28,15 +25,18 @@ export interface Scene {
      * Shapes outside the box are cut off.
      */
     bounds?: Bounds;
-    /** Optional vec4 nextCutFace(vec3 point, vec3 direction) returns a world normal and forward distance. */
-    nextCutFace?: string;
+    /**
+     * For grids of cells, where each cell has a shape of its own. vec4 nextCellWall(vec3 point, vec3 direction) returns the
+     * normal of the next cell wall in that direction and the distance to it.
+     */
+    nextCellWall?: string;
     /**
      * Optional vec3 surfaceNormal(vec3 point) returns the direction that points out of the surface there, at
      * any length. Use it to smooth shapes made from stored data, for example with
      * `return measureNormal(point, 0.005);`, which measures the shape that far to each side. The renderer
      * measures the angle itself where this returns zero, an invalid number, or an angle that faces away
      * from the ray. Angles far from the real shape can cause dark specks and light leaks, so it isn't a way
-     * to add bumps. Faces from nextCutFace keep their own normal.
+     * to add bumps. Faces from nextCellWall keep their own normal.
      */
     surfaceNormal?: string;
     /**
@@ -51,13 +51,17 @@ export interface Scene {
      * `paint`. A `depth` makes one 3D. They load once, when the renderer is created.
      */
     textures?: SceneTextures;
-    camera: CameraSettings;
+    camera?: CameraSettings;
     /**
-     * Lamps and suns. With `radiance`, the renderer draws the light. Without it, environment() or a
+     * Lamps and suns. With `emission`, the renderer draws the light. Without it, environment() or a
      * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
-export declare function defineScene({ map, touchingGlass, surfaceMaterial, environment, nextCutFace, surfaceNormal, aovs, textures, lights, fog, bounds, camera, }?: Partial<Scene>): Scene;
+/** A scene with its defaults filled in. */
+export type FullScene = Scene & Required<Pick<Scene, 'map' | 'touchingGlass' | 'getMaterial' | 'environment' | 'lights'>> & {
+    camera: Camera;
+};
+export declare function resolveScene(scene?: Scene): FullScene;

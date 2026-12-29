@@ -60,7 +60,7 @@
 <main>
 <header>
     <h1>Materials</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">A material is a set of values, such as color, roughness and index of refraction. The default is a matte grey.</p>
+    <p class="lead" style="margin:1.25rem 0 2rem">A material is a set of values, such as color, roughness and index of refraction. The default is a neutral grey with a soft shine.</p>
     <figure class="wide"><img src="assets/img/materials-hero.webp" alt="Five shader balls in glossy red plastic, gold, marble, aged copper and green glass." width="1800" height="860"></figure>
 </header>
 
@@ -68,10 +68,9 @@
     <h2>Define a material</h2>
     <p><code>getMaterial</code> runs at every surface hit and returns the material at that point. <code>hit.matID</code> is the ID that <code>map</code> assigned to the shape.</p>
     <div class="code"><pre>Material getMaterial(Hit hit) {
-    Material mat = newMaterial(hit.matID);   <i>// the default grey</i>
+    Material mat = newMaterial();   <i>// the default grey</i>
     if (hit.matID.x == 1.0) {
         mat.albedo = vec3(0.45, 0.03, 0.02);   <i>// linear red, green and blue</i>
-        mat.ior = 1.5;                         <i>// index of refraction of plastic</i>
         mat.roughness = 0.2;                   <i>// 0 is a mirror, 1 is fully rough</i>
     }
     return mat;
@@ -83,7 +82,7 @@
     <h2>Color and reflection</h2>
     <p><code>albedo</code> is the fraction of red, green and blue light that the surface reflects. <code>metallic</code>, <code>ior</code> and <code>roughness</code> control how it is reflected. These four materials have the same <code>albedo</code>.</p>
     <div class="strip">
-        <figure><img src="assets/img/material-matte.webp" alt="A matte shader ball the color of gold." width="640" height="640" loading="lazy"><figcaption><strong>Matte.</strong> The default.</figcaption></figure>
+        <figure><img src="assets/img/material-matte.webp" alt="A matte shader ball the color of gold." width="640" height="640" loading="lazy"><figcaption><strong>Matte.</strong> <code>ior</code> 1, <code>roughness</code> 1.</figcaption></figure>
         <figure><img src="assets/img/material-plastic.webp" alt="The same color as glossy plastic." width="640" height="640" loading="lazy"><figcaption><strong>Plastic.</strong> <code>ior</code> 1.5, <code>roughness</code> 0.15.</figcaption></figure>
         <figure><img src="assets/img/material-satin.webp" alt="The same color as satin metal." width="640" height="640" loading="lazy"><figcaption><strong>Satin metal.</strong> <code>metallic</code> 1, <code>roughness</code> 0.5.</figcaption></figure>
         <figure><img src="assets/img/material-polished.webp" alt="The same color as polished metal." width="640" height="640" loading="lazy"><figcaption><strong>Polished metal.</strong> <code>metallic</code> 1, <code>roughness</code> 0.05.</figcaption></figure>
@@ -92,7 +91,7 @@
 
 <section id="real-colors">
     <h2>Realistic albedo values</h2>
-    <p>A surface with an <code>albedo</code> of 1 absorbs no light, so light that bounces between surfaces never fades. Gaps appear to glow and corners look washed out. Real materials absorb some light. Start at 0.96 and adjust from there. Use 1 for a deliberate glow, or for clear glass, where it means no tint.</p>
+    <p>A surface with an <code>albedo</code> of 1 absorbs no light, so light that bounces between surfaces never fades. Gaps appear to glow and corners look washed out. Real materials absorb some light. Start at 0.96 and adjust from there. Use 1 only for a deliberate glow. Glass has its own color, <a href="glass.html#glass-tint-demo"><code>transmissionColor</code></a>.</p>
     <p>These are approximate values for clean surfaces.</p>
     <div class="scroll"><table>
         <thead><tr><th>Material</th><th><code>albedo</code></th></tr></thead>
@@ -125,7 +124,7 @@ mat.roughness = <b>0.3</b>;</pre></div>
 <section class="split" id="material-ior-demo">
     <div>
         <h2>Plastic, paint and ceramic</h2>
-        <p>Non-metals need an index of refraction (<code>ior</code>) above 1 to show reflections. <strong>The default of 1 produces no reflection.</strong> Use about 1.5 for plastic, paint and ceramic.</p>
+        <p>The index of refraction (<code>ior</code>) sets how strongly a non-metal reflects. The default of 1.5 suits plastic, paint and ceramic. At 1, there is no reflection.</p>
         <div class="code" data-for="material-ior"><pre>mat.albedo = vec3(0.02, 0.15, 0.3);
 mat.roughness = 0.15;
 mat.ior = <b>1.5</b>;</pre></div>
@@ -151,6 +150,7 @@ mat.ior = <b>1.5</b>;</pre></div>
     </figure>
     <div class="code" data-for="material-emission"><pre>float strength = <b>0.4</b>;
 mat.albedo = vec3(0.2);
+mat.ior = 1.0;
 mat.emission = strength * vec3(1.0, 0.28, 0.08);</pre></div>
     </div>
 </section>
@@ -160,6 +160,7 @@ mat.emission = strength * vec3(1.0, 0.28, 0.08);</pre></div>
         <h2>Clearcoat</h2>
         <p><code>clearcoat</code> adds a thin, clear layer over any material, as on car paint or varnished wood. The layer has its own <code>clearcoatRoughness</code>, so it can be glossy over a rough base.</p>
         <div class="code" data-for="material-clearcoat"><pre>mat.albedo = vec3(0.45, 0.03, 0.02);
+mat.ior = 1.0;
 mat.roughness = 0.8;
 mat.clearcoat = <b>1.0</b>;
 mat.clearcoatRoughness = 0.05;</pre></div>
@@ -184,6 +185,7 @@ mat.clearcoatRoughness = 0.05;</pre></div>
         <div class="controls"><label for="d-material-sheen">sheen</label><input id="d-material-sheen" type="range" min="0" max="3" value="3" aria-valuetext="1"><output for="d-material-sheen">1</output></div>
     </figure>
     <div class="code" data-for="material-sheen"><pre>mat.albedo = vec3(0.02, 0.03, 0.09);
+mat.ior = 1.0;
 mat.roughness = 1.0;
 mat.sheen = <b>1.0</b>;
 mat.sheenColor = vec3(0.45, 0.6, 1.0);
@@ -221,7 +223,7 @@ mat.roughness = 0.4;</pre></div>
     <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>A non-metal has no reflections</strong></td><td>Set <code>ior</code> above 1. The default of 1 doesn’t reflect.</td></tr>
+            <tr><td><strong>A non-metal has no reflections</strong></td><td>Lower <code>roughness</code>, and set <code>ior</code> above 1. A material with an <code>ior</code> of 1 doesn’t reflect.</td></tr>
             <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
             <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
             <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>

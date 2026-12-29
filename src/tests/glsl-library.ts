@@ -9,8 +9,8 @@ export async function testGlslLibrary(gl: WebGL2RenderingContext) {
         #define LIB_ONE 1.0
         vec3 libReinhard(vec3 radiance) { return radiance / (1.0 + radiance); }
     `;
-    const renderer = createRenderer(gl, {
-        samples: 1,
+    const renderer = createRenderer(gl.canvas, {
+        maxSamples: 1,
         tileSize: Math.max(width, height),
         glslLibrary,
         scene: {
@@ -18,13 +18,9 @@ export async function testGlslLibrary(gl: WebGL2RenderingContext) {
             // The environment also reaches the SDF toolkit, which comes before every scene function.
             environment: 'vec3 environment(vec3 d) { return HALF(vec3(0.5, 2.0, 8.0)) + 0.0 * sdSphere(rotateX(1.0) * d, 1.0); }',
         },
-        presentation: {
-            displayTransform: `vec3 displayTransform(vec4 hdr) {
-                return displayLinearToSRGB(libReinhard(max(hdr.rgb, vec3(0.0))));
-            }`,
-            postShader: `layout(location = 0) out vec4 out_rgba;
-            void main() { out_rgba = LIB_ONE * texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0); }`,
-        },
+        displayTransform: 'vec3 displayTransform(vec4 hdr) { return displayLinearToSRGB(libReinhard(max(hdr.rgb, vec3(0.0)))); }',
+        postShader: `layout(location = 0) out vec4 out_rgba;
+        void main() { out_rgba = LIB_ONE * texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0); }`,
     });
     try {
         await completeRender(renderer);

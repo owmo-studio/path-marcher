@@ -44,7 +44,7 @@ function slabFragment(color: Vec3, radius: Vec3, thickness: number, count = fals
         #include <random>
         #include <vectors>
         #include <materials>
-        #include <surfaceMaterial>
+        #include <getMaterial>
         vec3 environment(vec3 direction) { return vec3(1.0); }
         #include <pathTrace>
         void main() {
@@ -52,7 +52,7 @@ function slabFragment(color: Vec3, radius: Vec3, thickness: number, count = fals
             Ray ray = newRay();
             ray.normal = vec3(0, 0, 1);
             Trace trace = newTrace();
-            Material mat = newMaterial();
+            Material mat = newMaterial(); mat.ior = 1.0;
             mat.subsurface = 1.0;
             mat.subsurfaceColor = ${vec3(color)};
             mat.subsurfaceRadius = ${vec3(radius)};

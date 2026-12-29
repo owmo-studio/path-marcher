@@ -72,7 +72,7 @@
 const fans = await loadTexture('fans.png', {wrap: 'repeat', srgb: true});
 const fansHeight = await loadTexture('fans-height.png', {wrap: 'repeat'});
 
-const scene = {map, surfaceMaterial, textures: {fans, fansHeight}};</pre></div>
+const scene = {map, getMaterial, textures: {fans, fansHeight}};</pre></div>
     <p><code>wrap: 'repeat'</code> tiles the image. Set <code>srgb: true</code> for color images, but not for heights and masks.</p>
     <p>The examples on this page use these two images.</p>
     <div class="pair">

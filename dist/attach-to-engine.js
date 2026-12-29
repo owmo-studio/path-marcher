@@ -1,33 +1,32 @@
-import { CONTEXT_ATTRIBUTES as a, createRenderer as s } from "./path-marcher.js";
-function c(e, i, o) {
-  let t;
-  return e.entityManager.register({
+import { createRenderer as r } from "./path-marcher.js";
+function a(t, i, n = {}) {
+  let e;
+  return t.entityManager.register({
     start() {
-      if (e.config.renderMethod !== "offline")
+      if (t.config.renderMethod !== "offline")
         throw Error("attachToEngine renders offline. Initialize the engine with renderMethod: 'offline'");
-      if (e.config.samples !== 1 / 0)
-        throw Error("Initialize the offline engine with samples: Infinity and pass the finite sample count to attachToEngine");
-      const r = i(), n = e.canvas.getContext("webgl2", a);
-      if (!n) throw Error("GL context could not be initialized");
-      t = s(n, { ...o, scene: r });
+      if (t.config.samples !== 1 / 0)
+        throw Error("Initialize the offline engine with samples: Infinity. maxSamples in attachToEngine sets how many a pixel gets");
+      e = r(t.canvas, { ...n, scene: i() });
     },
+    // The engine has a loop of its own, and reads the passes in engine.export after the render, so render() doesn't fit here.
     execute() {
-      t != null && t.step() && e.finishAndExport();
+      e != null && e.step() && t.finishAndExport();
     },
     destroy() {
-      t == null || t.dispose();
+      e == null || e.dispose();
     }
-  }), e.inputsHandler.bind({
+  }), t.inputsHandler.bind({
     input: "Escape",
     keyAction: "down",
-    command: { execute: () => e.shutdown() }
+    command: { execute: () => t.shutdown() }
   }), {
     get renderer() {
-      if (!t) throw Error("The renderer is created when the engine starts");
-      return t;
+      if (!e) throw Error("The renderer is created when the engine starts");
+      return e;
     }
   };
 }
 export {
-  c as attachToEngine
+  a as attachToEngine
 };

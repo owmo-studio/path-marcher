@@ -37,14 +37,14 @@ function expectError(run: () => unknown, pattern: RegExp) {
 
 export async function testPasses(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-    const settings: RenderOptions = {scene, samples: 6, tileSize: 13, passes: ['beauty'], presentation: plain};
+    const settings: RenderOptions = {scene, maxSamples: 6, tileSize: 13, passes: ['beauty'], ...plain};
     const canvas = () => {
         const rgba = new Uint8Array(width * height * 4);
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
         return rgba;
     };
     async function render(options: Partial<RenderOptions> = {}, use?: (renderer: ReturnType<typeof createRenderer>) => void) {
-        const renderer = createRenderer(gl, {...settings, ...options});
+        const renderer = createRenderer(gl.canvas, {...settings, ...options});
         try {
             await completeRender(renderer);
             const image = canvas();
@@ -79,7 +79,7 @@ export async function testPasses(gl: WebGL2RenderingContext) {
     }
 
     const areas = [{x: 0, y: 0, width, height: 9}, {x: 0, y: 9, width: 17, height: height - 9}, {x: 17, y: 9, width: width - 17, height: height - 9}];
-    await render({presentation: finish}, renderer => {
+    await render(finish, renderer => {
         const shown = canvas();
         // Regions match the whole image.
         for (const area of areas) expectSame('region', renderer.readPasses(area).beauty!, crop(light, area));
@@ -103,10 +103,10 @@ export async function testPasses(gl: WebGL2RenderingContext) {
 
     // Partway through, each tile holds its last finished sweep and says how many samples that is.
     const after = new Map<number, Float32Array>([[0, new Float32Array(light.length)]]);
-    for (const samples of [1, 2, 4]) await render({samples}, renderer => after.set(samples, renderer.readPasses().beauty!));
+    for (const samples of [1, 2, 4]) await render({maxSamples: samples}, renderer => after.set(samples, renderer.readPasses().beauty!));
     const counts = new Set<string>();
     let queued = 0;
-    const partial = createRenderer(gl, {...settings, onProgress: () => queued++});
+    const partial = createRenderer(gl.canvas, {...settings, onProgress: () => queued++});
     try {
         const deadline = performance.now() + 60_000;
         for (;;) {
@@ -135,7 +135,7 @@ export async function testPasses(gl: WebGL2RenderingContext) {
         renderer.present(light);
         expectSame('presented without passes', canvas(), image);
     });
-    expectError(() => createRenderer(gl, {...settings, passes: ['noise']}), /passes: "noise" is not available. Choose from beauty, albedo, alpha, normal, averageDepth, .*, transmission$/);
+    expectError(() => createRenderer(gl.canvas, {...settings, passes: ['noise']}), /passes: "noise" is not available. Choose from beauty, albedo, alpha, normal, averageDepth, .*, transmission$/);
     if (gl.getError() !== gl.NO_ERROR) throw Error('Passes raised a WebGL error');
     return 'The light matches the canvas, keeps values above 1 and the facing total, reads whole, in regions and partway, and comes back to the same picture.';
 }

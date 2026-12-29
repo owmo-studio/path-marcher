@@ -6,8 +6,8 @@ import {readMaterialSamples} from './read-material-samples';
 export function testNonFiniteSamples(gl: WebGL2RenderingContext) {
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0)); }',
-        surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
-            Material m = newMaterial(id);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial(); m.ior = 1.0;
             int probe = int(gl_FragCoord.x) % 4;
             float nan = uintBitsToFloat(0x7fc00000u + uint(uSample));
             float inf = uintBitsToFloat(0x7f800000u + uint(uSample));
@@ -15,7 +15,7 @@ export function testNonFiniteSamples(gl: WebGL2RenderingContext) {
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(0); }',
-    }, {maxSurfaceHits: 1});
+    }, {maxBounces: 1});
     const fragment = draw.replace('void main()', 'void originalMain()') + `
         void main() {
             startSobol(uvec2(gl_FragCoord.xy), 0u);

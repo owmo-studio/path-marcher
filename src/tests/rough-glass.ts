@@ -17,7 +17,7 @@ const floats = (values: number[]) => `float[](${values.map(value => value.toFixe
 
 function glass(settings: string) {
     return `Material getMaterial(Hit hit) {
-        Material m = newMaterial(hit.matID);
+        Material m = newMaterial(); m.ior = 1.0;
         m.albedo = vec3(1.0);
         m.transmission = 1.0;
         ${settings}
@@ -29,7 +29,7 @@ export function testRoughGlass(gl: WebGL2RenderingContext) {
     const failures: string[] = [];
     if (makeShaders().pass.draw.includes('#define GLASS')) failures.push('Glass code is compiled for a scene without glass');
 
-    const {vert: {quad}, pass: {draw}} = makeShaders({surfaceMaterial: glass('')});
+    const {vert: {quad}, pass: {draw}} = makeShaders({getMaterial: glass('')});
     const width = gl.drawingBufferWidth;
     const cells = surfaces.length * widths.length * cosines.length;
     const pixels = readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
@@ -78,7 +78,7 @@ export function testRoughGlass(gl: WebGL2RenderingContext) {
     // Light toward a lamp at full roughness. The exact value comes from the same integral. Light checks add
     // the light between bumps in another way, which has to come to the same.
     const exact = 0.0164;
-    const rough = {map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }', surfaceMaterial: glass('m.ior = 1.8; m.roughness = 1.0;')};
+    const rough = {map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0.0)); }', getMaterial: glass('m.ior = 1.8; m.roughness = 1.0;')};
     const toward = `
         vec3 from = normalize(vec3(-0.5, 0.75, 0.2));
         out_rgba = vec4(pathTrace(from, -from).rgb, 1.0);`;
@@ -91,7 +91,7 @@ export function testRoughGlass(gl: WebGL2RenderingContext) {
     for (const [name, light] of lamps.slice(0, 2)) {
         const kinds = ['rough', 'rougher', 'coated', 'half metal'];
         const [bounced, checked] = [false, true].map(check => summarize(read(gl, [light], check, undefined, {
-            surfaceMaterial: glass(`
+            getMaterial: glass(`
                 m.ior = 1.8;
                 m.roughness = sqrt(0.3);
                 if (hit.matID.x > 0.5) m.roughness = 1.0;
@@ -107,13 +107,13 @@ export function testRoughGlass(gl: WebGL2RenderingContext) {
     }
     // Lamps seen through a sheet of rough glass. The check happens where light leaves the far side.
     const sheets = ['frosted', 'rough', 'brushed', 'mixed'], through: string[] = [];
-    const small: Light = {type: 'sphere', position: [0.4, 1.6, -0.3], radius: 0.1, radiance: [60, 60, 60]};
+    const small: Light = {type: 'sphere', position: [0.4, 1.6, -0.3], radius: 0.1, emission: [60, 60, 60]};
     for (const [name, light] of [...lamps, ['small sphere', small]] as [string, Light][]) {
         const [bounced, checked] = [false, true].map(check => summarize(read(gl, copyLights([light], sheets.length), check, `
             vec3 from = normalize(vec3(-0.5, -0.75, 0.2));
             out_rgba = vec4(pathTrace(vec3(float(pixel.x % 4u) * 100.0, 0.0, 0.0) + from, -from).rgb, 1.0);`, {
             map: 'SDF map(vec3 p) { return SDF(abs(p.y) - 0.1, vec3(floor(p.x / 100.0 + 0.5))); }',
-            surfaceMaterial: glass(`
+            getMaterial: glass(`
                 m.ior = 1.5;
                 m.roughness = 0.5;
                 if (hit.matID.x > 0.5) m.roughness = 1.0;
