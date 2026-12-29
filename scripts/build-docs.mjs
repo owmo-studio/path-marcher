@@ -28,10 +28,11 @@ const unreleased = /^## Unreleased$/m.test(fs.readFileSync(new URL('../CHANGELOG
 const repository = 'https://github.com/owmo-studio/path-marcher';
 
 const sections = [
-    ['Start', ['how-it-works', 'first-scene']],
+    ['Start', ['how-it-works', 'first-scene', 'engine']],
     ['Build a scene', ['shapes', 'materials', 'tricks', 'textures', 'glass', 'light', 'fog']],
     ['Cameras', ['camera', 'stereo']],
-    ['Render', ['tonemapping', 'clean-images', 'speed', 'passes', 'regions', 'lenticular', 'engine']],
+    ['Render', ['tonemapping', 'passes', 'clean-images', 'regions', 'speed']],
+    ['Printing', ['prints', 'lenticular']],
     ['Gallery', ['studies', 'setups']],
     ['Reference', ['settings', 'glsl-helpers']],
 ];

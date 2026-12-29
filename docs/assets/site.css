@@ -26,14 +26,14 @@ h3 { font-size: 1.1875rem; letter-spacing: -.02em; line-height: 1.2; }
 
 /* Layout: navigation on the left, content on the right. */
 .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); max-width: 90rem; margin: 0 auto; }
-nav.site { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 2.5rem 1.5rem 1.5rem 2rem; }
-nav.site .name { display: block; font-weight: 700; font-size: 1.25rem; letter-spacing: -.035em; text-decoration: none; margin-bottom: 1.5rem; }
-nav.site .label { margin: 1.25rem 0 .25rem; }
+nav.site { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 2.5rem 1.5rem 1rem 2rem; }
+nav.site .name { display: block; font-weight: 700; font-size: 1.25rem; letter-spacing: -.035em; text-decoration: none; margin-bottom: 1.25rem; }
+nav.site .label { margin: 1rem 0 .1875rem; }
 nav.site ul { list-style: none; margin: 0; padding: 0; }
-nav.site li > * { display: block; padding: .175rem 0 .175rem .875rem; margin-left: -.875rem; font-size: .9375rem; line-height: 1.35; text-decoration: none; position: relative; }
+nav.site li > * { display: block; padding: .14rem 0 .14rem .875rem; margin-left: -.875rem; font-size: .9375rem; line-height: 1.35; text-decoration: none; position: relative; }
 nav.site a:hover { text-decoration: underline; }
 nav.site li a[aria-current] { font-weight: 700; }
-nav.site li a[aria-current]::before { content: ''; position: absolute; left: 0; top: .555rem; width: .375rem; height: .375rem; background: var(--orange); }
+nav.site li a[aria-current]::before { content: ''; position: absolute; left: 0; top: .52rem; width: .375rem; height: .375rem; background: var(--orange); }
 nav.site .menu { display: none; }
 main { padding: 2.5rem 3rem 6rem 2rem; min-width: 0; }
 section { margin-top: clamp(4rem, 8vw, 6.5rem); }

@@ -20,6 +20,7 @@
         <ul>
             <li><a href="how-it-works.html">How it works</a></li>
             <li><a href="first-scene.html">Your first scene</a></li>
+            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Build a scene</p>
         <ul>
@@ -39,12 +40,15 @@
         <p class="label">Render</p>
         <ul>
             <li><a href="tonemapping.html">Tonemapping</a></li>
-            <li><a href="clean-images.html">Noise</a></li>
-            <li><a href="speed.html">Performance</a></li>
             <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
             <li><a href="regions.html" aria-current="page">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
             <li><a href="lenticular.html">Lenticulars</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -75,7 +79,7 @@
         </tbody>
     </table></div>
     <p>Regions don’t make a render faster on one computer. Each one also has to compile the scene again.</p>
-    <p>For a print, multiply its size in inches by the resolution (DPI) to get the size of the image. A print of 40 × 60 inches at 300 DPI is 12,000 × 18,000 pixels, which is above the usual canvas limit.</p>
+    <p>For a print, <a href="prints.html#size">Prints</a> explains how many pixels it needs.</p>
 </section>
 
 <section id="divide">
@@ -181,8 +185,8 @@ attachToEngine(engine, createScene, {region});</pre></div>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="passes.html"><span class="label">Previous</span>Passes</a>
-    <a class="next" href="lenticular.html"><span class="label">Next</span>Lenticulars</a>
+    <a class="previous" href="clean-images.html"><span class="label">Previous</span>Noise</a>
+    <a class="next" href="speed.html"><span class="label">Next</span>Performance</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
