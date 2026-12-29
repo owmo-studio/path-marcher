@@ -47,7 +47,7 @@ export const light = {
     width: 1.48, height: 1.8,
     emission: [17, 16.5, 15.5],
     visible: true,
-}];`, 'a soft panel on the right'),
+}];`, 'a soft rect light on the right'),
     'light-tube': type(`const lights = [{
     type: 'tube',
     from: [-2.2, 2.95, 1], to: [2.2, 2.95, 1],
@@ -101,7 +101,7 @@ const lights = [{
         scene: lit,
     }),
     'light-spread': dial({
-        setting: 'spread', values: [180, 120, 70, 35, 10], start: 3, alt: 'A panel shining down on plaster shapes, with',
+        setting: 'spread', values: [180, 120, 70, 35, 10], start: 3, alt: 'A rect light shining down on plaster shapes, with',
         code: v => `const lights = [{
     type: 'rect',
     position: [0, 4.6, 0.2], lookAt: [0, 0, 0.2],

@@ -82,7 +82,7 @@ ${sky('return vec3(0.02);')}`],
 ${sky('return vec3(0.05);')}`],
         ['high-key', 'High key', 'bright, even light with almost no shadows, on a white background', `// For scenes with a white background.
 const lights = [
-    // Two large panels in front, left and right.
+    // Two large rect lights in front, left and right.
     {
         type: 'rect',
         position: [-4.5, 3.5, 4.5], lookAt: [0, 1.2, 0],

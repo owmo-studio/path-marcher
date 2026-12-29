@@ -2,7 +2,7 @@ import type {Bounds} from './bounds.js';
 import {resolveCamera, type Camera, type CameraSettings} from './camera.js';
 import type {Fog} from './fog.js';
 import type {Light} from './lights.js';
-import {OLD_SCENE, rejectOldNames} from './old-names.js';
+import {OLD_SCENE, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 import type {SceneTextures} from './textures.js';
 import sphere from '../glsl/scenes/default/map.glsl';
 import grayMaterial from '../glsl/scenes/default/materials.glsl';
@@ -69,8 +69,14 @@ export interface Scene {
 /** A scene with its defaults filled in. */
 export type FullScene = Scene & Required<Pick<Scene, 'map' | 'touchingGlass' | 'getMaterial' | 'environment' | 'lights'>> & {camera: Camera};
 
+const NAMES = settingNames<Scene>({
+    map: true, touchingGlass: true, getMaterial: true, environment: true, bounds: true, nextCellWall: true, surfaceNormal: true,
+    aovs: true, textures: true, camera: true, lights: true, fog: true,
+});
+
 export function resolveScene(scene: Scene = {}): FullScene {
     rejectOldNames(scene, OLD_SCENE, 'scene.');
+    rejectUnknownNames(scene, NAMES, 'scene.');
     const {map = sphere, touchingGlass = true, getMaterial = grayMaterial, environment = sky, lights = [], camera, ...others} = scene;
     return {map, touchingGlass, getMaterial, environment, lights, camera: resolveCamera(camera), ...others};
 }

@@ -1,4 +1,4 @@
-import {OLD_LIGHT, OLD_RECT, OLD_SPOT, rejectOldNames} from './old-names.js';
+import {OLD_LIGHT, OLD_RECT, OLD_SPOT, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 
 type Vec3 = [number, number, number];
 
@@ -33,12 +33,12 @@ export interface SphereLight {
     visible?: boolean;
 }
 
-/** A glowing panel that shines from one side, toward `lookAt`. It is invisible from behind. */
+/** A glowing rectangle that shines from one side, toward `lookAt`. It is invisible from behind. */
 export interface RectLight {
     type: 'rect';
-    /** The middle of the panel. */
+    /** The middle of the rectangle. */
     position: Vec3;
-    /** A point that the panel faces. Its width stays level, as with a camera. Facing straight up or down, its width runs along x. */
+    /** A point that the rectangle faces. Its width stays level, as with a camera. Facing straight up or down, its width runs along x. */
     lookAt: Vec3;
     width: number;
     height: number;
@@ -49,9 +49,9 @@ export interface RectLight {
     /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
     /**
-     * Degrees across the directions that every point of the panel shines in, around straight ahead. Near 0,
+     * Degrees across the directions that every point of the rectangle shines in, around straight ahead. Near 0,
      * the light leaves as a straight column. Above 0, up to 180. The total light stays the same, so a
-     * narrow panel is brighter. Needs `emission`. Default: 180.
+     * narrow beam is brighter. Needs `emission`. Default: 180.
      */
     spread?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
@@ -108,6 +108,16 @@ export interface SkyLight {
 }
 
 export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
+
+const NAMES: Record<Light['type'], string[]> = {
+    sun: settingNames<SunLight>({type: true, direction: true, angle: true, emission: true, feather: true, visible: true}),
+    sphere: settingNames<SphereLight>({type: true, position: true, radius: true, emission: true, feather: true, visible: true}),
+    rect: settingNames<RectLight>({
+        type: true, position: true, lookAt: true, width: true, height: true, emission: true, rounded: true, feather: true, spread: true, visible: true,
+    }),
+    tube: settingNames<TubeLight>({type: true, from: true, to: true, radius: true, emission: true, rounded: true, feather: true, spread: true, visible: true}),
+    spot: settingNames<SpotLight>({type: true, position: true, radius: true, lookAt: true, spread: true, feather: true, emission: true, visible: true}),
+};
 
 const float = (value: number) => value.toExponential(9);
 const vec = (values: number[]) => `vec${values.length}(${values.map(float).join(', ')})`;
@@ -193,6 +203,7 @@ function lightConstant(light: Light, index: number) {
         {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number; spread?: Spread}) =>
         `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${float(feather)}, ${float(focus)}, ${vec((radiance ?? NONE).map(channel => channel * gain))}, ${light.visible === true}, ${radiance !== undefined})`;
 
+    if (Object.prototype.hasOwnProperty.call(NAMES, light?.type)) rejectUnknownNames(light, NAMES[light.type], `lights[${index}].`, `A ${light.type} light`);
     switch (light?.type) {
         case 'sun': {
             const direction = unit('direction', light.direction), radiance = glow(), {angle = radiance && 0.53} = light;
@@ -208,8 +219,9 @@ function lightConstant(light: Light, index: number) {
         case 'rect': {
             const position = vector('position', light.position), forward = ahead(position, light.lookAt);
             const width = number('width', light.width, 0, Infinity), height = number('height', light.height, 0, Infinity);
-            // The renderer needs half of each edge. The panel shines toward cross(u, v).
-            const level = Math.hypot(forward[0], forward[2]), across = level > 0 ? [forward[2] / level, 0, -forward[0] / level] : [1, 0, 0];
+            // The renderer needs half of each edge. The panel shines toward cross(u, v). Straight up or down, its width is along x,
+            // also when a sum such as 0.1 + 0.2 leaves a rounding error, which would turn the panel any way.
+            const level = Math.hypot(forward[0], forward[2]), across = level > 1e-9 ? [forward[2] / level, 0, -forward[0] / level] : [1, 0, 0];
             const u = across.map(value => value * width / 2), v = cross(forward, across).map(value => value * height / 2);
             return write('PANEL', position, glow(), {u, v, size: share('rounded'), spread: panelSpread(spread())});
         }

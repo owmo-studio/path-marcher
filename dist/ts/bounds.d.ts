@@ -5,5 +5,5 @@ export interface Bounds {
     max?: Vec3;
 }
 /** Check a scene's bounds and turn them into GLSL constants. No bounds give no code. */
-export declare function boundsConstants({ min, max }?: Bounds): string;
+export declare function boundsConstants(bounds?: Bounds): string;
 export {};

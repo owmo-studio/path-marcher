@@ -15,8 +15,8 @@ export const OLD_PRINT: OldNames = {width: 'is now printWidth', height: 'is now 
 export const OLD_LIGHT: OldNames = {radiance: 'is now emission'};
 export const OLD_RECT: OldNames = {
     center: 'is now position',
-    u: 'is gone. A panel has a position, a lookAt, a width and a height',
-    v: 'is gone. A panel has a position, a lookAt, a width and a height',
+    u: 'is gone. A rect light has a position, a lookAt, a width and a height',
+    v: 'is gone. A rect light has a position, a lookAt, a width and a height',
 };
 export const OLD_SPOT: OldNames = {direction: 'is gone. Set lookAt to a point that the spot shines at', angle: 'is now spread'};
 
@@ -24,6 +24,34 @@ export const OLD_SPOT: OldNames = {direction: 'is gone. Set lookAt to a point th
 export function rejectOldNames(settings: object | undefined, names: OldNames, prefix = '') {
     for (const [name, now] of Object.entries(names)) {
         if ((settings as Record<string, unknown> | undefined)?.[name] !== undefined) throw Error(`${prefix}${name} ${now}`);
+    }
+}
+
+/** Every name of one kind of settings. The compiler checks that none is missing and none is made up. */
+export const settingNames = <Settings>(names: Record<keyof Settings, true>) => Object.keys(names);
+
+/** How many letters have to change, come or go to turn one name into the other. */
+function lettersApart(a: string, b: string) {
+    let row = Array.from({length: b.length + 1}, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+    }
+    return row[b.length];
+}
+
+/**
+ * Stop at a setting that doesn't exist, such as a misspelled one. Otherwise it would do nothing, without a word.
+ * `owner` is what the settings belong to, as the message calls it.
+ */
+export function rejectUnknownNames(settings: object | undefined, known: string[], prefix = '', owner = prefix.slice(0, -1)) {
+    for (const [name, value] of Object.entries(settings ?? {})) {
+        if (value === undefined || known.includes(name)) continue;
+        const lower = name.toLowerCase();
+        const close = known.find(other => other.toLowerCase() === lower)
+            ?? known.find(other => lettersApart(lower, other.toLowerCase()) <= Math.min(2, (name.length - 1) / 2));
+        throw Error(`${prefix}${name} is not a setting.${close ? ` Did you mean ${close}?` : ''} ${owner} takes ${known.join(', ')}`);
     }
 }
 
@@ -36,6 +64,9 @@ const OLD_GLSL: OldNames = {
     nextCutFace: 'nextCutFace is now nextCellWall',
     CUT_FACE_REACH: 'CUT_FACE_REACH is now CELL_WALL_REACH',
     MAX_SURFACE_HITS: 'MAX_SURFACE_HITS is now MAX_BOUNCES',
+    MAX_DIST: 'MAX_DIST is now MAX_DISTANCE',
+    roughnessX: 'A Material has no roughnessX. roughness and anisotropy set it',
+    roughnessY: 'A Material has no roughnessY. roughness and anisotropy set it',
     uRegionCorner: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
     uFullSize: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
 };
