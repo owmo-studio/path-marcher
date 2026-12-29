@@ -31,7 +31,7 @@ const sections = [
     ['Start', ['how-it-works', 'first-scene']],
     ['Build a scene', ['shapes', 'materials', 'tricks', 'textures', 'glass', 'light', 'fog']],
     ['Cameras', ['camera', 'stereo']],
-    ['Render', ['speed', 'clean-images', 'tonemapping', 'passes', 'regions', 'lenticular', 'engine']],
+    ['Render', ['tonemapping', 'clean-images', 'speed', 'passes', 'regions', 'lenticular', 'engine']],
     ['Gallery', ['studies', 'setups']],
     ['Reference', ['settings', 'glsl-helpers']],
 ];
