@@ -3,7 +3,10 @@ import {rejectUnknownNames, settingNames} from './old-names.js';
 export interface CameraSettings {
     /** Default: [0, 0, 4]. */
     position?: [number, number, number];
-    /** The point that the camera faces, in the middle of the picture. Default: [0, 0, 0]. */
+    /**
+     * The point that the camera faces, in the middle of the picture. The picture stays upright, with y at the top. Straight down,
+     * x goes to the right and -z is at the top, and straight up, +z is. Default: [0, 0, 0].
+     */
     lookAt?: [number, number, number];
     /** The point to focus on, anywhere in front of the camera. Everything at its depth is sharp. Defaults to lookAt. */
     focusAt?: [number, number, number];

@@ -70,6 +70,8 @@ await renderer.render();
   TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
   orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
   with the size or the name that the printer or display needs.
+- **Changed** a camera that looks straight down. It showed the picture upside down, compared with a camera that tilts down
+  almost that far. Now x goes to the right and -z is at the top, as it does for the tilted camera.
 - **Added** `focusAt` to the camera, the point to focus on. `lookAt` still aims the camera, so the focus can sit anywhere in
   the frame without changing the framing. Without `focusAt`, the camera focuses on `lookAt` as before.
 - **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
