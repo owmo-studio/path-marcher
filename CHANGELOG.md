@@ -89,6 +89,9 @@ await renderer.render();
   scene without being the background.
 - **Fixed** `render()` in a tab that isn't shown, where it took about 15 times as long. A hidden page gets no frames and only
   one timer a second, so the render now waits for the GPU itself there. It also goes on as soon as a slow `onExport` is done.
+- **Fixed** a render through `attachToEngine` in a hidden tab, which `@owmo/engine` 1.3.1 keeps going with
+  `runWhenHidden: true`. The page asked about 100,000 times a second whether the GPU had finished. It now waits for the GPU
+  there, as `render()` does.
 - **Fixed** a rect light that shines straight up or down and turned by 90 degrees. It happened when its `position` and
   `lookAt` differed by a rounding error, as `0.1 + 0.2` and `0.3` do. Its width now stays along x.
 

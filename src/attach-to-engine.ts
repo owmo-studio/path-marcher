@@ -27,6 +27,15 @@ export interface AttachedRenderer {
 /** Attach after Engine.init() and before Engine.run(). The scene factory runs at startup. */
 export function attachToEngine(engine: EngineHost, createScene: () => Scene, options: AdapterOptions = {}): AttachedRenderer {
     let renderer: Renderer | undefined;
+    const pixel = new Uint8Array(4);
+    // With runWhenHidden, the engine lets the ticks of a hidden page follow each other without a pause. Reading a pixel returns
+    // once the GPU has finished what is queued, so the page waits there instead of asking again and again whether a draw is done.
+    function waitForGPU() {
+        const gl = engine.canvas.getContext('webgl2');
+        if (!gl || gl.isContextLost()) return;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    }
 
     engine.entityManager.register({
         start() {
@@ -40,9 +49,9 @@ export function attachToEngine(engine: EngineHost, createScene: () => Scene, opt
         },
         // The engine has a loop of its own, and reads the passes in engine.export after the render, so render() doesn't fit here.
         execute() {
-            if (renderer?.step()) {
-                engine.finishAndExport();
-            }
+            if (!renderer) return;
+            if (renderer.step()) engine.finishAndExport();
+            else if (document.visibilityState === 'hidden') waitForGPU();
         },
         destroy() {
             renderer?.dispose();
