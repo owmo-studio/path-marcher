@@ -37,10 +37,6 @@ struct Material {
     float cloudiness;            // [0, ∞] how often light scatters inside glass, per scene unit
     float ior;                   // [0, ∞] index of refraction
     float dispersion;            // [0, ∞] how far glass spreads colors apart, 20 / Abbe number
-
-    // DO NOT SET
-    float roughnessX;
-    float roughnessY;
 };
 
 Material newMaterial() {
@@ -67,9 +63,6 @@ Material newMaterial() {
     mat.cloudiness = 0.0;
     mat.ior = 1.5;
     mat.dispersion = 0.0;
-
-    mat.roughnessX = 0.0;
-    mat.roughnessY = 0.0;
 
     return mat;
 }

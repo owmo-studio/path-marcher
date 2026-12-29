@@ -59,7 +59,8 @@ await renderer.render();
 - **Changed** `onProgress`, which now gives only `done`, the share of the render that is done, and `sweeps`, roughly how many times
   the render has gone over the whole image.
 - **Removed** `printView`, because `stereo` renders all views at once, and `samplesPerDraw`, because `noiseThreshold` saves more
-  time. Also `defineScene`, the `DEFAULT_…` constants, and the form of `getMaterial` with five arguments.
+  time. Also `defineScene`, the `DEFAULT_…` constants, the form of `getMaterial` with five arguments, and `roughnessX` and
+  `roughnessY` of a material, which the renderer kept there for its own use.
 - **Changed** how samples are spent. Clean parts of an image now stop early, and the time goes to the noisy parts, so `maxSamples`
   is the most that a pixel gets, and `samples` in the render passes is the most that any pixel has. Artworks look the same and
   usually render faster, but don't match older renders pixel for pixel. `noiseThreshold: 0` gives every pixel all samples, as

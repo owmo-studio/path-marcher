@@ -185,6 +185,7 @@ async function testOldNames(canvas: HTMLCanvasElement) {
         [{scene: {nextCutFace: ''}}, /nextCutFace is now nextCellWall/],
         [{scene: {map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }'}}, /MAX_DIST is now MAX_DISTANCE/],
         [material('m.specularTint = vec3(1.0);'), /specularTint is now specularColor/],
+        [material('m.roughnessX = 0.5;'), /A Material has no roughnessX. roughness and anisotropy set it/],
         [material('m.absorptionCoefficient = 1.0;'), /absorptionCoefficient is now absorption. transmissionColor/],
         [material('m = newMaterial(hit.matID);'), /newMaterial\(\) takes no material ID/],
         [material('m.albedo = m.matID;'), /Use hit.matID/],

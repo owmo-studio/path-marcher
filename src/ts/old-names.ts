@@ -65,6 +65,8 @@ const OLD_GLSL: OldNames = {
     CUT_FACE_REACH: 'CUT_FACE_REACH is now CELL_WALL_REACH',
     MAX_SURFACE_HITS: 'MAX_SURFACE_HITS is now MAX_BOUNCES',
     MAX_DIST: 'MAX_DIST is now MAX_DISTANCE',
+    roughnessX: 'A Material has no roughnessX. roughness and anisotropy set it',
+    roughnessY: 'A Material has no roughnessY. roughness and anisotropy set it',
     uRegionCorner: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
     uFullSize: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
 };
