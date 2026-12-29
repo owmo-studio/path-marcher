@@ -21,5 +21,7 @@ export interface RayMarching {
      */
     longerSteps?: boolean;
 }
+/** Stop at a name that rayMarching doesn't have. For the settings as they were passed, before others join them. */
+export declare function checkRayMarchingNames(settings?: RayMarching): void;
 /** Apply defaults and reject values that would not compile or would march nowhere. */
 export declare function resolveRayMarching(settings?: RayMarching): Required<RayMarching>;

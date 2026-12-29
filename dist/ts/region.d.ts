@@ -7,7 +7,7 @@ export interface RenderRegion extends PassRegion {
     fullHeight: number;
 }
 /** Stop at a region that doesn't fit into its picture. */
-export declare function checkRegion({ x, y, width, height, fullWidth, fullHeight }: RenderRegion): void;
+export declare function checkRegion(region: RenderRegion): void;
 /**
  * Divide a picture into columns × rows regions, from the lower left to the right and then up. Pass one to the renderer as `region`,
  * and the canvas takes its size. They don't depend on each other, so they can be rendered in any order and on
