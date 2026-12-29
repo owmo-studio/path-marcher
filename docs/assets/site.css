@@ -111,6 +111,9 @@ figcaption { font-size: .9375rem; line-height: 1.45; color: var(--graphite); max
 
 /* Drawings */
 .drawing { margin: 1.5rem 0 0; }
+.regions svg { display: block; width: 100%; height: auto; }
+.regions circle { fill: var(--paper); }
+.regions text { font: 700 34px/1 var(--sans); text-anchor: middle; fill: var(--ink); }
 .drawing svg { display: block; width: 100%; height: auto; background: var(--paper); touch-action: pan-y; }
 .drawing .status { margin: .375rem 0 0; font: .875rem/1.45 var(--mono); max-width: none; min-height: 1.45em; }
 .drawing .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding-top: .875rem; }

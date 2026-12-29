@@ -85,6 +85,12 @@ const stereo = {
 await createRenderer(canvas, {scene, stereo, progressive: false}).render();
 const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that opens at 11 × 11 inches</i></pre></div>
     <p>The image is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
+    <!-- Both are from one full-size render of the scene "layers" in docs/scenes/stereo.js: printWidth 6, printHeight 4, dpi 720,
+         viewingDistance 24, mechanicalPitch 50, viewingAngle 54. docs:render doesn't make them. -->
+    <div class="pair">
+        <figure><img src="assets/img/lenticular-print.webp" alt="Layers of colored paper with wavy holes and three balls. Every edge is cut into fine vertical strips." loading="lazy" width="1080" height="720"><figcaption>A 6 × 4 inch print for a sheet with 50 lenses per inch</figcaption></figure>
+        <figure><img src="assets/img/lenticular-detail.webp" alt="The white ball up close. Its outline is a row of vertical strips, each a little longer or shorter than the next." loading="lazy" width="1000" height="667"><figcaption>1.4 inches of it, with about 14 views under each lens</figcaption></figure>
+    </div>
     <p><a href="settings.html#stereo">Settings</a> lists the whole config.</p>
 </section>
 
