@@ -179,16 +179,42 @@ function resolveDefines({defines = {}, debugView}: RenderOptions): ShaderDefines
     return {...defines, [DEBUG_VIEWS[debugView]]: true};
 }
 
-/** Let the page react before the next step. Not every worker has animation frames, and a page in a hidden tab gets none, but timers go on. */
-const nextFrame = () => new Promise<void>(resolve => {
-    if (typeof requestAnimationFrame !== 'function') return void setTimeout(resolve);
-    const go = () => {
-        clearTimeout(timer);
-        cancelAnimationFrame(frame);
+/** Let the page handle what came in. Without a timer, because a hidden page delays those. */
+const nextTask = () => new Promise<void>(resolve => {
+    const {port1, port2} = new MessageChannel();
+    port1.onmessage = () => {
+        port1.close();
         resolve();
     };
-    const timer = setTimeout(go, 100), frame = requestAnimationFrame(go);
+    port2.postMessage(0);
 });
+
+/**
+ * The wait between two steps of render(), which lets the page react. A page that is shown waits for its next frame. A hidden
+ * page gets no frames, and its timers run once a second at most, and later once a minute, which would all but stop the render.
+ * So there, the wait is for the GPU itself: reading a pixel returns once the GPU has finished what is queued. That holds up
+ * the page for as long as the queued draws take, while nobody looks at it.
+ */
+function makePause(GL: WebGL2RenderingContext) {
+    const pixel = new Uint8Array(4);
+    return () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+            GL.bindFramebuffer(GL.FRAMEBUFFER, null);
+            GL.readPixels(0, 0, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
+            return nextTask();
+        }
+        return new Promise<void>(resolve => {
+            // Not every worker has animation frames, and a frame can take long to come.
+            if (typeof requestAnimationFrame !== 'function') return void setTimeout(resolve);
+            const go = () => {
+                clearTimeout(timer);
+                cancelAnimationFrame(frame);
+                resolve();
+            };
+            const timer = setTimeout(go, 100), frame = requestAnimationFrame(go);
+        });
+    };
+}
 
 /**
  * Render a scene to a canvas. The picture has the size of the canvas, which has to stay the same until the render ends. With `region`
@@ -285,6 +311,8 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     // An export starts once the draws before it have finished. No others are queued until it's over.
     let exporting: 'no' | 'due' | 'busy' = 'no';
     let exportFailure: {error: unknown} | undefined;
+    // Ends the wait of render() for an export that takes its time.
+    let wake = () => {};
     let disposed = false;
     let rendering: Promise<RenderPasses> | undefined;
     // Whether render() has got to the end.
@@ -342,6 +370,7 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     function dispose() {
         if (disposed) return;
         disposed = true;
+        wake();
         try {
             if (!GL.isContextLost() && hasInitialSize()) view.finishPreview();
         } finally {
@@ -419,12 +448,16 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
 
     function runExport() {
         exporting = 'busy';
-        const finish = () => { exporting = 'no'; };
+        const finish = () => {
+            exporting = 'no';
+            wake();
+        };
         try {
             const result = onExport!(readPasses()) as PromiseLike<unknown> | undefined;
             if (typeof result?.then !== 'function') return finish();
             result.then(finish, error => {
                 exportFailure = {error};
+                wake();
                 // step() reports it, but nothing calls that after dispose().
                 if (disposed) throw error;
             });
@@ -475,9 +508,11 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     }
 
     async function renderToEnd() {
+        const pause = makePause(GL);
         try {
             while (!step()) {
-                await nextFrame();
+                // Nothing is drawn during an export, so there is no frame or draw to wait for.
+                await (exporting === 'busy' ? new Promise<void>(resolve => { wake = resolve; }) : pause());
                 if (disposed) throw Error('dispose() stopped the render');
             }
             const passes = collect(resolveRegion('render', shown));

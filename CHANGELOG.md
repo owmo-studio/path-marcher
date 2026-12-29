@@ -77,6 +77,8 @@ await renderer.render();
   clean too.
 - **Added** `isCameraRay` for `environment`, which is true for what the camera sees directly. The sky can then light the
   scene without being the background.
+- **Fixed** `render()` in a tab that isn't shown, where it took about 15 times as long. A hidden page gets no frames and only
+  one timer a second, so the render now waits for the GPU itself there. It also goes on as soon as a slow `onExport` is done.
 
 ## 1.6.1
 
