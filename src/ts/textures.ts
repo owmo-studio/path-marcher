@@ -1,4 +1,5 @@
 import type {GLResources} from './gl-resources.js';
+import {rejectUnknownNames, settingNames} from './old-names.js';
 
 /** The draw pass keeps its beauty image on unit 0 and the Sobol table on unit 1. Its other images come next, then the scene. */
 export const FIRST_FREE_UNIT = 2;
@@ -50,8 +51,11 @@ export function declareTextures(textures: SceneTextures = {}) {
 }
 
 /** Check everything that can be checked before any memory is used, and fill in the defaults. */
+const NAMES = settingNames<SceneTexture>({data: true, width: true, height: true, depth: true, format: true, filter: true, wrap: true, srgb: true});
+
 function resolve(gl: WebGL2RenderingContext, name: string, texture: SceneTexture) {
     const fail = (message: string) => Error(`textures.${name}: ${message}`);
+    rejectUnknownNames(texture, NAMES, `textures.${name}.`);
     const {data, depth, filter = 'linear', wrap = 'clamp', srgb = false} = texture;
     const bitmap = isBitmap(data);
     const {format = bitmap ? 'rgba8' : undefined, width = bitmap ? data.width : undefined, height = bitmap ? data.height : undefined} = texture;

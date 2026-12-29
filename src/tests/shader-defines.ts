@@ -5,7 +5,7 @@ import {completeRender} from './complete-render';
 export async function testShaderDefines(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
     const scene = {
-        map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
+        map: 'SDF map(vec3 p) { return SDF(float(MAX_DISTANCE), vec3(0)); }',
         environment: `vec3 environment(vec3 d) {
             #if defined(SKY) && !defined(UNSET)
             return vec3(SKY);

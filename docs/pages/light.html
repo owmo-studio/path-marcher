@@ -1,6 +1,6 @@
 <!--
 title: Light
-description: Sphere, panel, tube, spot and sun lights, their settings, the sky, and light from photos.
+description: Sphere, rect, tube, spot and sun lights, their settings, the sky, and light from photos.
 -->
 <header>
     <h1>Light</h1>
@@ -17,8 +17,8 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
         <p>A sphere that emits light in every direction, for bulbs, candles and other round sources.</p>
 </demo>
 
-<demo name="light-rect" title="Panel">
-        <p>A flat light that emits from one side, for windows and softboxes. It stands at <code>position</code> and faces <code>lookAt</code>, like a camera. <code>width</code> and <code>height</code> set its size, and its lower edge stays level. Set <code>rounded</code> to 1 for a circle.</p>
+<demo name="light-rect" title="Rect">
+        <p>A flat rectangle that emits light from one side, for windows and softboxes. It stands at <code>position</code> and faces <code>lookAt</code>, like a camera. <code>width</code> and <code>height</code> set its size, and its lower edge stays level. Set <code>rounded</code> to 1 for a circle.</p>
 </demo>
 
 <demo name="light-tube" title="Tube">
@@ -49,15 +49,15 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
 </demo>
 
 <demo name="light-feather" title="Feather">
-        <p><code>feather</code> fades the brightness toward the edge of the light. On a spot, it softens the edge of the beam. On a panel, it softens the edge of its reflection.</p>
+        <p><code>feather</code> fades the brightness toward the edge of the light. On a spot, it softens the edge of the beam. On a rect light, it softens the edge of its reflection.</p>
         <p>It doesn’t change the size of the light, so it doesn’t soften shadows.</p>
 </demo>
 
 <section>
     <h2>Visibility</h2>
     <p>Lights are invisible to the camera by default, so they can be placed inside the frame. They are always visible in reflections and through glass.</p>
-    <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, panel and tube examples above.</p>
-    <p>A light also blocks the light of others, even when it is invisible. A sphere between the sun and the ground casts a shadow. A panel only blocks light that comes from behind it.</p>
+    <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, rect and tube examples above.</p>
+    <p>A light also blocks the light of others, even when it is invisible. A sphere between the sun and the ground casts a shadow. A rect light only blocks light that comes from behind it.</p>
 </section>
 
 <section id="light-glow">
@@ -129,7 +129,7 @@ vec3 environment(vec3 direction) {
     <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Set <code>lookAt</code> to a point in the scene.</td></tr>
+            <tr><td><strong>A rect light gives no light</strong></td><td>It faces away from the scene. Set <code>lookAt</code> to a point in the scene.</td></tr>
             <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>emission</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
             <tr><td><strong>A light has no effect</strong></td><td>A shape may enclose or block it. Move the light, or leave an opening in the shape.</td></tr>
             <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
@@ -146,6 +146,6 @@ vec3 environment(vec3 direction) {
 </section>
 
 <demo name="light-spread" title="Spread">
-        <p><code>spread</code> limits the angle at which a panel or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
+        <p><code>spread</code> limits the angle at which a rect light or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
         <p>The total light stays the same, so a narrow beam is brighter.</p>
 </demo>

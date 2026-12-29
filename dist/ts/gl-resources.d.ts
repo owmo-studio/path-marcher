@@ -6,6 +6,7 @@ export declare class GLResources {
     private own;
     texture(): WebGLTexture;
     framebuffer(): WebGLFramebuffer;
+    renderbuffer(): WebGLRenderbuffer;
     shader(type: number): WebGLShader;
     program(): WebGLProgram;
     vertexArray(): WebGLVertexArrayObject;

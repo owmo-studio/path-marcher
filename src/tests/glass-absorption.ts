@@ -53,7 +53,8 @@ function slabFragment(thickness: number, emissiveExit = false, color = 'vec3(0.8
 }
 
 export function testGlassAbsorption(gl: WebGL2RenderingContext, vertex: string) {
-    const sigma = [0.2, 0.5, 0.8]; // (1 - transmissionColor) * absorption, per scene unit
+    // After one scene unit with an absorption of 1, light has exactly the transmissionColor.
+    const sigma = [0.8, 0.5, 0.2].map(channel => -Math.log(channel));
     const reports = [1, 2].map(thickness => {
         // Two matched batches: clear glass followed by tinted glass with the same seed.
         const pixels = readMaterialSamples(gl, vertex, slabFragment(thickness), 2);
@@ -95,7 +96,9 @@ export function testGlassAbsorption(gl: WebGL2RenderingContext, vertex: string) 
     const failures: string[] = [];
     for (const {thickness, color, coefficients = sigma} of [
         {thickness: 0.35}, {thickness: 1},
-        {thickness: 0.35, color: 'vec3(2, 1, 0.5)', coefficients: [0, 0.5, 0.75]},
+        {thickness: 0.35, color: 'vec3(2, 1, 0.5)', coefficients: [0, Math.LN2, 2 * Math.LN2]},
+        // A channel at 0 lets nothing through, however thin the glass.
+        {thickness: 0.11, color: 'vec3(1, 0, 0.5)', coefficients: [0, Infinity, Math.LN2]},
     ]) {
         const pixels = readMaterialSamples(gl, vertex, slabFragment(thickness, true, color), 2);
         const stride = pixels.length / 2;
@@ -111,7 +114,7 @@ export function testGlassAbsorption(gl: WebGL2RenderingContext, vertex: string) 
             }
         }
         const rgb = Array.from(pixels.subarray(stride, stride + 3), v => v.toFixed(6));
-        const report = `Emissive slab ${thickness}${color ? ' with an over-range color' : ''}: linear RGB (${rgb.join(', ')}), maximum absolute error ${maxError.toExponential(2)}.`;
+        const report = `Emissive slab ${thickness}${color ? ` with color ${color}` : ''}: linear RGB (${rgb.join(', ')}), maximum absolute error ${maxError.toExponential(2)}.`;
         reports.push(report);
         if (!(maxError < 2e-6)) failures.push(report);
     }

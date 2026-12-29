@@ -68,7 +68,7 @@
     <p>Create a folder, then install Path Marcher and Vite, a development server.</p>
     <div class="code"><pre>mkdir my-scene &amp;&amp; cd my-scene
 npm init -y
-npm install vite git+https://github.com/owmo-studio/path-marcher.git</pre></div>
+npm install vite git+https://github.com/owmo-studio/path-marcher.git#v1.0.0</pre></div>
     <p>Add two files. The <code>width</code> and <code>height</code> of the canvas set the image size in pixels.</p>
     <h3>index.html</h3>
     <div class="code"><pre>&lt;!doctype html&gt;
@@ -152,7 +152,7 @@ Material getMaterial(Hit hit) {
         <p>Add both to <code>scene</code>.</p>
     </div>
     <div>
-    <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm panel and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm rect light and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const environment = `
 vec3 environment(vec3 direction) {
     vec3 horizon = vec3(0.9, 0.75, 0.6);
@@ -161,7 +161,7 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left, facing the middle of the scene.</i>
+    <i>// A rect light above and to the left, facing the middle of the scene.</i>
     {
         type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
         width: 2, height: 2,
@@ -215,7 +215,7 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left, facing the middle of the scene.</i>
+    <i>// A rect light above and to the left, facing the middle of the scene.</i>
     {
         type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
         width: 2, height: 2,
@@ -241,7 +241,7 @@ await renderer.render();</pre></div>
     <a class="next" href="shapes.html"><span class="label">Next</span>Shapes</a>
 </nav>
 
-<footer class="small"><span>Path Marcher 1.6.1</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
 </main>
 </div>
 </body>

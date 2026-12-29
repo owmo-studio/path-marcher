@@ -16,12 +16,12 @@ vec2 bumpPair(uint draw) { return draw == 0u ? shuffledPair(BUMPS) : randomPair(
 // refracts to.
 float escapeChance(in Lobes s, vec3 light, bool reflects) {
     return escapeBetweenBumps(normalize(s.viewLocal), toLocal(s.t, s.b, s.n, reflects ? light : -light),
-                              vec2(s.mat.roughnessX, s.mat.roughnessY));
+                              vec2(s.slopeWidthX, s.slopeWidthY));
 }
 
 // Send light on from one more bump. Returns whether it got away.
 bool tryBump(in Lobes s, uint draw, float iorTransmitted, out vec3 facet, out vec3 light, out bool reflects) {
-    facet = D_GGX_VNDF(s.viewLocal, s.mat.roughnessX, s.mat.roughnessY, bumpPair(2u * draw));
+    facet = D_GGX_VNDF(s.viewLocal, s.slopeWidthX, s.slopeWidthY, bumpPair(2u * draw));
     facet = normalize(toWorld(s.t, s.b, s.n, facet));
     vec2 choice = bumpPair(2u * draw + 1u);
     reflects = choice.x < F_Dielectric(clamp(dot(s.view, facet), 0.0, 1.0), s.iorIncident, iorTransmitted);
@@ -66,9 +66,9 @@ vec4 refractionLobe(in Lobes s, vec3 light) {
 
     float density;
     if (s.mat.anisotropy == 0.0) {
-        density = pdfGGXVisibleReflection(NoV, s.mat.roughnessX, D_GGX_Isotropic(s.n, facet, s.mat.roughnessX));
+        density = pdfGGXVisibleReflection(NoV, s.slopeWidthX, D_GGX_Isotropic(s.n, facet, s.slopeWidthX));
     } else {
-        vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
+        vec2 slopeWidth = vec2(s.slopeWidthX, s.slopeWidthY);
         density = pdfGGXVisibleReflection(normalize(s.viewLocal), slopeWidth,
             D_GGX_Anisotropic(toLocal(s.t, s.b, s.n, facet), slopeWidth));
     }
