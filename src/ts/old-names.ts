@@ -1,4 +1,4 @@
-// Settings and GLSL that had another name or place up to version 1.6, and what to use now.
+// Settings and GLSL that had another name or place up to version 0.6, and what to use now.
 type OldNames = Record<string, string>;
 
 export const OLD_RENDERER: OldNames = {
