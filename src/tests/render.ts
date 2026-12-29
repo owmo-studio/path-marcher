@@ -109,7 +109,14 @@ async function testHiddenPage() {
     window.requestAnimationFrame = () => ++frames;
     window.setTimeout = ((run: () => void, ms = 0) => timer(run, Math.max(ms, 1000))) as typeof setTimeout;
     try {
+        // The wait for the GPU reads a pixel of its own, which is freed with everything else.
+        const gl = canvas.getContext('webgl2')!, own = {made: 0, freed: 0};
+        gl.createRenderbuffer = () => (own.made++, WebGL2RenderingContext.prototype.createRenderbuffer.call(gl));
+        gl.deleteRenderbuffer = buffer => (own.freed++, WebGL2RenderingContext.prototype.deleteRenderbuffer.call(gl, buffer));
         const hidden = await createRenderer(canvas, options).render();
+        delete (gl as Partial<WebGL2RenderingContext>).createRenderbuffer;
+        delete (gl as Partial<WebGL2RenderingContext>).deleteRenderbuffer;
+        if (own.made !== 1 || own.freed !== 1) throw Error(`A hidden render made ${own.made} pixels of its own to wait on, and freed ${own.freed}`);
         if (frames) throw Error(`render() asked for ${frames} frames in a hidden page, where none come`);
         expectSame('beauty in a hidden page', hidden.beauty!, shown.beauty!);
         expectSame('exports in a hidden page', saved as number[], exports as number[]);

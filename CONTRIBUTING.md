@@ -79,7 +79,8 @@ Mac's GPU, a few paths go another way, most likely because the two shaders round
 - `noiseThreshold: 0`, or no more `maxSamples` than `minSamples`, takes the plain path below.
 
 **Steps.** `render()` calls `step()` once a frame until the image is ready to capture, then releases everything. In a hidden
-tab, where the browser gives no frames and slows timers down, it waits for the GPU itself between steps. A program with a loop of its own can call `step()` itself
+tab, where the browser gives no frames and slows timers down, it waits for the GPU itself between steps. For that it clears
+and reads a pixel of its own: on Metal, reading a pixel of the canvas returns at once, as does `gl.finish()`. A program with a loop of its own can call `step()` itself
 until it returns `true`, and has to dispose the renderer when it finishes, stops early or fails. If the canvas changes
 size, `step()` releases everything and throws, so create a new renderer.
 

@@ -197,17 +197,37 @@ const nextTask = () => new Promise<void>(resolve => {
 });
 
 /**
+ * A wait for the GPU to finish everything that it was sent. Reading a pixel only waits for the draws that made it, and on
+ * Metal a pixel of the canvas waits for none of the samples. So this clears a pixel of its own, which is last in line, and
+ * reads that one.
+ */
+function makeGPUWait(resources: GLResources) {
+    const {gl} = resources, target = resources.framebuffer(), storage = resources.renderbuffer(), pixel = new Uint8Array(4);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, storage);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 1, 1);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, storage);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return () => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    };
+}
+
+/**
  * The wait between two steps of render(), which lets the page react. A page that is shown waits for its next frame. A hidden
  * page gets no frames, and its timers run once a second at most, and later once a minute, which would all but stop the render.
- * So there, the wait is for the GPU itself: reading a pixel returns once the GPU has finished what is queued. That holds up
- * the page for as long as the queued draws take, while nobody looks at it.
+ * So there, the wait is for the GPU itself. That holds up the page for as long as the queued draws take, while nobody looks at it.
  */
-function makePause(GL: WebGL2RenderingContext) {
-    const pixel = new Uint8Array(4);
+function makePause(resources: GLResources) {
+    let waitForGPU: (() => void) | undefined;
     return () => {
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-            GL.bindFramebuffer(GL.FRAMEBUFFER, null);
-            GL.readPixels(0, 0, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
+            // Nothing can be made in a lost context. The next step reports that.
+            if (!resources.gl.isContextLost()) (waitForGPU ??= makeGPUWait(resources))();
             return nextTask();
         }
         return new Promise<void>(resolve => {
@@ -517,7 +537,7 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     }
 
     async function renderToEnd() {
-        const pause = makePause(GL);
+        const pause = makePause(resources);
         try {
             while (!step()) {
                 // Nothing is drawn during an export, so there is no frame or draw to wait for.

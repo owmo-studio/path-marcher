@@ -96,8 +96,13 @@ export async function testAdapterHidden(attachToEngine) {
         port2.postMessage(0);
     });
     Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
+    // The adapter waits on a pixel of its own, and frees it when the engine shuts down.
+    const own = {made: 0, freed: 0};
     try {
         entity.start();
+        const gl = canvas.getContext('webgl2');
+        gl.createRenderbuffer = () => (own.made++, WebGL2RenderingContext.prototype.createRenderbuffer.call(gl));
+        gl.deleteRenderbuffer = buffer => (own.freed++, WebGL2RenderingContext.prototype.deleteRenderbuffer.call(gl, buffer));
         while (!finished) {
             if (++ticks > 100000) throw Error(`A hidden page had ${ticks} ticks for ${reports} reports of progress, so it doesn't wait for the GPU`);
             entity.execute();
@@ -108,6 +113,7 @@ export async function testAdapterHidden(attachToEngine) {
         entity.destroy();
     }
     if (document.visibilityState !== 'visible') throw Error('The test left the page hidden');
+    if (own.made !== 1 || own.freed !== 1) throw Error(`The adapter made ${own.made} pixels of its own to wait on, and freed ${own.freed}`);
     if (ticks > 20 * (reports + 1)) throw Error(`A hidden page had ${ticks} ticks for ${reports} reports of progress, so it doesn't wait for the GPU`);
     return `A hidden page takes ${ticks} ticks for ${reports} reports of progress.`;
 }
