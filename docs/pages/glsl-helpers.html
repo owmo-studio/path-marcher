@@ -95,15 +95,15 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
 <section id="debug">
     <h2>Debug views</h2>
     <p>Debug views replace the image with other information about the scene. One sample is enough for most of them.</p>
-    <js>createRenderer(gl, {scene, samples: 1, defines: {DEBUG_DRAW_NORMALS: true}});</js>
+    <js>createRenderer(canvas, {scene, maxSamples: 1, debugView: 'normals'});</js>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><code>DEBUG_DRAW_NORMALS</code></td><td>The direction each surface faces. Useful for finding holes and uneven surfaces.</td></tr>
-            <tr><td><code>DEBUG_DRAW_MATIDS</code></td><td>Material IDs as colors.</td></tr>
-            <tr><td><code>DEBUG_DRAW_STEPS</code></td><td>The number of steps. The value sets how many steps appear as white. See <a href="speed.html">Performance</a>.</td></tr>
-            <tr><td><code>DEBUG_DRAW_FACING</code></td><td>The value of <code>facingTotal</code>.</td></tr>
-            <tr><td><code>DEBUG_DRAW_EXHAUSTED</code></td><td>Rays that reached the step limit.</td></tr>
-            <tr><td><code>DEBUG_DRAW_STITCH</code></td><td>Where rays stopped at a cell wall, for scenes with <code>nextCutFace</code>.</td></tr>
+            <tr><td><code>'normals'</code></td><td>The direction each surface faces. Useful for finding holes and uneven surfaces.</td></tr>
+            <tr><td><code>'matIDs'</code></td><td>Material IDs as colors.</td></tr>
+            <tr><td><code>'steps'</code></td><td>The number of steps. White is 400 or more. See <a href="speed.html">Performance</a>.</td></tr>
+            <tr><td><code>'facing'</code></td><td>The value of <code>facingTotal</code>.</td></tr>
+            <tr><td><code>'exhausted'</code></td><td>Rays that reached the step limit, in pink.</td></tr>
+            <tr><td><code>'tiles'</code></td><td>The edges of the tiles that the renderer draws one after another.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -116,7 +116,7 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
 <section>
     <h2>Animation</h2>
     <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
-    <js>createRenderer(gl, {scene, samples: 256, defines: {TIME: 1.25}});</js>
+    <js>createRenderer(canvas, {scene, defines: {TIME: 1.25}});</js>
 </section>
 
 <section id="credits">

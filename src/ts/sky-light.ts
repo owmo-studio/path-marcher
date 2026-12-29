@@ -1,6 +1,6 @@
 import {GLResources} from './gl-resources.js';
 import type {SkyLight} from './lights.js';
-import type {Scene} from './scene.js';
+import type {FullScene} from './scene.js';
 import {makeSkyScan, type ShaderDefines} from './shaders.js';
 import type {LoadedTextures} from './textures.js';
 import {makeFloatTexture, makeFrameBuffer, makeProgram} from './webgl.js';
@@ -43,7 +43,7 @@ function fillTable(light: Float32Array) {
  * Measure a sky for light checks and keep the table on a texture unit. There is none for an even sky, for one that
  * can't be measured, or when the GPU has no unit left. The renderer then looks for suns instead.
  */
-export function makeSkyLight(resources: GLResources, unit: number, scene: Scene, library?: string, defines?: ShaderDefines, textures?: LoadedTextures): (LoadedTextures & {light: SkyLight}) | undefined {
+export function makeSkyLight(resources: GLResources, unit: number, scene: FullScene, library?: string, defines?: ShaderDefines, textures?: LoadedTextures): (LoadedTextures & {light: SkyLight}) | undefined {
     const {gl} = resources;
     if (unit >= gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)) return undefined;
     const light = new Float32Array(WIDTH * HEIGHT * 4), scan = new GLResources(gl);

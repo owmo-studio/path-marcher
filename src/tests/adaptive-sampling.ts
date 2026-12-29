@@ -10,13 +10,13 @@ const scene: RenderOptions['scene'] = {
     map: `SDF map(vec3 p) {
         return opUnion(SDF(p.y, vec3(1)), SDF(sdSphere(p - vec3(0, 1, 0), 0.8), vec3(2)));
     }`,
-    surfaceMaterial: `Material getMaterial(Hit hit) {
-        Material m = newMaterial();
+    getMaterial: `Material getMaterial(Hit hit) {
+        Material m = newMaterial(); m.ior = 1.0;
         if (hit.matID.x == 2.0) { m.transmission = 1.0; m.roughness = 0.0; }
         return m;
     }`,
     environment: 'vec3 environment(vec3 direction) { return vec3(0.1, 0.15, 0.2); }',
-    lights: [{type: 'sphere', position: [1, 4, 1], radius: 0.3, radiance: [40, 36, 30]}],
+    lights: [{type: 'sphere', position: [1, 4, 1], radius: 0.3, emission: [40, 36, 30]}],
     camera: {position: [0, 2, 8], lookAt: [0, 2.2, 0], focalLength: 35, sensorHeight: 24, fStop: 0},
 };
 
@@ -26,8 +26,9 @@ function testPlan() {
     const plan = makeNoisePlan({width, height}, settings);
     // Mean square noise of one sample. A block needs that / 4 samples.
     const spread = Float64Array.from({length: width * height}, (_, i) => i % width < 8 ? 100 : i === width * height - 1 ? 1e6 : 4000);
+    let rounds = 0;
     while (plan.plan()) {
-        if (plan.rounds > 100) throw Error('The plan never ends');
+        if (rounds++ > 100) throw Error('The plan never ends');
         const before = plan.taken.slice(), measures = plan.measures();
         if (plan.next.some((count, i) => count < 0 || before[i] >= SAMPLE_STEP && count % SAMPLE_STEP)) throw Error('Samples must come in whole steps');
         plan.finish();
@@ -76,7 +77,7 @@ export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     let renderer: Renderer;
     const render = async (options: Partial<RenderOptions>) => {
         let done = 0;
-        renderer = createRenderer(gl, {scene, samples: SAMPLES, passes: [...PASSES], noiseThreshold: 2, ...options, onProgress(progress) {
+        renderer = createRenderer(gl.canvas, {scene, maxSamples: SAMPLES, passes: [...PASSES], noiseThreshold: 2, ...options, onProgress(progress) {
             if (!(progress.done >= done && progress.done <= 1)) throw Error(`The share that is done went from ${done} to ${progress.done}`);
             done = progress.done;
         }});
@@ -94,7 +95,7 @@ export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     /** Compare each block with an even render that has as many samples. `limit` is for passes taken partway. */
     const matchEven = async (label: string, passes: RenderPasses, {columns, samples}: BlockNoise, limit = Infinity) => {
         for (const count of new Set(samples.map(count => Math.min(count, limit)))) {
-            if (!even.has(count)) even.set(count, (await render({samples: count, noiseThreshold: 0})).passes!);
+            if (!even.has(count)) even.set(count, (await render({maxSamples: count, noiseThreshold: 0})).passes!);
             for (const name of PASSES) {
                 const expected = even.get(count)![name]!;
                 passes[name]!.forEach((value, k) => {
@@ -121,7 +122,7 @@ export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     expectSameCounts('Small tiles', small.noise);
     await matchEven('Small tiles', small.passes!, small.noise);
     // A limit between two steps still counts exactly.
-    const odd = await render({samples: 101});
+    const odd = await render({maxSamples: 101});
     if (Math.max(...odd.noise.samples) !== 101) throw Error(`A limit of 101 samples led to ${Math.max(...odd.noise.samples)}`);
     await matchEven('101 samples', odd.passes!, odd.noise);
     // One tile after another, each judged by itself.
@@ -169,10 +170,10 @@ export async function testAdaptiveSampling(gl: WebGL2RenderingContext) {
     exports[3].beauty!.forEach((value, k) => { if (value !== exporting.passes!.beauty![k]) throw Error('The last export must be the finished picture'); });
 
     // Few samples can't stop early, and 0 turns it off.
-    for (const options of [{samples: 64}, {noiseThreshold: 0}]) if ((await render({...options, samples: options.samples ?? 70})).noise) throw Error(`${JSON.stringify(options)} must take every sample`);
+    for (const options of [{maxSamples: 64}, {noiseThreshold: 0}]) if ((await render({maxSamples: 70, ...options})).noise) throw Error(`${JSON.stringify(options)} must take every sample`);
     for (const [options, problem] of [[{noiseThreshold: -1}, /0 or more/], [{noiseThreshold: NaN}, /0 or more/], [{minSamples: 0}, /positive integer/]] as const) {
         let message = '';
-        try { createRenderer(gl, {scene, samples: 8, ...options}).dispose(); } catch (error) { message = String(error); }
+        try { createRenderer(gl.canvas, {scene, maxSamples: 8, ...options}).dispose(); } catch (error) { message = String(error); }
         if (!problem.test(message)) throw Error(`Expected ${problem} for ${JSON.stringify(options)}, received "${message}"`);
     }
     return `Clean blocks stopped at ${counts[0]} of ${SAMPLES} samples. Blocks match even renders with ${[...even.keys()].sort((a, b) => a - b).join(', ')} samples, in whole pictures, tiles and exports.`;

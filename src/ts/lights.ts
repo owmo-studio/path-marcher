@@ -1,3 +1,5 @@
+import {OLD_LIGHT, OLD_RECT, OLD_SPOT, rejectOldNames} from './old-names.js';
+
 type Vec3 = [number, number, number];
 
 /** A sun or another distant light. */
@@ -5,13 +7,16 @@ export interface SunLight {
     type: 'sun';
     /** Direction from the scene toward the center of the sun, of any length. */
     direction: Vec3;
-    /** Degrees across the whole sun, or across the part at least half as bright as its middle when environment() draws it. Above 0, up to 180. */
-    angle: number;
+    /**
+     * Degrees across the whole sun, or across the part at least half as bright as its middle when environment() draws it. Above 0,
+     * up to 180. Default: 0.53, as seen from the earth. A sun that environment() draws has no default.
+     */
+    angle?: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
-    radiance?: Vec3;
-    /** How far the glow fades in from the edge of the disc, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How far the glow fades in from the edge of the disc, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 
@@ -21,34 +26,35 @@ export interface SphereLight {
     position: Vec3;
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
-    radiance?: Vec3;
-    /** How far the glow fades in from the outline, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How far the glow fades in from the outline, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 
-/** A glowing panel that shines from one side, toward cross(u, v). It is invisible from behind. */
+/** A glowing panel that shines from one side, toward `lookAt`. It is invisible from behind. */
 export interface RectLight {
     type: 'rect';
-    center: Vec3;
-    /** From the center to the middle of one edge. */
-    u: Vec3;
-    /** From the center to the middle of a neighboring edge. */
-    v: Vec3;
+    /** The middle of the panel. */
+    position: Vec3;
+    /** A point that the panel faces. Its width stays level, as with a camera. Facing straight up or down, its width runs along x. */
+    lookAt: Vec3;
+    width: number;
+    height: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
-    radiance?: Vec3;
-    /** How round the corners are, from 0, sharp, to 1, which makes a circle or a pill. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How round the corners are, from 0, sharp, to 1, which makes a circle or a pill. Needs `emission`. Default: 0. */
     rounded?: number;
-    /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
     /**
      * Degrees across the directions that every point of the panel shines in, around straight ahead. Near 0,
      * the light leaves as a straight column. Above 0, up to 180. The total light stays the same, so a
-     * narrow panel is brighter. Needs `radiance`. Default: 180.
+     * narrow panel is brighter. Needs `emission`. Default: 180.
      */
     spread?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 
@@ -61,18 +67,18 @@ export interface TubeLight {
     to: Vec3;
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
-    radiance?: Vec3;
-    /** How round the ends are, from 0, flat, to 1, half a ball. The length stays the same. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How round the ends are, from 0, flat, to 1, half a ball. The length stays the same. Needs `emission`. Default: 0. */
     rounded?: number;
-    /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
     /**
      * Degrees across the directions that the tube shines in along its length, around straight out from its
      * side. Near 0, it only lights a band as wide as the tube is long. Above 0, up to 180. The total light
-     * stays the same, so a narrow tube is brighter. Needs `radiance`. Default: 180.
+     * stays the same, so a narrow tube is brighter. Needs `emission`. Default: 180.
      */
     spread?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 
@@ -81,14 +87,14 @@ export interface SpotLight {
     type: 'spot';
     position: Vec3;
     radius: number;
-    /** Direction the beam points, of any length. */
-    direction: Vec3;
+    /** A point in the middle of the beam. */
+    lookAt: Vec3;
     /** Degrees across the whole beam, from edge to edge. Above 0, up to 360. */
-    angle: number;
+    spread: number;
     /** How far the beam fades in from its edge, from 0, a hard edge, to 1, from the middle out. Default: 0. */
     feather?: number;
     /** Linear RGB brightness of the surface in the middle of the beam. */
-    radiance: Vec3;
+    emission: Vec3;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
     visible?: boolean;
 }
@@ -135,6 +141,8 @@ function tubeSpread(degrees: number, straight: number, curve: number, radius: nu
     return {focus, gain: total(Math.PI / 2, 0) / total(half, focus)};
 }
 
+const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
 /** Check one light and write it as a GLSL Light. See lights.glsl for the fields. */
 function lightConstant(light: Light, index: number) {
     const fail = (message: string): never => {
@@ -151,28 +159,35 @@ function lightConstant(light: Light, index: number) {
         typeof value === 'number' && Number.isFinite(value) && value > above && value <= most ? value
             : fail(`.${name} must be more than ${above}${most < Infinity ? ` and at most ${most}` : ''}${unitName}, received ${value}`);
     const glow = () => {
-        if (light.radiance === undefined) return undefined;
-        const value = vector('radiance', light.radiance);
-        return value.every(channel => channel >= 0) ? value : fail('.radiance must not be negative');
+        if (light.emission === undefined) return undefined;
+        const value = vector('emission', light.emission);
+        return value.every(channel => channel >= 0) ? value : fail('.emission must not be negative');
     };
+    /** The unit direction from the light's position to the point that it shines at. */
+    const ahead = (position: number[], lookAt: unknown) => {
+        const way = vector('lookAt', lookAt).map((value, i) => value - position[i]), length = Math.hypot(...way);
+        return length > 0 && Number.isFinite(length) ? way.map(value => value / length) : fail('.lookAt must be away from its position');
+    };
+    rejectOldNames(light, {...OLD_LIGHT, ...light?.type === 'rect' && OLD_RECT, ...light?.type === 'spot' && OLD_SPOT}, `lights[${index}].`);
     if (light?.visible !== undefined) {
         if (typeof light.visible !== 'boolean') fail(`.visible must be true or false, received ${light.visible}`);
-        if (light.radiance === undefined) fail('.visible only works with radiance, for lights that the renderer draws');
+        if (light.emission === undefined) fail('.visible only works with emission, for lights that the renderer draws');
     }
     const share = (name: 'feather' | 'rounded') => {
         const value = (light as {feather?: number; rounded?: number})[name];
         if (value === undefined) return 0;
         if (!(typeof value === 'number' && value >= 0 && value <= 1)) fail(`.${name} must be from 0 to 1, received ${value}`);
-        if (light.radiance === undefined) fail(`.${name} only works with radiance, for lights that the renderer draws`);
+        if (light.emission === undefined) fail(`.${name} only works with emission, for lights that the renderer draws`);
         return value;
     };
+    /** How wide a panel or a tube shines. */
     const spread = () => {
         const {spread: value} = light as {spread?: number};
         if (value === undefined) return 180;
-        if (light.radiance === undefined) fail('.spread only works with radiance, for lights that the renderer draws');
+        if (light.emission === undefined) fail('.spread only works with emission, for lights that the renderer draws');
         return number('spread', value, 0, 180, ' degrees');
     };
-    if ((light as {spread?: number})?.spread !== undefined && light.type !== 'rect' && light.type !== 'tube') fail('.spread only works on a rect or a tube');
+    if ((light as {spread?: number})?.spread !== undefined && (light.type === 'sun' || light.type === 'sphere')) fail('.spread only works on a rect, a tube or a spot');
     const write = (kind: string, center: number[], radiance: number[] | undefined,
         {u = NONE, v = NONE, size = 0, beam = [10, 11], feather = share('feather'), spread: {focus, gain} = EVEN}:
         {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number; spread?: Spread}) =>
@@ -180,9 +195,10 @@ function lightConstant(light: Light, index: number) {
 
     switch (light?.type) {
         case 'sun': {
-            const direction = unit('direction', light.direction), radiance = glow();
+            const direction = unit('direction', light.direction), radiance = glow(), {angle = radiance && 0.53} = light;
+            if (angle === undefined) return fail('.angle is needed for a sun that environment() draws, without emission. It says how wide the sun is there');
             // From the middle to the edge is a = angle / 2. 1 - cos(a) = 2 sin²(a / 2) stays precise for small angles.
-            const drop = 2 * Math.sin(number('angle', light.angle, 0, 180, ' degrees') * Math.PI / 720) ** 2;
+            const drop = 2 * Math.sin(number('angle', angle, 0, 180, ' degrees') * Math.PI / 720) ** 2;
             if (radiance) return write('SUN_DISC', direction, radiance, {size: drop});
             // exp(-size * (1 - cos)) falls to half at this edge.
             return write('SUN_LOBE', direction, radiance, {size: Math.LN2 / drop});
@@ -190,10 +206,12 @@ function lightConstant(light: Light, index: number) {
         case 'sphere':
             return write('BALL', vector('position', light.position), glow(), {size: number('radius', light.radius, 0, Infinity)});
         case 'rect': {
-            const u = vector('u', light.u), v = vector('v', light.v);
-            const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
-            if (!(area > 1e-6 * Math.hypot(...u) * Math.hypot(...v))) fail('.u and .v must not be zero or parallel');
-            return write('PANEL', vector('center', light.center), glow(), {u, v, size: share('rounded'), spread: panelSpread(spread())});
+            const position = vector('position', light.position), forward = ahead(position, light.lookAt);
+            const width = number('width', light.width, 0, Infinity), height = number('height', light.height, 0, Infinity);
+            // The renderer needs half of each edge. The panel shines toward cross(u, v).
+            const level = Math.hypot(forward[0], forward[2]), across = level > 0 ? [forward[2] / level, 0, -forward[0] / level] : [1, 0, 0];
+            const u = across.map(value => value * width / 2), v = cross(forward, across).map(value => value * height / 2);
+            return write('PANEL', position, glow(), {u, v, size: share('rounded'), spread: panelSpread(spread())});
         }
         case 'tube': {
             const from = vector('from', light.from), to = vector('to', light.to), radius = number('radius', light.radius, 0, Infinity);
@@ -206,9 +224,9 @@ function lightConstant(light: Light, index: number) {
             });
         }
         case 'spot': {
-            const edge = number('angle', light.angle, 0, 360, ' degrees') * Math.PI / 360;
-            return write('BALL', vector('position', light.position), glow() ?? fail('.radiance is required for a spot'), {
-                u: unit('direction', light.direction), size: number('radius', light.radius, 0, Infinity),
+            const edge = number('spread', light.spread, 0, 360, ' degrees') * Math.PI / 360, position = vector('position', light.position);
+            return write('BALL', position, glow() ?? fail('.emission is required for a spot'), {
+                u: ahead(position, light.lookAt), size: number('radius', light.radius, 0, Infinity),
                 // The beam fades instead of the ball's glow. A sliver of fade keeps a hard edge defined.
                 beam: [edge * (1 - Math.max(share('feather'), 1e-4)), edge], feather: 0,
             });
@@ -221,7 +239,7 @@ function lightConstant(light: Light, index: number) {
 /** Check the scene's lights and turn them into GLSL constants, with the sky as one more. No lights gives no code. */
 export function lightConstants(lights: Light[] = [], sky?: SkyLight) {
     // A light with no brightness is off.
-    const lit = lights.map(lightConstant).filter((_, index) => lights[index].radiance?.every(channel => channel === 0) !== true);
+    const lit = lights.map(lightConstant).filter((_, index) => lights[index].emission?.every(channel => channel === 0) !== true);
     if (sky) lit.push(`Light(WHOLE_SKY, ${vec(NONE)}, ${vec(NONE)}, ${vec(NONE)}, ${float(sky.size)}, ${vec([10, 11])}, 0.0, 0.0, ${vec([sky.average, sky.average, sky.average])}, false, true)`);
     if (!lit.length) return '';
     // Constants let the compiler leave out the half that a scene doesn't use.

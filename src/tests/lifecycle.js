@@ -54,7 +54,7 @@ export function testAdapterContext(attachToEngine, attributes) {
         inputsHandler: {bind() {}},
         finishAndExport() {},
         shutdown() {},
-    }, () => ({}), {samples: 1});
+    }, () => ({}), {maxSamples: 1});
 
     // The adapter only drives offline renders.
     attach('realtime');
@@ -84,18 +84,20 @@ export async function testLifecycle(createRenderer, attributes) {
     const gl = canvas.getContext('webgl2', attributes);
     if (!gl) throw Error('WebGL 2 required');
     const {context, methods, assertReleased} = trackHandles(gl);
+    // The renderer gets the tracked context when it asks the canvas for one.
+    canvas.getContext = () => context;
     const options = {
-        samples: 3, tileSize: 8,
+        maxSamples: 3, tileSize: 8,
         scene: {
             map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
             environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0); }',
         },
     };
-    const draws = Math.ceil(canvas.width / options.tileSize) * Math.ceil(canvas.height / options.tileSize) * options.samples;
+    const draws = Math.ceil(canvas.width / options.tileSize) * Math.ceil(canvas.height / options.tileSize) * options.maxSamples;
 
     async function render(stage, progressive, steps, complete) {
         let issued = 0;
-        const renderer = createRenderer(context, {...options, progressive, onProgress: () => issued++});
+        const renderer = createRenderer(canvas, {...options, progressive, onProgress: () => issued++});
         try {
             const stepDeadline = performance.now() + 5000;
             while (issued < steps) {
@@ -128,7 +130,7 @@ export async function testLifecycle(createRenderer, attributes) {
 
     function checkResize(axis, steps) {
         const initial = canvas[axis];
-        const renderer = createRenderer(context, options);
+        const renderer = createRenderer(canvas, options);
         try {
             for (let i = 0; i < steps; i++) renderer.step();
             canvas[axis] = initial + 1;
@@ -157,7 +159,7 @@ export async function testLifecycle(createRenderer, attributes) {
         }
         let error, renderer;
         try {
-            renderer = createRenderer(context, {...options, ...overrides});
+            renderer = createRenderer(canvas, {...options, ...overrides});
         } catch (cause) {
             error = cause;
         } finally {
@@ -193,9 +195,9 @@ export async function testLifecycle(createRenderer, attributes) {
         checkResize('height', draws);
         checkOversized('width');
         checkOversized('height');
-        expectSetupFailure('invalid sample count', {samples: Infinity}, /samples must be an integer/);
-        expectSetupFailure('invalid camera', {printView: {offset: 0, distance: 0}}, /Print views require/);
-        expectSetupFailure('fragment compilation', {presentation: {postShader: 'invalid shader'}}, /createShader/);
+        expectSetupFailure('invalid sample count', {maxSamples: Infinity}, /maxSamples must be an integer/);
+        expectSetupFailure('invalid camera', {scene: {...options.scene, camera: {focusAt: [0, 0, 9]}}}, /focusAt/);
+        expectSetupFailure('fragment compilation', {postShader: 'invalid shader'}, /createShader/);
         expectSetupFailure('tile history allocation', {}, /texture/, {method: 'createTexture', occurrence: 2, value: null});
         expectSetupFailure('last buffer allocation', {}, /buffer/, {method: 'createBuffer', occurrence: 9, value: null});
         expectSetupFailure('progressive framebuffer', {}, /progressive preview history/,
@@ -214,11 +216,18 @@ export async function testLifecycle(createRenderer, attributes) {
         }
         await render('reuse after failed setup', true, draws, true);
 
+        // render() frees everything by itself, and so does showing a picture after it.
+        const complete = createRenderer(canvas, {...options, passes: ['beauty']});
+        const {beauty} = await complete.render();
+        assertReleased('render()');
+        complete.present(beauty);
+        assertReleased('present() after render()');
+
         // Passes are released too, after reading and handing back beauty partway through.
         options.passes = ['beauty'];
         await render('passes completion', true, draws, true);
         await render('serial passes completion', false, draws, true);
-        const reader = createRenderer(context, options);
+        const reader = createRenderer(canvas, options);
         reader.step();
         reader.present(reader.readPasses().beauty);
         reader.dispose();
@@ -234,7 +243,7 @@ export async function testLifecycle(createRenderer, attributes) {
         await render('textured completion', true, draws, true);
         await render('textured cancellation', true, 1, false);
         expectSetupFailure('second texture allocation', {}, /Could not create a WebGL texture/, {method: 'createTexture', occurrence: 2, value: null});
-        expectSetupFailure('failure after textures', {presentation: {postShader: 'invalid shader'}}, /createShader/);
+        expectSetupFailure('failure after textures', {postShader: 'invalid shader'}, /createShader/);
         const texStorage3D = gl.texStorage3D.bind(gl);
         methods.texStorage3D = (target, levels, format, ...size) => texStorage3D(target, levels, gl.RGBA, ...size);
         try {
@@ -245,7 +254,7 @@ export async function testLifecycle(createRenderer, attributes) {
         }
 
         // A lost context names the likely cause. This ends the session's use of the context.
-        const lost = createRenderer(context, options);
+        const lost = createRenderer(canvas, options);
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         let lostError;
         try { lost.step(); } catch (cause) { lostError = cause; }

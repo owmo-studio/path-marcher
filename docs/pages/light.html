@@ -10,7 +10,7 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
 
 <section>
     <h2>Light types</h2>
-    <p>There are five types. Each example has one light and a nearly black sky. <code>radiance</code> sets the color and brightness as linear red, green and blue values, with no upper limit.</p>
+    <p>There are five types. Each example has one light and a nearly black sky. <code>emission</code> sets the color and brightness as linear red, green and blue values, with no upper limit.</p>
 </section>
 
 <demo name="light-sphere" title="Sphere">
@@ -18,8 +18,7 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
 </demo>
 
 <demo name="light-rect" title="Panel">
-        <p>A flat light that emits from one side, for windows and softboxes. <code>u</code> and <code>v</code> run from its center to two of its edges. Set <code>rounded</code> to 1 for a circle.</p>
-        <p>To reverse the side that emits light, swap <code>u</code> and <code>v</code>.</p>
+        <p>A flat light that emits from one side, for windows and softboxes. It stands at <code>position</code> and faces <code>lookAt</code>, like a camera. <code>width</code> and <code>height</code> set its size, and its lower edge stays level. Set <code>rounded</code> to 1 for a circle.</p>
 </demo>
 
 <demo name="light-tube" title="Tube">
@@ -27,19 +26,13 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
 </demo>
 
 <demo name="light-spot" title="Spot">
-        <p>A sphere that only emits light inside a cone. <code>angle</code> is the full width of the beam in degrees, as in Blender.</p>
+        <p>A sphere that only emits light inside a cone toward <code>lookAt</code>. <code>spread</code> is the full width of the beam in degrees, as in Blender.</p>
 </demo>
 
 <demo name="light-sun" title="Sun">
-        <p>A light at infinite distance, which reaches every point from the same direction. <code>direction</code> points from the scene toward the sun. <code>angle</code> is its apparent size in degrees. The real sun is about 0.5.</p>
-        <p>A small <code>angle</code> needs a very high <code>radiance</code>, because all of the light comes from a small area of the sky.</p>
+        <p>A light at infinite distance, which reaches every point from the same direction. <code>direction</code> points from the scene toward the sun. <code>angle</code> is its apparent size in degrees. The default of 0.53 is the size of the real sun.</p>
+        <p>A small <code>angle</code> needs a very high <code>emission</code>, because all of the light comes from a small area of the sky.</p>
 </demo>
-
-<section>
-    <h2>Aim a panel</h2>
-    <p>This function calculates <code>u</code> and <code>v</code> for a panel that faces a given point. The <a href="setups.html">lighting setups</a> use it.</p>
-    <helper name="panel">
-</section>
 
 <section>
     <h2>Light settings</h2>
@@ -48,7 +41,7 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
 
 <demo name="light-size" title="Size">
         <p>Size controls shadow softness. Small lights cast sharp shadows, and large lights cast soft ones.</p>
-        <p>Doubling the size gives about 4 times as much light. To keep the same brightness, divide <code>radiance</code> by 4.</p>
+        <p>Doubling the size gives about 4 times as much light. To keep the same brightness, divide <code>emission</code> by 4.</p>
 </demo>
 
 <demo name="light-angle" title="Sun angle">
@@ -75,7 +68,7 @@ description: Sphere, panel, tube, spot and sun lights, their settings, the sky, 
         <figure><shot-only name="light-listed"><figcaption>The same source in <code>lights</code></figcaption></figure>
     </div>
     <p>Use a light for small, bright sources. Emissive shapes work well when they are large or dim. Don’t use both for the same source, because its light is then counted twice.</p>
-    <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>radiance</code>. The renderer then directs some bounces toward it:</p>
+    <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>emission</code>. The renderer then directs some bounces toward it:</p>
     <js>
 const lights = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
 </js>
@@ -106,7 +99,7 @@ const environment = `
 vec3 environment(vec3 direction) {
     return readPanorama(photo, direction);
 }`;
-const scene = {map, surfaceMaterial, environment, textures: {photo}};
+const scene = {map, getMaterial, environment, textures: {photo}};
 </js>
     <p>A photo that is 1,024 pixels wide is enough for light, but looks blurry as a background. A sharp background needs an 8K or 16K photo.</p>
     <p>Rotate <code>direction</code> to move the sun around the scene. Without a turn, the middle of the photo is behind the scene for a camera that looks toward <code>-z</code>.</p>
@@ -136,8 +129,8 @@ vec3 environment(vec3 direction) {
     <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Swap <code>u</code> and <code>v</code>.</td></tr>
-            <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>radiance</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
+            <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Set <code>lookAt</code> to a point in the scene.</td></tr>
+            <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>emission</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
             <tr><td><strong>A light has no effect</strong></td><td>A shape may enclose or block it. Move the light, or leave an opening in the shape.</td></tr>
             <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
             <tr><td><strong>There is a shadow, but no shape that casts it</strong></td><td>An invisible light is in the way of another light. Move it out of the way.</td></tr>

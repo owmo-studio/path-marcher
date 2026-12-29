@@ -1,5 +1,5 @@
 // Glass: a block and a ball in front of colored rods, one setting at a time.
-import {dial, float, FRESH, material, panel, SOFTEN, SPREAD, still} from './tools.js';
+import {dial, float, FRESH, material, SOFTEN, SPREAD, still} from './tools.js';
 
 const table = (code, striped) => ({
     map: `
@@ -19,7 +19,7 @@ SDF map(vec3 p) {
     scene = opUnion(scene, SDF(max(length(r.xz) - 0.1, abs(r.y - 1.1) - 1.1), vec3(2.0, mod(n + 3.0, 3.0), 0.0)));`}
     return opUnion(scene, SDF(sdSphere(p - vec3(1.0, 0.79, 0.2), 0.78), vec3(1.0)));
 }`,
-    surfaceMaterial: `${material('glass', 'mat.transmission = 1.0;\nmat.ior = 1.5;\nmat.roughness = 0.0;\nmat.albedo = vec3(1.0);\nmat.absorptionCoefficient = 0.0;\n' + code)}
+    getMaterial: `${material('glass', 'mat.transmission = 1.0;\nmat.roughness = 0.0;\n' + code)}
 ${SPREAD}
 Material getMaterial(Hit hit) {
     ${FRESH}
@@ -30,7 +30,8 @@ Material getMaterial(Hit hit) {
         return mat;
     }
     spread = true;
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
+    mat.ior = 1.0;
     mat.roughness = 0.9;
     mat.albedo = vec3(0.55, 0.54, 0.52);
     if (abs(id - 2.0) < 0.3) mat.albedo = hit.matID.y < 0.5 ? vec3(0.8, 0.12, 0.08) : hit.matID.y < 1.5 ? vec3(0.9, 0.6, 0.08) : vec3(0.06, 0.2, 0.6);
@@ -39,8 +40,8 @@ Material getMaterial(Hit hit) {
 }`,
     environment: `vec3 environment(vec3 direction) { return vec3(0.5, 0.54, 0.6) * (0.5 + 0.5 * max(direction.y, 0.0)); }`,
     lights: [
-        panel({center: [-4.2, 3.4, 2.2], toward: [0, 0.6, 0], width: 3.4, height: 2.8, rounded: 0.15, feather: 0.1, radiance: [5.4, 5.1, 4.7]}),
-        panel({center: [1.0, 5.0, -0.8], toward: [0.4, 0, -0.8], width: 5, height: 2.4, rounded: 0.15, feather: 0.1, radiance: [3.6, 3.8, 4.2]}),
+        {type: 'rect', position: [-4.2, 3.4, 2.2], lookAt: [0, 0.6, 0], width: 3.4, height: 2.8, rounded: 0.15, feather: 0.1, emission: [5.4, 5.1, 4.7]},
+        {type: 'rect', position: [1.0, 5.0, -0.8], lookAt: [0.4, 0, -0.8], width: 5, height: 2.4, rounded: 0.15, feather: 0.1, emission: [3.6, 3.8, 4.2]},
     ],
     camera: {position: [0, 1.55, 6.2], lookAt: [0, 0.86, 0], focalLength: 50, sensorHeight: 24, fStop: 0},
 });
@@ -68,13 +69,12 @@ const touching = `SDF map(vec3 p) {
     scene = opUnion(scene, SDF(sdBox(q, vec3(0.67, 0.67, 0.5)) - 0.06, vec3(2.0)));
     return opUnion(scene, SDF(sdSphere(q, 0.36), vec3(4.0)));
 }`;
-const touchingScene = map => ({...table('', false), map, surfaceMaterial: `${SPREAD}
+const touchingScene = map => ({...table('', false), map, getMaterial: `${SPREAD}
 Material getMaterial(Hit hit) {
     ${FRESH}
     float id = hit.matID.x;
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     mat.roughness = 0.0;
-    mat.ior = 1.5;
     if (id < 0.5 || id > 3.5) {
         spread = true;
         mat.albedo = id < 0.5 ? vec3(0.55, 0.54, 0.52) : vec3(0.75, 0.07, 0.04);
@@ -83,8 +83,7 @@ Material getMaterial(Hit hit) {
         return mat;
     }
     mat.transmission = 1.0;
-    mat.albedo = vec3(1.0);
-    if (id < 1.5) { mat.ior = 1.35; mat.albedo = vec3(0.95, 0.45, 0.05); mat.absorptionCoefficient = 1.6; }
+    if (id < 1.5) { mat.ior = 1.35; mat.transmissionColor = vec3(0.95, 0.45, 0.05); mat.absorption = 1.6; }
     if (id > 2.5) mat.ior = 1.31;
     ${SOFTEN}
     return mat;
@@ -93,8 +92,8 @@ const setting = (name, values, start, lines, alt, striped) =>
     dial({setting: name, values, start, alt, code: value => lines(float(value)), scene: code => table(code, striped)});
 
 export const glass = {
-    'glass-tint': setting('absorptionCoefficient', [0, 0.25, 0.5, 1, 2, 4], 3, v =>
-        `mat.albedo = vec3(0.25, 0.8, 0.62);\nmat.absorptionCoefficient = ${v};`, 'A tinted glass block and sphere in front of colored rods, with'),
+    'glass-tint': setting('absorption', [0, 0.25, 0.5, 1, 2, 4], 3, v =>
+        `mat.transmissionColor = vec3(0.25, 0.8, 0.62);\nmat.absorption = ${v};`, 'A tinted glass block and sphere in front of colored rods, with'),
     'glass-frost': setting('roughness', [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1], 3, v => `mat.roughness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
     'glass-cloud': setting('cloudiness', [0, 0.25, 0.5, 1, 2, 5, 20], 3, v => `mat.cloudiness = ${v};`, 'A glass block and sphere in front of colored rods, with'),
     'glass-split': setting('dispersion', [0, 0.31, 0.55, 0.78, 1, 2], 4, v => `mat.ior = 1.62;\nmat.dispersion = ${v};`, 'A glass prism and sphere in front of black and white stripes, with', true),
@@ -104,6 +103,6 @@ export const glass = {
     }),
     'glass-touch-off': still({
         alt: 'The same tumbler and block with touchingGlass off. The drink looks clear, the ball is gone, and the bottom of the glass is dark.',
-        code: 'const scene = {map, surfaceMaterial, touchingGlass: false};', scene: () => ({...touchingScene(touching), touchingGlass: false}),
+        code: 'const scene = {map, getMaterial, touchingGlass: false};', scene: () => ({...touchingScene(touching), touchingGlass: false}),
     }),
 };

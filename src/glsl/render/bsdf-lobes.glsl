@@ -162,8 +162,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
         // now and then one gives almost no chance, and a path that still picks sheen becomes a bright dot.
         float cosView = clamp(dot(n, s.view), 0.0, 1.0);
         sheenSelectionFactor = 4.0 * cosView * cosView * (1.0 - cosView) + 0.4 * s.sheenRoughness;
-        vec3 tint = mat.sheenColor == vec3(0.0) ? vec3(1.0) : mat.sheenColor;
-        s.sheenReflectance = boundedReflectance(sheen * tint);
+        s.sheenReflectance = boundedReflectance(sheen * mat.sheenColor);
         float peak = max(s.sheenReflectance.r, max(s.sheenReflectance.g, s.sheenReflectance.b));
 
         // KHR_materials_sheen, view-direction albedo scaling: base *= 1 - peak * E(view).
@@ -186,7 +185,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     }
     s.coatFacet = h_clearcoat;
 
-    mat.specularTint = mat.specularTint == vec3(0.0) ? vec3(1.0) : boundedReflectance(mat.specularTint);
+    mat.specularColor = boundedReflectance(mat.specularColor);
     mat.clearcoat = clamp(mat.clearcoat, 0.0, 1.0);
     s.mat = mat;
 
@@ -210,7 +209,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
 #ifdef DISPERSIVE_GLASS
     if (!s.fromInside && trace.wavelength > 0.0) s.iorTransmitted = iorAt(mat, trace.wavelength);
 #endif
-    // Matte materials leave `ior` at 1, which stands for no reflection. Under glass it would make a mirror.
+    // For a matte material, an `ior` of 1 stands for no reflection. Under glass it would make a mirror.
     if (meetsNeighbor(trace) && transmission <= 0.0 && mat.ior <= 1.0) s.iorTransmitted = s.iorIncident;
 #ifdef GLASS
     s.roughGlass = s.transmittingDielectric > 0.0 && s.iorIncident != s.iorTransmitted
@@ -296,7 +295,7 @@ vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, ve
         density = pdfGGXVisibleReflection(localView, slopeWidth, D);
     }
     density = mix(density, NoL / PI, s.metalSpread);
-    return vec4(s.baseShare * F * s.mat.specularTint * (D * visibility * NoL), chance * density);
+    return vec4(s.baseShare * F * s.mat.specularColor * (D * visibility * NoL), chance * density);
 }
 
 // The coat is picked as often as it reflects light away, so its light and its density are the same number.

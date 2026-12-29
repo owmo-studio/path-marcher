@@ -5,7 +5,7 @@ uniform vec2 uvScale;
 #include <noise>
 #include <sdf>
 #include <materials>
-#include <surfaceMaterial>
+#include <getMaterial>
 #include <random>
 #include <vectors>
 #include <camera>

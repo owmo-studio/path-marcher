@@ -1,4 +1,5 @@
 import {GLResources} from './gl-resources.js';
+import {explainOldGLSL} from './old-names.js';
 import {explainCompileLog} from './shader-sources.js';
 
 export interface Size {
@@ -35,8 +36,8 @@ function createShader(resources: GLResources, type: number, source: string) {
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-    const log = explainCompileLog(source, gl.getShaderInfoLog(shader) ?? '');
-    throw new Error(`createShader: ${type === gl.VERTEX_SHADER ? 'VERTEX' : 'FRAGMENT'}: ${log}`);
+    const log = gl.getShaderInfoLog(shader) ?? '';
+    throw new Error([`createShader: ${type === gl.VERTEX_SHADER ? 'VERTEX' : 'FRAGMENT'}: ${explainCompileLog(source, log)}`, ...explainOldGLSL(source, log)].join('\n'));
 }
 
 export function makeFloatTexture(resources: GLResources, resolution: Size) {

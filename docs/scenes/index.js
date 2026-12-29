@@ -22,8 +22,8 @@ const speed = {
     'speed-picture': still({alt: 'Standing stones on a plain.', code: '', scene: () => stones}),
     'speed-steps': still({
         alt: 'The same stones, brightest along their edges, where rays take the most steps.',
-        code: "const renderer = createRenderer(gl, {\n    scene, samples: 16,\n    defines: {DEBUG_DRAW_STEPS: 400},\n});",
-        scene: () => ({...stones, lights: []}), options: () => ({defines: {DEBUG_DRAW_STEPS: 400}, bounceLimits: {maxSurfaceHits: 1}}), samples: 64, exact: true,
+        code: "const renderer = createRenderer(canvas, {\n    scene, maxSamples: 16,\n    debugView: 'steps',\n});",
+        scene: () => ({...stones, lights: []}), options: () => ({debugView: 'steps', maxBounces: 1}), samples: 64, exact: true,
     }),
 };
 

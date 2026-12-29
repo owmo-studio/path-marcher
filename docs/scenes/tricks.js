@@ -9,7 +9,7 @@ const LAYERS = `float layers(vec3 p) {
 
 `;
 const lines = (name, text, helpers = '') => `${helpers}Material ${name}(Hit hit) {
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
 ${text.trim().split('\n').map(line => line.trim() ? '    ' + line : '').join('\n')}
     return mat;
 }`;
@@ -28,15 +28,15 @@ SDF map(vec3 p) {
     scene = opUnion(scene, SDF(sdBox(q, vec3(1.05, 1.38, 0.04)) - 0.01, vec3(2.0)));
     return opUnion(scene, SDF(sdSphere(p - vec3(-0.72, 0.71, 0.6), 0.7), vec3(1.0)));
 }`,
-        surfaceMaterial: base.surfaceMaterial.replace('if (hit.matID.x > 0.5)', `if (hit.matID.x > 1.5) {
-        Material glass = newMaterial(hit.matID);
+        getMaterial: base.getMaterial.replace('if (hit.matID.x > 0.5)', `if (hit.matID.x > 1.5) {
+        Material glass = newMaterial();
         glass.metallic = 1.0;
         glass.albedo = vec3(0.92);
         glass.roughness = spread ? 0.6 : 0.0;
         return glass;
     }
     if (hit.matID.x > 0.5)`),
-        lights: softboxes.map(light => ({...light, radiance: light.radiance.map(c => c * 0.4)})),
+        lights: softboxes.map(light => ({...light, emission: light.emission.map(c => c * 0.4)})),
         camera: {position: [0, 2.0, 7.6], lookAt: [0.1, 1.3, 0], focalLength: 52, sensorHeight: 24, fStop: 0},
         environment: 'vec3 environment(vec3 direction) { return vec3(0.16, 0.17, 0.19); }',
     };
@@ -47,6 +47,7 @@ export const tricks = {
         width: 1000, height: 1000, alt: 'A glowing sphere beside a mirror. In the mirror, the sphere is dark, and it lights nothing around it.',
         code: lines('quietLamp', `
 mat.albedo = vec3(0.3, 0.12, 0.05);
+mat.ior = 1.0;
 if (hit.bounce == 0) mat.emission = vec3(1.6, 0.6, 0.14);`),
         scene: mirror,
     }),
@@ -73,15 +74,12 @@ mat.albedo = mix(vec3(0.5), rainbow, 0.75);
 mat.roughness = 0.12;`, 'A dark metal shader ball with rainbow bands like oil on water.'),
     'trick-inside': trick('frostedOutside', `
 mat.transmission = 1.0;
-mat.ior = 1.5;
-mat.albedo = vec3(0.55, 0.85, 1.0);
-mat.absorptionCoefficient = 0.6;
+mat.transmissionColor = vec3(0.55, 0.85, 1.0);
+mat.absorption = 0.6;
 mat.roughness = hit.inside ? 0.0 : 0.45;`, 'A pale blue glass shader ball, frosted on the outside only.'),
     'trick-etched': trick('etchedGlass', `
 float line = step(0.5, fract(hit.point.y * 7.0));
 mat.transmission = 1.0;
-mat.ior = 1.5;
-mat.albedo = vec3(1.0);
 mat.roughness = 0.6 * line;`, 'A glass shader ball with frosted stripes around it.'),
     'trick-brush': trick('spunMetal', `
 vec3 center = vec3(0.0, 1.45, 0.0);
@@ -96,6 +94,7 @@ mat.tangent = cross(axis, hit.point - center);`, 'A brass shader ball with highl
 float height = hit.point.y + 0.25 * layers(hit.point * 1.5);
 float wet = smoothstep(1.3, 1.2, height);
 mat.albedo = vec3(0.45, 0.24, 0.13) * mix(1.0, 0.45, wet);
+mat.ior = 1.0;
 mat.roughness = 1.0;
 mat.clearcoat = wet;
 mat.clearcoatRoughness = 0.12;`, 'A clay shader ball that is dry at the top and wet at the bottom.', LAYERS),

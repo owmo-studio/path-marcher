@@ -4,9 +4,9 @@ Renders scenes with known answers, so that faults show up as numbers as well as 
 
 | File | What it checks |
 | --- | --- |
-| `sweep.mjs` | Every feature alone and with every other one, 434 pairs, then 144 random mixtures. Each is rendered normally and with the light checks switched off, and both must be equally bright. |
+| `sweep.mjs` | Every feature alone and with every other one, 436 scenes, then 144 random mixtures. Each is rendered normally and with the light checks switched off, and both must be equally bright. |
 | `materials.html` | Thousands of random mixtures of all material settings under a white sky. None may return more light than it gets. |
 | `helpers.html` | Every shape and helper of the GLSL library at random points. |
-| `long.html`, `settings.html`, `room.html`, `lab.html` | Smaller tools: very long renders, one setting at a time, any scene in even light, and one material by angle and roughness. |
+| `long.html`, `settings.html`, `room.html`, `lab.html` | Smaller tools: very long renders, a scene with and without its bounds, any scene in even light, and one material by angle and roughness. |
 
 The scenes are in `features.js` (the pairs), `scenes.js` (the larger scenes) and `artworks.js` (finished quality). `measure.js` holds the measurements.

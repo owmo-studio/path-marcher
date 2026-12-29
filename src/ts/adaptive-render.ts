@@ -60,7 +60,9 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
     const {samples: limit, least, noiseThreshold, exportEvery, handsOver} = settings;
     const pacer = makeWorkPacer(), whole = inBlocks(canvas), side = buckets[0].size / BLOCK_SIZE;
     const samples = new Int32Array(whole.width * whole.height), noise = new Float32Array(samples.length).fill(Infinity);
-    const progress = {round: 0, part: 0, start: 0, end: 0, done: 0};
+    const progress = {done: 0, sweeps: 0};
+    // Sweeps of the parts that are finished, together.
+    let sweptBefore = 0;
     // Whether the host has shown a picture of its own. Tiles that don't change any more would keep it.
     let covered = false;
 
@@ -98,9 +100,14 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
 
         // The share of the render that was done before the round, and is after it, and the samples of blocks in the round.
         let doneBefore = 0, doneAfter = 0, ofRound = 0, inRound = 0;
+        // The most samples that any block has, before the round and after it.
+        let before = 0, after = 0;
         const submit = (work: number): AdaptiveStep => {
             ofRound += work;
-            progress.done = Math.min(doneAfter, doneBefore + (doneAfter - doneBefore) * ofRound / inRound);
+            const share = Math.min(1, ofRound / inRound);
+            progress.done = Math.min(doneAfter, doneBefore + (doneAfter - doneBefore) * share);
+            // A round goes over the picture this often, even if only the noisy parts take part.
+            progress.sweeps = Math.floor((sweptBefore + before + (after - before) * share) / parts.length + 1e-6);
             return {work};
         };
         /** Show the picture, with `latest` in one of its tiles. */
@@ -180,11 +187,10 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
         }
 
         blocks.setPart({x, y}, grid);
-        progress.part = number;
         let exported = true;
         while (plan.plan()) {
-            const before = progress.end * +(plan.rounds > 1), after = plan.reach();
-            Object.assign(progress, {round: progress.round + 1, start: before + 1, end: after});
+            before = after;
+            after = plan.reach();
             doneBefore = progress.done;
             doneAfter = Math.max(doneBefore, (number + plan.done()) / parts.length);
             ofRound = 0;
@@ -217,6 +223,7 @@ export function makeAdaptiveRender({draw, view, blocks, canvas, corner, buckets,
             plan.measure(blocks.collect());
             place(plan.noise().map(steps => steps / NOISE_STEPS), noise);
         }
+        sweptBefore += after;
         if (exportEvery && !exported) yield {work: 0, exports: true};
         if (handsOver) for (const finishedTile of tiles) yield {work: 0, finishedTile};
     }

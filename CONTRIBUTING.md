@@ -16,7 +16,8 @@ Run `npm ci` first.
 Commit `dist/` along with source changes, because installs from Git use it as it is. CI checks that it's
 current. `/tests/lifecycle.html` checks teardown, cancellation and recovery on one WebGL context.
 
-Note changes that users can see in `CHANGELOG.md` before you tag a version.
+Note changes that users can see in `CHANGELOG.md` before you tag a version. While it has a section called Unreleased, the
+documentation installs the newest code instead of a version. The command in `README.md` needs its tag by hand.
 
 ## Documentation
 
@@ -46,11 +47,11 @@ example or material on the page.
 
 These notes matter when you connect the renderer to another program.
 
-**Canvas.** Set its size before creating the renderer, and use a WebGL 2 context of its own with
-floating-point color buffers. `CONTEXT_ATTRIBUTES` keeps the finished image for capture, asks for the
-fast GPU, and turns off antialiasing, depth and stencil. The renderer never uses those, and they can cost
-several times the canvas memory at print sizes. Whoever calls `getContext` first decides the attributes.
-Above its size limit, the browser quietly makes the drawing buffer smaller than the canvas, so `createRenderer`
+**Canvas.** `createRenderer` makes the WebGL 2 context itself (`src/ts/context.ts`). It keeps the finished image for
+capture, asks for the fast GPU, and has no antialiasing, depth or stencil. The renderer never uses those, and they can cost
+several times the canvas memory at print sizes. Whoever calls `getContext` first decides the attributes, so a canvas whose
+context doesn't keep the image gives an error. The canvas must be set to its size before, unless `region` or `stereo` do
+that. Above its size limit, the browser quietly makes the drawing buffer smaller than the canvas, so `createRenderer`
 compares the two and throws if it is smaller.
 
 **Regions.** With `region`, the canvas shows one part of a larger image. The camera, the random numbers and the grain that
@@ -75,35 +76,30 @@ Mac's GPU, a few paths go another way, most likely because the two shaders round
   try.
 - With `progressive: false`, each tile is judged by itself, so that nothing larger than a tile has to be kept. Regions are
   judged by themselves too. Blocks at their edges can then stop at other counts.
-- `noiseThreshold: 0`, or no more `samples` than `minSamples`, takes the plain path below.
+- `noiseThreshold: 0`, or no more `maxSamples` than `minSamples`, takes the plain path below.
 
-**Steps.** Each `step()` draws at most one tile, with one sample per pixel or up to `samplesPerDraw`, and
-returns `true` once the image is ready to capture. Dispose the renderer when it finishes, stops early or
-fails. If the canvas changes size, `step()` releases everything and throws, so create a new renderer.
+**Steps.** `render()` calls `step()` once a frame until the image is ready to capture, then releases everything. In a hidden
+tab, where the browser gives no frames, a timer keeps it going. A program with a loop of its own can call `step()` itself
+until it returns `true`, and has to dispose the renderer when it finishes, stops early or fails. If the canvas changes
+size, `step()` releases everything and throws, so create a new renderer.
 
 **Order.** Tiles are 512 pixels wide by default. With `noiseThreshold: 0`, progressive rendering reaches 1, 2, 4 and 8 samples per
 pixel, then adds up to 8 at a time. With `exportEvery`, all tiles also stop at each multiple of it. Two draws
-stay queued so that the GPU doesn't wait between frames, and `onProgress` reports a sample when it's queued, not
+stay queued so that the GPU doesn't wait between frames, and `onProgress` counts a sample when it's queued, not
 when it's done.
-
-**Several samples per draw.** With `noiseThreshold: 0` and `samplesPerDraw` above 1, rays march 64 steps at a time and a pixel starts its
-next sample as soon as a path ends. GLSL variables that a scene keeps outside its functions then carry over from one
-sample to the next, so set them again at bounce 0. The renderer times its draws and keeps each one under about a
-quarter of a second. Scenes with fog always take one sample per draw. More than one lost the WebGL context there on
-an M1 Pro, even with 128 pixel tiles, and nobody knows why yet.
 
 **Random numbers.** Each pixel uses its own scrambled Sobol sequence, and each event in a path has a fixed
 place in it. The pixel and the sample number decide every value, so tile size and order never change the
 samples of a pixel.
 
-**Bounces.** A path can hit up to 64 surfaces, including the first. After the fourth, dim paths may stop early,
-which keeps the average brightness. A scatter in fog also counts as a hit.
+**Bounces.** A path can hit up to 64 surfaces, including the first (`maxBounces`). After the fourth (`minBounces`), dim
+paths may stop early, which keeps the average brightness. A scatter in fog also counts as a hit.
 
 **Rays.** A ray that reaches `maxDistance` shows the sky. One that runs out of steps first ends its path,
 and other samples fill in the pixel. Surfaces lose accuracy far from the origin: about 1° at
 50 to 100 units, and a few degrees past 200. A `maxDistance` above 200 widens the tolerances.
 
-**Cell walls.** `nextCutFace` is for grids whose neighbors don't line up. Within `cutFaceReach` of a
+**Cell walls.** `nextCellWall` is for grids whose neighbors don't line up. Within `cellWallReach` of a
 surface, rays stop at every cell wall. A lower value is faster, but too low a value tears shapes. Tune it
 by testing: render a spread of scenes at 15 and at lower values, and keep the lowest that matches, plus
 some margin. OrthoMaps uses 8, which matched on all 46 artworks tested. `bounds` saves the
@@ -115,5 +111,9 @@ slightly darker.
 
 **With `@owmo/engine`.** `attachToEngine` from `@owmo/path-marcher/attach-to-engine` connects the renderer to
 version 1.x of [`@owmo/engine`](https://github.com/owmo-studio/engine). Start the engine with
-`renderMethod: 'offline'` and `samples: Infinity`, and give the real sample count to `attachToEngine`. It asks the
+`renderMethod: 'offline'` and `samples: Infinity`, and give `maxSamples` to `attachToEngine`. The engine has a loop of its
+own and reads the passes in `engine.export` after the render, so the adapter uses `step()` instead of `render()`. It asks the
 engine to export once the last tile is ready.
+
+**Old names.** Settings and GLSL that were renamed give an error with the new name (`src/ts/old-names.ts`). Add an entry
+there when a name changes, because a setting that nobody reads would do nothing, without a word.

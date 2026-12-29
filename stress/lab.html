@@ -1,5 +1,5 @@
 <!doctype html><script type="module">
-import {CONTEXT_ATTRIBUTES} from '/src/path-marcher.ts';
+import {CONTEXT_ATTRIBUTES} from '/src/ts/context.ts';
 import {makeShaders} from '/src/ts/shaders.ts';
 import {readMaterialSamples} from '/src/tests/read-material-samples.ts';
 // Share of light one hit returns under a white sky, by roughness (across) and angle (down).
@@ -7,7 +7,7 @@ window.returned = (material, rough, angles, samples = 64) => {
     const canvas = Object.assign(document.createElement('canvas'), {width: rough.length * 16, height: angles.length * 16});
     const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
     gl.getExtension('EXT_color_buffer_float');
-    const {vert: {quad}, pass: {draw}} = makeShaders({surfaceMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(hit.matID); float r = hit.point.x; ${material} return m; }`});
+    const {vert: {quad}, pass: {draw}} = makeShaders({getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); float r = hit.point.x; ${material} return m; }`});
     const list = values => `float[](${values.map(v => v.toFixed(5)).join(',')})`;
     const pixels = readMaterialSamples(gl, quad, draw.replace('void main()', 'void originalMain()') + `
         void main() {

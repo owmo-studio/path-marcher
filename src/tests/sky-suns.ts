@@ -1,5 +1,5 @@
 import type {Light} from '../path-marcher.js';
-import {defineScene} from '../ts/scene';
+import {resolveScene} from '../ts/scene';
 import {findSkySuns} from '../ts/sky-suns';
 
 const disc = (toward: string, degrees: number, brightness: number) => `vec3 environment(vec3 d) {
@@ -29,18 +29,18 @@ export function testSkySuns(gl: WebGL2RenderingContext) {
     const failures: string[] = [], found: string[] = [];
     const unit = (v: number[]) => v.map(value => value / Math.hypot(...v));
     for (const [name, environment, expected] of skies) {
-        const suns = findSkySuns(gl, defineScene({environment}));
+        const suns = findSkySuns(gl, resolveScene({environment}));
         found.push(`${name}: ${suns.map(({angle}) => `${angle}°`).join(' and ') || 'none'}`);
         const matched = suns.length === expected.length && expected.every(([direction, least, most]) => suns.some(sun => {
             const apart = Math.acos(Math.min(1, unit(sun.direction).reduce((sum, value, i) => sum + value * unit(direction)[i], 0))) * 180 / Math.PI;
-            return apart < 0.6 && sun.angle >= least && sun.angle <= most;
+            return apart < 0.6 && sun.angle! >= least && sun.angle! <= most;
         }));
         if (!matched) failures.push(`In ${name}, found ${JSON.stringify(suns)}`);
     }
     // A sun that the scene lists replaces the scan. Other lights don't.
-    const lists = (light: Light) => findSkySuns(gl, defineScene({lights: [light]})).length;
+    const lists = (light: Light) => findSkySuns(gl, resolveScene({lights: [light]})).length;
     if (lists({type: 'sun', direction: [0, 1, 0], angle: 10})) failures.push('Scanned the sky of a scene that lists its sun');
-    if (!lists({type: 'sphere', position: [0, 3, 0], radius: 1, radiance: [1, 1, 1]})) failures.push('Skipped the sky of a scene with a lamp');
+    if (!lists({type: 'sphere', position: [0, 3, 0], radius: 1, emission: [1, 1, 1]})) failures.push('Skipped the sky of a scene with a lamp');
     if (gl.getError() !== gl.NO_ERROR || gl.getParameter(gl.FRAMEBUFFER_BINDING) !== null) failures.push('The scan left the context in a different state');
     if (failures.length) throw Error(failures.join('\n'));
     return `The sky scan finds suns and leaves other skies alone. ${found.join('; ')}.`;

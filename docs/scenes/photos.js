@@ -15,12 +15,13 @@ SDF map(vec3 p) {
     scene = opUnion(scene, SDF(sdSphere(p - vec3(0.02, 0.62, -0.72), 0.62), vec3(2.0)));
     return opUnion(scene, SDF(sdSphere(p - vec3(1.05, 0.62, 0.38), 0.62), vec3(3.0)));
 }`,
-    surfaceMaterial: `${SPREAD}
+    getMaterial: `${SPREAD}
 Material getMaterial(Hit hit) {
     ${FRESH}
-    Material mat = newMaterial(hit.matID);
+    Material mat = newMaterial();
     float id = hit.matID.x;
     mat.albedo = id > 0.5 ? vec3(0.8, 0.78, 0.74) : vec3(0.42, 0.41, 0.4);
+    mat.ior = 1.0;
     mat.roughness = 0.9;
     if (abs(id - 2.0) < 0.5) {
         mat.albedo = vec3(0.45, 0.02, 0.015);
@@ -48,7 +49,7 @@ const environment = \`
 vec3 environment(vec3 direction) {
     return readPanorama(photo, direction);
 }\`;
-const scene = {map, surfaceMaterial, environment, textures: {photo}};`,
+const scene = {map, getMaterial, environment, textures: {photo}};`,
         scene: (code, name) => lit(name, run(code.slice(code.indexOf('\n'), code.lastIndexOf('\n')), 'environment')),
     }),
     'photo-turn': dial({

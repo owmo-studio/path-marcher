@@ -4,13 +4,16 @@ export interface SunLight {
     type: 'sun';
     /** Direction from the scene toward the center of the sun, of any length. */
     direction: Vec3;
-    /** Degrees across the whole sun, or across the part at least half as bright as its middle when environment() draws it. Above 0, up to 180. */
-    angle: number;
+    /**
+     * Degrees across the whole sun, or across the part at least half as bright as its middle when environment() draws it. Above 0,
+     * up to 180. Default: 0.53, as seen from the earth. A sun that environment() draws has no default.
+     */
+    angle?: number;
     /** Linear RGB brightness of the sun's disc. Leave it out when environment() already draws the sun. */
-    radiance?: Vec3;
-    /** How far the glow fades in from the edge of the disc, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How far the glow fades in from the edge of the disc, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 /** A glowing ball. */
@@ -19,33 +22,34 @@ export interface SphereLight {
     position: Vec3;
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
-    radiance?: Vec3;
-    /** How far the glow fades in from the outline, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How far the glow fades in from the outline, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
-/** A glowing panel that shines from one side, toward cross(u, v). It is invisible from behind. */
+/** A glowing panel that shines from one side, toward `lookAt`. It is invisible from behind. */
 export interface RectLight {
     type: 'rect';
-    center: Vec3;
-    /** From the center to the middle of one edge. */
-    u: Vec3;
-    /** From the center to the middle of a neighboring edge. */
-    v: Vec3;
+    /** The middle of the panel. */
+    position: Vec3;
+    /** A point that the panel faces. Its width stays level, as with a camera. Facing straight up or down, its width runs along x. */
+    lookAt: Vec3;
+    width: number;
+    height: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
-    radiance?: Vec3;
-    /** How round the corners are, from 0, sharp, to 1, which makes a circle or a pill. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How round the corners are, from 0, sharp, to 1, which makes a circle or a pill. Needs `emission`. Default: 0. */
     rounded?: number;
-    /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
     /**
      * Degrees across the directions that every point of the panel shines in, around straight ahead. Near 0,
      * the light leaves as a straight column. Above 0, up to 180. The total light stays the same, so a
-     * narrow panel is brighter. Needs `radiance`. Default: 180.
+     * narrow panel is brighter. Needs `emission`. Default: 180.
      */
     spread?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 /** A glowing tube, such as a neon or fluorescent light. */
@@ -57,18 +61,18 @@ export interface TubeLight {
     to: Vec3;
     radius: number;
     /** Linear RGB brightness of the surface. Leave it out when the scene's own shape glows here. */
-    radiance?: Vec3;
-    /** How round the ends are, from 0, flat, to 1, half a ball. The length stays the same. Needs `radiance`. Default: 0. */
+    emission?: Vec3;
+    /** How round the ends are, from 0, flat, to 1, half a ball. The length stays the same. Needs `emission`. Default: 0. */
     rounded?: number;
-    /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `radiance`. Default: 0. */
+    /** How far the glow fades in from the sides and ends, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
     /**
      * Degrees across the directions that the tube shines in along its length, around straight out from its
      * side. Near 0, it only lights a band as wide as the tube is long. Above 0, up to 180. The total light
-     * stays the same, so a narrow tube is brighter. Needs `radiance`. Default: 180.
+     * stays the same, so a narrow tube is brighter. Needs `emission`. Default: 180.
      */
     spread?: number;
-    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `radiance`. Default: false. */
+    /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
 /** A glowing ball that shines in a beam. It is invisible from outside the beam. */
@@ -76,14 +80,14 @@ export interface SpotLight {
     type: 'spot';
     position: Vec3;
     radius: number;
-    /** Direction the beam points, of any length. */
-    direction: Vec3;
+    /** A point in the middle of the beam. */
+    lookAt: Vec3;
     /** Degrees across the whole beam, from edge to edge. Above 0, up to 360. */
-    angle: number;
+    spread: number;
     /** How far the beam fades in from its edge, from 0, a hard edge, to 1, from the middle out. Default: 0. */
     feather?: number;
     /** Linear RGB brightness of the surface in the middle of the beam. */
-    radiance: Vec3;
+    emission: Vec3;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Default: false. */
     visible?: boolean;
 }

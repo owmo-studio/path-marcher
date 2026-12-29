@@ -1,9 +1,10 @@
 import {GLResources} from './gl-resources';
-import {MAX_GLSL_INT, type BounceLimits} from './bounce-limits.js';
-import type {PrintView} from './camera.js';
-import {placeStereo, type StereoSettings} from './stereo.js';
-import type {MarchLimits} from './march-limits.js';
-import {placeCanvas, type RenderRegion} from './region.js';
+import {MAX_GLSL_INT, type Bounces} from './bounces.js';
+import {CONTEXT_ATTRIBUTES} from './context.js';
+import {OLD_RENDERER, rejectOldNames} from './old-names.js';
+import {placeStereo, stereoSize, type StereoSettings} from './stereo.js';
+import type {RayMarching} from './ray-marching.js';
+import {checkRegion, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type ImageName, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeAdaptiveRender, planParts} from './adaptive-render.js';
 import {BLOCK_SIZE, leastSamples} from './adaptive-sampling.js';
@@ -12,71 +13,68 @@ import {makeBlocksPass} from './passes/blocks.js';
 import {makeViewPass} from './passes/view';
 import {canWriteImages} from './webgl.js';
 import {renderBuckets} from './render-buckets';
-import {defineScene, type Scene} from './scene.js';
-import {absentLight, makeShaders, readsPhoto, type PresentationOptions, type ShaderDefines} from './shaders.js';
+import {resolveScene, type Scene} from './scene.js';
+import {absentLight, makeShaders, readsPhoto, type Display, type ShaderDefines, type Shaders} from './shaders.js';
 import {makeSkyLight} from './sky-light.js';
 import {findSkySuns} from './sky-suns.js';
 import {FIRST_FREE_UNIT, loadTextures} from './textures.js';
-import {countSweeps, makeDrawPacer, tileSamples} from './tile-schedule';
+import {takesOneSweep, tileSamples} from './tile-schedule';
 
 // Tile samples queued on the GPU at once. The second starts while the page waits for its next
 // frame. More gains nothing on real scenes and makes the computer less responsive.
 const STEPS_IN_FLIGHT = 2;
-// With several samples per draw, a ray marches this many steps before its neighbors can go on without it.
-const MARCH_CHUNK = 64;
+
+/** What `debugView` can show, and the macro that turns each on in the shaders. */
+const DEBUG_VIEWS = {
+    normals: 'DEBUG_DRAW_NORMALS', matIDs: 'DEBUG_DRAW_MATIDS', facing: 'DEBUG_DRAW_FACING',
+    steps: 'DEBUG_DRAW_STEPS', exhausted: 'DEBUG_DRAW_EXHAUSTED', tiles: 'DEBUG_DRAW_TILES',
+};
+export type DebugView = keyof typeof DEBUG_VIEWS;
 
 export interface RenderProgress {
-    sample: number;
-    samplesPerTile: number;
-    tileIndex: number;
-    tileCount: number;
-    sweep: number;
-    totalSweeps: number;
-    sweepStart: number;
-    sweepEnd: number;
-    /** The share of the render that is done, from 0 to 1. With adaptive sampling it's an estimate, because nobody knows yet how many samples the noisy parts need. */
+    /** The share of the render that is done, from 0 to 1. It's an estimate, because nobody knows yet how many samples the noisy parts need. */
     done: number;
+    /**
+     * Roughly how many times the render has gone over the picture as a whole. This goes on counting when only the noisy parts still
+     * get samples, up to `maxSamples` at most. With `progressive: false`, one tile is finished after another, so this is their average.
+     */
+    sweeps: number;
 }
 
-export interface RenderOptions {
-    scene?: Partial<Scene>;
-    /** The most samples that a pixel gets. Clean parts of the picture stop earlier, unless noiseThreshold is 0. */
-    samples: number;
+export interface RenderOptions extends Bounces, Display {
+    scene?: Scene;
+    /** The most samples that a pixel gets. Clean parts of the picture stop earlier, unless noiseThreshold is 0. Default: 1024. */
+    maxSamples?: number;
+    /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */
+    minSamples?: number;
     /**
      * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
      * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
-     * much, for up to four times the samples, and may need more `samples` too. Higher values are faster. Noise counts as
+     * much, for up to four times the samples, and may need more `maxSamples` too. Higher values are faster. Noise counts as
      * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
      * pixel gets all samples. Default: 1.
      */
     noiseThreshold?: number;
-    /** The least samples that every pixel gets, before its noise decides. More find rare bright dots more reliably. Default: 64. */
-    minSamples?: number;
+    /** Width and height of a tile in pixels. Smaller ones keep the computer more responsive. Default: 512. */
     tileSize?: number;
-    /**
-     * The most samples that each pixel takes in one draw of a tile. With more than one, a pixel starts its next
-     * sample as soon as a path ends, instead of waiting for its neighbors. 8 can render detailed shapes up to about 1.3
-     * times as fast, and glass gains less. A room with many lamps, or a very simple scene, gets slower, so compare a short render
-     * first. The picture stays the same. Scenes with fog always take one, because more were slower there and could crash.
-     * Tiles that take long get fewer samples per draw, so that the computer still reacts. A smaller tileSize allows more.
-     * GLSL variables that a scene keeps outside its functions carry over from one sample to the next, so set
-     * them again at bounce 0. Only for renders with `noiseThreshold: 0`, because others were slower with it. Default: 1.
-     */
-    samplesPerDraw?: number;
+    /** Whether to refine the whole picture over and over, or to finish one tile after another. Default: true. */
     progressive?: boolean;
-    printView?: PrintView;
-    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas needs the size that stereoSize() gives. */
+    /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas takes the size that it needs. */
     stereo?: StereoSettings;
-    bounceLimits?: BounceLimits;
-    marchLimits?: MarchLimits;
-    presentation?: PresentationOptions;
+    rayMarching?: RayMarching;
     /** GLSL macros and functions shared by the draw, view and post shaders, such as a host's shorthand. */
     glslLibrary?: string;
-    /** Preprocessor macros for every shader, such as {DEBUG_DRAW_NORMALS: true}. false leaves one undefined. */
+    /** GLSL constants for every shader, such as {TIME: 1.25}. false leaves one undefined. */
     defines?: ShaderDefines;
+    /**
+     * Show something about the scene instead of the picture: 'normals', the way that surfaces face, 'matIDs', the material IDs as
+     * colors, 'facing', the facingTotal of the path, or 'steps', how many steps the rays took, with 400 as white. 'exhausted' marks
+     * where rays ran out of steps, in pink, and 'tiles' marks the edges of the tiles.
+     */
+    debugView?: DebugView;
     onProgress?: (progress: RenderProgress) => void;
     /**
-     * Render passes to keep for readPasses(): 'beauty', 'albedo', 'alpha', 'normal', 'averageDepth', the light
+     * Render passes for render() to return: 'beauty', 'albedo', 'alpha', 'normal', 'averageDepth', the light
      * passes 'background', 'emission', 'volume', 'diffuse', 'specular' and 'transmission', and labels from
      * the scene's `aovs`. Left out, nothing extra is kept. They are kept in images of 16 bytes a
      * pixel. A progressive render with several tiles already keeps `beauty`. `albedo` and `alpha` share an image,
@@ -85,7 +83,7 @@ export interface RenderOptions {
      */
     passes?: PassName[];
     /**
-     * Take each tile's passes as soon as it has all its samples, instead of keeping them for readPasses().
+     * Take each tile's passes as soon as it has all its samples, instead of getting them all from render().
      * With `progressive: false`, no pass takes a full-size image, which suits large prints. The arrays
      * are yours to keep.
      */
@@ -99,13 +97,13 @@ export interface RenderOptions {
     /**
      * Take the passes at each step of `exportEvery`, as readPasses() returns them. `samples` tells how many the pixels
      * have at most. The arrays are yours to keep. If this returns a promise,
-     * the render goes on, or completes, once it settles. An error ends the render: step() throws it.
+     * the render goes on, or completes, once it settles. An error ends the render: render() rejects with it, and step() throws it.
      */
     onExport?: (passes: RenderPasses) => unknown;
     /**
-     * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas has the
-     * size of the region. The camera sees the whole picture, so regions with the same settings join into exactly the picture of
-     * one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
+     * Render one region of a larger picture, for pictures that are too large for one canvas or one computer. The canvas takes the
+     * size of the region. The camera sees the whole picture, so regions with the same settings join without a visible edge. With
+     * `noiseThreshold: 0`, they give exactly the picture of one full render. listRegions() divides a picture. onTile, onExport, readPasses() and present() then count x and y in the whole
      * picture. Left out, the canvas shows the whole picture.
      */
     region?: RenderRegion;
@@ -126,17 +124,25 @@ export interface Renderer {
      * the passes line up, and 2 take about twice as long as 1. The canvas and readPasses() work as with one.
      */
     readonly renders: number;
-    /** Queue tile samples, up to two at a time. Return true once the final canvas draw is ready for capture. */
+    /**
+     * Render to the end, then free everything that the GPU held for it. The finished picture stays on the canvas. This gives the
+     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it.
+     */
+    render(): Promise<RenderPasses>;
+    /**
+     * For programs with a loop of their own that can't wait for render(): call this once a frame until it returns true, and
+     * dispose() after that. It queues tile samples, up to two at a time. The canvas is ready for capture once it returns true.
+     */
     step(): boolean;
     /**
-     * Copy the passes, for the whole canvas or one region of it. Works at any time before dispose(), and gives
+     * Copy the passes, for the whole canvas or one region of it. Works during a render and before dispose(), and gives
      * the last finished sweep of each tile. It waits for queued work, so call it between sweeps, not at every step.
      */
     readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
      * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
      * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
-     * for the whole canvas or once for each region of it. Later steps draw over it.
+     * for the whole canvas or once for each region of it. Later steps draw over it. After render(), it takes the whole canvas.
      */
     present(beauty: Float32Array, region?: Partial<PassRegion>): void;
     /**
@@ -144,53 +150,96 @@ export interface Renderer {
      * count from the lower left. Undefined if every pixel gets all samples.
      */
     readNoise(): BlockNoise | undefined;
+    /** Stop, and free everything that the GPU holds. Only needed with step(), or to stop render() early. */
     dispose(): void;
 }
 
-/** Render to a dedicated WebGL 2 context at its initial drawing-buffer size. */
-export function createRenderer(GL: WebGL2RenderingContext, options: RenderOptions): Renderer {
-    const {samples, noiseThreshold = 1, minSamples = 64, tileSize = 512, progressive = true, stereo, bounceLimits, marchLimits, onProgress, passes = [], onTile, exportEvery, onExport} = options;
-    if (!GL.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
+type Canvas = HTMLCanvasElement | OffscreenCanvas;
+
+/** The canvas's WebGL context, made the way that rendering needs it. */
+function getContext(canvas: Canvas) {
+    if (typeof canvas?.getContext !== 'function') throw Error('createRenderer needs a canvas. It makes the WebGL context itself');
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES) as WebGL2RenderingContext | null;
+    if (!gl) throw Error('Rendering requires WebGL 2, and a canvas without another kind of context');
+    // A context that was there before keeps the attributes that it was made with.
+    if (gl.getContextAttributes()?.preserveDrawingBuffer === false) {
+        throw Error('The canvas already has a WebGL context without preserveDrawingBuffer, which could lose the finished picture. Pass a canvas without a context');
+    }
+    if (!gl.getExtension('EXT_color_buffer_float')) throw Error('Rendering requires floating-point color buffers');
+    return gl;
+}
+
+/** The shaders' macros, with the one that turns on the debug view. */
+function resolveDefines({defines = {}, debugView}: RenderOptions): ShaderDefines {
+    for (const [view, macro] of Object.entries(DEBUG_VIEWS)) {
+        if (defines[macro] !== undefined && defines[macro] !== false) throw Error(`defines.${macro} is now debugView: '${view}'`);
+    }
+    if (debugView === undefined) return defines;
+    if (!Object.keys(DEBUG_VIEWS).includes(debugView)) throw Error(`debugView must be ${Object.keys(DEBUG_VIEWS).join(', ')}, received ${debugView}`);
+    return {...defines, [DEBUG_VIEWS[debugView]]: true};
+}
+
+/** Let the page react before the next step. Not every worker has animation frames, and a page in a hidden tab gets none, but timers go on. */
+const nextFrame = () => new Promise<void>(resolve => {
+    if (typeof requestAnimationFrame !== 'function') return void setTimeout(resolve);
+    const go = () => {
+        clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        resolve();
+    };
+    const timer = setTimeout(go, 100), frame = requestAnimationFrame(go);
+});
+
+/**
+ * Render a scene to a canvas. The picture has the size of the canvas, which has to stay the same until the render ends. With `region`
+ * or `stereo`, the canvas takes the size that they need.
+ */
+export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Renderer {
+    rejectOldNames(options, OLD_RENDERER);
+    const {
+        maxSamples: samples = 1024, minSamples = 64, noiseThreshold = 1, tileSize = 512, progressive = true, region, stereo,
+        minBounces, maxBounces, rayMarching, displayTransform, postShader, glslLibrary, onProgress, passes = [], onTile, exportEvery, onExport,
+    } = options;
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
-        throw Error(`samples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
+        throw Error(`maxSamples must be an integer from 1 to ${MAX_GLSL_INT}, received ${samples}`);
     }
-    const {samplesPerDraw: requested = 1} = options;
-    if (!Number.isSafeInteger(requested) || requested < 1) throw Error(`samplesPerDraw must be a positive integer, received ${requested}`);
-    const samplesPerTile = samples;
+    if (!Number.isSafeInteger(minSamples) || minSamples < 1) throw Error(`minSamples must be a positive integer, received ${minSamples}`);
+    if (!(noiseThreshold >= 0 && Number.isFinite(noiseThreshold))) throw Error(`noiseThreshold must be 0 or more, received ${noiseThreshold}`);
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
     if (exportEvery !== undefined && (!Number.isSafeInteger(exportEvery) || exportEvery < 1)) throw Error(`exportEvery must be a positive integer, received ${exportEvery}`);
     if (!exportEvery !== !onExport) throw Error('exportEvery and onExport need each other: one says how often to export, the other takes the passes');
     if (exportEvery && !passes.length) throw Error("exportEvery needs passes to export, such as passes: ['beauty']");
     if (exportEvery && onTile) throw Error('exportEvery and onTile cannot be combined, because onTile keeps no passes of the whole image');
+    const defines = resolveDefines(options), scene = resolveScene(options.scene);
 
-    if (!(noiseThreshold >= 0 && Number.isFinite(noiseThreshold))) throw Error(`noiseThreshold must be 0 or more, received ${noiseThreshold}`);
-    if (!Number.isSafeInteger(minSamples) || minSamples < 1) throw Error(`minSamples must be a positive integer, received ${minSamples}`);
     // With so few samples, no part could stop early.
     const least = leastSamples(minSamples), stopsEarly = noiseThreshold > 0 && samples > least;
     // Exports need the whole picture at once.
     const tileByTile = !progressive && !exportEvery;
 
-    const scene = defineScene(options.scene);
-    const samplesPerDraw = scene.fog || stopsEarly ? 1 : requested;
-    const plan = planPasses(passes, scene.aovs, {absent: absentLight(scene, options.glslLibrary), fits: count => canWriteImages(GL, count)});
+    if (region) checkRegion(region);
+    const size = region ?? (stereo && stereoSize(stereo));
+    const GL = getContext(canvas);
+    if (size && (canvas.width !== size.width || canvas.height !== size.height)) Object.assign(canvas, {width: size.width, height: size.height});
+    const plan = planPasses(passes, scene.aovs, {absent: absentLight(scene, glslLibrary), fits: count => canWriteImages(GL, count)});
     const {images, draws} = plan;
     const keep = onTile ? [] : images.filter(name => name !== 'beauty' || passes.includes('beauty'));
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     // Above its size limit, the browser quietly makes the drawing buffer smaller than the canvas, often with other proportions.
-    if (resolution.width < GL.canvas.width || resolution.height < GL.canvas.height) {
-        throw Error(`The canvas is ${GL.canvas.width}×${GL.canvas.height} pixels, but the browser only gave it a drawing buffer of ${resolution.width}×${resolution.height}. Use a smaller canvas.`);
+    if (resolution.width < canvas.width || resolution.height < canvas.height) {
+        throw Error(`The canvas is ${canvas.width}×${canvas.height} pixels, but the browser only gave it a drawing buffer of ${resolution.width}×${resolution.height}. Use a smaller canvas, or render the picture in regions.`);
     }
-    const shown = placeCanvas(resolution, options.region);
+    // What the canvas shows of the whole picture.
+    const shown: RenderRegion = region ?? {x: 0, y: 0, ...resolution, fullWidth: resolution.width, fullHeight: resolution.height};
     const fullResolution = {width: shown.fullWidth, height: shown.fullHeight};
-    if (stereo && options.printView) throw Error('Use either stereo or printView. stereo already renders every view');
-    const {camera, printView} = stereo ? placeStereo(stereo, scene.camera, fullResolution) : {camera: scene.camera, printView: options.printView};
+    const {camera, view: stereoView} = stereo ? placeStereo(stereo, scene.camera, fullResolution) : {camera: scene.camera, view: undefined};
     const buckets = renderBuckets(resolution, tileSize, shown, stopsEarly ? BLOCK_SIZE : 1);
     if (!buckets.length) throw Error('Invalid tile count');
     const {parts, largest} = planParts(resolution, buckets, tileByTile);
 
-    const totalSweeps = countSweeps(samplesPerTile, progressive, exportEvery);
     const resources = new GLResources(GL);
+    let SHADERS: Shaders;
     let draw: ReturnType<typeof makeDrawPass>;
     let view: ReturnType<typeof makeViewPass>;
     let blocks: ReturnType<typeof makeBlocksPass> | undefined;
@@ -198,14 +247,13 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         // The sky may read textures, so they come first.
         const firstUnit = FIRST_FREE_UNIT + draws[0].length - 1;
         const textures = loadTextures(resources, scene.textures, firstUnit);
-        const sky = readsPhoto(scene.environment, options.glslLibrary)
-            ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, options.glslLibrary, options.defines, textures) : undefined;
-        const lights = [...scene.lights ?? [], ...sky ? [] : findSkySuns(GL, scene, options.glslLibrary, options.defines, textures)];
-        const drawDefines = samplesPerDraw > 1 ? {MARCH_CHUNK, ...options.defines} : options.defines;
-        const SHADERS = makeShaders({...scene, lights}, {...bounceLimits, ...marchLimits}, options.presentation, options.glslLibrary, drawDefines, plan, sky?.light, stopsEarly ? BLOCK_SIZE : undefined);
+        const sky = readsPhoto(scene.environment, glslLibrary)
+            ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, glslLibrary, defines, textures) : undefined;
+        const lights = [...scene.lights, ...sky ? [] : findSkySuns(GL, scene, glslLibrary, defines, textures)];
+        SHADERS = makeShaders({...scene, lights}, {minBounces, maxBounces, ...rayMarching}, {displayTransform, postShader}, glslLibrary, defines, plan, sky?.light, stopsEarly ? BLOCK_SIZE : undefined);
         draw = makeDrawPass({
-            textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, printView, tileSize: buckets[0].size,
-            keepSweepHistory: !stopsEarly && totalSweeps > 1 && buckets.length > 1, draws, keep, blockSize: stopsEarly ? BLOCK_SIZE : undefined, tileByTile,
+            textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, stereo: stereoView, tileSize: buckets[0].size,
+            keepSweepHistory: !stopsEarly && buckets.length > 1 && !takesOneSweep(samples, progressive, exportEvery), draws, keep, blockSize: stopsEarly ? BLOCK_SIZE : undefined, tileByTile,
         });
         view = makeViewPass({resources, SHADERS, region: shown});
         if (stopsEarly) blocks = makeBlocksPass({resources, SHADERS, region: shown, tileSize: buckets[0].size, blockSize: BLOCK_SIZE, largest, keepsBeauty: !!exportEvery});
@@ -226,11 +274,10 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         throw error;
     }
 
-    const pacer = makeDrawPacer(samplesPerDraw);
-    const schedule = tileSamples(buckets, samplesPerTile, progressive, pacer.next, exportEvery);
+    const schedule = tileSamples(buckets, samples, progressive, exportEvery);
     // Each tile sample fences its GPU work. Once STEPS_IN_FLIGHT fences are pending, the next sample
     // waits for the oldest without blocking the page. The final fence marks the canvas ready.
-    const pending: {fence: WebGLSync; final: boolean; tileIndex: number; count: number; queued: number}[] = [];
+    const pending: {fence: WebGLSync; final: boolean; count: number; queued: number}[] = [];
     // Samples per pixel in each tile's last finished sweep.
     const finished = buckets.map(() => 0);
     let submittedFinal = false;
@@ -239,6 +286,9 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     let exporting: 'no' | 'due' | 'busy' = 'no';
     let exportFailure: {error: unknown} | undefined;
     let disposed = false;
+    let rendering: Promise<RenderPasses> | undefined;
+    // Whether render() has got to the end.
+    let rendered = false;
 
     const adaptive = blocks && makeAdaptiveRender({
         draw, view, blocks, buckets, parts, canvas: resolution, corner: shown,
@@ -246,22 +296,29 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     });
     // Whether nothing can be queued until the noise of the last round is known.
     let measuring = false;
+    let reported = 0;
+
+    function report({done, sweeps}: RenderProgress) {
+        reported = done;
+        onProgress?.({done, sweeps});
+    }
 
     function submitAdaptive({steps, progress}: NonNullable<typeof adaptive>) {
         const step = steps.next();
         if (step.done) {
             submittedFinal = true;
+            // The last look at the noise can end the render earlier than expected.
+            if (reported < 1) report(progress);
             return;
         }
         const {work, waits, exports, finishedTile} = step.value;
         const fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (!fence) throw Error('Could not fence the draw');
-        pending.push({fence, final: false, tileIndex: 0, count: work, queued: performance.now()});
+        pending.push({fence, final: false, count: work, queued: performance.now()});
         GL.flush();
         measuring = !!waits;
         if (exports) exporting = 'due';
-        const {round, part, start, end, done} = progress;
-        onProgress?.({sample: end, samplesPerTile, tileIndex: part, tileCount: parts.length, sweep: round, totalSweeps: round, sweepStart: start, sweepEnd: end, done});
+        report(progress);
         if (finishedTile !== undefined && !disposed) handOver(finishedTile, (image, area) => draw.readBlocks(image, area));
     }
 
@@ -296,11 +353,11 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
     function submit() {
         const step = schedule.next();
         if (step.done) throw Error('Render schedule ended without a completed GPU fence');
-        const {bucket, present, sample, count, tileIndex, sweep, sweepStart, sweepEnd, final} = step.value;
-        const tileTexture = draw.execute({...step.value, saveHistory: step.value.saveHistory || (keep.length > 0 && present)});
+        const {bucket, present, sample, tileIndex, first, restoreHistory, saveHistory, taken, final} = step.value;
+        const tileTexture = draw.execute({bucket, sample, restoreHistory, saveHistory: saveHistory || (keep.length > 0 && present)});
         if (present) {
             finished[tileIndex] = sample;
-            if (sweep === 1 && tileIndex === 0) {
+            if (first && tileIndex === 0) {
                 GL.clearColor(0, 0, 0, 1);
                 GL.clear(GL.COLOR_BUFFER_BIT);
             }
@@ -308,16 +365,16 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         }
         const fence = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (!fence) throw Error('Could not fence tile draw');
-        pending.push({fence, final, tileIndex, count, queued: performance.now()});
+        pending.push({fence, final, count: 1, queued: performance.now()});
         submittedFinal = final;
         if (exportEvery && present && tileIndex === buckets.length - 1 && (final || sample % exportEvery === 0)) exporting = 'due';
         GL.flush();
-        const done = ((sweepStart - 1) * buckets.length + (sweepEnd - sweepStart + 1) * tileIndex + sample - sweepStart + 1) / (samplesPerTile * buckets.length);
-        onProgress?.({sample, samplesPerTile, tileIndex, tileCount: buckets.length, sweep, totalSweeps, sweepStart, sweepEnd, done});
-        if (onTile && !disposed && sample === samplesPerTile) handOver(tileIndex, (image, {width, height}) => draw.readTile(image, width, height));
+        report({done: taken / (samples * buckets.length), sweeps: Math.floor(taken / buckets.length)});
+        if (onTile && !disposed && sample === samples) handOver(tileIndex, (image, {width, height}) => draw.readTile(image, width, height));
     }
 
     function assertUsable() {
+        if (rendered) throw Error('render() has finished and cleaned up. It returns the passes, as in const {beauty} = await renderer.render()');
         if (disposed) throw Error('Renderer has been disposed');
         if (GL.isContextLost()) {
             throw Error('WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.');
@@ -341,7 +398,11 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         assertUsable();
         if (onTile) throw Error('Nothing to read. onTile takes the passes as each tile finishes, so none are kept');
         if (!keep.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
-        const area = resolveRegion('readPasses', shown, region);
+        return collect(resolveRegion('readPasses', shown, region));
+    }
+
+    /** What has been kept for one region. Without any passes, only which samples it has. */
+    function collect(area: PassRegion): RenderPasses {
         const tiles = buckets.flatMap((bucket, i) => {
             const left = shown.x + bucket.x, bottom = shown.y + bucket.y;
             const x = Math.max(area.x, left), y = Math.max(area.y, bottom);
@@ -349,7 +410,7 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
             const height = Math.min(area.y + area.height, bottom + bucket.size) - y;
             return width > 0 && height > 0 ? [{x, y, width, height, samples: reached(i)}] : [];
         });
-        const collected = collectPasses(plan, image => draw.readKept(image, onCanvas(area)));
+        const collected = keep.length ? collectPasses(plan, image => draw.readKept(image, onCanvas(area))) : {aovs: {}};
         assertNoError('read the passes');
         // Tiles that stopped early are done, but one without samples isn't.
         const counts = tiles.map(tile => tile.samples), samples = adaptive && !counts.includes(0) ? Math.max(...counts) : Math.min(...counts);
@@ -373,50 +434,79 @@ export function createRenderer(GL: WebGL2RenderingContext, options: RenderOption
         }
     }
 
+    function step() {
+        assertUsable();
+        if (captureReady) return true;
+        if (exportFailure) throw exportFailure.error;
+        if (exporting === 'busy') return false;
+        const finishedDraws: typeof pending = [];
+        while (pending.length) {
+            const {fence, final} = pending[0];
+            const status = GL.clientWaitSync(fence, 0, 0);
+            if (status === GL.TIMEOUT_EXPIRED) break;
+            if (status !== GL.ALREADY_SIGNALED && status !== GL.CONDITION_SATISFIED) {
+                throw Error(final ? 'Could not verify final canvas draw' : 'Could not verify tile draw');
+            }
+            GL.deleteSync(fence);
+            finishedDraws.push(pending.shift()!);
+        }
+        adaptive?.pacer.finished(finishedDraws, performance.now());
+        if (!pending.length) measuring = false;
+        if (exporting === 'due' && !pending.length) runExport();
+        // A callback may dispose the renderer.
+        while (!disposed && !submittedFinal && !measuring && exporting === 'no' && pending.length < STEPS_IN_FLIGHT) {
+            if (adaptive) submitAdaptive(adaptive);
+            else submit();
+        }
+        captureReady = !disposed && submittedFinal && exporting === 'no' && !pending.length;
+        return captureReady;
+    }
+
+    /** Show a picture once render() has freed everything. This takes the shaders that turn light into display color again, just for that. */
+    function showAfterwards(beauty: Float32Array, area: PassRegion) {
+        if (area.width !== shown.width || area.height !== shown.height) throw Error('present: after render(), pass the light of the whole canvas');
+        if (GL.isContextLost() || !hasInitialSize()) throw Error('present: the canvas has lost the picture, or has another size now');
+        const own = new GLResources(GL);
+        try {
+            makeViewPass({resources: own, SHADERS, region: shown}).showBeauty(beauty, onCanvas(area), buckets);
+        } finally {
+            own.dispose();
+        }
+    }
+
+    async function renderToEnd() {
+        try {
+            while (!step()) {
+                await nextFrame();
+                if (disposed) throw Error('dispose() stopped the render');
+            }
+            const passes = collect(resolveRegion('render', shown));
+            rendered = true;
+            return passes;
+        } finally {
+            dispose();
+        }
+    }
+
     return {
         renders: countRenders(plan),
+        render: () => rendering ??= renderToEnd(),
+        step,
         readPasses,
         readNoise() {
             return adaptive && {blockSize: BLOCK_SIZE, columns: adaptive.grid.width, rows: adaptive.grid.height, samples: adaptive.samples.slice(), noise: adaptive.noise.slice()};
         },
         present(beauty, region) {
-            assertUsable();
+            if (!rendered) assertUsable();
             const area = resolveRegion('present', shown, region);
             const expected = area.width * area.height * 4;
             if (!(beauty instanceof Float32Array) || beauty.length !== expected) {
                 throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${beauty?.length}`);
             }
-            view.showBeauty(beauty, onCanvas(area), buckets);
+            if (rendered) showAfterwards(beauty, area);
+            else view.showBeauty(beauty, onCanvas(area), buckets);
             adaptive?.cover();
             assertNoError('present the picture');
-        },
-        step(): boolean {
-            assertUsable();
-            if (captureReady) return true;
-            if (exportFailure) throw exportFailure.error;
-            if (exporting === 'busy') return false;
-            const finishedDraws: typeof pending = [];
-            while (pending.length) {
-                const {fence, final} = pending[0];
-                const status = GL.clientWaitSync(fence, 0, 0);
-                if (status === GL.TIMEOUT_EXPIRED) break;
-                if (status !== GL.ALREADY_SIGNALED && status !== GL.CONDITION_SATISFIED) {
-                    throw Error(final ? 'Could not verify final canvas draw' : 'Could not verify tile draw');
-                }
-                GL.deleteSync(fence);
-                finishedDraws.push(pending.shift()!);
-            }
-            pacer.finished(finishedDraws, performance.now());
-            adaptive?.pacer.finished(finishedDraws, performance.now());
-            if (!pending.length) measuring = false;
-            if (exporting === 'due' && !pending.length) runExport();
-            // A callback may dispose the renderer.
-            while (!disposed && !submittedFinal && !measuring && exporting === 'no' && pending.length < STEPS_IN_FLIGHT) {
-                if (adaptive) submitAdaptive(adaptive);
-                else submit();
-            }
-            captureReady = !disposed && submittedFinal && exporting === 'no' && !pending.length;
-            return captureReady;
         },
         dispose,
     };

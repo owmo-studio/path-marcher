@@ -15,11 +15,11 @@ description: Materials rendered on the same shader ball under the same lights, w
 
 Material getMaterial(Hit hit) {
     if (hit.matID.x == 1.0) return gold(hit);
-    return newMaterial(hit.matID);
+    return newMaterial();
 }
 </glsl>
     <p>Oil paint also displaces the surface, so its code includes a second function for <code>map</code>.</p>
-    <p>The shader ball is about 2 units wide. For much larger or smaller shapes, scale the patterns, <code>subsurfaceRadius</code>, <code>absorptionCoefficient</code> and <code>cloudiness</code> accordingly.</p>
+    <p>The shader ball is about 2 units wide. For much larger or smaller shapes, scale the patterns, <code>subsurfaceRadius</code>, <code>absorption</code> and <code>cloudiness</code> accordingly.</p>
 </section>
 
 <studies>

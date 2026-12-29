@@ -8,21 +8,16 @@ export interface RenderRegion extends PassRegion {
     fullHeight: number;
 }
 
-/** What the canvas shows: a region of a larger picture, or without one the whole picture. */
-export function placeCanvas({width, height}: RenderSize, region: RenderRegion = {x: 0, y: 0, width, height, fullWidth: width, fullHeight: height}): RenderRegion {
-    const {x, y, width: across, height: up, fullWidth, fullHeight} = region;
-    if (![x, y, across, up, fullWidth, fullHeight].every(Number.isSafeInteger) || x < 0 || y < 0 || across < 1 || up < 1 || x + across > fullWidth || y + up > fullHeight) {
-        throw Error(`region: ${across} × ${up} pixels at ${x}, ${y} don't fit in a picture of ${fullWidth} × ${fullHeight}. All six need whole numbers`);
+/** Stop at a region that doesn't fit into its picture. */
+export function checkRegion({x, y, width, height, fullWidth, fullHeight}: RenderRegion) {
+    if (![x, y, width, height, fullWidth, fullHeight].every(Number.isSafeInteger) || x < 0 || y < 0 || width < 1 || height < 1 || x + width > fullWidth || y + height > fullHeight) {
+        throw Error(`region: ${width} × ${height} pixels at ${x}, ${y} don't fit in a picture of ${fullWidth} × ${fullHeight}. All six need whole numbers`);
     }
-    if (across !== width || up !== height) {
-        throw Error(`region is ${across} × ${up} pixels, but the canvas is ${width} × ${height}. Give the canvas the width and height of the region`);
-    }
-    return {x, y, width, height, fullWidth, fullHeight};
 }
 
 /**
- * Divide a picture into columns × rows regions, from the lower left to the right and then up. Give the canvas the width and height of
- * a region and pass it to the renderer as `region`. They don't depend on each other, so they can be rendered in any order and on
+ * Divide a picture into columns × rows regions, from the lower left to the right and then up. Pass one to the renderer as `region`,
+ * and the canvas takes its size. They don't depend on each other, so they can be rendered in any order and on
  * different computers. Where the size doesn't divide evenly, some are a pixel larger than others.
  */
 export function listRegions({width, height}: RenderSize, columns: number, rows: number): RenderRegion[] {

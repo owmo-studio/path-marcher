@@ -1,5 +1,5 @@
 // Render a scene in the browser and measure it. Everything here works on the light itself, before any display curve.
-import {CONTEXT_ATTRIBUTES, createRenderer as current} from '../dist/path-marcher.js';
+import {createRenderer as current} from '../dist/path-marcher.js';
 import {film} from '../docs/scenes/film.js';
 
 // The renderer finds light in two ways: ordinary bounces, and checks or aimed bounces toward the lamps. Without the
@@ -35,28 +35,27 @@ export async function render({scene, width, height, options = {}}, samples, {at 
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
-    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    // The renderer takes over this context.
+    const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'});
     if (!gl) throw Error('WebGL context lost');
     if (!checks) withoutChecks(gl);
     if (skip) startAfter(gl, skip);
     const wanted = new Set(at), frames = {};
     const before = performance.now();
-    const renderer = createRenderer(gl, {
+    const renderer = createRenderer(canvas, {
         // Every pixel needs all samples, because the noise of two halves is compared.
-        scene, samples, noiseThreshold: 0, passes: ['beauty'], tileSize: Math.max(canvas.width, canvas.height), presentation: {displayTransform: film},
+        scene, maxSamples: samples, noiseThreshold: 0, passes: ['beauty'], tileSize: Math.max(canvas.width, canvas.height), displayTransform: film,
+        ...at.length && {exportEvery: Math.min(...at), onExport: ({samples, beauty}) => { if (wanted.delete(samples)) frames[samples] = beauty; }},
         ...options, ...more,
-        onProgress: ({sample, tileIndex, tileCount}) => { if (tileIndex === tileCount - 1 && wanted.delete(sample)) frames[sample] = renderer.readPasses().beauty; },
     });
     const start = performance.now();
     try {
-        while (!renderer.step()) await new Promise(resolve => setTimeout(resolve, 0));
-        const passes = more.onTile ? {} : renderer.readPasses(), url = canvas.toDataURL('image/png');
+        const passes = await renderer.render(), url = canvas.toDataURL('image/png');
         // A lost context leaves an empty canvas behind instead of an error.
         if (gl.isContextLost()) throw Error('WebGL context lost');
         return {passes, light: passes.beauty, frames, url, width: canvas.width, height: canvas.height,
             setup: (start - before) / 1000, seconds: (performance.now() - start) / 1000};
     } finally {
-        renderer.dispose();
         gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
 }
@@ -137,7 +136,7 @@ export const invalid = light => light.reduce((count, value, i) => count + !(Numb
 /** The share of pixels where a ray used up its steps. The debug view paints those pink, and leaves every other pixel as it is. */
 export async function exhausted(picture, samples = 8) {
     const {light} = await render(picture, samples);
-    const {light: painted} = await render({...picture, options: {...picture.options, defines: {...picture.options?.defines, DEBUG_DRAW_EXHAUSTED: true}}}, samples);
+    const {light: painted} = await render({...picture, options: {...picture.options, debugView: 'exhausted'}}, samples);
     let count = 0;
     for (let i = 0; i < light.length; i += 4) count += Math.abs(light[i + 1] - painted[i + 1]) + Math.abs(light[i] - painted[i]) > 1e-3;
     return count / (light.length / 4);
@@ -167,10 +166,10 @@ export async function sameInTiles(picture, samples = 8) {
 
 const LIGHT_PASSES = ['background', 'emission', 'volume', 'diffuse', 'specular', 'transmission'];
 
-/** Several samples per draw, the scene's bounds and all passes must leave the picture as it is, and the light passes must add up to it. */
+/** The scene's bounds and all passes must leave the picture as it is, and the light passes must add up to it. */
 export async function sameWithSettings({bounds, ...picture}, usual, samples) {
     const {scene} = picture;
-    const other = await render({...picture, scene: {...scene, ...bounds && {bounds}}}, samples, {at: [samples / 2], samplesPerDraw: 8, passes: ['beauty', 'albedo', 'alpha', 'normal', 'averageDepth', ...LIGHT_PASSES]});
+    const other = await render({...picture, scene: {...scene, ...bounds && {bounds}}}, samples, {at: [samples / 2], passes: ['beauty', 'albedo', 'alpha', 'normal', 'averageDepth', ...LIGHT_PASSES]});
     const {light, passes} = other, parts = LIGHT_PASSES.filter(name => passes[name]);
     let apart = 0, changed = 0, wrong = 0;
     for (let i = 0; i < light.length; i++) if (i % 4 < 3) {
@@ -207,7 +206,7 @@ export async function check({bounds, ...picture}, {samples = 256, scale = 1, whi
         settings: await sameWithSettings({...small, bounds}, await render(small, few, {at: [few / 2]}), few),
     };
     if (white) {
-        const room = await render(white, samples / 2, {at: [samples / 4], scale, bounceLimits: {maxSurfaceHits: 512}});
+        const room = await render(white, samples / 2, {at: [samples / 4], scale, maxBounces: 512});
         const even = average(room, samples / 4).map(block => ({...block, mean: 1, variance: 0}));
         result.white = {...compare(average(room, samples / 4), even), url: room.url};
     }

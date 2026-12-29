@@ -68,11 +68,8 @@ export declare function makeAdaptiveRender({ draw, view, blocks, canvas, corner,
         }[], now: number): void;
     };
     progress: {
-        round: number;
-        part: number;
-        start: number;
-        end: number;
         done: number;
+        sweeps: number;
     };
     reached: (tile: number) => number;
     samples: Int32Array<ArrayBuffer>;

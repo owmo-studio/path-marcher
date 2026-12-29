@@ -78,23 +78,20 @@
 
 <section id="divide">
     <h2>Render a region</h2>
-    <p><code>listRegions</code> divides an image into columns and rows. Give the canvas the size of one region, and pass that region to the renderer.</p>
-    <div class="code"><pre>import {CONTEXT_ATTRIBUTES, createRenderer, listRegions} from '@owmo/path-marcher';
+    <p><code>listRegions</code> divides an image into columns and rows. Pass one of them to the renderer, and the canvas takes its size.</p>
+    <div class="code"><pre>import {createRenderer, listRegions} from '@owmo/path-marcher';
 
 const regions = listRegions({width: 16000, height: 16000}, 2, 2);
 const region = regions[1]; <i>// the lower right quarter</i>
 
-canvas.width = region.width;
-canvas.height = region.height;
-const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
-const renderer = createRenderer(gl, {scene, samples: 1024, region});</pre></div>
+await createRenderer(canvas, {scene, region}).render();</pre></div>
     <p>The list starts at the bottom left and goes to the right, then up. For 2 × 2 regions, the order is bottom left, bottom right, top left, top right.</p>
     <p>The camera and the noise follow the whole image, so the edges line up. Keep the scene and all other settings the same for every region. Without <code>region</code>, the canvas shows the whole image.</p>
     <p>Each region decides for itself <a href="clean-images.html#noise-threshold">where it is clean</a>. Pixels near its edges can therefore have a few more or fewer samples than in one full render, which isn’t visible. If the joined image has to match a full render exactly, set <code>noiseThreshold</code> to 0.</p>
     <p>To render one detail, write the region yourself, in whole pixels:</p>
     <div class="code"><pre>const region = {
     x: 9000, y: 4000,                    <i>// its lower left corner in the image</i>
-    width: 1200, height: 800,            <i>// its size, the same as the canvas</i>
+    width: 1200, height: 800,            <i>// its size</i>
     fullWidth: 16000, fullHeight: 16000, <i>// the size of the whole image</i>
 };</pre></div>
 </section>
@@ -105,7 +102,7 @@ const renderer = createRenderer(gl, {scene, samples: 1024, region});</pre></div>
     <div class="code"><pre>const image = {width: 16000, height: 16000};
 const number = new URLSearchParams(location.search).get('region');
 const region = number ? listRegions(image, 2, 2)[number - 1] : undefined;
-const {width, height} = region ?? image; <i>// the size of the canvas</i></pre></div>
+Object.assign(canvas, image);            <i>// the size without a region</i></pre></div>
     <div class="code"><pre>http://localhost:5173/?region=2</pre></div>
     <p>For a render queue, submit one job for each region. Give each job its own URL and output folder, and the width and height of its region.</p>
 </section>
@@ -120,30 +117,26 @@ const {width, height} = region ?? image; <i>// the size of the canvas</i></pre><
 
 <section id="region-passes">
     <h2>Join render passes</h2>
-    <p>With <code>region</code>, <code>onTile</code> and <code>readPasses()</code> return positions in the whole image. One <a href="passes.html#exr">EXR file</a> can therefore collect all regions if the same page renders them in turn:</p>
+    <p>With <code>region</code>, <code>onTile</code> and <code>render()</code> give positions in the whole image. One <a href="passes.html#exr">EXR file</a> can therefore collect all regions if the same page renders them in turn:</p>
     <div class="code"><pre>import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
 
 const file = createPassFile({width: 16000, height: 16000});
 for (const region of listRegions({width: 16000, height: 16000}, 2, 2)) {
-    canvas.width = region.width;
-    canvas.height = region.height;
-    const renderer = createRenderer(gl, {
-        scene, samples: 1024, region, progressive: false,
+    const renderer = createRenderer(canvas, {
+        scene, region, progressive: false,
         passes: ['beauty'], onTile: tile =&gt; file.add(tile),
     });
-    while (!renderer.step()) await new Promise(requestAnimationFrame);
-    renderer.dispose();
+    await renderer.render();
 }
 downloadFile(await file.finish(), 'image.exr');</pre></div>
 </section>
 
 <section id="region-effects">
     <h2>Display effects</h2>
-    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, add <code>uRegionCorner</code> and divide by <code>uFullSize</code>. This also works without regions.</p>
+    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
     <div class="code"><pre>vec3 displayTransform(vec4 hdr) {
-    vec2 place = (uRegionCorner + gl_FragCoord.xy) / uFullSize; <i>// 0 to 1</i>
     vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));
-    return color * (1.0 - 0.5 * length(place - 0.5));
+    return color * (1.0 - 0.5 * length(placeInImage() - 0.5));
 }</pre></div>
     <p>Effects that read neighboring pixels, such as a glow, can’t see past the edge of a region and leave a seam. Apply them to the joined image.</p>
 </section>
@@ -153,9 +146,9 @@ downloadFile(await file.finish(), 'image.exr');</pre></div>
     <p>Give the engine the size of the region, and pass the region to <code>attachToEngine</code>:</p>
     <div class="code"><pre>await engine.init({
     renderMethod: 'offline', samples: Infinity, seed: '002',
-    fitMode: 'exact', width, height, devicePixelRatio: 1,
+    fitMode: 'exact', width: region.width, height: region.height, devicePixelRatio: 1,
 });
-attachToEngine(engine, createScene, {samples: 1024, region});</pre></div>
+attachToEngine(engine, createScene, {region});</pre></div>
     <p>Two things have to be the same for every region:</p>
     <div class="scroll"><table>
         <tbody>

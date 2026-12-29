@@ -1,6 +1,6 @@
 import {GLResources} from '../ts/gl-resources';
 import {createRenderer} from '../ts/renderer';
-import {defineScene, type Scene} from '../ts/scene';
+import {resolveScene, type Scene} from '../ts/scene';
 import {makeShaders} from '../ts/shaders';
 import {findSkySuns} from '../ts/sky-suns';
 import {loadTextures, type SceneTexture, type SceneTextures, type TextureFormat} from '../ts/textures';
@@ -41,15 +41,15 @@ function testFormats(gl: WebGL2RenderingContext) {
             const pixels = draw(gl, {
                 textures: {data: {data: half ? new Float32Array(values) : new Uint8Array(values), width, height, depth, format, filter: 'nearest'}},
                 map: `SDF map(vec3 q) { vec4 v = ${at}; return SDF(v.w, v.xyz); }`,
-                surfaceMaterial: `Material getMaterial(Hit hit) {
+                getMaterial: `Material getMaterial(Hit hit) {
                     vec3 q = hit.point;
-                    Material mat = newMaterial(hit.matID);
+                    Material mat = newMaterial();
                     mat.emission = ${at}.xyz;
                     mat.ior = ${at}.w;
                     return mat;
                 }`,
                 environment: `vec3 environment(vec3 q) { return ${at}.xyz; }`,
-                nextCutFace: `vec4 nextCutFace(vec3 q, vec3 direction) { return ${at}; }`,
+                nextCellWall: `vec4 nextCellWall(vec3 q, vec3 direction) { return ${at}; }`,
                 surfaceNormal: `vec3 surfaceNormal(vec3 q) { return ${at}.xyz; }`,
             }, `
                 void main() {
@@ -61,7 +61,7 @@ function testFormats(gl: WebGL2RenderingContext) {
                     out_rgba = pixel.y % 5 == 0 ? vec4(sdf.matID, sdf.dist)
                         : pixel.y % 5 == 1 ? vec4(mat.emission, mat.ior)
                         : pixel.y % 5 == 2 ? vec4(environment(q), sdf.dist)
-                        : pixel.y % 5 == 3 ? nextCutFace(q, vec3(1))
+                        : pixel.y % 5 == 3 ? nextCellWall(q, vec3(1))
                         : vec4(surfaceNormal(q), sdf.dist);
                 }`);
             for (let i = 0; i < pixels.length / 4; i++) {
@@ -102,7 +102,7 @@ function testSky(gl: WebGL2RenderingContext) {
     // A sky seen from below: a small bright patch in an even one.
     const size = 64, sky = new Float32Array(size * size).fill(0.5);
     for (const y of [47, 48]) for (const x of [15, 16]) sky[y * size + x] = 400;
-    const scene = defineScene({
+    const scene = resolveScene({
         environment: 'vec3 environment(vec3 d) { return vec3(d.z > 0.0 ? texture(sky, d.xy * 0.5 + 0.5).r : 0.5); }',
         textures: {sky: {data: sky, width: size, height: size, format: 'r16f'}},
     });
@@ -154,17 +154,17 @@ function testBackground(gl: WebGL2RenderingContext) {
         if (isCameraRay) return vec3(3.0, 2.0, 1.0);
         return dot(d, vec3(0.0, 1.0, 0.0)) > 0.99 ? vec3(400.0) : vec3(0.5);
     }`;
-    const suns = findSkySuns(gl, defineScene({environment}));
+    const suns = findSkySuns(gl, resolveScene({environment}));
     if (suns.length !== 1 || suns[0].direction[1] < 0.99) throw Error(`Expected the sun behind the background, found ${JSON.stringify(suns)}`);
     const mirror = `Material getMaterial(Hit hit) {
-        Material mat = newMaterial(hit.matID);
+        Material mat = newMaterial(); mat.ior = 1.0;
         mat.albedo = vec3(1.0);
         mat.metallic = 1.0;
         mat.roughness = 0.0;
         return mat;
     }`;
     for (const lights of [[], [{type: 'sun', direction: [0, 1, 0], angle: 16}]] as Scene['lights'][]) {
-        const pixels = draw(gl, {map: SPHERE, surfaceMaterial: mirror, environment, lights}, `void main() {
+        const pixels = draw(gl, {map: SPHERE, getMaterial: mirror, environment, lights}, `void main() {
             startSobol(uvec2(gl_FragCoord.xy), 0u);
             out_rgba = pathTrace(vec3(vTexcoord.x < 0.5 ? 0.0 : 4.0, 0.0, 4.0), vec3(0.0, 0.0, -1.0));
         }`);
@@ -229,7 +229,7 @@ function testErrors(gl: WebGL2RenderingContext) {
     for (const [textures, pattern] of cases) {
         let message = 'no error';
         try {
-            createRenderer(gl, {samples: 1, scene: {textures}}).dispose();
+            createRenderer(gl.canvas, {maxSamples: 1, scene: {textures}}).dispose();
         } catch (error) {
             message = error instanceof Error ? error.message : String(error);
         }

@@ -7,7 +7,7 @@ export async function testStepsInFlight(gl: WebGL2RenderingContext) {
     const tiles = Math.ceil(width / 16) * Math.ceil(height / 16);
     const render = async (drain: boolean) => {
         let issued = 0, most = 0;
-        const renderer = createRenderer(gl, {samples: 6, tileSize: 16, onProgress: () => issued++});
+        const renderer = createRenderer(gl.canvas, {maxSamples: 6, tileSize: 16, onProgress: () => issued++});
         try {
             const deadline = performance.now() + 60_000;
             for (;;) {
@@ -36,10 +36,10 @@ export async function testStepsInFlight(gl: WebGL2RenderingContext) {
     if (!queued.every((v, i) => v === drained[i])) throw Error('Queueing changed the image');
 
     // Fewer samples than queue slots, then disposal with work still pending.
-    const short = createRenderer(gl, {samples: 1, tileSize: Math.max(width, height)});
+    const short = createRenderer(gl.canvas, {maxSamples: 1, tileSize: Math.max(width, height)});
     await completeRender(short);
     short.dispose();
-    const abandoned = createRenderer(gl, {samples: 6, tileSize: 16});
+    const abandoned = createRenderer(gl.canvas, {maxSamples: 6, tileSize: 16});
     abandoned.step();
     abandoned.dispose();
     if (gl.getError() !== gl.NO_ERROR) throw Error('Disposing with queued samples raised a WebGL error');

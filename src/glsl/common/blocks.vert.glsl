@@ -12,7 +12,7 @@ flat out int blockSamples;
 void main() {
     if (uWholeTile) {
         gl_Position = vec4(aBlock.xy, 0.0, 1.0);
-        blockShift = uRegionCorner + aBlock.zw;
+        blockShift = uCanvasCorner + aBlock.zw;
         blockSamples = 0;
         return;
     }
@@ -21,6 +21,6 @@ void main() {
     float across = float(uSlotsAcross);
     gl_Position = vec4((corner + 0.5) / across * 2.0 - 1.0, 0.0, 1.0);
     gl_PointSize = float(BLOCK_SIZE);
-    blockShift = uRegionCorner + (aBlock.yz - corner) * float(BLOCK_SIZE);
+    blockShift = uCanvasCorner + (aBlock.yz - corner) * float(BLOCK_SIZE);
     blockSamples = int(aBlock.w);
 }

@@ -1,9 +1,9 @@
-var Re = Object.defineProperty;
-var Ie = (e, t, i) => t in e ? Re(e, t, { enumerable: !0, configurable: !0, writable: !0, value: i }) : e[t] = i;
-var se = (e, t, i) => Ie(e, typeof t != "symbol" ? t + "" : t, i);
-class H1 {
+var $e = Object.defineProperty;
+var Ve = (e, t, i) => t in e ? $e(e, t, { enumerable: !0, configurable: !0, writable: !0, value: i }) : e[t] = i;
+var ge = (e, t, i) => Ve(e, typeof t != "symbol" ? t + "" : t, i);
+class B1 {
   constructor(t) {
-    se(this, "releases", []);
+    ge(this, "releases", []);
     this.gl = t;
   }
   own(t, i, n) {
@@ -34,95 +34,130 @@ class H1 {
     this.releases.length = 0;
   }
 }
-const Fe = 4, De = 64, N1 = 2147483647;
-function K1(e, t) {
-  if (!Number.isSafeInteger(t) || t < 1 || t > N1)
-    throw Error(`${e} must be an integer from 1 to ${N1}, received ${t}`);
+const M1 = 2147483647;
+function ne(e, t) {
+  if (!Number.isSafeInteger(t) || t < 1 || t > M1)
+    throw Error(`${e} must be an integer from 1 to ${M1}, received ${t}`);
   return t;
 }
-function Ce(e = {}) {
-  return {
-    rouletteDepth: K1("bounceLimits.rouletteDepth", e.rouletteDepth ?? Fe),
-    maxSurfaceHits: K1("bounceLimits.maxSurfaceHits", e.maxSurfaceHits ?? De)
-  };
+function Xe({ minBounces: e = 4, maxBounces: t = 64 } = {}) {
+  return { minBounces: ne("minBounces", e), maxBounces: ne("maxBounces", t) };
 }
-const ge = 50, Ne = 35, Oe = 14, Ue = 3.2, $1 = {
+const Ke = Object.freeze({
+  preserveDrawingBuffer: !0,
+  antialias: !1,
+  depth: !1,
+  stencil: !1,
+  powerPreference: "high-performance"
+}), Ye = {
+  samples: "is now maxSamples",
+  bounceLimits: "is gone. bounceLimits.rouletteDepth is now minBounces, and bounceLimits.maxSurfaceHits is now maxBounces",
+  marchLimits: "is now rayMarching",
+  presentation: "is gone. Pass displayTransform and postShader without it, next to the other settings",
+  printView: "is gone. stereo renders all views at once",
+  samplesPerDraw: "is gone, because noiseThreshold saves more time. Leave it out"
+}, qe = { surfaceMaterial: "is now getMaterial", nextCutFace: "is now nextCellWall, and so is its GLSL function" }, je = { cutFaceReach: "is now cellWallReach" }, Ze = { width: "is now printWidth", height: "is now printHeight" }, Qe = { radiance: "is now emission" }, Je = {
+  center: "is now position",
+  u: "is gone. A panel has a position, a lookAt, a width and a height",
+  v: "is gone. A panel has a position, a lookAt, a width and a height"
+}, e3 = { direction: "is gone. Set lookAt to a point that the spot shines at", angle: "is now spread" };
+function H1(e, t, i = "") {
+  for (const [n, r] of Object.entries(t))
+    if ((e == null ? void 0 : e[n]) !== void 0) throw Error(`${i}${n} ${r}`);
+}
+const Se = {
+  specularTint: "specularTint is now specularColor",
+  absorptionCoefficient: "absorptionCoefficient is now absorption. transmissionColor sets the tint, which albedo used to do",
+  newMaterial: "newMaterial() takes no material ID",
+  getMaterial: "getMaterial needs the form Material getMaterial(Hit hit)",
+  matID: "A Material has no matID. Use hit.matID",
+  nextCutFace: "nextCutFace is now nextCellWall",
+  CUT_FACE_REACH: "CUT_FACE_REACH is now CELL_WALL_REACH",
+  MAX_SURFACE_HITS: "MAX_SURFACE_HITS is now MAX_BOUNCES",
+  uRegionCorner: "placeInImage() gives the place in the picture, without uRegionCorner and uFullSize",
+  uFullSize: "placeInImage() gives the place in the picture, without uRegionCorner and uFullSize"
+};
+function n3(e, t) {
+  const i = new Set(Array.from(t.matchAll(/'(\w+)'/g), ([, n]) => n));
+  return i.has("nextCellWall") && /\bnextCutFace\b/.test(e) && i.add("nextCutFace"), Object.keys(Se).filter((n) => i.has(n)).map((n) => Se[n]);
+}
+const Re = 50, t3 = 35, i3 = 14, a3 = 3.2, Z1 = {
   go: { columns: 11, rows: 6, width: 4092, height: 4092, aspect: 0.5625 },
   portrait: { columns: 8, rows: 6, width: 3360, height: 3360, aspect: 0.75 }
-}, ee = (e) => Number.isFinite(e) && e > 0;
-function Me({ mechanicalPitch: e, opticalPitch: t, viewingAngle: i = ge, views: n, ...o }) {
-  if (e === void 0 && t === void 0) throw Error("stereo needs a mechanicalPitch, the LPI of the lens sheet, or an opticalPitch from a pitch test");
-  const { width: s, height: a, dpi: r, viewingDistance: h } = o;
-  for (const [u, c] of Object.entries({ width: s, height: a, dpi: r, viewingDistance: h, mechanicalPitch: e, opticalPitch: t }))
-    if (!ee(c) && !(c === void 0 && u.endsWith("Pitch"))) throw Error(`stereo.${u} must be above 0, received ${c}`);
+}, ce = (e) => Number.isFinite(e) && e > 0;
+function r3({ mechanicalPitch: e, opticalPitch: t, viewingAngle: i = Re, views: n, ...r }) {
+  if (H1(r, Ze, "stereo."), e === void 0 && t === void 0) throw Error("stereo needs a mechanicalPitch, the LPI of the lens sheet, or an opticalPitch from a pitch test");
+  const { printWidth: s, printHeight: a, dpi: o, viewingDistance: f } = r;
+  for (const [m, l] of Object.entries({ printWidth: s, printHeight: a, dpi: o, viewingDistance: f, mechanicalPitch: e, opticalPitch: t }))
+    if (!ce(l) && !(l === void 0 && m.endsWith("Pitch"))) throw Error(`stereo.${m} must be above 0, received ${l}`);
   if (e && t && Math.abs(t / e - 1) > 0.1)
     throw Error(`stereo.opticalPitch should be within 10% of the mechanical pitch of ${e}, received ${t}. Leave out mechanicalPitch to use it anyway`);
   if (!(i > 0 && i < 180)) throw Error(`stereo.viewingAngle must be between 0 and 180 degrees, received ${i}`);
   if (n !== void 0 && !(Number.isSafeInteger(n) && n > 0)) throw Error(`stereo.views must be a whole number above 0, received ${n}`);
 }
-function ne(e) {
+function le(e) {
   if (e.layout === "side-by-side") {
-    const { width: h = 1920, height: u = 1080, squeeze: c = !0 } = e;
-    return ce({ columns: 2, rows: 1, width: c ? h : h * 2, height: u, aspect: h / u });
+    const { width: f = 1920, height: m = 1080, squeeze: l = !0 } = e;
+    return Ee({ columns: 2, rows: 1, width: l ? f : f * 2, height: m, aspect: f / m });
   }
   const { display: t } = e;
-  if (t !== void 0 && !Object.keys($1).includes(t)) throw Error(`stereo.display must be ${Object.keys($1).join(" or ")}, received ${t}`);
-  const i = t ? $1[t] : {}, { columns: n = i.columns, rows: o = i.rows, width: s = i.width, height: a = i.height, aspect: r = i.aspect } = e;
-  return ce({ columns: n, rows: o, width: s, height: a, aspect: r });
+  if (t !== void 0 && !Object.keys(Z1).includes(t)) throw Error(`stereo.display must be ${Object.keys(Z1).join(" or ")}, received ${t}`);
+  const i = t ? Z1[t] : {}, { columns: n = i.columns, rows: r = i.rows, width: s = i.width, height: a = i.height, aspect: o = i.aspect } = e;
+  return Ee({ columns: n, rows: r, width: s, height: a, aspect: o });
 }
-function ce(e) {
-  for (const [a, r] of Object.entries(e))
-    if (!ee(r) || a !== "aspect" && !Number.isSafeInteger(r))
-      throw Error(`stereo.${a} must be ${a === "aspect" ? "a number" : "a whole number"} above 0, received ${r}. A quilt needs a display, or columns, rows, width, height and aspect`);
-  const { columns: t, rows: i, width: n, height: o, aspect: s } = e;
-  if (n % t || o % i) throw Error(`${t} × ${i} views don't fit evenly into ${n}×${o} pixels`);
-  return { columns: t, rows: i, width: n, height: o, aspect: s };
+function Ee(e) {
+  for (const [a, o] of Object.entries(e))
+    if (!ce(o) || a !== "aspect" && !Number.isSafeInteger(o))
+      throw Error(`stereo.${a} must be ${a === "aspect" ? "a number" : "a whole number"} above 0, received ${o}. A quilt needs a display, or columns, rows, width, height and aspect`);
+  const { columns: t, rows: i, width: n, height: r, aspect: s } = e;
+  if (n % t || r % i) throw Error(`${t} × ${i} views don't fit evenly into ${n}×${r} pixels`);
+  return { columns: t, rows: i, width: n, height: r, aspect: s };
 }
-function Pe(e) {
+function Ie(e) {
   if (e.layout !== "lenticular") {
-    const { width: o, height: s } = ne(e);
-    return { width: o, height: s };
+    const { width: r, height: s } = le(e);
+    return { width: r, height: s };
   }
-  Me(e);
-  const { width: t, height: i, dpi: n } = e;
+  r3(e);
+  const { printWidth: t, printHeight: i, dpi: n } = e;
   return { width: Math.round(t * n), height: Math.round(i * n) };
 }
-function ke(e, t, i = ge) {
+function o3(e, t, i = Re) {
   const n = 0.5 / e / Math.tan(i * Math.PI / 360);
   return e / (1 + n / t);
 }
-function Ge(e, t, i) {
-  const { layout: n, depthAdjustment: o = 0, optics: s = n === "side-by-side" ? "camera" : "human" } = e;
+function s3(e, t, i) {
+  const { layout: n, depthAdjustment: r = 0, optics: s = n === "side-by-side" ? "camera" : "human" } = e;
   if (!["lenticular", "quilt", "side-by-side"].includes(n)) throw Error(`stereo.layout must be lenticular, quilt or side-by-side, received ${n}`);
   if (s !== "human" && s !== "camera") throw Error(`stereo.optics must be human or camera, received ${s}`);
-  if (!(Math.abs(o) <= 1)) throw Error(`stereo.depthAdjustment must be from -1 to 1, received ${o}`);
-  const a = Pe(e);
+  if (!(Math.abs(r) <= 1)) throw Error(`stereo.depthAdjustment must be from -1 to 1, received ${r}`);
+  const a = Ie(e);
   if (i.width !== a.width || i.height !== a.height)
     throw Error(`This stereo image needs ${a.width}×${a.height} pixels, received ${i.width}×${i.height}. stereoSize() gives the size.`);
-  const { position: r, lookAt: h, focalLength: u, sensorHeight: c, orthoScale: f } = t, { convergeAt: m = h } = e, l = 1 + o, d = h.map((C, v) => C - r[v]), p = Math.hypot(...d);
-  let g = d.reduce((C, v, S) => C + v / p * (m[S] - r[S]), 0);
-  if (!(g > 0)) throw Error("stereo.convergeAt must be in front of the camera");
-  const y = f || g * c / u;
-  if (s === "human" && !f) {
-    const C = n === "lenticular" ? e.viewingDistance / e.height : n === "quilt" ? 0.5 / Math.tan(Oe * Math.PI / 360) : Ue, v = C * y;
-    if (p - g + v <= 0) throw Error("The camera would move past lookAt. Bring convergeAt closer to it, or use optics: 'camera'");
+  const { position: o, lookAt: f, focalLength: m, sensorHeight: l, orthoScale: h } = t, { convergeAt: u = f } = e, c = 1 + r, d = f.map((F, g) => F - o[g]), p = Math.hypot(...d);
+  let v = d.reduce((F, g, S) => F + g / p * (u[S] - o[S]), 0);
+  if (!(v > 0)) throw Error("stereo.convergeAt must be in front of the camera");
+  const E = h || v * l / m;
+  if (s === "human" && !h) {
+    const F = n === "lenticular" ? e.viewingDistance / e.printHeight : n === "quilt" ? 0.5 / Math.tan(i3 * Math.PI / 360) : a3, g = F * E;
+    if (p - v + g <= 0) throw Error("The camera would move past lookAt. Bring convergeAt closer to it, or use optics: 'camera'");
     t = {
       ...t,
-      position: r.map((S, x) => S + d[x] / p * (g - v)),
-      focalLength: c * C
-    }, g = v;
+      position: o.map((S, A) => S + d[A] / p * (v - g)),
+      focalLength: l * F
+    }, v = g;
   }
   if (n !== "lenticular") {
-    const { columns: C, rows: v, aspect: S } = ne(e), { viewCone: x = Ne } = e, { interaxial: T } = e;
-    if (!(x > 0 && x < 180)) throw Error(`stereo.viewCone must be between 0 and 180 degrees, received ${x}`);
-    if (T !== void 0 && !ee(T)) throw Error(`stereo.interaxial must be above 0, received ${T}`);
-    const O = n === "quilt" ? 2 * g * Math.tan(x * Math.PI / 360) : T ?? y * S / 30;
-    return { camera: t, printView: { offset: 0, distance: g, spread: l * O, grid: { columns: C, rows: v, aspect: S } } };
+    const { columns: F, rows: g, aspect: S } = le(e), { viewCone: A = t3 } = e, { interaxial: T } = e;
+    if (!(A > 0 && A < 180)) throw Error(`stereo.viewCone must be between 0 and 180 degrees, received ${A}`);
+    if (T !== void 0 && !ce(T)) throw Error(`stereo.interaxial must be above 0, received ${T}`);
+    const x = n === "quilt" ? 2 * v * Math.tan(A * Math.PI / 360) : T ?? E * S / 30;
+    return { camera: t, view: { distance: v, spread: c * x, grid: { columns: F, rows: g, aspect: S } } };
   }
-  const { dpi: b, viewingDistance: E, mechanicalPitch: w, viewingAngle: F, opticalPitch: M = ke(w, E, F), views: N } = e;
-  return { camera: t, printView: { offset: 0, distance: g, spread: l * g / 6, lens: { columns: b / M, views: N } } };
+  const { dpi: w, viewingDistance: b, mechanicalPitch: _, viewingAngle: R, opticalPitch: k = o3(_, b, R), views: M } = e;
+  return { camera: t, view: { distance: v, spread: c * v / 6, lens: { columns: w / k, views: M } } };
 }
-function Be(e) {
+function c3(e) {
   let t = 4294967295;
   for (const i of e) {
     t ^= i;
@@ -130,81 +165,77 @@ function Be(e) {
   }
   return ~t >>> 0;
 }
-function He(e, t) {
-  const i = new Uint8Array(21), n = new DataView(i.buffer), o = Math.round(t / 0.0254);
-  return n.setUint32(0, 9), i.set([112, 72, 89, 115], 4), n.setUint32(8, o), n.setUint32(12, o), i[16] = 1, n.setUint32(17, Be(i.subarray(4, 17))), [e.slice(0, 33), i, e.slice(33)];
+function l3(e, t) {
+  const i = new Uint8Array(21), n = new DataView(i.buffer), r = Math.round(t / 0.0254);
+  return n.setUint32(0, 9), i.set([112, 72, 89, 115], 4), n.setUint32(8, r), n.setUint32(12, r), i[16] = 1, n.setUint32(17, c3(i.subarray(4, 17))), [e.slice(0, 33), i, e.slice(33)];
 }
-async function $n(e, t, i = "stereo") {
-  const n = "convertToBlob" in e ? await e.convertToBlob() : await new Promise((o) => e.toBlob(o));
+async function lt(e, t, i = "stereo") {
+  const n = "convertToBlob" in e ? await e.convertToBlob() : await new Promise((r) => e.toBlob(r));
   if (!n) throw Error("The browser could not save the canvas");
   if (t.layout === "quilt") {
-    const { columns: o, rows: s, aspect: a } = ne(t);
-    i += `_qs${o}x${s}a${a}`;
+    const { columns: r, rows: s, aspect: a } = le(t);
+    i += `_qs${r}x${s}a${a}`;
   }
-  return new File(t.layout === "lenticular" ? He(n, t.dpi) : [n], `${i}.png`, { type: "image/png" });
+  return new File(t.layout === "lenticular" ? l3(n, t.dpi) : [n], `${i}.png`, { type: "image/png" });
 }
-function ze({ width: e, height: t }, i = { x: 0, y: 0, width: e, height: t, fullWidth: e, fullHeight: t }) {
-  const { x: n, y: o, width: s, height: a, fullWidth: r, fullHeight: h } = i;
-  if (![n, o, s, a, r, h].every(Number.isSafeInteger) || n < 0 || o < 0 || s < 1 || a < 1 || n + s > r || o + a > h)
-    throw Error(`region: ${s} × ${a} pixels at ${n}, ${o} don't fit in a picture of ${r} × ${h}. All six need whole numbers`);
-  if (s !== e || a !== t)
-    throw Error(`region is ${s} × ${a} pixels, but the canvas is ${e} × ${t}. Give the canvas the width and height of the region`);
-  return { x: n, y: o, width: e, height: t, fullWidth: r, fullHeight: h };
+function f3({ x: e, y: t, width: i, height: n, fullWidth: r, fullHeight: s }) {
+  if (![e, t, i, n, r, s].every(Number.isSafeInteger) || e < 0 || t < 0 || i < 1 || n < 1 || e + i > r || t + n > s)
+    throw Error(`region: ${i} × ${n} pixels at ${e}, ${t} don't fit in a picture of ${r} × ${s}. All six need whole numbers`);
 }
-function Vn({ width: e, height: t }, i, n) {
+function ft({ width: e, height: t }, i, n) {
   if (![e, t, i, n].every((s) => Number.isSafeInteger(s) && s > 0) || i > e || n > t)
     throw Error(`listRegions: can't divide ${e} × ${t} pixels into ${i} × ${n} regions`);
-  const o = (s, a, r) => Math.round(s * r / a);
+  const r = (s, a, o) => Math.round(s * o / a);
   return Array.from({ length: i * n }, (s, a) => {
-    const r = a % i, h = Math.floor(a / i), u = o(e, i, r), c = o(t, n, h);
-    return { x: u, y: c, width: o(e, i, r + 1) - u, height: o(t, n, h + 1) - c, fullWidth: e, fullHeight: t };
+    const o = a % i, f = Math.floor(a / i), m = r(e, i, o), l = r(t, n, f);
+    return { x: m, y: l, width: r(e, i, o + 1) - m, height: r(t, n, f + 1) - l, fullWidth: e, fullHeight: t };
   });
 }
-const z1 = ["background", "emission", "volume", "diffuse", "specular", "transmission"], Y1 = ["beauty", "albedo", "alpha", "normal", "averageDepth", ...z1], We = ["depth", "position"], $e = { float: 1, vec2: 2, vec3: 3, vec4: 4 }, le = 4, te = (e) => z1.includes(e), q1 = (e) => e === "beauty" || te(e), Ve = ({ draws: e }) => e.filter((t) => t.some(q1)).length;
-function Xe(e, t) {
-  var o;
+const Y1 = ["background", "emission", "volume", "diffuse", "specular", "transmission"], te = ["beauty", "albedo", "alpha", "normal", "averageDepth", ...Y1], h3 = ["depth", "position"], d3 = { float: 1, vec2: 2, vec3: 3, vec4: 4 }, be = 4, fe = (e) => Y1.includes(e), ie = (e) => e === "beauty" || fe(e), u3 = ({ draws: e }) => e.filter((t) => t.some(ie)).length;
+function m3(e, t) {
+  var r;
   if (!/^[A-Za-z_]\w*$/.test(e)) throw Error(`aovs: "${e}" is not a valid GLSL name`);
-  if ([...Y1, ...We].includes(e)) throw Error(`aovs: "${e}" is the name of a standard pass. Choose another label`);
-  const n = (o = t.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ").match(new RegExp(`\\b(float|vec[234])\\s+${e}\\s*\\(`))) == null ? void 0 : o[1];
+  if ([...te, ...h3].includes(e)) throw Error(`aovs: "${e}" is the name of a standard pass. Choose another label`);
+  const n = (r = t.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " ").match(new RegExp(`\\b(float|vec[234])\\s+${e}\\s*\\(`))) == null ? void 0 : r[1];
   if (!n) throw Error(`aovs.${e}: expected a function such as float ${e}(Hit hit), returning a float, vec2, vec3 or vec4`);
-  return $e[n];
+  return d3[n];
 }
-function Se(e = [], t = {}, { absent: i = [], fits: n = (o) => o <= le } = {}) {
-  const o = new Map(Object.entries(t).map(([c, f]) => [c, Xe(c, f)])), s = [];
+function De(e = [], t = {}, { absent: i = [], fits: n = (r) => r <= be } = {}) {
+  const r = new Map(Object.entries(t).map(([l, h]) => [l, m3(l, h)])), s = [];
   let a = 0;
-  for (const c of new Set(e)) {
-    if (Y1.includes(c)) continue;
-    const f = o.get(c);
-    if (!f) throw Error(`passes: "${c}" is not available. Choose from ${[...Y1, ...o.keys()].join(", ")}`);
-    s.push({ name: c, numbers: f, start: a }), a += f;
+  for (const l of new Set(e)) {
+    if (te.includes(l)) continue;
+    const h = r.get(l);
+    if (!h) throw Error(`passes: "${l}" is not available. Choose from ${[...te, ...r.keys()].join(", ")}`);
+    s.push({ name: l, numbers: h, start: a }), a += h;
   }
   if (a > 4)
-    throw Error(`passes: the scene's own passes share four numbers a pixel, but these need ${a}: ${s.map(({ name: c, numbers: f }) => `${c} (${f})`).join(", ")}`);
-  const r = ["beauty", ...z1.filter((c) => e.includes(c) && !i.includes(c))];
-  ["albedo", "alpha", "averageDepth"].some((c) => e.includes(c)) && r.push("surface"), (e.includes("normal") || e.includes("averageDepth")) && r.push("angle"), s.length && r.push("aovs");
-  let h = r.length;
-  for (; h > le && !n(h); ) h--;
-  const u = [];
-  for (let c = 0; c < r.length; c += h) u.push(r.slice(c, c + h));
-  return { names: e, images: r, draws: u, labels: s };
+    throw Error(`passes: the scene's own passes share four numbers a pixel, but these need ${a}: ${s.map(({ name: l, numbers: h }) => `${l} (${h})`).join(", ")}`);
+  const o = ["beauty", ...Y1.filter((l) => e.includes(l) && !i.includes(l))];
+  ["albedo", "alpha", "averageDepth"].some((l) => e.includes(l)) && o.push("surface"), (e.includes("normal") || e.includes("averageDepth")) && o.push("angle"), s.length && o.push("aovs");
+  let f = o.length;
+  for (; f > be && !n(f); ) f--;
+  const m = [];
+  for (let l = 0; l < o.length; l += f) m.push(o.slice(l, l + f));
+  return { names: e, images: o, draws: m, labels: s };
 }
-const j1 = (e) => e === "beauty" ? "uTexture" : `u${e[0].toUpperCase()}${e.slice(1)}History`;
-function Ke(e) {
+const ae = (e) => e === "beauty" ? "uTexture" : `u${e[0].toUpperCase()}${e.slice(1)}History`;
+function p3(e) {
   const t = {};
-  return e[0] !== "beauty" && (t.SKIPS_BEAUTY = !0), e.some(te) && (t.SPLITS_LIGHT = !0), e.some(q1) || (t.STOPS_AT_LANDING = !0), e.forEach((i, n) => {
-    q1(i) || (t.RECORDS_LANDING = !0, t[`${i.toUpperCase()}_IMAGE`] = n);
+  return e[0] !== "beauty" && (t.SKIPS_BEAUTY = !0), e.some(fe) && (t.SPLITS_LIGHT = !0), e.some(ie) || (t.STOPS_AT_LANDING = !0), e.forEach((i, n) => {
+    ie(i) || (t.RECORDS_LANDING = !0, t[`${i.toUpperCase()}_IMAGE`] = n);
   }), t;
 }
-function Ye(e) {
-  const t = e.flatMap((n, o) => te(n) ? [{ name: n, i: o, history: j1(n) }] : []);
+function v3(e) {
+  const t = e.flatMap((n, r) => fe(n) ? [{ name: n, i: r, history: ae(n) }] : []);
   if (!t.length) return "";
   const i = (n) => t.map(n).join(`
 `);
-  return `${i(({ name: n, i: o, history: s }) => `layout(location = ${o}) out vec4 out_${n};
+  return `${i(({ name: n, i: r, history: s }) => `layout(location = ${r}) out vec4 out_${n};
 uniform sampler2D ${s};
 vec4 average_${n};`)}
 void readSplit() {
-${i(({ name: n, history: o }) => `    average_${n} = texture(${o}, vTexcoord);`)}
+${i(({ name: n, history: r }) => `    average_${n} = texture(${r}, vTexcoord);`)}
 }
 void averageSplit() {
 ${i(({ name: n }) => `    averageLight(average_${n}, lightSplit.${n});`)}
@@ -213,274 +244,273 @@ void writeSplit() {
 ${i(({ name: n }) => `    out_${n} = average_${n};`)}
 }`;
 }
-function qe({ labels: e }, t = {}) {
-  const i = e.reduce((o, { numbers: s }) => o + s, 0), n = [...e.map(({ name: o }) => `${o}(hit)`), ...Array(4 - i).fill("0.0")];
+function g3({ labels: e }, t = {}) {
+  const i = e.reduce((r, { numbers: s }) => r + s, 0), n = [...e.map(({ name: r }) => `${r}(hit)`), ...Array(4 - i).fill("0.0")];
   return `${Object.values(t).join(`
 `)}
 vec4 sceneAovs(Hit hit) { return vec4(${n.join(", ")}); }`;
 }
-function fe({ names: e, images: t, labels: i }, n) {
-  const o = { aovs: {} };
-  e.includes("beauty") && (o.beauty = n("beauty"));
-  for (const r of z1) t.includes(r) && (o[r] = n(r));
+function we({ names: e, images: t, labels: i }, n) {
+  const r = { aovs: {} };
+  e.includes("beauty") && (r.beauty = n("beauty"));
+  for (const o of Y1) t.includes(o) && (r[o] = n(o));
   const s = t.includes("surface") ? n("surface") : void 0, a = t.includes("angle") ? n("angle") : void 0;
-  if (e.includes("albedo") && (o.albedo = s), e.includes("alpha") && (o.alpha = Float32Array.from({ length: s.length / 4 }, (r, h) => s[h * 4 + 3])), e.includes("averageDepth") && (o.averageDepth = Float32Array.from({ length: a.length / 4 }, (r, h) => s[h * 4 + 3] > 0 ? a[h * 4 + 3] / s[h * 4 + 3] : 1 / 0)), e.includes("normal")) {
-    for (let r = 3; r < a.length; r += 4) a[r] = 0;
-    o.normal = a;
+  if (e.includes("albedo") && (r.albedo = s), e.includes("alpha") && (r.alpha = Float32Array.from({ length: s.length / 4 }, (o, f) => s[f * 4 + 3])), e.includes("averageDepth") && (r.averageDepth = Float32Array.from({ length: a.length / 4 }, (o, f) => s[f * 4 + 3] > 0 ? a[f * 4 + 3] / s[f * 4 + 3] : 1 / 0)), e.includes("normal")) {
+    for (let o = 3; o < a.length; o += 4) a[o] = 0;
+    r.normal = a;
   }
   if (i.length) {
-    const r = n("aovs");
-    for (const { name: h, numbers: u, start: c } of i) {
-      const f = new Float32Array(r.length / 4 * u);
-      for (let m = 0; m < f.length; m++) f[m] = r[Math.floor(m / u) * 4 + c + m % u];
-      o.aovs[h] = f;
+    const o = n("aovs");
+    for (const { name: f, numbers: m, start: l } of i) {
+      const h = new Float32Array(o.length / 4 * m);
+      for (let u = 0; u < h.length; u++) h[u] = o[Math.floor(u / m) * 4 + l + u % m];
+      r.aovs[f] = h;
     }
   }
-  return o;
+  return r;
 }
-function he(e, t, i = {}) {
-  const { x: n = t.x, y: o = t.y } = i, { width: s = t.x + t.width - n, height: a = t.y + t.height - o } = i, r = (h, u, c, f) => Number.isInteger(h) && Number.isInteger(u) && h >= c && u >= 1 && h + u <= c + f;
-  if (!r(n, s, t.x, t.width) || !r(o, a, t.y, t.height)) {
-    const h = t.x || t.y ? ` at ${t.x}, ${t.y}` : "";
-    throw Error(`${e}: the region ${s} × ${a} at ${n}, ${o} doesn't fit in the ${t.width} × ${t.height} image${h}`);
+function Q1(e, t, i = {}) {
+  const { x: n = t.x, y: r = t.y } = i, { width: s = t.x + t.width - n, height: a = t.y + t.height - r } = i, o = (f, m, l, h) => Number.isInteger(f) && Number.isInteger(m) && f >= l && m >= 1 && f + m <= l + h;
+  if (!o(n, s, t.x, t.width) || !o(r, a, t.y, t.height)) {
+    const f = t.x || t.y ? ` at ${t.x}, ${t.y}` : "";
+    throw Error(`${e}: the region ${s} × ${a} at ${n}, ${r} doesn't fit in the ${t.width} × ${t.height} image${f}`);
   }
-  return { x: n, y: o, width: s, height: a };
+  return { x: n, y: r, width: s, height: a };
 }
-const t1 = 8, de = 1.5, O1 = 16, je = 4096, Ze = 300, Qe = 256, Je = 60, e3 = 0.15;
-function n3({ width: e, height: t }, i, n) {
-  const o = new Float32Array(e * t * 4);
+const n1 = 8, ye = 1.5, P1 = 16, S3 = 4096, E3 = 300, b3 = 256, w3 = 60, y3 = 0.15;
+function x3({ width: e, height: t }, i, n) {
+  const r = new Float32Array(e * t * 4);
   let s = [], a = [0, t];
-  return function* (r, h) {
-    const u = h.reduce((d, p) => d + p, 0), c = Math.min(n, je);
-    let f = O1;
-    for (; f > 1 && u / f < c; ) f /= 2;
-    const m = (d) => {
-      let p = Math.min(d, Math.max(f, Math.ceil(d / n)));
+  return function* (o, f) {
+    const m = f.reduce((d, p) => d + p, 0), l = Math.min(n, S3);
+    let h = P1;
+    for (; h > 1 && m / h < l; ) h /= 2;
+    const u = (d) => {
+      let p = Math.min(d, Math.max(h, Math.ceil(d / n)));
       for (; d % p; ) p++;
       return p;
-    }, l = /* @__PURE__ */ new Map();
+    }, c = /* @__PURE__ */ new Map();
     for (const d of i) {
-      if (!h[d]) continue;
-      const p = m(h[d]), g = l.get(p);
-      g ? g.push(d) : l.set(p, [d]);
+      if (!f[d]) continue;
+      const p = u(f[d]), v = c.get(p);
+      v ? v.push(d) : c.set(p, [d]);
     }
-    for (const [d, p] of l) for (let g = 0; g < p.length; ) {
-      for (const F of s) o.fill(0, 4 * F, 4 * F + 4);
-      const y = [], b = [];
-      let E = t, w = 0;
-      for (; g < p.length; g++) {
-        const F = p[g], M = h[F] / d, N = y.length / 4, C = Math.floor(F / e);
-        if (N + M > n) break;
-        for (let v = 0; v < M; v++) y.push(N + v, F % e, C, r[F] + v * d);
-        o.set([N, M, r[F], d], 4 * F), b.push(F), E = Math.min(E, C), w = Math.max(w, C + 1);
+    for (const [d, p] of c) for (let v = 0; v < p.length; ) {
+      for (const R of s) r.fill(0, 4 * R, 4 * R + 4);
+      const E = [], w = [];
+      let b = t, _ = 0;
+      for (; v < p.length; v++) {
+        const R = p[v], k = f[R] / d, M = E.length / 4, F = Math.floor(R / e);
+        if (M + k > n) break;
+        for (let g = 0; g < k; g++) E.push(M + g, R % e, F, o[R] + g * d);
+        r.set([M, k, o[R], d], 4 * R), w.push(R), b = Math.min(b, F), _ = Math.max(_, F + 1);
       }
-      yield { slots: Float32Array.from(y), samples: d, blocks: b, table: o, rows: [Math.min(E, a[0]), Math.max(w, a[1])] }, s = b, a = [E, w];
+      yield { slots: Float32Array.from(E), samples: d, blocks: w, table: r, rows: [Math.min(b, a[0]), Math.max(_, a[1])] }, s = w, a = [b, _];
     }
   };
 }
-function t3() {
+function _3() {
   let e = 1 / 0, t = 0;
   return {
     /** Whether a submission has enough work. */
-    full: (i) => i > 0 && i * e >= Je,
+    full: (i) => i > 0 && i * e >= w3,
     /** How many of the slots that are left to put in the next draw. */
     drawSize(i) {
-      const n = Math.max(Qe, Ze / e);
+      const n = Math.max(b3, E3 / e);
       return Math.ceil(i / Math.max(1, Math.round(i / n)));
     },
     /** Note submissions that were found finished at the same moment, oldest first. */
     finished(i, n) {
       if (!i.length) return;
-      const o = n - Math.max(t, i[0].queued), s = i.reduce((a, { count: r }) => a + r, 0);
-      s && (e = o / s), t = n;
+      const r = n - Math.max(t, i[0].queued), s = i.reduce((a, { count: o }) => a + o, 0);
+      s && (e = r / s), t = n;
     }
   };
 }
-const G1 = (e) => O1 * Math.ceil(e / O1), i3 = (e) => Math.max(2 * O1, G1(e));
-function a3({ width: e, height: t }, { samples: i, least: n, threshold: o }) {
-  const s = e * t, a = Math.max(O1, G1(n / 4)), r = new Int32Array(s), h = new Int32Array(s), u = new Float64Array(s), c = new Float64Array(s);
-  let f = 0, m = !1;
-  const l = (d) => c[d] ? u[d] / c[d] / o ** 2 : 1 / 0;
+const X1 = (e) => P1 * Math.ceil(e / P1), T3 = (e) => Math.max(2 * P1, X1(e));
+function L3({ width: e, height: t }, { samples: i, least: n, threshold: r }) {
+  const s = e * t, a = Math.max(P1, X1(n / 4)), o = new Int32Array(s), f = new Int32Array(s), m = new Float64Array(s), l = new Float64Array(s);
+  let h = !1;
+  const u = (c) => l[c] ? m[c] / l[c] / r ** 2 : 1 / 0;
   return {
     /** Samples that each block has. */
-    taken: r,
+    taken: o,
     /** How many each block takes in the coming round. Zero for clean ones. */
-    next: h,
+    next: f,
     /** Noise left in each block, in steps of 255. */
-    noise: () => Float32Array.from(r, (d, p) => c[p] ? Math.sqrt(u[p] / c[p] / d) : 1 / 0),
+    noise: () => Float32Array.from(o, (c, d) => l[d] ? Math.sqrt(m[d] / l[d] / c) : 1 / 0),
     /** Whether the changes of the coming round tell about noise. All blocks go together until they have the least samples. */
-    measures: () => r[0] >= a,
+    measures: () => o[0] >= a,
     /** Note the changes that the last round brought. */
-    measure(d) {
-      for (let p = 0; p < s; p++) {
-        if (!h[p]) continue;
-        const g = r[p] - h[p];
-        u[p] += d[p] * r[p] * g, c[p] += h[p];
+    measure(c) {
+      for (let d = 0; d < s; d++) {
+        if (!f[d]) continue;
+        const p = o[d] - f[d];
+        m[d] += c[d] * o[d] * p, l[d] += f[d];
       }
     },
     /** Choose what comes next. Returns whether anything is left to do. */
     plan() {
-      f++;
-      let d = !1;
-      const p = r[0] >= n ? Float64Array.from(r, (y, b) => l(b)) : void 0;
-      for (let y = 0, b = 0; y < t; y++) for (let E = 0; E < e; E++, b++) {
-        let w;
-        if (!p)
-          w = Math.min(r[b] || 1, (r[b] < a ? a : n) - r[b]);
+      let c = !1;
+      const d = o[0] >= n ? Float64Array.from(o, (v, E) => u(E)) : void 0;
+      for (let v = 0, E = 0; v < t; v++) for (let w = 0; w < e; w++, E++) {
+        let b;
+        if (!d)
+          b = Math.min(o[E] || 1, (o[E] < a ? a : n) - o[E]);
         else {
-          let F = 0, M = 0;
-          for (let C = Math.max(y - 1, 0); C <= Math.min(y + 1, t - 1); C++) for (let v = Math.max(E - 1, 0); v <= Math.min(E + 1, e - 1); v++)
-            F += p[C * e + v], M++;
-          const N = Math.max(p[b], F / M) - r[b];
-          w = N > 0 ? Math.min(Math.max(G1(N), G1(r[b] / 8)), r[b]) : 0;
+          let _ = 0, R = 0;
+          for (let M = Math.max(v - 1, 0); M <= Math.min(v + 1, t - 1); M++) for (let F = Math.max(w - 1, 0); F <= Math.min(w + 1, e - 1); F++)
+            _ += d[M * e + F], R++;
+          const k = Math.max(d[E], _ / R) - o[E];
+          b = k > 0 ? Math.min(Math.max(X1(k), X1(o[E] / 8)), o[E]) : 0;
         }
-        h[b] = Math.max(0, Math.min(w, i - r[b])), d || (d = h[b] > 0);
+        f[E] = Math.max(0, Math.min(b, i - o[E])), c || (c = f[E] > 0);
       }
-      const g = h.reduce((y, b) => Math.max(y, b), 0);
-      return m = d && r.every((y) => y === r[0]) && h.reduce((y, b) => y + b, 0) > (1 - e3) * g * s, m && h.fill(g), d;
+      const p = f.reduce((v, E) => Math.max(v, E), 0);
+      return h = c && o.every((v) => v === o[0]) && f.reduce((v, E) => v + E, 0) > (1 - y3) * p * s, h && f.fill(p), c;
     },
     /**
      * Whether all blocks take the coming round, from the same sample to the same sample. That includes clean ones when there are
      * too few to be worth skipping.
      */
     get together() {
-      return m;
+      return h;
     },
     /** Count the round that was planned as taken. */
     finish() {
-      for (let d = 0; d < s; d++) r[d] += h[d];
+      for (let c = 0; c < s; c++) o[c] += f[c];
     },
     /** The most samples that any block has after the coming round. */
-    reach: () => r.reduce((d, p, g) => Math.max(d, p + h[g]), 0),
+    reach: () => o.reduce((c, d, p) => Math.max(c, d + f[p]), 0),
     /** The share of all samples that are taken after the coming round, as far as the noise tells so far. */
     done() {
-      let d = 0, p = 0;
-      for (let g = 0; g < s; g++) {
-        const y = r[g] + h[g];
-        d += y, p += Math.max(0, Math.min(l(g), i) - y);
+      let c = 0, d = 0;
+      for (let p = 0; p < s; p++) {
+        const v = o[p] + f[p];
+        c += v, d += Math.max(0, Math.min(u(p), i) - v);
       }
-      return d / (d + p);
-    },
-    get rounds() {
-      return f;
+      return c / (c + d);
     }
   };
 }
-const Ee = ({ width: e, height: t }) => ({ width: Math.ceil(e / t1), height: Math.ceil(t / t1) });
-function r3(e, t, i) {
-  const n = i ? t.map((s, a) => ({ x: s.x, y: s.y, size: { width: Math.min(s.size, e.width - s.x), height: Math.min(s.size, e.height - s.y) }, tiles: [a] })) : [{ x: 0, y: 0, size: e, tiles: t.map((s, a) => a) }], o = n.map(({ size: s }) => Ee(s));
+const Fe = ({ width: e, height: t }) => ({ width: Math.ceil(e / n1), height: Math.ceil(t / n1) });
+function A3(e, t, i) {
+  const n = i ? t.map((s, a) => ({ x: s.x, y: s.y, size: { width: Math.min(s.size, e.width - s.x), height: Math.min(s.size, e.height - s.y) }, tiles: [a] })) : [{ x: 0, y: 0, size: e, tiles: t.map((s, a) => a) }], r = n.map(({ size: s }) => Fe(s));
   return {
-    parts: n.map((s, a) => ({ ...s, grid: o[a] })),
-    largest: { width: Math.max(...o.map(({ width: s }) => s)), height: Math.max(...o.map(({ height: s }) => s)) }
+    parts: n.map((s, a) => ({ ...s, grid: r[a] })),
+    largest: { width: Math.max(...r.map(({ width: s }) => s)), height: Math.max(...r.map(({ height: s }) => s)) }
   };
 }
-function o3({ draw: e, view: t, blocks: i, canvas: n, corner: o, buckets: s, parts: a, settings: r }) {
-  const { samples: h, least: u, noiseThreshold: c, exportEvery: f, handsOver: m } = r, l = t3(), d = Ee(n), p = s[0].size / t1, g = new Int32Array(d.width * d.height), y = new Float32Array(g.length).fill(1 / 0), b = { round: 0, part: 0, start: 0, end: 0, done: 0 };
-  let E = !1;
-  function w(N) {
-    const C = s[N].x / t1, v = s[N].y / t1;
-    let S = 0;
-    for (let x = v; x < Math.min(v + p, d.height); x++) for (let T = C; T < Math.min(C + p, d.width); T++) S = Math.max(S, g[x * d.width + T]);
-    return S;
+function R3({ draw: e, view: t, blocks: i, canvas: n, corner: r, buckets: s, parts: a, settings: o }) {
+  const { samples: f, least: m, noiseThreshold: l, exportEvery: h, handsOver: u } = o, c = _3(), d = Fe(n), p = s[0].size / n1, v = new Int32Array(d.width * d.height), E = new Float32Array(v.length).fill(1 / 0), w = { done: 0, sweeps: 0 };
+  let b = 0, _ = !1;
+  function R(F) {
+    const g = s[F].x / n1, S = s[F].y / n1;
+    let A = 0;
+    for (let T = S; T < Math.min(S + p, d.height); T++) for (let x = g; x < Math.min(g + p, d.width); x++) A = Math.max(A, v[T * d.width + x]);
+    return A;
   }
-  function* F({ x: N, y: C, grid: v, tiles: S }, x) {
-    const T = a3(v, { samples: h, least: u, threshold: c * de }), { taken: O, next: U } = T, L = N / t1, H = C / t1, z = (k, B) => {
-      for (let W = 0; W < v.height; W++) B.set(k.subarray(W * v.width, (W + 1) * v.width), (H + W) * d.width + L);
-    }, D = new Int32Array(U.length), A = new Int32Array(U.length);
-    let G = 0;
-    for (const k of S) {
-      const B = s[k].x / t1 - L, W = s[k].y / t1 - H;
-      for (let Z = W; Z < Math.min(W + p, v.height); Z++) for (let c1 = B; c1 < Math.min(B + p, v.width); c1++) {
-        const K = Z * v.width + c1;
-        D[K] = k, A[G++] = K;
+  function* k({ x: F, y: g, grid: S, tiles: A }, T) {
+    const x = L3(S, { samples: f, least: m, threshold: l * ye }), { taken: P, next: L } = x, U = F / n1, H = g / n1, I = (D, B) => {
+      for (let V = 0; V < S.height; V++) B.set(D.subarray(V * S.width, (V + 1) * S.width), (H + V) * d.width + U);
+    }, G = new Int32Array(L.length), C = new Int32Array(L.length);
+    let q = 0;
+    for (const D of A) {
+      const B = s[D].x / n1 - U, V = s[D].y / n1 - H;
+      for (let X = V; X < Math.min(V + p, S.height); X++) for (let h1 = B; h1 < Math.min(B + p, S.width); h1++) {
+        const W = X * S.width + h1;
+        G[W] = D, C[q++] = W;
       }
     }
-    const Y = (k) => [...new Set(Array.from(k, (B) => D[B]))].map((B) => s[B]), q = n3(v, A, i.slots);
-    let j = !1;
-    const s1 = { x: o.x + N, y: o.y + C };
-    let n1 = 0, y1 = 0, f1 = 0, $ = 0;
-    const a1 = (k) => (f1 += k, b.done = Math.min(y1, n1 + (y1 - n1) * f1 / $), { work: k }), h1 = (k, B) => {
-      E && !r.tileByTile && t.developAll(e.beauty()), E = !1, k && t.develop(k, B), t.showAll();
-    }, m1 = (k) => {
-      const B = new Float32Array(U.length * 4);
-      for (const W of k) B[4 * W + 1] = 1;
-      i.setTable(B), j = !0;
+    const j = (D) => [...new Set(Array.from(D, (B) => G[B]))].map((B) => s[B]), Q = x3(S, C, i.slots);
+    let o1 = !1;
+    const p1 = { x: r.x + F, y: r.y + g };
+    let s1 = 0, z = 0, R1 = 0, J = 0, I1 = 0, l1 = 0;
+    const _1 = (D) => {
+      R1 += D;
+      const B = Math.min(1, R1 / J);
+      return w.done = Math.min(z, s1 + (z - s1) * B), w.sweeps = Math.floor((b + I1 + (l1 - I1) * B) / a.length + 1e-6), { work: D };
+    }, f1 = (D, B) => {
+      _ && !o.tileByTile && t.developAll(e.beauty()), _ = !1, D && t.develop(D, B), t.showAll();
+    }, D1 = (D) => {
+      const B = new Float32Array(L.length * 4);
+      for (const V of D) B[4 * V + 1] = 1;
+      i.setTable(B), o1 = !0;
     };
-    function* e1(k, B, W) {
-      W && m1(A);
-      let Z = 0;
-      for (const c1 of S) {
-        const K = s[c1], w1 = Math.min(p, d.width - K.x / t1), r1 = Math.min(p, d.height - K.y / t1);
-        e.setTile(K, o, k > 0);
-        for (let P = k + 1; P <= B; P++)
-          e.drawTile(K, P), e.nextSample(), Z += w1 * r1, P < B && (P - k) % O1 === 0 && h1(K, e.latest()), P < B && l.full(Z) && (yield a1(Z), Z = 0);
-        e.gatherSlots(K, (P, V) => V, (P, V) => {
-          W && i.compare(K, P, { texture: V, x: 0, y: 0 }), t.develop(K, V);
-        }), h1(), yield a1(Z), Z = 0;
+    function* v1(D, B, V) {
+      V && D1(C);
+      let X = 0;
+      for (const h1 of A) {
+        const W = s[h1], K = Math.min(p, d.width - W.x / n1), Z = Math.min(p, d.height - W.y / n1);
+        e.setTile(W, r, D > 0);
+        for (let Y = D + 1; Y <= B; Y++)
+          e.drawTile(W, Y), e.nextSample(), X += K * Z, Y < B && (Y - D) % P1 === 0 && f1(W, e.latest()), Y < B && c.full(X) && (yield _1(X), X = 0);
+        e.gatherSlots(W, (Y, e1) => e1, (Y, e1) => {
+          V && i.compare(W, Y, { texture: e1, x: 0, y: 0 }), t.develop(W, e1);
+        }), f1(), yield _1(X), X = 0;
       }
     }
-    function* U1(k, B, W) {
-      for (const { slots: Z, samples: c1, blocks: K, table: w1, rows: r1 } of q(k, B)) {
-        const P = Z.length / 4;
-        e.setSlots(Z, s1);
-        let V = 0;
-        for (let _ = 1; _ <= c1; _++) {
-          for (let R = 0; R < P; ) {
-            const I = l.drawSize(P - R);
-            e.drawSlots(R, I, _), R += I, V += I, l.full(V) && (yield a1(V), V = 0);
+    function* j1(D, B, V) {
+      for (const { slots: X, samples: h1, blocks: W, table: K, rows: Z } of Q(D, B)) {
+        const Y = X.length / 4;
+        e.setSlots(X, p1);
+        let e1 = 0;
+        for (let d1 = 1; d1 <= h1; d1++) {
+          for (let u1 = 0; u1 < Y; ) {
+            const m1 = c.drawSize(Y - u1);
+            e.drawSlots(u1, m1, d1), u1 += m1, e1 += m1, c.full(e1) && (yield _1(e1), e1 = 0);
           }
           e.nextSample();
         }
-        i.setTable(w1, j ? void 0 : r1), j = !1;
-        for (const _ of Y(K))
-          e.gatherSlots(_, (R, I) => i.gather(_, R, I), (R, I) => {
-            const X = { texture: I, x: 0, y: 0 };
-            W && i.compare(_, R, X), t.develop(_, I);
+        i.setTable(K, o1 ? void 0 : Z), o1 = !1;
+        for (const d1 of j(W))
+          e.gatherSlots(d1, (u1, m1) => i.gather(d1, u1, m1), (u1, m1) => {
+            const W1 = { texture: m1, x: 0, y: 0 };
+            V && i.compare(d1, u1, W1), t.develop(d1, m1);
           });
-        h1(), yield a1(V);
+        f1(), yield _1(e1);
       }
     }
-    i.setPart({ x: N, y: C }, v), b.part = x;
-    let M1 = !0;
-    for (; T.plan(); ) {
-      const k = b.end * +(T.rounds > 1), B = T.reach();
-      Object.assign(b, { round: b.round + 1, start: k + 1, end: B }), n1 = b.done, y1 = Math.max(n1, (x + T.done()) / a.length), f1 = 0, $ = U.reduce((P, V) => P + V, 0);
-      const W = [];
-      if (f) for (let P = f * (Math.floor(k / f) + 1); P <= B && P < h; P += f) W.push(P);
-      const Z = W[W.length - 1] === B ? W : [...W, B], c1 = Z.length > 1, K = T.measures(), w1 = K && c1 ? i.keepBeauty(e.beauty()) : void 0;
-      let r1 = O.slice();
-      for (const P of Z) {
-        const V = r1.map((_, R) => Math.max(0, Math.min(O[R] + U[R], P) - _));
-        T.together ? yield* e1(r1[0], r1[0] + V[0], K && !c1) : yield* U1(r1, V, K && !c1), r1 = r1.map((_, R) => _ + V[R]), z(r1, g), M1 = W.includes(P), M1 && (yield { work: 0, exports: !0 });
+    i.setPart({ x: F, y: g }, S);
+    let T1 = !0;
+    for (; x.plan(); ) {
+      I1 = l1, l1 = x.reach(), s1 = w.done, z = Math.max(s1, (T + x.done()) / a.length), R1 = 0, J = L.reduce((K, Z) => K + Z, 0);
+      const D = [];
+      if (h) for (let K = h * (Math.floor(I1 / h) + 1); K <= l1 && K < f; K += h) D.push(K);
+      const B = D[D.length - 1] === l1 ? D : [...D, l1], V = B.length > 1, X = x.measures(), h1 = X && V ? i.keepBeauty(e.beauty()) : void 0;
+      let W = P.slice();
+      for (const K of B) {
+        const Z = W.map((Y, e1) => Math.max(0, Math.min(P[e1] + L[e1], K) - Y));
+        x.together ? yield* v1(W[0], W[0] + Z[0], X && !V) : yield* j1(W, Z, X && !V), W = W.map((Y, e1) => Y + Z[e1]), I(W, v), T1 = D.includes(K), T1 && (yield { work: 0, exports: !0 });
       }
-      if (w1) {
-        const P = A.filter((V) => U[V] > 0);
-        m1(P);
-        for (const V of Y(P)) i.compare(V, { ...V, texture: w1 }, { ...V, texture: e.beauty() });
+      if (h1) {
+        const K = C.filter((Z) => L[Z] > 0);
+        D1(K);
+        for (const Z of j(K)) i.compare(Z, { ...Z, texture: h1 }, { ...Z, texture: e.beauty() });
       }
-      T.finish(), K && (i.request(), yield { work: 0, waits: !0 }, T.measure(i.collect()), z(T.noise().map((P) => P / de), y));
+      x.finish(), X && (i.request(), yield { work: 0, waits: !0 }, x.measure(i.collect()), I(x.noise().map((K) => K / ye), E));
     }
-    if (f && !M1 && (yield { work: 0, exports: !0 }), m) for (const k of S) yield { work: 0, finishedTile: k };
+    if (b += l1, h && !T1 && (yield { work: 0, exports: !0 }), u) for (const D of A) yield { work: 0, finishedTile: D };
   }
   function* M() {
-    for (const [N, C] of a.entries()) yield* F(C, N);
-    b.done = 1;
+    for (const [F, g] of a.entries()) yield* k(g, F);
+    w.done = 1;
   }
   return {
     steps: M(),
-    pacer: l,
-    progress: b,
-    reached: w,
-    samples: g,
-    noise: y,
+    pacer: c,
+    progress: w,
+    reached: R,
+    samples: v,
+    noise: E,
     grid: d,
     /** Note that the host has drawn over the picture. The next draw shows all of it again. */
     cover() {
-      E = !0;
+      _ = !0;
     }
   };
 }
-const be = `1
+const Ce = `1
 3 1
 7 1 3
 11 1 3 1
@@ -2276,198 +2306,199 @@ const be = `1
 31285 1 3 7 7 7 1 97 177 507 273 1781 3455 5123 15607
 31295 1 1 7 5 1 7 59 49 147 343 97 3517 5611 8705
 31307 1 1 5 13 21 29 13 21 503 515 1217 3905 5513 15849
-31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, F1 = 32, s3 = be.split(`
-`).length, Z1 = 1;
-let V1;
-function c3() {
-  if (V1) return V1;
-  const e = be.split(`
-`), t = new Uint32Array(e.length * F1);
+31317 1 3 1 9 9 39 65 111 385 757 583 2225 2039 2817`, N1 = 32, I3 = Ce.split(`
+`).length, re = 1;
+let J1;
+function D3() {
+  if (J1) return J1;
+  const e = Ce.split(`
+`), t = new Uint32Array(e.length * N1);
   for (let i = 0; i < e.length; i++) {
-    const n = e[i].split(" ").map(Number), o = n.length - 1, s = i * F1;
-    for (let a = 0; a < F1; a++) {
-      let r = 1 << 31 - a;
-      if (a < o)
-        r = n[a + 1] << 31 - a;
-      else if (o > 0) {
-        r = t[s + a - o], r ^= r >>> o;
-        for (let h = 1; h < o; h++)
-          n[0] >>> o - h & 1 && (r ^= t[s + a - h]);
+    const n = e[i].split(" ").map(Number), r = n.length - 1, s = i * N1;
+    for (let a = 0; a < N1; a++) {
+      let o = 1 << 31 - a;
+      if (a < r)
+        o = n[a + 1] << 31 - a;
+      else if (r > 0) {
+        o = t[s + a - r], o ^= o >>> r;
+        for (let f = 1; f < r; f++)
+          n[0] >>> r - f & 1 && (o ^= t[s + a - f]);
       }
-      t[s + a] = r;
+      t[s + a] = o;
     }
   }
-  return V1 = t, t;
+  return J1 = t, t;
 }
-function l3(e, t) {
+function F3(e, t) {
   if (t === null) return;
   const i = e.gl, n = e.texture();
-  i.activeTexture(i.TEXTURE0 + Z1), i.bindTexture(i.TEXTURE_2D, n);
-  const o = c3(), s = o.length / F1;
-  i.texStorage2D(i.TEXTURE_2D, 1, i.R32UI, F1, s), i.texSubImage2D(i.TEXTURE_2D, 0, 0, 0, F1, s, i.RED_INTEGER, i.UNSIGNED_INT, o), i.texParameteri(i.TEXTURE_2D, i.TEXTURE_MIN_FILTER, i.NEAREST), i.texParameteri(i.TEXTURE_2D, i.TEXTURE_MAG_FILTER, i.NEAREST), i.uniform1i(t, Z1), i.activeTexture(i.TEXTURE0);
+  i.activeTexture(i.TEXTURE0 + re), i.bindTexture(i.TEXTURE_2D, n);
+  const r = D3(), s = r.length / N1;
+  i.texStorage2D(i.TEXTURE_2D, 1, i.R32UI, N1, s), i.texSubImage2D(i.TEXTURE_2D, 0, 0, 0, N1, s, i.RED_INTEGER, i.UNSIGNED_INT, r), i.texParameteri(i.TEXTURE_2D, i.TEXTURE_MIN_FILTER, i.NEAREST), i.texParameteri(i.TEXTURE_2D, i.TEXTURE_MAG_FILTER, i.NEAREST), i.uniform1i(t, re), i.activeTexture(i.TEXTURE0);
 }
-const B1 = 2, X1 = {
+const K1 = 2, ee = {
   r8: { channels: 1, internal: "R8", layout: "RED", half: !1 },
   rg8: { channels: 2, internal: "RG8", layout: "RG", half: !1 },
   rgba8: { channels: 4, internal: "RGBA8", layout: "RGBA", half: !1 },
   r16f: { channels: 1, internal: "R16F", layout: "RED", half: !0 },
   rg16f: { channels: 2, internal: "RG16F", layout: "RG", half: !0 },
   rgba16f: { channels: 4, internal: "RGBA16F", layout: "RGBA", half: !0 }
-}, ye = (e) => typeof ImageBitmap < "u" && e instanceof ImageBitmap;
-function ie(e = {}) {
+}, Ne = (e) => typeof ImageBitmap < "u" && e instanceof ImageBitmap;
+function he(e = {}) {
   return Object.entries(e).map(([t, { depth: i }]) => {
     if (!/^[A-Za-z_]\w*$/.test(t) || /^(gl_|webgl_|_webgl_)|__/.test(t)) throw Error(`textures: "${t}" is not a valid GLSL name`);
     return `uniform highp ${i === void 0 ? "sampler2D" : "sampler3D"} ${t};`;
   }).join(`
 `);
 }
-function f3(e, t, i) {
-  const n = (E) => Error(`textures.${t}: ${E}`), { data: o, depth: s, filter: a = "linear", wrap: r = "clamp", srgb: h = !1 } = i, u = ye(o), { format: c = u ? "rgba8" : void 0, width: f = u ? o.width : void 0, height: m = u ? o.height : void 0 } = i;
-  if (!c || !Object.prototype.hasOwnProperty.call(X1, c))
-    throw n(`format must be one of ${Object.keys(X1).join(", ")}, received ${c}`);
+function C3(e, t, i) {
+  const n = (b) => Error(`textures.${t}: ${b}`), { data: r, depth: s, filter: a = "linear", wrap: o = "clamp", srgb: f = !1 } = i, m = Ne(r), { format: l = m ? "rgba8" : void 0, width: h = m ? r.width : void 0, height: u = m ? r.height : void 0 } = i;
+  if (!l || !Object.prototype.hasOwnProperty.call(ee, l))
+    throw n(`format must be one of ${Object.keys(ee).join(", ")}, received ${l}`);
   if (a !== "linear" && a !== "nearest") throw n(`filter must be 'linear' or 'nearest', received ${a}`);
-  if (r !== "clamp" && r !== "repeat") throw n(`wrap must be 'clamp' or 'repeat', received ${r}`);
-  if (h && c !== "rgba8") throw n(`srgb needs the rgba8 format, received ${c}`);
-  const l = e.getParameter(s === void 0 ? e.MAX_TEXTURE_SIZE : e.MAX_3D_TEXTURE_SIZE), d = s === void 0 ? { width: f, height: m } : { width: f, height: m, depth: s };
-  for (const [E, w] of Object.entries(d))
-    if (!Number.isInteger(w) || w < 1 || w > l)
-      throw n(`${E} must be a whole number from 1 to ${l} on this GPU, received ${w}`);
-  const { channels: p, internal: g, layout: y, half: b } = X1[c];
-  if (u) {
-    if (c !== "rgba8" || s !== void 0) throw n("an ImageBitmap can only fill a 2D rgba8 texture");
-    if (f !== o.width || m !== o.height) throw n(`the ImageBitmap is ${o.width} × ${o.height}, not ${f} × ${m}`);
+  if (o !== "clamp" && o !== "repeat") throw n(`wrap must be 'clamp' or 'repeat', received ${o}`);
+  if (f && l !== "rgba8") throw n(`srgb needs the rgba8 format, received ${l}`);
+  const c = e.getParameter(s === void 0 ? e.MAX_TEXTURE_SIZE : e.MAX_3D_TEXTURE_SIZE), d = s === void 0 ? { width: h, height: u } : { width: h, height: u, depth: s };
+  for (const [b, _] of Object.entries(d))
+    if (!Number.isInteger(_) || _ < 1 || _ > c)
+      throw n(`${b} must be a whole number from 1 to ${c} on this GPU, received ${_}`);
+  const { channels: p, internal: v, layout: E, half: w } = ee[l];
+  if (m) {
+    if (l !== "rgba8" || s !== void 0) throw n("an ImageBitmap can only fill a 2D rgba8 texture");
+    if (h !== r.width || u !== r.height) throw n(`the ImageBitmap is ${r.width} × ${r.height}, not ${h} × ${u}`);
   } else {
-    if (!(b ? o instanceof Float32Array || o instanceof Uint16Array : o instanceof Uint8Array || o instanceof Uint8ClampedArray)) throw n(`${c} data must be a ${b ? "Float32Array, or a Uint16Array of half floats" : "Uint8Array"}`);
-    const w = f * m * (s ?? 1) * p;
-    if (o.length !== w)
-      throw n(`${[f, m, ...s === void 0 ? [] : [s]].join(" × ")} texels of ${c} need ${w} values, received ${o.length}`);
+    if (!(w ? r instanceof Float32Array || r instanceof Uint16Array : r instanceof Uint8Array || r instanceof Uint8ClampedArray)) throw n(`${l} data must be a ${w ? "Float32Array, or a Uint16Array of half floats" : "Uint8Array"}`);
+    const _ = h * u * (s ?? 1) * p;
+    if (r.length !== _)
+      throw n(`${[h, u, ...s === void 0 ? [] : [s]].join(" × ")} texels of ${l} need ${_} values, received ${r.length}`);
   }
   return {
-    data: o,
-    width: f,
-    height: m,
+    data: r,
+    width: h,
+    height: u,
     depth: s,
-    internal: h ? e.SRGB8_ALPHA8 : e[g],
-    layout: e[y],
-    type: b ? o instanceof Float32Array ? e.FLOAT : e.HALF_FLOAT : e.UNSIGNED_BYTE,
+    internal: f ? e.SRGB8_ALPHA8 : e[v],
+    layout: e[E],
+    type: w ? r instanceof Float32Array ? e.FLOAT : e.HALF_FLOAT : e.UNSIGNED_BYTE,
     filter: a === "linear" ? e.LINEAR : e.NEAREST,
-    wrap: r === "clamp" ? e.CLAMP_TO_EDGE : e.REPEAT
+    wrap: o === "clamp" ? e.CLAMP_TO_EDGE : e.REPEAT
   };
 }
-function h3(e, t = {}, i = B1) {
-  const { gl: n } = e, o = Object.keys(t);
-  if (!o.length) return { bind() {
+function N3(e, t = {}, i = K1) {
+  const { gl: n } = e, r = Object.keys(t);
+  if (!r.length) return { bind() {
   } };
-  ie(t);
+  he(t);
   const s = n.getParameter(n.MAX_TEXTURE_IMAGE_UNITS) - i;
-  if (o.length > s) throw Error(`textures: this GPU has room for ${s} in ${i > B1 ? "a scene with these passes" : "a scene"}, received ${o.length}`);
-  const a = o.map((u) => f3(n, u, t[u])), r = n.getError();
-  if (r !== n.NO_ERROR) throw Error(`WebGL setup failed (0x${r.toString(16)})`);
-  const h = n.getParameter(n.UNPACK_ALIGNMENT);
+  if (r.length > s) throw Error(`textures: this GPU has room for ${s} in ${i > K1 ? "a scene with these passes" : "a scene"}, received ${r.length}`);
+  const a = r.map((m) => C3(n, m, t[m])), o = n.getError();
+  if (o !== n.NO_ERROR) throw Error(`WebGL setup failed (0x${o.toString(16)})`);
+  const f = n.getParameter(n.UNPACK_ALIGNMENT);
   n.pixelStorei(n.UNPACK_ALIGNMENT, 1);
   try {
-    a.forEach(({ data: u, width: c, height: f, depth: m, internal: l, layout: d, type: p, filter: g, wrap: y }, b) => {
-      const E = m === void 0 ? n.TEXTURE_2D : n.TEXTURE_3D;
-      n.activeTexture(n.TEXTURE0 + i + b), n.bindTexture(E, e.texture()), n.texParameteri(E, n.TEXTURE_MIN_FILTER, g), n.texParameteri(E, n.TEXTURE_MAG_FILTER, g), n.texParameteri(E, n.TEXTURE_WRAP_S, y), n.texParameteri(E, n.TEXTURE_WRAP_T, y), m === void 0 ? n.texStorage2D(E, 1, l, c, f) : (n.texParameteri(E, n.TEXTURE_WRAP_R, y), n.texStorage3D(E, 1, l, c, f, m));
-      let w = n.getError();
-      if (w === n.NO_ERROR && (ye(u) || m === void 0 ? n.texSubImage2D(E, 0, 0, 0, c, f, d, p, u) : n.texSubImage3D(E, 0, 0, 0, 0, c, f, m, d, p, u), w = n.getError()), w !== n.NO_ERROR) {
-        const F = w === n.OUT_OF_MEMORY ? "the GPU has no room for it" : "the GPU refused it";
-        throw Error(`textures.${o[b]}: ${F} (0x${w.toString(16)})`);
+    a.forEach(({ data: m, width: l, height: h, depth: u, internal: c, layout: d, type: p, filter: v, wrap: E }, w) => {
+      const b = u === void 0 ? n.TEXTURE_2D : n.TEXTURE_3D;
+      n.activeTexture(n.TEXTURE0 + i + w), n.bindTexture(b, e.texture()), n.texParameteri(b, n.TEXTURE_MIN_FILTER, v), n.texParameteri(b, n.TEXTURE_MAG_FILTER, v), n.texParameteri(b, n.TEXTURE_WRAP_S, E), n.texParameteri(b, n.TEXTURE_WRAP_T, E), u === void 0 ? n.texStorage2D(b, 1, c, l, h) : (n.texParameteri(b, n.TEXTURE_WRAP_R, E), n.texStorage3D(b, 1, c, l, h, u));
+      let _ = n.getError();
+      if (_ === n.NO_ERROR && (Ne(m) || u === void 0 ? n.texSubImage2D(b, 0, 0, 0, l, h, d, p, m) : n.texSubImage3D(b, 0, 0, 0, 0, l, h, u, d, p, m), _ = n.getError()), _ !== n.NO_ERROR) {
+        const R = _ === n.OUT_OF_MEMORY ? "the GPU has no room for it" : "the GPU refused it";
+        throw Error(`textures.${r[w]}: ${R} (0x${_.toString(16)})`);
       }
     });
   } finally {
-    n.pixelStorei(n.UNPACK_ALIGNMENT, h), n.activeTexture(n.TEXTURE0);
+    n.pixelStorei(n.UNPACK_ALIGNMENT, f), n.activeTexture(n.TEXTURE0);
   }
   return {
     bind() {
-      const u = n.getParameter(n.CURRENT_PROGRAM);
-      o.forEach((c, f) => n.uniform1i(n.getUniformLocation(u, c), i + f));
+      const m = n.getParameter(n.CURRENT_PROGRAM);
+      r.forEach((l, h) => n.uniform1i(n.getUniformLocation(m, l), i + h));
     }
   };
 }
-const d3 = 16, I1 = /* @__PURE__ */ new Map();
-function u3(e, t) {
-  for (I1.delete(e), I1.set(e, t); I1.size > d3; ) I1.delete(I1.keys().next().value);
+const O3 = 16, C1 = /* @__PURE__ */ new Map();
+function U3(e, t) {
+  for (C1.delete(e), C1.set(e, t); C1.size > O3; ) C1.delete(C1.keys().next().value);
 }
-function m3(e, t) {
+function M3(e, t) {
   var s;
-  const i = I1.get(e), n = e.split(`
-`), o = /* @__PURE__ */ new Set();
+  const i = C1.get(e), n = e.split(`
+`), r = /* @__PURE__ */ new Set();
   for (const [, a] of t.matchAll(/\b\d+:(\d+):/g)) {
-    const r = Number(a) - 1, h = (s = n[r]) == null ? void 0 : s.trim();
-    if (h === void 0) continue;
-    const u = i == null ? void 0 : i[r];
-    o.add(u ? `  ${u.module}:${u.line}: ${h}` : `  line ${r + 1}: ${h}`);
+    const o = Number(a) - 1, f = (s = n[o]) == null ? void 0 : s.trim();
+    if (f === void 0) continue;
+    const m = i == null ? void 0 : i[o];
+    r.add(m ? `  ${m.module}:${m.line}: ${f}` : `  line ${o + 1}: ${f}`);
   }
-  return o.size ? `${t.trimEnd()}
-${[...o].join(`
+  return r.size ? `${t.trimEnd()}
+${[...r].join(`
 `)}` : t;
 }
-function ue(e, t, i) {
-  const { gl: n } = e, o = e.shader(t);
-  if (n.shaderSource(o, i), n.compileShader(o), n.getShaderParameter(o, n.COMPILE_STATUS)) return o;
-  const s = m3(i, n.getShaderInfoLog(o) ?? "");
-  throw new Error(`createShader: ${t === n.VERTEX_SHADER ? "VERTEX" : "FRAGMENT"}: ${s}`);
+function xe(e, t, i) {
+  const { gl: n } = e, r = e.shader(t);
+  if (n.shaderSource(r, i), n.compileShader(r), n.getShaderParameter(r, n.COMPILE_STATUS)) return r;
+  const s = n.getShaderInfoLog(r) ?? "";
+  throw new Error([`createShader: ${t === n.VERTEX_SHADER ? "VERTEX" : "FRAGMENT"}: ${M3(i, s)}`, ...n3(i, s)].join(`
+`));
 }
-function l1(e, t) {
+function c1(e, t) {
   const { gl: i } = e, n = e.texture();
   return i.bindTexture(i.TEXTURE_2D, n), i.texImage2D(i.TEXTURE_2D, 0, i.RGBA32F, t.width, t.height, 0, i.RGBA, i.FLOAT, null), i.texParameteri(i.TEXTURE_2D, i.TEXTURE_MIN_FILTER, i.NEAREST), i.texParameteri(i.TEXTURE_2D, i.TEXTURE_MAG_FILTER, i.NEAREST), i.bindTexture(i.TEXTURE_2D, null), n;
 }
-function p3(e, t) {
+function P3(e, t) {
   if (t > Math.min(e.getParameter(e.MAX_DRAW_BUFFERS), e.getParameter(e.MAX_COLOR_ATTACHMENTS))) return !1;
-  const i = new H1(e);
+  const i = new B1(e);
   try {
-    return e.bindFramebuffer(e.FRAMEBUFFER, b1(i, Array.from({ length: t }, () => l1(i, { width: 1, height: 1 })))), e.checkFramebufferStatus(e.FRAMEBUFFER) === e.FRAMEBUFFER_COMPLETE;
+    return e.bindFramebuffer(e.FRAMEBUFFER, x1(i, Array.from({ length: t }, () => c1(i, { width: 1, height: 1 })))), e.checkFramebufferStatus(e.FRAMEBUFFER) === e.FRAMEBUFFER_COMPLETE;
   } finally {
     e.bindFramebuffer(e.FRAMEBUFFER, null), i.dispose();
   }
 }
-function b1(e, t) {
+function x1(e, t) {
   const { gl: i } = e, n = e.framebuffer();
-  return i.bindFramebuffer(i.FRAMEBUFFER, n), t.forEach((o, s) => {
-    i.framebufferTexture2D(i.FRAMEBUFFER, i.COLOR_ATTACHMENT0 + s, i.TEXTURE_2D, o, 0);
+  return i.bindFramebuffer(i.FRAMEBUFFER, n), t.forEach((r, s) => {
+    i.framebufferTexture2D(i.FRAMEBUFFER, i.COLOR_ATTACHMENT0 + s, i.TEXTURE_2D, r, 0);
   }), i.bindFramebuffer(i.FRAMEBUFFER, null), n;
 }
-function T1(e, t, i, n, o, s = null) {
-  const { gl: a } = e, r = ue(e, a.VERTEX_SHADER, t), h = ue(e, a.FRAGMENT_SHADER, i), u = e.program();
-  if (a.attachShader(u, r), a.attachShader(u, h), a.linkProgram(u), !a.getProgramParameter(u, a.LINK_STATUS))
-    throw new Error(`createProgram: ${a.getProgramInfoLog(u)}`);
-  a.useProgram(u);
-  const c = a.getAttribLocation(u, "aBlock"), f = a.getAttribLocation(u, "aPosition"), m = a.getAttribLocation(u, "aTexcoord"), l = {};
-  for (const E of n) l[E] = a.getUniformLocation(u, E);
+function A1(e, t, i, n, r, s = null) {
+  const { gl: a } = e, o = xe(e, a.VERTEX_SHADER, t), f = xe(e, a.FRAGMENT_SHADER, i), m = e.program();
+  if (a.attachShader(m, o), a.attachShader(m, f), a.linkProgram(m), !a.getProgramParameter(m, a.LINK_STATUS))
+    throw new Error(`createProgram: ${a.getProgramInfoLog(m)}`);
+  a.useProgram(m);
+  const l = a.getAttribLocation(m, "aBlock"), h = a.getAttribLocation(m, "aPosition"), u = a.getAttribLocation(m, "aTexcoord"), c = {};
+  for (const b of n) c[b] = a.getUniformLocation(m, b);
   const d = e.vertexArray();
   a.bindVertexArray(d);
   const p = e.buffer();
-  a.bindBuffer(a.ARRAY_BUFFER, p), c >= 0 ? (a.enableVertexAttribArray(c), a.vertexAttribPointer(c, 4, a.FLOAT, !1, 0, 0)) : (a.bufferData(a.ARRAY_BUFFER, new Float32Array([-1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0]), a.STATIC_DRAW), a.enableVertexAttribArray(f), a.vertexAttribPointer(f, 3, a.FLOAT, !1, 0, 0));
-  const g = e.buffer();
-  a.bindBuffer(a.ARRAY_BUFFER, g), a.bufferData(a.ARRAY_BUFFER, new Float32Array([0, 1, 0, 0, 1, 0, 1, 1]), a.STATIC_DRAW), m >= 0 && (a.enableVertexAttribArray(m), a.vertexAttribPointer(m, 2, a.FLOAT, !1, 0, 0));
-  const y = e.buffer();
-  a.bindBuffer(a.ELEMENT_ARRAY_BUFFER, y), a.bufferData(a.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), a.STATIC_DRAW);
-  const b = () => {
+  a.bindBuffer(a.ARRAY_BUFFER, p), l >= 0 ? (a.enableVertexAttribArray(l), a.vertexAttribPointer(l, 4, a.FLOAT, !1, 0, 0)) : (a.bufferData(a.ARRAY_BUFFER, new Float32Array([-1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0]), a.STATIC_DRAW), a.enableVertexAttribArray(h), a.vertexAttribPointer(h, 3, a.FLOAT, !1, 0, 0));
+  const v = e.buffer();
+  a.bindBuffer(a.ARRAY_BUFFER, v), a.bufferData(a.ARRAY_BUFFER, new Float32Array([0, 1, 0, 0, 1, 0, 1, 1]), a.STATIC_DRAW), u >= 0 && (a.enableVertexAttribArray(u), a.vertexAttribPointer(u, 2, a.FLOAT, !1, 0, 0));
+  const E = e.buffer();
+  a.bindBuffer(a.ELEMENT_ARRAY_BUFFER, E), a.bufferData(a.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), a.STATIC_DRAW);
+  const w = () => {
     a.bindVertexArray(null), a.bindBuffer(a.ARRAY_BUFFER, null), a.bindBuffer(a.ELEMENT_ARRAY_BUFFER, null), a.bindFramebuffer(a.FRAMEBUFFER, null);
   };
-  return b(), {
-    ...l,
+  return w(), {
+    ...c,
     prep() {
-      a.useProgram(u), a.bindVertexArray(d), a.bindFramebuffer(a.FRAMEBUFFER, s), s && a.drawBuffers(o ?? [a.NONE]);
+      a.useProgram(m), a.bindVertexArray(d), a.bindFramebuffer(a.FRAMEBUFFER, s), s && a.drawBuffers(r ?? [a.NONE]);
     },
-    draw({ resolution: E, x: w = 0, y: F = 0 }) {
-      a.viewport(w, F, E.width, E.height), a.drawElements(a.TRIANGLES, 6, a.UNSIGNED_SHORT, 0);
+    draw({ resolution: b, x: _ = 0, y: R = 0 }) {
+      a.viewport(_, R, b.width, b.height), a.drawElements(a.TRIANGLES, 6, a.UNSIGNED_SHORT, 0);
     },
-    setBlocks(E) {
-      a.bindBuffer(a.ARRAY_BUFFER, p), a.bufferData(a.ARRAY_BUFFER, E, a.DYNAMIC_DRAW), a.bindBuffer(a.ARRAY_BUFFER, null);
+    setBlocks(b) {
+      a.bindBuffer(a.ARRAY_BUFFER, p), a.bufferData(a.ARRAY_BUFFER, b, a.DYNAMIC_DRAW), a.bindBuffer(a.ARRAY_BUFFER, null);
     },
-    drawBlocks({ resolution: E, x: w = 0, y: F = 0 }, M, N) {
-      a.viewport(w, F, E.width, E.height), a.drawArrays(a.POINTS, M, N);
+    drawBlocks({ resolution: b, x: _ = 0, y: R = 0 }, k, M) {
+      a.viewport(_, R, b.width, b.height), a.drawArrays(a.POINTS, k, M);
     },
-    drawTriangle({ resolution: E, x: w = 0, y: F = 0 }) {
-      a.viewport(w, F, E.width, E.height), a.drawArrays(a.TRIANGLES, 0, 3);
+    drawTriangle({ resolution: b, x: _ = 0, y: R = 0 }) {
+      a.viewport(_, R, b.width, b.height), a.drawArrays(a.TRIANGLES, 0, 3);
     },
-    post: b
+    post: w
   };
 }
-function v3(e, t) {
-  let i = l1(e, t), n = l1(e, t);
+function G3(e, t) {
+  let i = c1(e, t), n = c1(e, t);
   return {
     get input() {
       return i;
@@ -2480,24 +2511,23 @@ function v3(e, t) {
     }
   };
 }
-const g3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, tileSize: o, keepSweepHistory: s, draws: a = [["beauty"]], keep: r = [], camera: h, printView: u, textures: c, blockSize: f, tileByTile: m }) => {
-  const l = e.gl, d = { width: o, height: o }, p = [t.pass.draw, ...t.pass.moreDraws].map((v, S) => {
-    const x = b1(e, []), T = T1(
+const k3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, tileSize: r, keepSweepHistory: s, draws: a = [["beauty"]], keep: o = [], camera: f, stereo: m, textures: l, blockSize: h, tileByTile: u }) => {
+  const c = e.gl, d = { width: r, height: r }, p = [t.pass.draw, ...t.pass.moreDraws].map((g, S) => {
+    const A = x1(e, []), T = A1(
       e,
-      f ? t.vert.blocks : t.vert.quad,
-      v,
+      h ? t.vert.blocks : t.vert.quad,
+      g,
       [
         "uSlotsAcross",
         "uWholeTile",
-        "uRegionCorner",
+        "uCanvasCorner",
         "uSobolDirections",
         "uSample",
-        "uSampleCount",
         "uResolution",
         "uCanvasResolution",
         "uvOffset",
         "uvScale",
-        ...a[S].map(j1),
+        ...a[S].map(ae),
         "uCameraPosition",
         "uCameraLookAt",
         "uFocalLength",
@@ -2505,401 +2535,395 @@ const g3 = ({ resources: e, SHADERS: t, resolution: i, fullResolution: n = i, ti
         "uApertureRadius",
         "uFocusDistance",
         "uOrthoScale",
-        "uViewOffset",
-        "uFilmShift",
         "uViewDistance",
         "uLens",
         "uLensViews",
         "uGrid"
       ],
-      a[S].map((U, L) => l.COLOR_ATTACHMENT0 + L),
-      x
+      a[S].map((P, L) => c.COLOR_ATTACHMENT0 + L),
+      A
     );
-    T.prep(), S ? l.uniform1i(T.uSobolDirections, Z1) : l3(e, T.uSobolDirections), c == null || c.bind();
-    const O = a[S].map((U, L) => {
-      const H = L ? B1 + L - 1 : 0;
-      l.uniform1i(T[j1(U)], H);
-      const z = s || r.includes(U) || f && !m;
+    T.prep(), S ? c.uniform1i(T.uSobolDirections, re) : F3(e, T.uSobolDirections), l == null || l.bind();
+    const x = a[S].map((P, L) => {
+      const U = L ? K1 + L - 1 : 0;
+      c.uniform1i(T[ae(P)], U);
+      const H = s || o.includes(P) || h && !u;
       return {
-        name: U,
-        unit: H,
-        history: v3(e, d),
+        name: P,
+        unit: U,
+        history: G3(e, d),
         // Keep exact running averages between visits. A single tile stays in the ping-pong pair.
         // The same textures hold the passes for reading back.
-        whole: z ? l1(e, i) : f ? l1(e, d) : null,
+        whole: H ? c1(e, i) : h ? c1(e, d) : null,
         /** Whether `whole` is only as large as a tile. */
-        oneTile: !z
+        oneTile: !H
       };
     });
-    return T.post(), { program: T, frameBuffer: x, images: O };
-  }), g = p.flatMap((v) => v.images), y = (v) => g.find((S) => S.name === v), b = b1(e, []), E = (v) => {
-    l.bindFramebuffer(l.FRAMEBUFFER, b), l.framebufferTexture2D(l.FRAMEBUFFER, l.COLOR_ATTACHMENT0, l.TEXTURE_2D, v, 0);
+    return T.post(), { program: T, frameBuffer: A, images: x };
+  }), v = p.flatMap((g) => g.images), E = (g) => v.find((S) => S.name === g), w = x1(e, []), b = (g) => {
+    c.bindFramebuffer(c.FRAMEBUFFER, w), c.framebufferTexture2D(c.FRAMEBUFFER, c.COLOR_ATTACHMENT0, c.TEXTURE_2D, g, 0);
   };
-  for (const { whole: v } of g)
-    if (v) {
-      if (E(v), l.checkFramebufferStatus(l.FRAMEBUFFER) !== l.FRAMEBUFFER_COMPLETE)
+  for (const { whole: g } of v)
+    if (g) {
+      if (b(g), c.checkFramebufferStatus(c.FRAMEBUFFER) !== c.FRAMEBUFFER_COMPLETE)
         throw Error(`Could not allocate ${s ? "progressive preview history" : "the passes"}`);
-      l.bindFramebuffer(l.FRAMEBUFFER, null);
+      c.bindFramebuffer(c.FRAMEBUFFER, null);
     }
-  const w = (v, { x: S, y: x, width: T, height: O }) => {
-    const U = new Float32Array(T * O * 4);
-    return E(v), l.readPixels(S, x, T, O, l.RGBA, l.FLOAT, U), l.bindFramebuffer(l.FRAMEBUFFER, null), U;
+  const _ = (g, { x: S, y: A, width: T, height: x }) => {
+    const P = new Float32Array(T * x * 4);
+    return b(g), c.readPixels(S, A, T, x, c.RGBA, c.FLOAT, P), c.bindFramebuffer(c.FRAMEBUFFER, null), P;
   };
-  function F(v, S) {
-    const x = (S == null ? void 0 : S.offset) ?? 0, [T, O, U] = v.position, L = Math.hypot(T - v.lookAt[0], O - v.lookAt[1], U - v.lookAt[2]), H = (S == null ? void 0 : S.distance) ?? L;
-    if (!Number.isFinite(L) || L <= 0 || !(Number.isFinite(v.sensorHeight) && v.sensorHeight > 0) || !(Number.isFinite(v.focalLength) && v.focalLength > 0) || !Number.isFinite(v.fStop))
+  function R(g, { distance: S, spread: A = 0, lens: T, grid: x } = {}) {
+    const [P, L, U] = g.position, H = Math.hypot(P - g.lookAt[0], L - g.lookAt[1], U - g.lookAt[2]);
+    if (!Number.isFinite(H) || H <= 0 || !(Number.isFinite(g.sensorHeight) && g.sensorHeight > 0) || !(Number.isFinite(g.focalLength) && g.focalLength > 0) || !Number.isFinite(g.fStop))
       throw new Error("Camera requires a finite lens and distinct position and look-at points");
-    const { spread: z = 0, lens: D, grid: A } = S ?? {}, { columns: G = 2, views: Y = 0 } = D ?? {};
-    if (!(G >= 2)) throw new Error(`A lenticular print needs at least two columns of pixels for each lens, received ${G}`);
-    const q = Y === 1 ? 0 : z / (1 - 1 / (Y || G)), j = v.sceneUnit ?? 1;
+    const { columns: I = 2, views: G = 0 } = T ?? {}, C = S ?? H;
+    if (!(I >= 2)) throw new Error(`A lenticular print needs at least two columns of pixels for each lens, received ${I}`);
+    const q = G === 1 ? 0 : A / (1 - 1 / (G || I)), j = g.sceneUnit ?? 1;
     if (!(Number.isFinite(j) && j > 0)) throw new Error("sceneUnit must be a positive length in metres");
-    const s1 = v.orthoScale ?? 0;
-    if (!Number.isFinite(s1) || s1 < 0) throw new Error("Invalid orthographic scale");
-    if (S && (!Number.isFinite(x) || !(H > 0 && Number.isFinite(H)) || s1 > 0 && !D && !A))
-      throw new Error("Print views require a perspective camera, finite offset and positive registration distance");
-    const n1 = v.focalLength / (2 * v.fStop) / (1e3 * j), { focusAt: y1 } = v, f1 = y1 ? y1.reduce(($, a1, h1) => $ + (a1 - v.position[h1]) * (v.lookAt[h1] - v.position[h1]), 0) / L : L;
-    if (!(f1 > 0 && Number.isFinite(f1))) throw new Error("focusAt must be a point in front of the camera");
-    for (const { program: $ } of p)
-      $.prep(), l.uniform3fv($.uCameraPosition, v.position), l.uniform3fv($.uCameraLookAt, v.lookAt), l.uniform1f($.uFocalLength, v.focalLength), l.uniform1f($.uSensorHeight, v.sensorHeight), l.uniform1f($.uApertureRadius, S && !D && !A || v.fStop <= 0 ? 0 : n1), l.uniform1f($.uFocusDistance, f1), l.uniform1f($.uOrthoScale, s1), l.uniform1f($.uViewDistance, H), l.uniform3f($.uLens, D ? G : 0, (n.width - G) / 2, q), l.uniform1f($.uLensViews, Y), l.uniform4f($.uGrid, (A == null ? void 0 : A.columns) ?? 0, (A == null ? void 0 : A.rows) ?? 0, (A == null ? void 0 : A.aspect) ?? 0, A && A.columns * A.rows > 1 ? 2 * Math.atan(z / (2 * H)) : 0), l.uniform1f($.uViewOffset, x), l.uniform1f($.uFilmShift, x === 0 ? 0 : -x / H), $.post();
+    const Q = g.orthoScale ?? 0;
+    if (!Number.isFinite(Q) || Q < 0) throw new Error("Invalid orthographic scale");
+    const o1 = g.focalLength / (2 * g.fStop) / (1e3 * j), { focusAt: p1 } = g, s1 = p1 ? p1.reduce((z, R1, J) => z + (R1 - g.position[J]) * (g.lookAt[J] - g.position[J]), 0) / H : H;
+    if (!(s1 > 0 && Number.isFinite(s1))) throw new Error("focusAt must be a point in front of the camera");
+    for (const { program: z } of p)
+      z.prep(), c.uniform3fv(z.uCameraPosition, g.position), c.uniform3fv(z.uCameraLookAt, g.lookAt), c.uniform1f(z.uFocalLength, g.focalLength), c.uniform1f(z.uSensorHeight, g.sensorHeight), c.uniform1f(z.uApertureRadius, g.fStop <= 0 ? 0 : o1), c.uniform1f(z.uFocusDistance, s1), c.uniform1f(z.uOrthoScale, Q), c.uniform1f(z.uViewDistance, C), c.uniform3f(z.uLens, T ? I : 0, (n.width - I) / 2, q), c.uniform1f(z.uLensViews, G), c.uniform4f(z.uGrid, (x == null ? void 0 : x.columns) ?? 0, (x == null ? void 0 : x.rows) ?? 0, (x == null ? void 0 : x.aspect) ?? 0, x && x.columns * x.rows > 1 ? 2 * Math.atan(A / (2 * C)) : 0), z.post();
   }
-  F(h, u);
-  function M(v, S, x) {
+  R(f, m);
+  function k(g, S, A) {
     for (const { program: T } of p)
-      T.prep(), l.uniform1i(T.uWholeTile, +x), l.uniform1i(T.uSlotsAcross, o / f), l.uniform2f(T.uRegionCorner, S.x, S.y), l.uniform2f(T.uResolution, o, o), l.uniform2f(T.uCanvasResolution, n.width, n.height), T.setBlocks(v), T.post();
+      T.prep(), c.uniform1i(T.uWholeTile, +A), c.uniform1i(T.uSlotsAcross, r / h), c.uniform2f(T.uCanvasCorner, S.x, S.y), c.uniform2f(T.uResolution, r, r), c.uniform2f(T.uCanvasResolution, n.width, n.height), T.setBlocks(g), T.post();
   }
-  function N(v, S) {
-    for (const { program: x, images: T } of p)
-      x.prep(), T.forEach(({ unit: O, history: U }, L) => {
-        l.activeTexture(l.TEXTURE0 + O), l.bindTexture(l.TEXTURE_2D, U.input), l.framebufferTexture2D(l.FRAMEBUFFER, l.COLOR_ATTACHMENT0 + L, l.TEXTURE_2D, U.output, 0);
-      }), l.activeTexture(l.TEXTURE0), l.uniform1i(x.uSample, v), l.uniform1i(x.uSampleCount, 1), S(x), x.post();
+  function M(g, S) {
+    for (const { program: A, images: T } of p)
+      A.prep(), T.forEach(({ unit: x, history: P }, L) => {
+        c.activeTexture(c.TEXTURE0 + x), c.bindTexture(c.TEXTURE_2D, P.input), c.framebufferTexture2D(c.FRAMEBUFFER, c.COLOR_ATTACHMENT0 + L, c.TEXTURE_2D, P.output, 0);
+      }), c.activeTexture(c.TEXTURE0), c.uniform1i(A.uSample, g), S(A), A.post();
   }
-  const C = ({ x: v, y: S }) => ({ width: Math.min(o, i.width - v), height: Math.min(o, i.height - S) });
+  const F = ({ x: g, y: S }) => ({ width: Math.min(r, i.width - g), height: Math.min(r, i.height - S) });
   return {
     /** Choose the slots to draw, four numbers each as in blocks.vert.glsl. */
-    setSlots: (v, S) => M(v, S, !1),
+    setSlots: (g, S) => k(g, S, !1),
     /** Take sample number `sample` of their own in `count` of the slots, from number `first`. All slots need it before nextSample(). */
-    drawSlots: (v, S, x) => N(x, (T) => T.drawBlocks({ resolution: d }, v, S)),
+    drawSlots: (g, S, A) => M(A, (T) => T.drawBlocks({ resolution: d }, g, S)),
     /** Choose a whole tile to draw instead of slots. With `continues`, it goes on from the samples in the images. */
-    setTile(v, S, x) {
-      const { x: T, y: O } = v, { width: U, height: L } = C(v);
-      if (M(Float32Array.of(-1, -1, T, O, 3, -1, T, O, -1, 3, T, O), S, !0), !!x) {
-        l.activeTexture(l.TEXTURE0);
-        for (const { whole: H, oneTile: z, history: D } of g)
-          E(H), l.bindTexture(l.TEXTURE_2D, D.input), l.copyTexSubImage2D(l.TEXTURE_2D, 0, 0, 0, z ? 0 : T, z ? 0 : O, U, L);
-        l.bindFramebuffer(l.FRAMEBUFFER, null);
+    setTile(g, S, A) {
+      const { x: T, y: x } = g, { width: P, height: L } = F(g);
+      if (k(Float32Array.of(-1, -1, T, x, 3, -1, T, x, -1, 3, T, x), S, !0), !!A) {
+        c.activeTexture(c.TEXTURE0);
+        for (const { whole: U, oneTile: H, history: I } of v)
+          b(U), c.bindTexture(c.TEXTURE_2D, I.input), c.copyTexSubImage2D(c.TEXTURE_2D, 0, 0, 0, H ? 0 : T, H ? 0 : x, P, L);
+        c.bindFramebuffer(c.FRAMEBUFFER, null);
       }
     },
     /** Take sample number `sample` in every pixel of the tile. */
-    drawTile(v, S) {
-      const { width: x, height: T } = C(v);
-      l.scissor(0, 0, x, T), l.enable(l.SCISSOR_TEST);
+    drawTile(g, S) {
+      const { width: A, height: T } = F(g);
+      c.scissor(0, 0, A, T), c.enable(c.SCISSOR_TEST);
       try {
-        N(S, (O) => O.drawTriangle({ resolution: d }));
+        M(S, (x) => x.drawTriangle({ resolution: d }));
       } finally {
-        l.disable(l.SCISSOR_TEST);
+        c.disable(c.SCISSOR_TEST);
       }
     },
     /** Beauty of the slots or the tile that were drawn last. */
-    latest: () => g[0].history.input,
+    latest: () => v[0].history.input,
     nextSample() {
-      for (const { history: v } of g) v.swap();
+      for (const { history: g } of v) g.swap();
     },
     /**
      * Bring the slots into a tile of every image. `gather` puts the tile together in a texture of its own, and `onBeauty`
      * takes beauty as it was and as it is now before the tile goes back into the image.
      */
-    gatherSlots({ x: v, y: S }, x, T) {
-      g.forEach(({ whole: O, oneTile: U, history: L }, H) => {
-        const z = { texture: O, x: U ? 0 : v, y: U ? 0 : S }, D = x(z, L.input);
-        H || T(z, D), E(D), l.activeTexture(l.TEXTURE0), l.bindTexture(l.TEXTURE_2D, O), l.copyTexSubImage2D(l.TEXTURE_2D, 0, z.x, z.y, 0, 0, Math.min(o, i.width - v), Math.min(o, i.height - S)), l.bindFramebuffer(l.FRAMEBUFFER, null);
+    gatherSlots({ x: g, y: S }, A, T) {
+      v.forEach(({ whole: x, oneTile: P, history: L }, U) => {
+        const H = { texture: x, x: P ? 0 : g, y: P ? 0 : S }, I = A(H, L.input);
+        U || T(H, I), b(I), c.activeTexture(c.TEXTURE0), c.bindTexture(c.TEXTURE_2D, x), c.copyTexSubImage2D(c.TEXTURE_2D, 0, H.x, H.y, 0, 0, Math.min(r, i.width - g), Math.min(r, i.height - S)), c.bindFramebuffer(c.FRAMEBUFFER, null);
       });
     },
     /** Beauty of the whole canvas. */
-    beauty: () => g[0].whole,
-    beginView: F,
+    beauty: () => v[0].whole,
+    beginView: R,
     /** Read a kept image, bottom row first. Tiles without a finished sweep are zero. */
-    readKept: (v, S) => w(y(v).whole, S),
+    readKept: (g, S) => _(E(g).whole, S),
     /** With blocks: read a tile that has all its samples. */
-    readBlocks(v, { x: S, y: x, width: T, height: O }) {
-      const { whole: U, oneTile: L } = y(v);
-      return w(U, { x: L ? 0 : S, y: L ? 0 : x, width: T, height: O });
+    readBlocks(g, { x: S, y: A, width: T, height: x }) {
+      const { whole: P, oneTile: L } = E(g);
+      return _(P, { x: L ? 0 : S, y: L ? 0 : A, width: T, height: x });
     },
     /** Read the tile that was drawn last, from its lower left corner. */
-    readTile: (v, S, x) => w(y(v).history.input, { x: 0, y: 0, width: S, height: x }),
-    execute: ({ bucket: v, sample: S, count: x = 1, restoreHistory: T, saveHistory: O }) => {
-      const { x: U, y: L } = v, H = Math.min(o, i.width - U), z = Math.min(o, i.height - L), D = H < o || z < o;
-      for (const { program: A, frameBuffer: G, images: Y } of p) {
-        if (A.prep(), T) {
-          l.activeTexture(l.TEXTURE0);
-          for (const { whole: q, history: j } of Y)
-            q && (E(q), l.bindTexture(l.TEXTURE_2D, j.input), l.copyTexSubImage2D(l.TEXTURE_2D, 0, 0, 0, U, L, H, z));
-          l.bindFramebuffer(l.FRAMEBUFFER, G);
+    readTile: (g, S, A) => _(E(g).history.input, { x: 0, y: 0, width: S, height: A }),
+    execute: ({ bucket: g, sample: S, restoreHistory: A, saveHistory: T }) => {
+      const { x, y: P } = g, L = Math.min(r, i.width - x), U = Math.min(r, i.height - P), H = L < r || U < r;
+      for (const { program: I, frameBuffer: G, images: C } of p) {
+        if (I.prep(), A) {
+          c.activeTexture(c.TEXTURE0);
+          for (const { whole: q, history: j } of C)
+            q && (b(q), c.bindTexture(c.TEXTURE_2D, j.input), c.copyTexSubImage2D(c.TEXTURE_2D, 0, 0, 0, x, P, L, U));
+          c.bindFramebuffer(c.FRAMEBUFFER, G);
         }
-        Y.forEach(({ unit: q, history: j }, s1) => {
-          l.activeTexture(l.TEXTURE0 + q), l.bindTexture(l.TEXTURE_2D, j.input), l.framebufferTexture2D(l.FRAMEBUFFER, l.COLOR_ATTACHMENT0 + s1, l.TEXTURE_2D, j.output, 0);
-        }), l.activeTexture(l.TEXTURE0), l.uniform2fv(A.uvOffset, v.uvOffset), l.uniform2fv(A.uvScale, v.uvScale), l.uniform1i(A.uSample, S - x + 1), l.uniform1i(A.uSampleCount, x), l.uniform2fv(A.uResolution, [v.size, v.size]), l.uniform2fv(A.uCanvasResolution, [n.width, n.height]), D && (l.scissor(0, 0, H, z), l.enable(l.SCISSOR_TEST));
+        C.forEach(({ unit: q, history: j }, Q) => {
+          c.activeTexture(c.TEXTURE0 + q), c.bindTexture(c.TEXTURE_2D, j.input), c.framebufferTexture2D(c.FRAMEBUFFER, c.COLOR_ATTACHMENT0 + Q, c.TEXTURE_2D, j.output, 0);
+        }), c.activeTexture(c.TEXTURE0), c.uniform2fv(I.uvOffset, g.uvOffset), c.uniform2fv(I.uvScale, g.uvScale), c.uniform1i(I.uSample, S), c.uniform2fv(I.uResolution, [g.size, g.size]), c.uniform2fv(I.uCanvasResolution, [n.width, n.height]), H && (c.scissor(0, 0, L, U), c.enable(c.SCISSOR_TEST));
         try {
-          if (A.draw({ resolution: d }), O) for (const { whole: q, history: j } of Y)
-            q && (E(j.output), l.bindTexture(l.TEXTURE_2D, q), l.copyTexSubImage2D(l.TEXTURE_2D, 0, U, L, 0, 0, H, z));
+          if (I.draw({ resolution: d }), T) for (const { whole: q, history: j } of C)
+            q && (b(j.output), c.bindTexture(c.TEXTURE_2D, q), c.copyTexSubImage2D(c.TEXTURE_2D, 0, x, P, 0, 0, L, U));
         } finally {
-          D && l.disable(l.SCISSOR_TEST), A.post();
+          H && c.disable(c.SCISSOR_TEST), I.post();
         }
-        for (const { history: q } of Y) q.swap();
+        for (const { history: q } of C) q.swap();
       }
-      return g[0].history.input;
+      return v[0].history.input;
     }
   };
 };
-function S3({ resources: e, SHADERS: t, region: i, tileSize: n, blockSize: o, largest: s, keepsBeauty: a }) {
-  const r = e.gl, h = { width: i.width, height: i.height }, u = n / o, c = { width: n, height: n }, f = l1(e, s), m = l1(e, s), l = l1(e, c), d = l1(e, c), p = a ? l1(e, h) : void 0, g = b1(e, [l]), y = b1(e, [m]), b = b1(e, [d]), E = b1(e, []), w = [r.COLOR_ATTACHMENT0], { quad: F } = t.vert, M = T1(e, F, t.pass.gatherSlots, ["uTexture", "uSlots", "uTable", "uSlotsAcross", "uFirstBlock", "uCorner"], w, b), N = T1(e, F, t.pass.noise, ["uTexture", "uEarlier", "uCorner", "uEarlierCorner", "uTileSize", "uRegionCorner", "uFullSize"], w, g), C = T1(e, F, t.pass.noiseBlocks, ["uTexture", "uTable", "uFirstBlock"], w, y), v = e.buffer();
-  r.bindBuffer(r.PIXEL_PACK_BUFFER, v), r.bufferData(r.PIXEL_PACK_BUFFER, s.width * s.height * 16, r.STREAM_READ), r.bindBuffer(r.PIXEL_PACK_BUFFER, null);
-  const S = r.getParameter(r.MAX_COMBINED_TEXTURE_IMAGE_UNITS), x = S - 1, T = S - 2, O = (D, A) => {
-    r.activeTexture(r.TEXTURE0 + D), r.bindTexture(r.TEXTURE_2D, A);
+function B3({ resources: e, SHADERS: t, region: i, tileSize: n, blockSize: r, largest: s, keepsBeauty: a }) {
+  const o = e.gl, f = { width: i.width, height: i.height }, m = n / r, l = { width: n, height: n }, h = c1(e, s), u = c1(e, s), c = c1(e, l), d = c1(e, l), p = a ? c1(e, f) : void 0, v = x1(e, [c]), E = x1(e, [u]), w = x1(e, [d]), b = x1(e, []), _ = [o.COLOR_ATTACHMENT0], { quad: R } = t.vert, k = A1(e, R, t.pass.gatherSlots, ["uTexture", "uSlots", "uTable", "uSlotsAcross", "uFirstBlock", "uCorner"], _, w), M = A1(e, R, t.pass.noise, ["uTexture", "uEarlier", "uCorner", "uEarlierCorner", "uTileSize", "uCanvasCorner", "uPictureSize"], _, v), F = A1(e, R, t.pass.noiseBlocks, ["uTexture", "uTable", "uFirstBlock"], _, E), g = e.buffer();
+  o.bindBuffer(o.PIXEL_PACK_BUFFER, g), o.bufferData(o.PIXEL_PACK_BUFFER, s.width * s.height * 16, o.STREAM_READ), o.bindBuffer(o.PIXEL_PACK_BUFFER, null);
+  const S = o.getParameter(o.MAX_COMBINED_TEXTURE_IMAGE_UNITS), A = S - 1, T = S - 2, x = (I, G) => {
+    o.activeTexture(o.TEXTURE0 + I), o.bindTexture(o.TEXTURE_2D, G);
   };
-  M.prep(), r.uniform1i(M.uTexture, 0), r.uniform1i(M.uSlots, T), r.uniform1i(M.uTable, x), r.uniform1i(M.uSlotsAcross, u), M.post(), N.prep(), r.uniform1i(N.uTexture, 0), r.uniform1i(N.uEarlier, T), r.uniform2f(N.uFullSize, i.fullWidth, i.fullHeight), N.post(), C.prep(), r.uniform1i(C.uTexture, 0), r.uniform1i(C.uTable, x), C.post();
-  let U = { x: 0, y: 0 }, L = s;
-  const H = ({ x: D, y: A }) => ({ width: Math.min(n, h.width - D), height: Math.min(n, h.height - A) }), z = ({ x: D, y: A }) => ({ x: (D - U.x) / o, y: (A - U.y) / o });
+  k.prep(), o.uniform1i(k.uTexture, 0), o.uniform1i(k.uSlots, T), o.uniform1i(k.uTable, A), o.uniform1i(k.uSlotsAcross, m), k.post(), M.prep(), o.uniform1i(M.uTexture, 0), o.uniform1i(M.uEarlier, T), o.uniform2f(M.uPictureSize, i.fullWidth, i.fullHeight), M.post(), F.prep(), o.uniform1i(F.uTexture, 0), o.uniform1i(F.uTable, A), F.post();
+  let P = { x: 0, y: 0 }, L = s;
+  const U = ({ x: I, y: G }) => ({ width: Math.min(n, f.width - I), height: Math.min(n, f.height - G) }), H = ({ x: I, y: G }) => ({ x: (I - P.x) / r, y: (G - P.y) / r });
   return {
     /** Slots that fit side by side in one draw. */
-    slots: u ** 2,
+    slots: m ** 2,
     /** Choose the part of the canvas that all calls below are about. */
-    setPart(D, A) {
-      U = D, L = A;
+    setPart(I, G) {
+      P = I, L = G;
     },
     /** Say which slots belong to which block, in some rows of the table. */
-    setTable(D, [A, G] = [0, L.height]) {
-      O(x, f), r.texSubImage2D(r.TEXTURE_2D, 0, 0, A, L.width, G - A, r.RGBA, r.FLOAT, D, 4 * A * L.width), r.activeTexture(r.TEXTURE0);
+    setTable(I, [G, C] = [0, L.height]) {
+      x(A, h), o.texSubImage2D(o.TEXTURE_2D, 0, 0, G, L.width, C - G, o.RGBA, o.FLOAT, I, 4 * G * L.width), o.activeTexture(o.TEXTURE0);
     },
     /** Put a tile together from the picture and the samples in the slots. The next call reuses the texture. */
-    gather(D, A, G) {
-      const { x: Y, y: q } = z(D);
-      return M.prep(), r.uniform2i(M.uFirstBlock, Y, q), r.uniform2i(M.uCorner, A.x, A.y), O(T, G), O(0, A.texture), M.draw({ resolution: H(D) }), M.post(), d;
+    gather(I, G, C) {
+      const { x: q, y: j } = H(I);
+      return k.prep(), o.uniform2i(k.uFirstBlock, q, j), o.uniform2i(k.uCorner, G.x, G.y), x(T, C), x(0, G.texture), k.draw({ resolution: U(I) }), k.post(), d;
     },
     /** Keep a copy of beauty, to compare with later. */
-    keepBeauty(D) {
-      return r.bindFramebuffer(r.FRAMEBUFFER, E), r.framebufferTexture2D(r.FRAMEBUFFER, r.COLOR_ATTACHMENT0, r.TEXTURE_2D, D, 0), O(0, p), r.copyTexSubImage2D(r.TEXTURE_2D, 0, 0, 0, 0, 0, h.width, h.height), r.bindFramebuffer(r.FRAMEBUFFER, null), p;
+    keepBeauty(I) {
+      return o.bindFramebuffer(o.FRAMEBUFFER, b), o.framebufferTexture2D(o.FRAMEBUFFER, o.COLOR_ATTACHMENT0, o.TEXTURE_2D, I, 0), x(0, p), o.copyTexSubImage2D(o.TEXTURE_2D, 0, 0, 0, 0, 0, f.width, f.height), o.bindFramebuffer(o.FRAMEBUFFER, null), p;
     },
     /** Measure the blocks of a tile that the table lists with new samples. */
-    compare(D, A, G) {
-      const { width: Y, height: q } = H(D), { x: j, y: s1 } = z(D);
-      N.prep(), r.uniform2i(N.uEarlierCorner, A.x, A.y), r.uniform2i(N.uCorner, G.x, G.y), r.uniform2i(N.uTileSize, Y, q), r.uniform2f(N.uRegionCorner, i.x + D.x, i.y + D.y), O(T, A.texture), O(0, G.texture), N.draw({ resolution: c }), N.post(), C.prep(), r.uniform2i(C.uFirstBlock, j, s1), O(0, l), C.draw({ resolution: { width: u, height: u }, x: j, y: s1 }), C.post();
+    compare(I, G, C) {
+      const { width: q, height: j } = U(I), { x: Q, y: o1 } = H(I);
+      M.prep(), o.uniform2i(M.uEarlierCorner, G.x, G.y), o.uniform2i(M.uCorner, C.x, C.y), o.uniform2i(M.uTileSize, q, j), o.uniform2f(M.uCanvasCorner, i.x + I.x, i.y + I.y), x(T, G.texture), x(0, C.texture), M.draw({ resolution: l }), M.post(), F.prep(), o.uniform2i(F.uFirstBlock, Q, o1), x(0, c), F.draw({ resolution: { width: m, height: m }, x: Q, y: o1 }), F.post();
     },
     /** Ask for the measurements of all blocks. Collect them once the GPU has finished everything up to here. */
     request() {
-      r.bindFramebuffer(r.FRAMEBUFFER, y), r.bindBuffer(r.PIXEL_PACK_BUFFER, v), r.readPixels(0, 0, L.width, L.height, r.RGBA, r.FLOAT, 0), r.bindBuffer(r.PIXEL_PACK_BUFFER, null), r.bindFramebuffer(r.FRAMEBUFFER, null);
+      o.bindFramebuffer(o.FRAMEBUFFER, E), o.bindBuffer(o.PIXEL_PACK_BUFFER, g), o.readPixels(0, 0, L.width, L.height, o.RGBA, o.FLOAT, 0), o.bindBuffer(o.PIXEL_PACK_BUFFER, null), o.bindFramebuffer(o.FRAMEBUFFER, null);
     },
     /** The mean square change of each block, in steps of 255, from the lower left. */
     collect() {
-      const D = new Float32Array(L.width * L.height * 4);
-      return r.bindBuffer(r.PIXEL_PACK_BUFFER, v), r.getBufferSubData(r.PIXEL_PACK_BUFFER, 0, D), r.bindBuffer(r.PIXEL_PACK_BUFFER, null), Float32Array.from({ length: D.length / 4 }, (A, G) => Math.max(D[4 * G], D[4 * G + 1]));
+      const I = new Float32Array(L.width * L.height * 4);
+      return o.bindBuffer(o.PIXEL_PACK_BUFFER, g), o.getBufferSubData(o.PIXEL_PACK_BUFFER, 0, I), o.bindBuffer(o.PIXEL_PACK_BUFFER, null), Float32Array.from({ length: I.length / 4 }, (G, C) => Math.max(I[4 * C], I[4 * C + 1]));
     }
   };
 }
-const E3 = ({ resources: e, SHADERS: t, region: i }) => {
-  const n = e.gl, o = { width: n.drawingBufferWidth, height: n.drawingBufferHeight }, s = e.texture();
-  n.bindTexture(n.TEXTURE_2D, s), n.texStorage2D(n.TEXTURE_2D, 1, n.RGBA8, o.width, o.height), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MIN_FILTER, n.LINEAR), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MAG_FILTER, n.LINEAR), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_WRAP_S, n.CLAMP_TO_EDGE), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_WRAP_T, n.CLAMP_TO_EDGE), n.bindTexture(n.TEXTURE_2D, null);
-  const a = b1(e, [s]), r = T1(
+const _e = ({ resources: e, SHADERS: t, region: i }) => {
+  const n = e.gl, r = { width: n.drawingBufferWidth, height: n.drawingBufferHeight }, s = e.texture();
+  n.bindTexture(n.TEXTURE_2D, s), n.texStorage2D(n.TEXTURE_2D, 1, n.RGBA8, r.width, r.height), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MIN_FILTER, n.LINEAR), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_MAG_FILTER, n.LINEAR), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_WRAP_S, n.CLAMP_TO_EDGE), n.texParameteri(n.TEXTURE_2D, n.TEXTURE_WRAP_T, n.CLAMP_TO_EDGE), n.bindTexture(n.TEXTURE_2D, null);
+  const a = x1(e, [s]), o = A1(
     e,
     t.vert.quad,
     t.pass.view,
-    ["uTexture", "uCanvasResolution", "uRegionCorner", "uFullSize"],
+    ["uTexture", "uCanvasResolution", "uCanvasCorner", "uPictureSize"],
     [n.COLOR_ATTACHMENT0],
     a
   );
-  if (r.prep(), n.checkFramebufferStatus(n.FRAMEBUFFER) !== n.FRAMEBUFFER_COMPLETE)
+  if (o.prep(), n.checkFramebufferStatus(n.FRAMEBUFFER) !== n.FRAMEBUFFER_COMPLETE)
     throw Error("Could not allocate the post-processing image");
-  n.clearColor(0, 0, 0, 1), n.clear(n.COLOR_BUFFER_BIT), r.post();
-  const h = T1(e, t.vert.quad, t.pass.post, ["uTexture", "uRegionCorner", "uFullSize"]);
-  for (const d of [r, h])
-    d.prep(), n.uniform2f(d.uRegionCorner, i.x, i.y), n.uniform2f(d.uFullSize, i.fullWidth, i.fullHeight), d.post();
-  const u = { resolution: o }, c = (d) => {
-    h.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, s), n.uniform1i(h.uTexture, 0), h.draw(d), h.post();
-  }, f = (d, p) => {
-    const g = {
+  n.clearColor(0, 0, 0, 1), n.clear(n.COLOR_BUFFER_BIT), o.post();
+  const f = A1(e, t.vert.quad, t.pass.post, ["uTexture", "uCanvasCorner", "uPictureSize"]);
+  for (const d of [o, f])
+    d.prep(), n.uniform2f(d.uCanvasCorner, i.x, i.y), n.uniform2f(d.uPictureSize, i.fullWidth, i.fullHeight), d.post();
+  const m = { resolution: r }, l = (d) => {
+    f.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, s), n.uniform1i(f.uTexture, 0), f.draw(d), f.post();
+  }, h = (d, p) => {
+    const v = {
       x: d.x,
       y: d.y,
       resolution: { width: d.size, height: d.size }
     };
-    return r.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, p), n.uniform1i(r.uTexture, 0), r.uCanvasResolution && n.uniform2f(r.uCanvasResolution, n.drawingBufferWidth, n.drawingBufferHeight), r.draw(g), r.post(), g;
+    return o.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, p), n.uniform1i(o.uTexture, 0), o.uCanvasResolution && n.uniform2f(o.uCanvasResolution, n.drawingBufferWidth, n.drawingBufferHeight), o.draw(v), o.post(), v;
   };
-  let m = !1, l;
+  let u = !1, c;
   return {
     /** Show a beauty pass that the host hands back, one tile at a time as in a render, then post-process it all. */
-    showBeauty(d, p, g) {
-      l ?? (l = l1(e, { width: g[0].size, height: g[0].size })), n.enable(n.SCISSOR_TEST), n.pixelStorei(n.UNPACK_ROW_LENGTH, p.width);
+    showBeauty(d, p, v) {
+      c ?? (c = c1(e, { width: v[0].size, height: v[0].size })), n.enable(n.SCISSOR_TEST), n.pixelStorei(n.UNPACK_ROW_LENGTH, p.width);
       try {
-        for (const y of g) {
-          const b = Math.max(p.x, y.x), E = Math.min(p.x + p.width, y.x + y.size), w = Math.max(p.y, y.y), F = Math.min(p.y + p.height, y.y + y.size);
-          b >= E || w >= F || (n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, l), n.texSubImage2D(
+        for (const E of v) {
+          const w = Math.max(p.x, E.x), b = Math.min(p.x + p.width, E.x + E.size), _ = Math.max(p.y, E.y), R = Math.min(p.y + p.height, E.y + E.size);
+          w >= b || _ >= R || (n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, c), n.texSubImage2D(
             n.TEXTURE_2D,
             0,
-            b - y.x,
-            w - y.y,
-            E - b,
-            F - w,
+            w - E.x,
+            _ - E.y,
+            b - w,
+            R - _,
             n.RGBA,
             n.FLOAT,
             d,
-            ((w - p.y) * p.width + b - p.x) * 4
-          ), n.scissor(b, w, E - b, F - w), f(y, l));
+            ((_ - p.y) * p.width + w - p.x) * 4
+          ), n.scissor(w, _, b - w, R - _), h(E, c));
         }
       } finally {
         n.pixelStorei(n.UNPACK_ROW_LENGTH, 0), n.disable(n.SCISSOR_TEST);
       }
-      c(u), m = !1;
+      l(m), u = !1;
     },
     /** Put a tile of light into the image without showing it yet. */
-    develop: f,
+    develop: h,
     /** The same for the whole canvas. */
     developAll(d) {
-      r.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, d), n.uniform1i(r.uTexture, 0), r.uCanvasResolution && n.uniform2f(r.uCanvasResolution, o.width, o.height), r.draw(u), r.post();
+      o.prep(), n.activeTexture(n.TEXTURE0), n.bindTexture(n.TEXTURE_2D, d), n.uniform1i(o.uTexture, 0), o.uCanvasResolution && n.uniform2f(o.uCanvasResolution, r.width, r.height), o.draw(m), o.post();
     },
     /** Show the image as it is now. */
     showAll() {
-      c(u), m = !1;
+      l(m), u = !1;
     },
-    execute: (d, p, g) => {
-      const y = f(d, p);
-      m = !g, c(g ? u : y);
+    execute: (d, p, v) => {
+      const E = h(d, p);
+      u = !v, l(v ? m : E);
     },
     finishPreview: () => {
-      m && c(u);
+      u && l(m);
     }
   };
 };
-function b3({ width: e, height: t }, i, n, o = 1) {
+function H3({ width: e, height: t }, i, n, r = 1) {
   if (!Number.isSafeInteger(i) || i <= 0) throw Error("Tile size must be a positive integer");
-  const s = o * Math.ceil(Math.min(i, Math.max(e, t)) / o), { x: a, y: r, fullWidth: h, fullHeight: u } = n ?? { x: 0, y: 0, fullWidth: e, fullHeight: t }, c = [];
-  for (let f = 0; f < e; f += s)
-    for (let m = 0; m < t; m += s) {
-      const l = (a + f) / h, d = (r + m) / u;
-      c.push({ x: f, y: m, size: s, uvOffset: [l, d], uvScale: [(a + f + s) / h - l, (r + m + s) / u - d] });
+  const s = r * Math.ceil(Math.min(i, Math.max(e, t)) / r), { x: a, y: o, fullWidth: f, fullHeight: m } = n ?? { x: 0, y: 0, fullWidth: e, fullHeight: t }, l = [];
+  for (let h = 0; h < e; h += s)
+    for (let u = 0; u < t; u += s) {
+      const c = (a + h) / f, d = (o + u) / m;
+      l.push({ x: h, y: u, size: s, uvOffset: [c, d], uvScale: [(a + h + s) / f - c, (o + u + s) / m - d] });
     }
-  return c;
+  return l;
 }
-var y3 = `SDF map(vec3 point) {
+function W3({ position: e = [0, 0, 4], lookAt: t = [0, 0, 0], focalLength: i = 35, sensorHeight: n = 24, fStop: r = 0, ...s } = {}) {
+  return { position: e, lookAt: t, focalLength: i, sensorHeight: n, fStop: r, ...s };
+}
+var z3 = `SDF map(vec3 point) {
     return SDF(sdSphere(point, 1.0), vec3(0.0));
-}`, w3 = `Material getMaterial(Hit hit) {
-    return newMaterial(hit.matID);
-}`, x3 = `vec3 environment(vec3 direction) {
+}`, $3 = `Material getMaterial(Hit hit) {
+    return newMaterial();
+}`, V3 = `vec3 environment(vec3 direction) {
     vec3 sky = mix(vec3(0.12), vec3(0.35, 0.50, 0.75), 0.5 + 0.5 * direction.y);
     vec3 toSun = normalize(vec3(-0.6, 0.8, 0.75));
     float sun = smoothstep(0.95, 0.98, dot(direction, toSun));
     return sky + vec3(5.0) * sun;
 }`;
-function ae({
-  map: e = y3,
-  touchingGlass: t = !0,
-  surfaceMaterial: i = w3,
-  environment: n = x3,
-  nextCutFace: o,
-  surfaceNormal: s,
-  aovs: a,
-  textures: r,
-  lights: h = [],
-  fog: u,
-  bounds: c,
-  camera: f = { position: [0, 0, 4], lookAt: [0, 0, 0], focalLength: 35, sensorHeight: 24, fStop: 0 }
-} = {}) {
-  return { map: e, touchingGlass: t, surfaceMaterial: i, environment: n, bounds: c, nextCutFace: o, surfaceNormal: s, aovs: a, textures: r, camera: f, lights: h, fog: u };
+function de(e = {}) {
+  H1(e, qe, "scene.");
+  const { map: t = z3, touchingGlass: i = !0, getMaterial: n = $3, environment: r = V3, lights: s = [], camera: a, ...o } = e;
+  return { map: t, touchingGlass: i, getMaterial: n, environment: r, lights: s, camera: W3(a), ...o };
 }
-const me = 1e9;
-function T3({ min: e = [-1 / 0, -1 / 0, -1 / 0], max: t = [1 / 0, 1 / 0, 1 / 0] } = {}) {
-  for (const [n, o] of Object.entries({ min: e, max: t }))
-    if (!Array.isArray(o) || o.length !== 3 || !o.every((s) => typeof s == "number" && !Number.isNaN(s)))
-      throw Error(`bounds.${n} must be three numbers, which can be Infinity, received ${o}`);
-  if (!e.every((n, o) => n < t[o])) throw Error("bounds.min must be below bounds.max on every axis");
+const Te = 1e9;
+function X3({ min: e = [-1 / 0, -1 / 0, -1 / 0], max: t = [1 / 0, 1 / 0, 1 / 0] } = {}) {
+  for (const [n, r] of Object.entries({ min: e, max: t }))
+    if (!Array.isArray(r) || r.length !== 3 || !r.every((s) => typeof s == "number" && !Number.isNaN(s)))
+      throw Error(`bounds.${n} must be three numbers, which can be Infinity, received ${r}`);
+  if (!e.every((n, r) => n < t[r])) throw Error("bounds.min must be below bounds.max on every axis");
   if (![...e, ...t].some(Number.isFinite)) return "";
-  const i = (n, o) => `vec3(${n.map((s) => Math.min(me, Math.max(-me, s + o * 1e-3 * Math.max(1, Math.abs(s)))).toExponential(9)).join(", ")})`;
+  const i = (n, r) => `vec3(${n.map((s) => Math.min(Te, Math.max(-Te, s + r * 1e-3 * Math.max(1, Math.abs(s)))).toExponential(9)).join(", ")})`;
   return `#define SCENE_HAS_BOUNDS
 const vec3 BOUNDS_LOW = ${i(e, -1)}, BOUNDS_HIGH = ${i(t, 1)};`;
 }
-function _3(e) {
+function K3(e) {
   if (!e) return "";
-  const { density: t, color: i = [1, 1, 1], falloff: n = 1, ground: o = 0, forward: s = 0, maxScatters: a = 1 } = e;
+  const { density: t, color: i = [1, 1, 1], falloff: n = 1, ground: r = 0, forward: s = 0, maxScatters: a = 1 } = e;
   if (!(Number.isFinite(t) && t >= 0)) throw Error(`fog.density must be 0 or more, received ${t}`);
   if (!(Number.isFinite(n) && n >= 0)) throw Error(`fog.falloff must be 0 or more, received ${n}`);
-  if (!Number.isFinite(o)) throw Error(`fog.ground must be a number, received ${o}`);
+  if (!Number.isFinite(r)) throw Error(`fog.ground must be a number, received ${r}`);
   if (!(s >= -1 && s <= 1)) throw Error(`fog.forward must be from -1 to 1, received ${s}`);
-  if (!(Array.isArray(i) && i.length === 3 && i.every((h) => h >= 0 && h <= 1)))
+  if (!(Array.isArray(i) && i.length === 3 && i.every((f) => f >= 0 && f <= 1)))
     throw Error("fog.color must be three numbers from 0 to 1");
-  if (K1("fog.maxScatters", a), t === 0) return "";
-  const r = (h) => h.toExponential(9);
+  if (ne("fog.maxScatters", a), t === 0) return "";
+  const o = (f) => f.toExponential(9);
   return `#define FOG
 const int FOG_MAX_SCATTERS = ${a};
-const float FOG_DENSITY = ${r(t)}, FOG_FALLOFF = ${r(n)}, FOG_GROUND = ${r(o)};
+const float FOG_DENSITY = ${o(t)}, FOG_FALLOFF = ${o(n)}, FOG_GROUND = ${o(r)};
 // At exactly 1 or -1, light would never turn aside at all.
-const float FOG_FORWARD = ${r(Math.abs(s) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, s)))};
-const vec3 FOG_COLOR = vec3(${i.map(r).join(", ")});`;
+const float FOG_FORWARD = ${o(Math.abs(s) < 1e-3 ? 0 : Math.max(-0.99, Math.min(0.99, s)))};
+const vec3 FOG_COLOR = vec3(${i.map(o).join(", ")});`;
 }
-const P1 = (e) => e.toExponential(9), E1 = (e) => `vec${e.length}(${e.map(P1).join(", ")})`, D1 = [0, 0, 0], re = { focus: 0, gain: 1 };
-function A3(e) {
-  if (e === 180) return re;
+const k1 = (e) => e.toExponential(9), y1 = (e) => `vec${e.length}(${e.map(k1).join(", ")})`, O1 = [0, 0, 0], ue = { focus: 0, gain: 1 };
+function Y3(e) {
+  if (e === 180) return ue;
   const t = e * Math.PI / 360, i = 1 / Math.tan(t);
   return { focus: i, gain: 1 / (1 - t * i) };
 }
-function L3(e, t, i, n) {
-  if (e === 180) return re;
-  const o = 1e3, s = (h, u) => {
-    let c = 0;
-    for (let f = 0; f < o; f++) {
-      const m = (f + 0.5) / o * h, l = 4 * t * n * Math.cos(m) + Math.PI * n * Math.hypot(n * Math.sin(m), i * Math.cos(m));
-      c += Math.max(0, 1 - u * Math.tan(m)) * l * Math.cos(m) * h / o;
+function q3(e, t, i, n) {
+  if (e === 180) return ue;
+  const r = 1e3, s = (f, m) => {
+    let l = 0;
+    for (let h = 0; h < r; h++) {
+      const u = (h + 0.5) / r * f, c = 4 * t * n * Math.cos(u) + Math.PI * n * Math.hypot(n * Math.sin(u), i * Math.cos(u));
+      l += Math.max(0, 1 - m * Math.tan(u)) * c * Math.cos(u) * f / r;
     }
-    return c;
-  }, a = e * Math.PI / 360, r = 1 / Math.tan(a);
-  return { focus: r, gain: s(Math.PI / 2, 0) / s(a, r) };
+    return l;
+  }, a = e * Math.PI / 360, o = 1 / Math.tan(a);
+  return { focus: o, gain: s(Math.PI / 2, 0) / s(a, o) };
 }
-function R3(e, t) {
-  const i = (c) => {
-    throw Error(`lights[${t}]${c}`);
-  }, n = (c, f) => Array.isArray(f) && f.length === 3 && f.every(Number.isFinite) ? f : i(`.${c} must be three finite numbers`), o = (c, f) => {
-    const m = n(c, f), l = Math.hypot(...m);
-    return l > 0 && Number.isFinite(l) ? m.map((d) => d / l) : i(`.${c} must not be zero`);
-  }, s = (c, f, m, l, d = "") => typeof f == "number" && Number.isFinite(f) && f > m && f <= l ? f : i(`.${c} must be more than ${m}${l < 1 / 0 ? ` and at most ${l}` : ""}${d}, received ${f}`), a = () => {
-    if (e.radiance === void 0) return;
-    const c = n("radiance", e.radiance);
-    return c.every((f) => f >= 0) ? c : i(".radiance must not be negative");
+const j3 = (e, t) => [e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]];
+function Z3(e, t) {
+  const i = (h) => {
+    throw Error(`lights[${t}]${h}`);
+  }, n = (h, u) => Array.isArray(u) && u.length === 3 && u.every(Number.isFinite) ? u : i(`.${h} must be three finite numbers`), r = (h, u) => {
+    const c = n(h, u), d = Math.hypot(...c);
+    return d > 0 && Number.isFinite(d) ? c.map((p) => p / d) : i(`.${h} must not be zero`);
+  }, s = (h, u, c, d, p = "") => typeof u == "number" && Number.isFinite(u) && u > c && u <= d ? u : i(`.${h} must be more than ${c}${d < 1 / 0 ? ` and at most ${d}` : ""}${p}, received ${u}`), a = () => {
+    if (e.emission === void 0) return;
+    const h = n("emission", e.emission);
+    return h.every((u) => u >= 0) ? h : i(".emission must not be negative");
+  }, o = (h, u) => {
+    const c = n("lookAt", u).map((p, v) => p - h[v]), d = Math.hypot(...c);
+    return d > 0 && Number.isFinite(d) ? c.map((p) => p / d) : i(".lookAt must be away from its position");
   };
-  (e == null ? void 0 : e.visible) !== void 0 && (typeof e.visible != "boolean" && i(`.visible must be true or false, received ${e.visible}`), e.radiance === void 0 && i(".visible only works with radiance, for lights that the renderer draws"));
-  const r = (c) => {
-    const f = e[c];
-    return f === void 0 ? 0 : (typeof f == "number" && f >= 0 && f <= 1 || i(`.${c} must be from 0 to 1, received ${f}`), e.radiance === void 0 && i(`.${c} only works with radiance, for lights that the renderer draws`), f);
-  }, h = () => {
-    const { spread: c } = e;
-    return c === void 0 ? 180 : (e.radiance === void 0 && i(".spread only works with radiance, for lights that the renderer draws"), s("spread", c, 0, 180, " degrees"));
+  H1(e, { ...Qe, ...(e == null ? void 0 : e.type) === "rect" && Je, ...(e == null ? void 0 : e.type) === "spot" && e3 }, `lights[${t}].`), (e == null ? void 0 : e.visible) !== void 0 && (typeof e.visible != "boolean" && i(`.visible must be true or false, received ${e.visible}`), e.emission === void 0 && i(".visible only works with emission, for lights that the renderer draws"));
+  const f = (h) => {
+    const u = e[h];
+    return u === void 0 ? 0 : (typeof u == "number" && u >= 0 && u <= 1 || i(`.${h} must be from 0 to 1, received ${u}`), e.emission === void 0 && i(`.${h} only works with emission, for lights that the renderer draws`), u);
+  }, m = () => {
+    const { spread: h } = e;
+    return h === void 0 ? 180 : (e.emission === void 0 && i(".spread only works with emission, for lights that the renderer draws"), s("spread", h, 0, 180, " degrees"));
   };
-  (e == null ? void 0 : e.spread) !== void 0 && e.type !== "rect" && e.type !== "tube" && i(".spread only works on a rect or a tube");
-  const u = (c, f, m, { u: l = D1, v: d = D1, size: p = 0, beam: g = [10, 11], feather: y = r("feather"), spread: { focus: b, gain: E } = re }) => `Light(${c}, ${E1(f)}, ${E1(l)}, ${E1(d)}, ${P1(p)}, ${E1(g)}, ${P1(y)}, ${P1(b)}, ${E1((m ?? D1).map((w) => w * E))}, ${e.visible === !0}, ${m !== void 0})`;
+  (e == null ? void 0 : e.spread) !== void 0 && (e.type === "sun" || e.type === "sphere") && i(".spread only works on a rect, a tube or a spot");
+  const l = (h, u, c, { u: d = O1, v: p = O1, size: v = 0, beam: E = [10, 11], feather: w = f("feather"), spread: { focus: b, gain: _ } = ue }) => `Light(${h}, ${y1(u)}, ${y1(d)}, ${y1(p)}, ${k1(v)}, ${y1(E)}, ${k1(w)}, ${k1(b)}, ${y1((c ?? O1).map((R) => R * _))}, ${e.visible === !0}, ${c !== void 0})`;
   switch (e == null ? void 0 : e.type) {
     case "sun": {
-      const c = o("direction", e.direction), f = a(), m = 2 * Math.sin(s("angle", e.angle, 0, 180, " degrees") * Math.PI / 720) ** 2;
-      return f ? u("SUN_DISC", c, f, { size: m }) : u("SUN_LOBE", c, f, { size: Math.LN2 / m });
+      const h = r("direction", e.direction), u = a(), { angle: c = u && 0.53 } = e;
+      if (c === void 0) return i(".angle is needed for a sun that environment() draws, without emission. It says how wide the sun is there");
+      const d = 2 * Math.sin(s("angle", c, 0, 180, " degrees") * Math.PI / 720) ** 2;
+      return u ? l("SUN_DISC", h, u, { size: d }) : l("SUN_LOBE", h, u, { size: Math.LN2 / d });
     }
     case "sphere":
-      return u("BALL", n("position", e.position), a(), { size: s("radius", e.radius, 0, 1 / 0) });
+      return l("BALL", n("position", e.position), a(), { size: s("radius", e.radius, 0, 1 / 0) });
     case "rect": {
-      const c = n("u", e.u), f = n("v", e.v);
-      return Math.hypot(c[1] * f[2] - c[2] * f[1], c[2] * f[0] - c[0] * f[2], c[0] * f[1] - c[1] * f[0]) > 1e-6 * Math.hypot(...c) * Math.hypot(...f) || i(".u and .v must not be zero or parallel"), u("PANEL", n("center", e.center), a(), { u: c, v: f, size: r("rounded"), spread: A3(h()) });
+      const h = n("position", e.position), u = o(h, e.lookAt), c = s("width", e.width, 0, 1 / 0), d = s("height", e.height, 0, 1 / 0), p = Math.hypot(u[0], u[2]), v = p > 0 ? [u[2] / p, 0, -u[0] / p] : [1, 0, 0], E = v.map((b) => b * c / 2), w = j3(u, v).map((b) => b * d / 2);
+      return l("PANEL", h, a(), { u: E, v: w, size: f("rounded"), spread: Y3(m()) });
     }
     case "tube": {
-      const c = n("from", e.from), f = n("to", e.to), m = s("radius", e.radius, 0, 1 / 0), l = f.map((g, y) => (g - c[y]) / 2), d = Math.hypot(...l);
-      d > 0 && Number.isFinite(d) || i(".from and .to must be apart");
-      const p = r("rounded") * Math.min(m, d);
-      return u("TUBE", c.map((g, y) => g + l[y]), a(), {
-        u: l,
-        v: [p, 0, 0],
-        size: m,
-        spread: L3(h(), d - p, p, m)
+      const h = n("from", e.from), u = n("to", e.to), c = s("radius", e.radius, 0, 1 / 0), d = u.map((E, w) => (E - h[w]) / 2), p = Math.hypot(...d);
+      p > 0 && Number.isFinite(p) || i(".from and .to must be apart");
+      const v = f("rounded") * Math.min(c, p);
+      return l("TUBE", h.map((E, w) => E + d[w]), a(), {
+        u: d,
+        v: [v, 0, 0],
+        size: c,
+        spread: q3(m(), p - v, v, c)
       });
     }
     case "spot": {
-      const c = s("angle", e.angle, 0, 360, " degrees") * Math.PI / 360;
-      return u("BALL", n("position", e.position), a() ?? i(".radiance is required for a spot"), {
-        u: o("direction", e.direction),
+      const h = s("spread", e.spread, 0, 360, " degrees") * Math.PI / 360, u = n("position", e.position);
+      return l("BALL", u, a() ?? i(".emission is required for a spot"), {
+        u: o(u, e.lookAt),
         size: s("radius", e.radius, 0, 1 / 0),
         // The beam fades instead of the ball's glow. A sliver of fade keeps a hard edge defined.
-        beam: [c * (1 - Math.max(r("feather"), 1e-4)), c],
+        beam: [h * (1 - Math.max(f("feather"), 1e-4)), h],
         feather: 0
       });
     }
@@ -2907,15 +2931,15 @@ function R3(e, t) {
       return i(`.type must be 'sun', 'sphere', 'rect', 'tube' or 'spot', received ${JSON.stringify(e == null ? void 0 : e.type)}`);
   }
 }
-function I3(e = [], t) {
-  const i = e.map(R3).filter((a, r) => {
-    var h;
-    return ((h = e[r].radiance) == null ? void 0 : h.every((u) => u === 0)) !== !0;
+function Q3(e = [], t) {
+  const i = e.map(Z3).filter((a, o) => {
+    var f;
+    return ((f = e[o].emission) == null ? void 0 : f.every((m) => m === 0)) !== !0;
   });
-  if (t && i.push(`Light(WHOLE_SKY, ${E1(D1)}, ${E1(D1)}, ${E1(D1)}, ${P1(t.size)}, ${E1([10, 11])}, 0.0, 0.0, ${E1([t.average, t.average, t.average])}, false, true)`), !i.length) return "";
-  const n = i.map((a) => a.endsWith("true)")), o = e.some((a) => (a.type === "rect" || a.type === "tube") && (a.spread ?? 180) < 180), s = o || e.some((a) => a.type !== "sun" && a.feather);
+  if (t && i.push(`Light(WHOLE_SKY, ${y1(O1)}, ${y1(O1)}, ${y1(O1)}, ${k1(t.size)}, ${y1([10, 11])}, 0.0, 0.0, ${y1([t.average, t.average, t.average])}, false, true)`), !i.length) return "";
+  const n = i.map((a) => a.endsWith("true)")), r = e.some((a) => (a.type === "rect" || a.type === "tube") && (a.spread ?? 180) < 180), s = r || e.some((a) => a.type !== "sun" && a.feather);
   return `#define LIGHT_COUNT ${i.length}${s ? `
-#define FEATHERED_LIGHTS` : ""}${o ? `
+#define FEATHERED_LIGHTS` : ""}${r ? `
 #define SPREAD_LIGHTS` : ""}${e.some((a) => a.type === "tube") ? `
 #define TUBE_LIGHTS` : ""}${t ? `
 #define SKY_LIGHT` : ""}
@@ -2924,27 +2948,21 @@ const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${i.join(`,
     `)});`;
 }
-const F3 = 2048, D3 = 128, C3 = 1, N3 = 15;
-function O3(e = {}) {
-  const {
-    maxSteps: t = F3,
-    maxDistance: i = D3,
-    stepScale: n = C3,
-    cutFaceReach: o = N3,
-    longerSteps: s = !1
-  } = e;
-  if (!Number.isSafeInteger(t) || t < 1 || t > N1)
-    throw Error(`marchLimits.maxSteps must be an integer from 1 to ${N1}, received ${t}`);
+function J3(e = {}) {
+  H1(e, je, "rayMarching.");
+  const { maxSteps: t = 2048, maxDistance: i = 128, stepScale: n = 1, cellWallReach: r = 15, longerSteps: s = !1 } = e;
+  if (!Number.isSafeInteger(t) || t < 1 || t > M1)
+    throw Error(`rayMarching.maxSteps must be an integer from 1 to ${M1}, received ${t}`);
   if (!(Number.isFinite(i) && i > 0 && i <= 34e37))
-    throw Error(`marchLimits.maxDistance must be a positive finite number, received ${i}`);
+    throw Error(`rayMarching.maxDistance must be a positive finite number, received ${i}`);
   if (!(Number.isFinite(n) && n >= 1e-3 && n <= 1))
-    throw Error(`marchLimits.stepScale must be a number from 0.001 to 1, received ${n}`);
-  if (!(Number.isFinite(o) && o > 0 && o <= 34e37))
-    throw Error(`marchLimits.cutFaceReach must be a positive finite number, received ${o}`);
-  if (typeof s != "boolean") throw Error(`marchLimits.longerSteps must be true or false, received ${s}`);
-  return { maxSteps: t, maxDistance: i, stepScale: n, cutFaceReach: o, longerSteps: s };
+    throw Error(`rayMarching.stepScale must be a number from 0.001 to 1, received ${n}`);
+  if (!(Number.isFinite(r) && r > 0 && r <= 34e37))
+    throw Error(`rayMarching.cellWallReach must be a positive finite number, received ${r}`);
+  if (typeof s != "boolean") throw Error(`rayMarching.longerSteps must be true or false, received ${s}`);
+  return { maxSteps: t, maxDistance: i, stepScale: n, cellWallReach: r, longerSteps: s };
 }
-var U3 = `#version 300 es
+var en = `#version 300 es
 
 precision highp int;
 precision highp float;
@@ -2957,26 +2975,25 @@ precision highp float;
 
 #define MAX_STEPS _MAX_STEPS_
 #define STEP_SCALE _STEP_SCALE_
-#define CUT_FACE_REACH _CUT_FACE_REACH_
+#define CELL_WALL_REACH _CELL_WALL_REACH_
 #define EPSILON 0.0001
 #define NUDGE (EPSILON * 2.0)
 
 #define SSS_MAX_STEPS 1024u
 #define SSS_MAX_QUERIES 8192
 
-#define ROULETTE_DEPTH _ROULETTE_DEPTH_
+#define MIN_BOUNCES _MIN_BOUNCES_
 
 #ifdef DEBUG_DRAW_NORMALS
-#define MAX_SURFACE_HITS 1
+#define MAX_BOUNCES 1
 #else
-#define MAX_SURFACE_HITS _MAX_SURFACE_HITS_
-#endif`, M3 = `uniform int uSample;      
-uniform int uSampleCount; 
+#define MAX_BOUNCES _MAX_BOUNCES_
+#endif`, nn = `uniform int uSample; 
 uniform vec2 uResolution;
 uniform sampler2D uTexture;
 
-uniform vec2 uRegionCorner;
-uniform vec2 uFullSize;`, we = `in vec3 aPosition;
+uniform vec2 uCanvasCorner;
+uniform vec2 uPictureSize;`, Oe = `in vec3 aPosition;
 in vec2 aTexcoord;
 
 out vec2 vTexcoord;
@@ -2984,7 +3001,7 @@ out vec2 vTexcoord;
 void main() {
     gl_Position = vec4(aPosition, 1.0);
     vTexcoord = aTexcoord;
-}`, P3 = `in vec4 aBlock; 
+}`, tn = `in vec4 aBlock; 
 
 uniform bool uWholeTile; 
 
@@ -2996,7 +3013,7 @@ flat out int blockSamples;
 void main() {
     if (uWholeTile) {
         gl_Position = vec4(aBlock.xy, 0.0, 1.0);
-        blockShift = uRegionCorner + aBlock.zw;
+        blockShift = uCanvasCorner + aBlock.zw;
         blockSamples = 0;
         return;
     }
@@ -3005,9 +3022,9 @@ void main() {
     float across = float(uSlotsAcross);
     gl_Position = vec4((corner + 0.5) / across * 2.0 - 1.0, 0.0, 1.0);
     gl_PointSize = float(BLOCK_SIZE);
-    blockShift = uRegionCorner + (aBlock.yz - corner) * float(BLOCK_SIZE);
+    blockShift = uCanvasCorner + (aBlock.yz - corner) * float(BLOCK_SIZE);
     blockSamples = int(aBlock.w);
-}`, k3 = `vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+}`, an = `vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
 vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 
 float snoise(vec3 v) {
@@ -3066,16 +3083,12 @@ float snoise(vec3 v) {
     vec4 m = max(0.5 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
     m = m * m;
     return 105.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
-}`, G3 = `uniform highp usampler2D uSobolDirections;
-
-int laterSamples = 0;
-
-#define CURRENT_SAMPLE (uSample + laterSamples)
+}`, rn = `uniform highp usampler2D uSobolDirections;
 
 #ifdef DRAWS_BLOCKS
-#define SAMPLE_NUMBER (blockSamples + CURRENT_SAMPLE)
+#define SAMPLE_NUMBER (blockSamples + uSample)
 #else
-#define SAMPLE_NUMBER CURRENT_SAMPLE
+#define SAMPLE_NUMBER uSample
 #endif
 
 uint sobolIndex, sobolGray, sobolPixelKey, sobolBounce;
@@ -3179,7 +3192,7 @@ vec2 sampleHexagonalLens() {
     vec2 v0 = vec2(cos(a0), sin(a0));
     vec2 v1 = vec2(cos(a0 + TAU / 6.0), sin(a0 + TAU / 6.0));
     return sqrt(u.y) * mix(v0, v1, around - sector);
-}`, B3 = `void orthonormalBasis(in vec3 n, out vec3 tangent, out vec3 bitTangent) {
+}`, on = `void orthonormalBasis(in vec3 n, out vec3 tangent, out vec3 bitTangent) {
     if (n.z < 0.) {
         float a = 1.0 / (1.0 - n.z);
         float b = n.x * n.y * a;
@@ -3229,15 +3242,13 @@ vec3 uniformSphere(vec2 sampleUV) {
     float r = sqrt(max(0.0, 1.0 - z * z));
     float angle = TAU * sampleUV.y;
     return vec3(r * cos(angle), r * sin(angle), z);
-}`, H3 = `uniform vec3 uCameraPosition;
+}`, sn = `uniform vec3 uCameraPosition;
 uniform vec3 uCameraLookAt;
 uniform float uFocalLength;
 uniform float uSensorHeight;
 uniform float uApertureRadius;
 uniform float uFocusDistance;
 uniform float uOrthoScale;
-uniform float uViewOffset;
-uniform float uFilmShift;
 uniform float uViewDistance; 
 uniform vec3 uLens; 
 uniform float uLensViews; 
@@ -3289,8 +3300,8 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     
     vec2 film = uv * (uSensorHeight / uFocalLength);
     
-    vec3 eye = uCameraPosition + right * (uViewOffset + stereoOffset);
-    film.x += uFilmShift - stereoOffset / uViewDistance;
+    vec3 eye = uCameraPosition + right * stereoOffset;
+    film.x -= stereoOffset / uViewDistance;
     vec3 direction = mat3(right, up, -forward) * normalize(vec3(film, -1.0));
     if (uApertureRadius <= 0.0) {
         rayOrigin = eye;
@@ -3304,7 +3315,7 @@ void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     
     vec3 focalPoint = eye + direction * (uFocusDistance / dot(direction, forward));
     rayDirection = normalize(focalPoint - rayOrigin);
-}`, z3 = `#ifndef PATH_MARCHER_SDF
+}`, cn = `#ifndef PATH_MARCHER_SDF
 #define PATH_MARCHER_SDF
 
 #ifdef KEEPS_PIECES
@@ -3471,7 +3482,7 @@ SDF opIntersectionSmooth(SDF a, SDF b, float k) {
     return SDF(dist, mat);
 }
 
-#endif`, W3 = `#include <lobes>
+#endif`, ln = `#include <lobes>
 #include <glassBumps>
 #include <subsurface>
 #include <aim>
@@ -3723,7 +3734,7 @@ vec4 BSDF(vec3 rayIncoming, out vec3 rayOutgoing, inout Ray ray, in Material mat
 #else
     return sampleLobe(s, rnd, diffuseUV, rayOutgoing, ray, trace, reflects);
 #endif
-}`, $3 = `#ifdef DISPERSIVE_GLASS
+}`, fn = `#ifdef DISPERSIVE_GLASS
 
 struct Band { float center, width, share; int channel; };
 const Band BANDS[7] = Band[](
@@ -3750,7 +3761,7 @@ float iorAt(in Material mat, float wavelength) {
     float spread = (mat.ior - 1.0) * max(mat.dispersion, 0.0) / 20.0;
     return mat.ior + spread * (1.0 / (micrometers * micrometers) - YELLOW) / (BLUE - RED);
 }
-#endif`, V3 = `#include <geometricAttenuation>
+#endif`, hn = `#include <geometricAttenuation>
 #include <normalDistribution>
 #include <reflectance>
 #include <diffuse>
@@ -3898,8 +3909,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
         
         float cosView = clamp(dot(n, s.view), 0.0, 1.0);
         sheenSelectionFactor = 4.0 * cosView * cosView * (1.0 - cosView) + 0.4 * s.sheenRoughness;
-        vec3 tint = mat.sheenColor == vec3(0.0) ? vec3(1.0) : mat.sheenColor;
-        s.sheenReflectance = boundedReflectance(sheen * tint);
+        s.sheenReflectance = boundedReflectance(sheen * mat.sheenColor);
         float peak = max(s.sheenReflectance.r, max(s.sheenReflectance.g, s.sheenReflectance.b));
 
         
@@ -3922,7 +3932,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     }
     s.coatFacet = h_clearcoat;
 
-    mat.specularTint = mat.specularTint == vec3(0.0) ? vec3(1.0) : boundedReflectance(mat.specularTint);
+    mat.specularColor = boundedReflectance(mat.specularColor);
     mat.clearcoat = clamp(mat.clearcoat, 0.0, 1.0);
     s.mat = mat;
 
@@ -4028,7 +4038,7 @@ vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, ve
         density = pdfGGXVisibleReflection(localView, slopeWidth, D);
     }
     density = mix(density, NoL / PI, s.metalSpread);
-    return vec4(s.baseShare * F * s.mat.specularTint * (D * visibility * NoL), chance * density);
+    return vec4(s.baseShare * F * s.mat.specularColor * (D * visibility * NoL), chance * density);
 }
 
 vec4 clearcoatLobe(in Lobes s, float NoL, float NoV, vec3 facet, float reflected) {
@@ -4066,7 +4076,7 @@ vec4 evaluateLobes(in Lobes s, vec3 light, float share, float other) {
         total += lobe / (share * lobe.a + other);
     }
     return total;
-}`, X3 = `void crossSurface(inout Trace trace, float iorTransmitted) {
+}`, dn = `void crossSurface(inout Trace trace, float iorTransmitted) {
     trace.isRefracted = !trace.isRefracted || meetsNeighbor(trace);
     trace.lastIOR = iorTransmitted;
 }
@@ -4109,7 +4119,7 @@ vec4 bounceBetweenBumps(in Lobes s, vec3 carried, float iorTransmitted, out vec3
         vec3 F_dielectric, F;
         float reflectance = baseReflectance(s, clamp(dot(s.view, facet), 0.0, 1.0), F_dielectric, F);
         float density = reflectionLobe(s, rayOutgoing, NoL, NoV, facet, F, reflectionChance(s, reflectance, F_dielectric)).a;
-        return vec4(carried * s.mat.specularTint * density, density);
+        return vec4(carried * s.mat.specularColor * density, density);
     }
     return vec4(0.0);
 }
@@ -4148,7 +4158,7 @@ float extraBumps(in Lobes s) {
         if (tryBump(s, MAX_BUMPS + bump, s.iorTransmitted, facet, light, reflects)) return float(bump);
     return float(MAX_BUMPS);
 }
-#endif`, K3 = `#ifdef CHECKS_SUBSURFACE
+#endif`, un = `#ifdef CHECKS_SUBSURFACE
 
 struct KeptPoint {
     vec3 point, throughput, sigma;
@@ -4230,7 +4240,7 @@ bool subsurfaceWalk(vec3 color, vec3 radius, inout vec3 point, inout vec3 direct
         direction = uniformSphere(vec2(interiorSample(PHASE_DIRECTION, walkStep), interiorSample(PHASE_DIRECTION + 1u, walkStep)));
     }
     return false;
-}`, Y3 = `const int WHOLE_SKY = -1; 
+}`, mn = `const int WHOLE_SKY = -1; 
 const int SUN_LOBE = 0; 
 const int SUN_DISC = 1; 
 const int BALL = 2;     
@@ -4723,7 +4733,7 @@ LightView viewLight(Light light, vec3 point, vec3 normal) {
     if (abs(rise) < wide) view.toward = normalize(view.toward + normal * (0.5 * (wide - rise)));
     return view;
 }
-#endif`, q3 = `#ifdef SKY_LIGHT
+#endif`, pn = `#ifdef SKY_LIGHT
 const bool CHECKS_SKY = true;
 
 uniform highp sampler2D uSkyTable;
@@ -4758,7 +4768,7 @@ float skyPdf(vec3 direction) {
 }
 #else
 const bool CHECKS_SKY = false;
-#endif`, j3 = `#ifdef LIGHT_COUNT
+#endif`, vn = `#ifdef LIGHT_COUNT
 
 const float AIM_SHARE = 0.5;
 
@@ -4933,7 +4943,7 @@ float walkShare(vec3 point, vec3 inward, vec3 direction) {
     return share / (share + lightsPdf(aimFromWithin(point, vec3(0.0), false), EITHER, point, direction));
 }
 #endif
-#endif`, Z3 = `#ifdef FOG
+#endif`, gn = `#ifdef FOG
 
 float fogDensity(float height) { return FOG_DENSITY * exp(clamp(-FOG_FALLOFF * height, -60.0, 40.0)); }
 
@@ -4961,7 +4971,7 @@ float mistShare(float turn) {
     float side = 1.0 + FOG_FORWARD * FOG_FORWARD - 2.0 * FOG_FORWARD * turn;
     return 0.25 / PI * (1.0 - FOG_FORWARD * FOG_FORWARD) / (side * sqrt(side));
 }
-#endif`, Q3 = `#ifdef FOG
+#endif`, Sn = `#ifdef FOG
 
 vec3 scatterFrom(vec3 direction, vec2 random) {
     if (FOG_FORWARD == 0.0) return uniformSphere(random);
@@ -4988,7 +4998,7 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, inout vec3 rayDire
     trace.skyShare = 1.0;
     trace.lampShare = vec3(1.0);
     
-    if (!aim.checks || bounce + 1 >= MAX_SURFACE_HITS) return vec3(0.0);
+    if (!aim.checks || bounce + 1 >= MAX_BOUNCES) return vec3(0.0);
     float share = mistShare(dot(rayIncoming, rayDirection));
     trace.skyShare = share / (share + lightsPdf(aim, EITHER, point, rayDirection));
     trace.lampShare = vec3(trace.skyShare);
@@ -5001,7 +5011,7 @@ vec3 scatterInMist(vec3 point, int bounce, inout Trace trace, inout vec3 rayDire
     return vec3(0.0);
 #endif
 }
-#endif`, J3 = `struct Hit {
+#endif`, En = `struct Hit {
     vec3 matID;          
     vec3 point;          
     vec3 normal;         
@@ -5023,7 +5033,7 @@ struct Material {
     vec3 subsurfaceRadius;       
     float metallic;              
     float roughness;             
-    vec3 specularTint;           
+    vec3 specularColor;          
     float anisotropy;            
     vec3 tangent;                
     float clearcoat;             
@@ -5032,18 +5042,18 @@ struct Material {
     vec3 sheenColor;             
     float sheenRoughness;        
     float transmission;          
-    float absorptionCoefficient; 
+    vec3 transmissionColor;      
+    float absorption;            
     float cloudiness;            
     float ior;                   
     float dispersion;            
 
     
-    vec3 matID;
     float roughnessX;
     float roughnessY;
 };
 
-Material newMaterial(vec3 matID) {
+Material newMaterial() {
     Material mat;
 
     mat.albedo = vec3(0.5);
@@ -5053,34 +5063,32 @@ Material newMaterial(vec3 matID) {
     mat.subsurfaceRadius = vec3(0.1);
     mat.metallic = 0.0;
     mat.roughness = 0.7;
-    mat.specularTint = vec3(0.0);
+    mat.specularColor = vec3(1.0);
     mat.anisotropy = 0.0;
     mat.tangent = vec3(0.0);
     mat.clearcoat = 0.0;
-    mat.clearcoatRoughness = 0.3;
+    mat.clearcoatRoughness = 0.03;
     mat.sheen = 0.0;
-    mat.sheenColor = vec3(0.0);
-    mat.sheenRoughness = 0.1;
+    mat.sheenColor = vec3(1.0);
+    mat.sheenRoughness = 0.5;
     mat.transmission = 0.0;
-    mat.absorptionCoefficient = 0.01;
+    mat.transmissionColor = vec3(1.0);
+    mat.absorption = 1.0;
     mat.cloudiness = 0.0;
-    mat.ior = 1.0;
+    mat.ior = 1.5;
     mat.dispersion = 0.0;
 
-    mat.matID = matID;
     mat.roughnessX = 0.0;
     mat.roughnessY = 0.0;
 
     return mat;
 }
 
-Material newMaterial() { return newMaterial(vec3(0.0)); }
-
 vec3 boundedReflectance(vec3 color) {
     color = max(color, vec3(0.0));
     float peak = max(color.r, max(color.g, color.b));
     return color / max(1.0, peak);
-}`, en = `vec4 landedSurface = vec4(0.0); 
+}`, bn = `vec4 landedSurface = vec4(0.0); 
 vec4 landedAngle = vec4(0.0);   
 #ifdef AOVS_IMAGE
 vec4 landedAovs = vec4(0.0);
@@ -5105,9 +5113,9 @@ vec4 averageAovs;
 #endif
 
 void averageLanding(inout vec4 average, inout vec4 value) {
-    if (CURRENT_SAMPLE == 1) average = vec4(0.0);
+    if (uSample == 1) average = vec4(0.0);
     value = mix(vec4(0.0), value, lessThan(floatBitsToUint(value) & 0x7f800000u, uvec4(0x7f800000u)));
-    average += (value - average) / float(CURRENT_SAMPLE);
+    average += (value - average) / float(uSample);
     value = vec4(0.0);
 }
 
@@ -5117,7 +5125,7 @@ void averageLanded() {
 #ifdef AOVS_IMAGE
     averageLanding(averageAovs, landedAovs);
 #endif
-}`, nn = `struct Ray {
+}`, wn = `struct Ray {
     float dist;
     vec3 matID;
     vec3 point;
@@ -5147,7 +5155,7 @@ Ray newRay() {
 #include <sdf>
 
 #include <map>
-#include <cutFace>
+#include <nextCellWall>
 #include <sceneBounds>
 
 const bool LONG_RANGE = float(MAX_DIST) > 200.0;
@@ -5252,7 +5260,7 @@ struct March {
 #ifdef LONGER_STEPS
     float slope;     
 #endif
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     
     float nextFaceDist, beforeFace;
     vec4 cut;        
@@ -5273,7 +5281,7 @@ March startMarch(vec3 rayOrigin, vec3 rayDirection, float limit, bool inside) {
 #ifdef LONGER_STEPS
     march.slope = -1.0;
 #endif
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     march.nextFaceDist = march.beforeFace = -1.0;
     march.cut = vec4(0.0);
 #endif
@@ -5314,7 +5322,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
     if (march.inside && clearance > 0.0) {
         
         bool ends = here.piece != march.piece;
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
         
         
         if (!ends && (march.upper < 0.0 ? march.beforeFace >= 0.0 : dist - march.lower < 4.0 * surfaceEpsilon(point))) {
@@ -5334,7 +5342,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
         if (march.lower + plain < dist && walked > 1.0001 * STEP_SCALE * (march.lowerClearance + abs(clearance))) {
             march.slope = -1.0;
             march.dist = march.lower + plain;
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
             march.nextFaceDist = march.beforeFace = -1.0;
 #endif
             march.steps++;
@@ -5362,11 +5370,11 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
         nextDist = 0.5 * (lower + upper);
         if (upper - lower <= EPSILON || (LONG_RANGE && (nextDist <= lower || nextDist >= upper))) {
             march.hit = true;
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
             
             
             if (min(march.lowerClearance, -march.upperClearance) > 10.0 * EPSILON) {
-                vec4 face = nextCutFace(rayOrigin + rayDirection * lower, rayDirection);
+                vec4 face = nextCellWall(rayOrigin + rayDirection * lower, rayDirection);
                 float incidence = dot(face.xyz, rayDirection);
                 if (face.w <= upper - lower + 0.04 * EPSILON && abs(incidence) > 1e-6) {
                     march.dist = clamp(lower + face.w, lower, upper);
@@ -5379,7 +5387,7 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
             march.dist = mix(lower, upper, march.lowerClearance / (march.lowerClearance - march.upperClearance));
             return false;
         }
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
         if (march.beforeFace > lower && march.beforeFace < upper) nextDist = march.beforeFace;
         march.beforeFace = -1.0;
 #endif
@@ -5390,17 +5398,17 @@ bool marchStep(inout March march, vec3 rayOrigin, vec3 rayDirection, bool shade)
 #ifdef LONGER_STEPS
         
         
-#ifdef SCENE_HAS_CUT_FACES
-        if (clearance <= CUT_FACE_REACH)
+#ifdef SCENE_HAS_CELL_WALLS
+        if (clearance <= CELL_WALL_REACH)
 #endif
         stride *= 2.0 / (1.0 - min(march.slope, 0.9));
 #endif
         nextDist = min(dist + max(stride, shortest), march.end);
-#ifdef SCENE_HAS_CUT_FACES
-        if (clearance <= CUT_FACE_REACH) {
+#ifdef SCENE_HAS_CELL_WALLS
+        if (clearance <= CELL_WALL_REACH) {
             
             if (march.nextFaceDist < dist) {
-                march.nextFaceDist = dist + nextCutFace(point, rayDirection).w;
+                march.nextFaceDist = dist + nextCellWall(point, rayDirection).w;
             }
             if (march.nextFaceDist <= nextDist && march.nextFaceDist < march.end) {
                 float before = march.nextFaceDist - 0.5 * EPSILON;
@@ -5450,7 +5458,7 @@ void leaveGlass(inout Ray ray, March march, vec3 rayOrigin, vec3 rayDirection) {
         return;
     }
 
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     ray.normal = march.cut.xyz;
 #endif
     if (ray.normal == vec3(0.0)) ray.normal = glassNormal(within, here, rayDirection);
@@ -5490,7 +5498,7 @@ Ray finishMarch(March march, vec3 rayOrigin, vec3 rayDirection, float limit, boo
         return ray;
     }
 #endif
-#ifdef SCENE_HAS_CUT_FACES
+#ifdef SCENE_HAS_CELL_WALLS
     if (march.cut.xyz != vec3(0.0)) {
         SDF beyond = map(rayOrigin + rayDirection * march.cut.w);
         ray.matID = beyond.matID;
@@ -5555,7 +5563,7 @@ float interiorMarch(vec3 rayOrigin, vec3 rayDirection, float flight, inout float
         }
     }
     return lower;
-}`, tn = `#ifdef SPLITS_LIGHT
+}`, yn = `#ifdef SPLITS_LIGHT
 
 struct SplitLight { vec3 background, emission, volume, diffuse, specular, transmission; };
 SplitLight lightSplit;
@@ -5610,12 +5618,12 @@ void splitHit(vec3 emitted, vec3 walked, bool refracted) {
 }
 
 void averageLight(inout vec4 average, vec3 light) {
-    if (CURRENT_SAMPLE == 1) average = vec4(0.0);
-    average += (vec4(light, 0.0) - average) / float(CURRENT_SAMPLE);
+    if (uSample == 1) average = vec4(0.0);
+    average += (vec4(light, 0.0) - average) / float(uSample);
 }
 
 #include <splitImages>
-#endif`, an = `#include <materialForm>
+#endif`, xn = `#include <sceneDefines>
 #include <fogConstants>
 #include <fog>
 #include <lights>
@@ -5893,7 +5901,7 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
 }
 
 void enterMedium(inout Path path, in Material mat) {
-    path.mediumAbsorption = (1.0 - boundedReflectance(mat.albedo)) * max(mat.absorptionCoefficient, 0.0);
+    path.mediumAbsorption = (1.0 - boundedReflectance(mat.transmissionColor)) * max(mat.absorption, 0.0);
 #ifdef CLOUDY_GLASS
     path.mediumCloudiness = mat.cloudiness;
 #endif
@@ -6057,12 +6065,8 @@ bool turnPath(inout Path path, Ray ray) {
     if (path.trace.isRefracted)
         ray.normal = -ray.normal;
 
-#ifdef MATERIAL_TAKES_HIT
     Material mat = getMaterial(Hit(ray.matID, ray.point, ray.normal, path.direction,
         clamp(dot(-path.direction, ray.normal), 0.0, 1.0), path.facingRatio, path.bounce, path.steps + ray.steps, path.trace.isRefracted));
-#else
-    Material mat = getMaterial(ray.matID, path.steps, path.facingRatio, ray.point, ray.normal);
-#endif
 #ifdef RECORDS_LANDING
     if (path.bounce == 0) recordLanding(ray, mat, Hit(ray.matID, ray.point, ray.normal, path.direction,
         clamp(dot(-path.direction, ray.normal), 0.0, 1.0), path.facingRatio, path.bounce, path.steps + ray.steps, path.trace.isRefracted));
@@ -6072,7 +6076,7 @@ bool turnPath(inout Path path, Ray ray) {
 #endif
 
 #ifdef DEBUG_DRAW_MATIDS
-    path.light = mat.matID;
+    path.light = ray.matID;
     return false;
 #endif
 
@@ -6113,9 +6117,9 @@ bool turnPath(inout Path path, Ray ray) {
 
 #ifdef LIGHT_COUNT
     
-    if (ANY_DRAWN && path.bounce + 1 < MAX_SURFACE_HITS) path.checkWeight = path.throughput * path.trace.checkLight;
+    if (ANY_DRAWN && path.bounce + 1 < MAX_BOUNCES) path.checkWeight = path.throughput * path.trace.checkLight;
 #ifdef CHECKS_SUBSURFACE
-    if (path.bounce + 1 < MAX_SURFACE_HITS) {
+    if (path.bounce + 1 < MAX_BOUNCES) {
         walked = path.throughput * path.trace.walkLight;
         path.light += walked;
     }
@@ -6145,7 +6149,7 @@ bool turnPath(inout Path path, Ray ray) {
     float peak = max(path.throughput.r, max(path.throughput.g, path.throughput.b));
     if (!(peak > 0.0)) return false;
     int surfaceHits = path.bounce + 1;
-    if (surfaceHits >= ROULETTE_DEPTH && surfaceHits < MAX_SURFACE_HITS && endsPath(path.throughput, path.trace)) return false;
+    if (surfaceHits >= MIN_BOUNCES && surfaceHits < MAX_BOUNCES && endsPath(path.throughput, path.trace)) return false;
 #endif
 
 #ifdef CLOUDY_GLASS
@@ -6182,37 +6186,31 @@ bool startMist(inout Path path) {
 #endif
     path.throughput = path.mistThrough * FOG_COLOR;
     path.scatters = 1;
-    return path.bounce < MAX_SURFACE_HITS;
+    return path.bounce < MAX_BOUNCES;
 }
 #endif
 
 bool followPath(inout Path path, Ray ray) {
-    return turnPath(path, ray) && ++path.bounce < MAX_SURFACE_HITS;
+    return turnPath(path, ray) && ++path.bounce < MAX_BOUNCES;
 }
 
 vec4 pathResult(Path path) {
 #ifdef DEBUG_DRAW_STEPS
-    
-    int fullScale = DEBUG_DRAW_STEPS + 0;
-    path.light = vec3(min(float(path.marched) / float(fullScale > 0 ? fullScale : 512), 1.0));
+    path.light = vec3(min(float(path.marched) / 400.0, 1.0));
 #endif
     return vec4(path.light, path.facingAlpha);
 }
 
 #ifdef LIGHT_COUNT
 
-void addChecked(inout Path path, vec3 radiance) {
-    vec3 checked = path.checkWeight * radiance;
+void checkLights(inout Path path) {
+    if (!ANY_DRAWN || path.checkWeight == vec3(0.0)) return;
+    vec3 checked = path.checkWeight * checkedLight(path.trace.checkFrom, path.trace.checkToward, false);
     path.light += checked;
 #ifdef SPLITS_LIGHT
     splitCheck(checked);
 #endif
     path.checkWeight = vec3(0.0);
-}
-
-void checkLights(inout Path path) {
-    if (!ANY_DRAWN || path.checkWeight == vec3(0.0)) return;
-    addChecked(path, checkedLight(path.trace.checkFrom, path.trace.checkToward, false));
 }
 #endif
 
@@ -6231,10 +6229,10 @@ vec4 pathTrace(vec3 rayOrigin, vec3 rayDirection) {
         if (!goesOn) break;
     }
     return pathResult(path);
-}`, rn = `#include <sdf>
+}`, _n = `#include <sdf>
 
 #include <materials>
-#include <surfaceMaterial>
+#include <getMaterial>
 
 #include <random>
 
@@ -6275,88 +6273,19 @@ void finishSample(vec4 result, inout vec4 average) {
     if (any(equal(floatBitsToUint(result.rgb) & 0x7f800000u, uvec3(0x7f800000u)))) clearSplit();
     averageSplit();
 #endif
-    average += (finiteSample(result) - average) / float(CURRENT_SAMPLE);
+    average += (finiteSample(result) - average) / float(uSample);
 #ifdef RECORDS_LANDING
     averageLanded();
 #endif
 }
 
-#ifndef MARCH_CHUNK
 vec4 render(in vec4 average) {
     vec2 uv;
     vec3 rayOrigin, rayDirection;
     startSample(uv, rayOrigin, rayDirection);
     finishSample(pathTrace(rayOrigin, rayDirection), average);
     return average;
-}
-#else
-
-vec4 render(in vec4 average) {
-    Path path;
-    bool goesOn = false;
-    March march;
-    vec3 from, toward;
-    float limit;
-    march.over = true;
-#ifdef LIGHT_COUNT
-    LightCheck check;
-    bool checking = false; 
-#else
-    const bool checking = false;
-#endif
-    
-    for (int turn = 0; turn < 0x7fffffff; ++turn) {
-        if (march.over) {
-#ifdef LIGHT_COUNT
-            if (checking) {
-                from = check.point;
-                toward = check.toward;
-                limit = check.limit;
-            } else
-#endif
-            {
-                if (!goesOn) {
-                    vec2 uv;
-                    startSample(uv, from, toward);
-                    path = startPath(from, toward);
-                }
-                aimPath(path);
-                from = path.origin;
-                toward = path.direction;
-                limit = path.limit;
-            }
-            march = startMarch(from, toward, limit, !checking && path.trace.isRefracted);
-        }
-        if (!march.over) for (int i = 0; i < MARCH_CHUNK; ++i) {
-            march.over = !marchStep(march, from, toward, !checking);
-            if (march.over) break;
-        }
-        if (!march.over) continue;
-
-        Ray ray = finishMarch(march, from, toward, limit, !checking);
-#ifdef LIGHT_COUNT
-        if (checking) {
-            addChecked(path, finishCheck(check, ray));
-            checking = false;
-        } else {
-            goesOn = followPath(path, ray);
-            if (ANY_DRAWN && path.checkWeight != vec3(0.0)) {
-                checking = startCheck(check, path.trace.checkFrom, path.trace.checkToward, false);
-                if (checking) continue;
-                addChecked(path, check.radiance);
-            }
-        }
-#else
-        goesOn = followPath(path, ray);
-#endif
-        if (!goesOn) {
-            finishSample(pathResult(path), average);
-            if (++laterSamples >= uSampleCount) break;
-        }
-    }
-    return average;
-}
-#endif`, on = `float dot2(in vec3 v) { return dot(v, v); }
+}`, Tn = `float dot2(in vec3 v) { return dot(v, v); }
 float lenSQ(vec2 v) { return v.x * v.x + v.y * v.y; }
 float lenSQ(vec3 v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 float vmax(vec2 v) { return max(v.x, v.y); }
@@ -6382,7 +6311,12 @@ vec3 readPanorama(in highp sampler2D photo, vec3 direction) {
     vec3 below = mix(texelFetch(photo, ivec2(x.x, y.x), 0).rgb, texelFetch(photo, ivec2(x.y, y.x), 0).rgb, part.x);
     vec3 above = mix(texelFetch(photo, ivec2(x.x, y.y), 0).rgb, texelFetch(photo, ivec2(x.y, y.y), 0).rgb, part.x);
     return mix(below, above, part.y);
-}`, sn = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
+}
+
+#ifndef VERTEX_SHADER
+
+vec2 placeInImage() { return (uCanvasCorner + gl_FragCoord.xy) / uPictureSize; }
+#endif`, Ln = `const float EON_C1 = 0.5 - 2.0 / (3.0 * PI);
 const float EON_C2 = 2.0 / 3.0 - 28.0 / (15.0 * PI);
 
 float eonDeficitFactor(float cosine) {
@@ -6406,7 +6340,7 @@ vec3 evaluateEON(vec3 albedo, float roughness, float NoL, float NoV, float light
     vec3 multipleAlbedo = albedo * albedo * (1.0 - averageDeficit) / (1.0 - albedo * averageDeficit);
     float compensation = B * eonDeficitFactor(NoL) * eonDeficitFactor(NoV) / (EON_C1 - EON_C2);
     return (albedo * single + multipleAlbedo * compensation) * RECIPROCAL_PI;
-}`, cn = `float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
+}`, An = `float F_Dielectric(float cosIncident, float iorIncident, float iorTransmitted) {
     if (iorIncident == iorTransmitted) return 0.0;
 
     float eta = iorIncident / iorTransmitted;
@@ -6423,7 +6357,7 @@ vec3 evaluateEON(vec3 albedo, float roughness, float NoL, float NoV, float light
 
 vec3 F_Schlick(float cosTheta, vec3 F0) {
     return F0 + (vec3(1.0) - F0) * pow(1.0 - clamp(cosTheta, 0.0, 1.0), 5.0); 
-}`, ln = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
+}`, Rn = `vec3 D_GGX_VNDF(vec3 viewLocal, float roughnessX, float roughnessY, vec2 sampleUV) {
     vec3 v = normalize(vec3(viewLocal.x * roughnessX, viewLocal.y * roughnessY, viewLocal.z));
     float phi = 2.0 * PI * sampleUV.y;
     float z = (1.0 - sampleUV.x) * (1.0 + v.z) - v.z;
@@ -6460,7 +6394,7 @@ float ggxVisibleNormalPdfFactor(vec3 viewLocal, vec2 slopeWidth) {
 
 float pdfGGXVisibleReflection(vec3 viewLocal, vec2 slopeWidth, float density) {
     return 0.25 * density * ggxVisibleNormalPdfFactor(viewLocal, slopeWidth);
-}`, fn = `float G_SchlickGGX(float cosTheta, float alpha) {
+}`, In = `float G_SchlickGGX(float cosTheta, float alpha) {
     float k = (alpha + 1.0) * (alpha + 1.0) / 8.0;
     return cosTheta / (cosTheta * (1.0 - k) + k);
 }
@@ -6489,7 +6423,7 @@ float visibilityGGXCorrelated(vec3 viewLocal, vec3 lightLocal, vec2 slopeWidth) 
     float viewRoot = length(vec3(viewLocal.xy * slopeWidth, viewLocal.z));
     float lightRoot = length(vec3(lightLocal.xy * slopeWidth, lightLocal.z));
     return 0.5 / (lightLocal.z * viewRoot + viewLocal.z * lightRoot);
-}`, hn = `uniform vec2 uCanvasResolution;
+}`, Dn = `uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 
@@ -6553,11 +6487,11 @@ void main() {
 #ifdef SPLITS_LIGHT
     writeSplit();
 #endif
-}`, dn = `in vec2 vTexcoord;
+}`, Fn = `in vec2 vTexcoord;
 
 layout(location = 0) out vec4 out_rgba;
 
-#ifdef DEBUG_DRAW_STITCH
+#ifdef DEBUG_DRAW_TILES
 uniform vec2 uCanvasResolution;
 #endif
 
@@ -6569,25 +6503,25 @@ vec3 displayLinearToSRGB(vec3 rgb) {
 #include <displayTransform>
 
 float blendSteps() {
-    float noise = fract(52.9829189 * fract(dot(uRegionCorner + floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+    float noise = fract(52.9829189 * fract(dot(uCanvasCorner + floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
     return (noise - 0.5) * 0.99 / 255.0;
 }
 
 void main() {
 
-#ifdef DEBUG_DRAW_STITCH
-    vec2 margin = 0.005 * uCanvasResolution / vec2(textureSize(uTexture, 0));
+#ifdef DEBUG_DRAW_TILES
+    vec2 margin = max(0.005 * uCanvasResolution, vec2(1.0)) / vec2(textureSize(uTexture, 0));
     if (any(lessThan(vTexcoord, margin)) || vTexcoord.x >= 1.0 - margin.x || vTexcoord.y > 1.0 - margin.y) {
         out_rgba = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
 #endif
     out_rgba = vec4(displayTransform(texture(uTexture, vTexcoord)) + blendSteps(), 1.0);
-}`, un = `layout(location = 0) out vec4 out_rgba;
+}`, Cn = `layout(location = 0) out vec4 out_rgba;
 
 void main() {
     out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0);
-}`, mn = `layout(location = 0) out vec4 out_rgba;
+}`, Nn = `layout(location = 0) out vec4 out_rgba;
 
 uniform sampler2D uSlots;
 uniform sampler2D uTable; 
@@ -6604,7 +6538,7 @@ void main() {
     for (int slot = entry.x; slot < entry.x + entry.y; slot++) sum += texelFetch(uSlots, ivec2(slot % uSlotsAcross, slot / uSlotsAcross) * BLOCK_SIZE + inside, 0);
     float added = float(entry.y * entry.w);
     out_rgba += (sum / float(entry.y) - out_rgba) * (added / (float(entry.z) + added));
-}`, pn = `layout(location = 0) out vec4 out_rgba;
+}`, On = `layout(location = 0) out vec4 out_rgba;
 
 uniform sampler2D uEarlier;
 uniform ivec2 uCorner; 
@@ -6629,7 +6563,7 @@ void main() {
     vec3 change = (now - earlier) * 255.0;
     float square = dot(change, change) / 3.0;
     out_rgba = vec4(square, 1.0, square * square, 0.0);
-}`, vn = `layout(location = 0) out vec4 out_rgba;
+}`, Un = `layout(location = 0) out vec4 out_rgba;
 
 uniform sampler2D uTable;
 uniform ivec2 uFirstBlock;
@@ -6644,13 +6578,13 @@ void main() {
     
     
     out_rgba = vec4(sum.x / count, sqrt(sum.z / count / 3.0), 0.0, 0.0);
-}`, gn = `uniform vec2 uCanvasResolution;
+}`, Mn = `uniform vec2 uCanvasResolution;
 uniform vec2 uvOffset;
 uniform vec2 uvScale;
 #include <noise>
 #include <sdf>
 #include <materials>
-#include <surfaceMaterial>
+#include <getMaterial>
 #include <random>
 #include <vectors>
 #include <camera>
@@ -6691,50 +6625,50 @@ void main() {
     }
     out_rgba = total * (cell * cell / float(FINE * FINE));
 }
-#endif`, xe = `vec3 displayTransform(vec4 hdr) {
+#endif`, Ue = `vec3 displayTransform(vec4 hdr) {
     vec3 radiance = max(hdr.rgb, vec3(0.0));
     return displayLinearToSRGB(radiance / (1.0 + radiance));
 }`;
-const { map: Sn, surfaceMaterial: En, environment: bn } = ae(), yn = {
-  render: rn,
-  random: G3,
-  noise: k3,
-  vectors: B3,
-  camera: H3,
-  materials: J3,
-  environment: bn,
-  pathTrace: an,
-  rayMarch: nn,
-  landing: en,
-  sdf: z3,
-  bsdf: W3,
-  dispersion: $3,
-  lobes: V3,
-  glassBumps: X3,
-  subsurface: K3,
-  lights: Y3,
-  skyLight: q3,
-  aim: j3,
+const { map: Pn, getMaterial: Gn, environment: kn } = de(), Bn = {
+  render: _n,
+  random: rn,
+  noise: an,
+  vectors: on,
+  camera: sn,
+  materials: En,
+  environment: kn,
+  pathTrace: xn,
+  rayMarch: wn,
+  landing: bn,
+  sdf: cn,
+  bsdf: ln,
+  dispersion: fn,
+  lobes: hn,
+  glassBumps: dn,
+  subsurface: un,
+  lights: mn,
+  skyLight: pn,
+  aim: vn,
   lightConstants: "",
-  fog: Z3,
-  fogLight: Q3,
+  fog: gn,
+  fogLight: Sn,
   fogConstants: "",
-  diffuse: sn,
-  reflectance: cn,
-  normalDistribution: ln,
-  geometricAttenuation: fn,
-  map: Sn,
-  surfaceMaterial: En,
-  cutFace: "",
+  diffuse: Ln,
+  reflectance: An,
+  normalDistribution: Rn,
+  geometricAttenuation: In,
+  map: Pn,
+  getMaterial: Gn,
+  nextCellWall: "",
   sceneBounds: "",
   surfaceNormal: "",
   aovs: "",
-  splitLight: tn,
+  splitLight: yn,
   splitImages: "",
-  materialForm: "",
-  displayTransform: xe
-};
-function wn(e = {}) {
+  sceneDefines: "",
+  displayTransform: Ue
+}, oe = (e) => ({ ...e, VERTEX_SHADER: !0 });
+function Hn(e = {}) {
   const t = [];
   for (const [i, n] of Object.entries(e)) {
     if (!/^[A-Za-z_]\w*$/.test(i)) throw Error(`defines: invalid macro name "${i}"`);
@@ -6747,497 +6681,526 @@ function wn(e = {}) {
   return t.join(`
 `);
 }
-function C1(e, t, i) {
+function U1(e, t, i) {
   const n = e.split(`
 `).length;
-  return { text: e, origins: Array.from({ length: n }, (o, s) => ({ module: t, line: i + s })) };
+  return { text: e, origins: Array.from({ length: n }, (r, s) => ({ module: t, line: i + s })) };
 }
-function _1(e, t) {
+function F1(e, t) {
   const n = e.text.slice(e.text.lastIndexOf(`
 `) + 1).trim() ? e.origins[e.origins.length - 1] : t.origins[0];
   return { text: e.text + t.text, origins: [...e.origins.slice(0, -1), n, ...t.origins.slice(1)] };
 }
-function Q1(e, t, i, n = 0, o = 1) {
+function se(e, t, i, n = 0, r = 1) {
   if (n > 32) throw Error(`Shader includes nest too deeply at ${t}`);
-  let s = C1("", t, o), a = o, r = 0;
-  for (const h of e.matchAll(/#include <(\w+)>/g)) {
-    const u = h[1];
-    if (!Object.prototype.hasOwnProperty.call(i, u)) continue;
-    const c = e.slice(r, h.index);
-    s = _1(s, C1(c, t, a)), a += c.split(`
-`).length - 1, s = _1(s, Q1(i[u], u, i, n + 1)), r = h.index + h[0].length;
+  let s = U1("", t, r), a = r, o = 0;
+  for (const f of e.matchAll(/#include <(\w+)>/g)) {
+    const m = f[1];
+    if (!Object.prototype.hasOwnProperty.call(i, m)) continue;
+    const l = e.slice(o, f.index);
+    s = F1(s, U1(l, t, a)), a += l.split(`
+`).length - 1, s = F1(s, se(i[m], m, i, n + 1)), o = f.index + f[0].length;
   }
-  return _1(s, C1(e.slice(r), t, a));
+  return F1(s, U1(e.slice(o), t, a));
 }
-const k1 = (e) => e.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " "), xn = (e, t = "") => /\breadPanorama\b/.test(k1(e + t));
-function Tn(e) {
-  return /\bMaterial\s+getMaterial\s*\(\s*(?:(?:const|in|highp|mediump|lowp)\s+)*Hit\b/.test(k1(e));
-}
-const _n = { subsurface: "SUBSURFACE", transmission: "GLASS", cloudiness: "CLOUDY_GLASS", dispersion: "DISPERSIVE_GLASS" };
-function An(e) {
-  const t = k1(e);
-  return Object.entries(_n).filter(([i]) => new RegExp(`\\b${i}\\b`).test(t)).map(([, i]) => `#define ${i}
+const q1 = (e) => e.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, " "), Wn = (e, t = "") => /\breadPanorama\b/.test(q1(e + t)), zn = { subsurface: "SUBSURFACE", transmission: "GLASS", cloudiness: "CLOUDY_GLASS", dispersion: "DISPERSIVE_GLASS" };
+function $n(e) {
+  const t = q1(e);
+  return Object.entries(zn).filter(([i]) => new RegExp(`\\b${i}\\b`).test(t)).map(([, i]) => `#define ${i}
 `).join("");
 }
-function Ln({ map: e, surfaceMaterial: t, surfaceNormal: i, nextCutFace: n, fog: o }, s = "") {
-  const a = k1([e, t, i, n, s].join(`
-`)), r = (h) => new RegExp(`\\b${h}\\b|\\bMaterial\\s*\\(`).test(a);
-  return [...o != null && o.density ? [] : ["volume"], ...["emission", "transmission"].filter((h) => !r(h))];
+function Vn({ map: e, getMaterial: t, surfaceNormal: i, nextCellWall: n, fog: r }, s = "") {
+  const a = q1([e, t, i, n, s].join(`
+`)), o = (f) => new RegExp(`\\b${f}\\b|\\bMaterial\\s*\\(`).test(a);
+  return [...r != null && r.density ? [] : ["volume"], ...["emission", "transmission"].filter((f) => !o(f))];
 }
-function S1(e, t = {}) {
-  const { rouletteDepth: i, maxSurfaceHits: n } = Ce(t), { maxSteps: o, maxDistance: s, stepScale: a, cutFaceReach: r, longerSteps: h } = O3(t), u = U3.replaceAll("_ROULETTE_DEPTH_", String(i)).replaceAll("_MAX_SURFACE_HITS_", String(n)).replaceAll("_MAX_STEPS_", String(o)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", a.toExponential()).replaceAll("_CUT_FACE_REACH_", r.toExponential()), c = { ...yn, ...t.modules };
-  Tn(c.surfaceMaterial) && (c.materialForm = `#define MATERIAL_TAKES_HIT
-`), h && (c.sceneBounds += `
+function w1(e, t = {}) {
+  const { minBounces: i, maxBounces: n } = Xe(t), { maxSteps: r, maxDistance: s, stepScale: a, cellWallReach: o, longerSteps: f } = J3(t), m = en.replaceAll("_MIN_BOUNCES_", String(i)).replaceAll("_MAX_BOUNCES_", String(n)).replaceAll("_MAX_STEPS_", String(r)).replaceAll("_MAX_DISTANCE_", s.toExponential()).replaceAll("_STEP_SCALE_", a.toExponential()).replaceAll("_CELL_WALL_REACH_", o.toExponential()), l = { ...Bn, ...t.modules };
+  f && (l.sceneBounds += `
 #define LONGER_STEPS
-`), c.surfaceNormal && (c.materialForm += `#define SCENE_HAS_SURFACE_NORMAL
+`), l.surfaceNormal && (l.sceneDefines += `#define SCENE_HAS_SURFACE_NORMAL
 `);
-  const f = [e, t.library ?? "", ...Object.values(t.modules ?? {})].join(`
-`), m = An(f);
-  c.materialForm += m;
-  const l = (t.touchingGlass ?? !0) && m.includes(`#define GLASS
-`) && /\bopUnion\b/.test(k1(f)), d = [["uniforms", M3], ["utils", on]];
+  const h = [e, t.library ?? "", ...Object.values(t.modules ?? {})].join(`
+`), u = $n(h);
+  l.sceneDefines += u;
+  const c = (t.touchingGlass ?? !0) && u.includes(`#define GLASS
+`) && /\bopUnion\b/.test(q1(h)), d = [["uniforms", nn], ["utils", Tn]];
   t.library && d.push(["library", t.library]), t.textures && d.push(["textures", t.textures]), d.push([t.name ?? "shader", e]);
-  const p = u.indexOf(`
+  const p = m.indexOf(`
 `);
-  let g = C1(u.slice(0, p + 1), "header", 1);
-  const y = wn({ ...t.defines, ...l && { KEEPS_PIECES: !0 } });
-  y && (g = _1(g, C1(`${y}
-`, "defines", 1))), g = _1(g, Q1(u.slice(p + 1), "header", c, 0, 2));
-  for (const [E, w] of d)
-    g = _1(g, C1(`
+  let v = U1(m.slice(0, p + 1), "header", 1);
+  const E = Hn({ ...t.defines, ...c && { KEEPS_PIECES: !0 } });
+  E && (v = F1(v, U1(`${E}
+`, "defines", 1))), v = F1(v, se(m.slice(p + 1), "header", l, 0, 2));
+  for (const [b, _] of d)
+    v = F1(v, U1(`
 
-`, E, 0)), g = _1(g, Q1(w, E, c));
-  const b = g.text.replaceAll("_SOBOL_ROWS_", String(s3));
-  return u3(b, g.origins), b;
+`, b, 0)), v = F1(v, se(_, b, l));
+  const w = v.text.replaceAll("_SOBOL_ROWS_", String(I3));
+  return U3(w, v.origins), w;
 }
-function Te(e, t, i = "", n = {}) {
+function Me(e, t, i = "", n = {}) {
   return {
-    vert: S1(we, { name: "quad", defines: n }),
-    frag: S1(gn, {
+    vert: w1(Oe, { name: "quad", defines: oe(n) }),
+    frag: w1(Mn, {
       library: i,
       defines: { ...n, ...t },
       name: "sky-scan",
-      textures: ie(e.textures),
-      modules: { surfaceMaterial: e.surfaceMaterial, environment: e.environment }
+      textures: he(e.textures),
+      modules: { getMaterial: e.getMaterial, environment: e.environment }
     })
   };
 }
-function Rn(e = {}, t = {}, { displayTransform: i = xe, postShader: n = un } = {}, o = "", s = {}, a = Se(), r, h) {
-  const { map: u, touchingGlass: c, surfaceMaterial: f, environment: m, bounds: l, nextCutFace: d, surfaceNormal: p = "", aovs: g, textures: y } = ae(e), b = d ? `#define SCENE_HAS_CUT_FACES
-${d}` : "", [E, ...w] = a.draws.map((F) => S1(hn, {
+function Xn(e = {}, t = {}, { displayTransform: i = Ue, postShader: n = Cn } = {}, r = "", s = {}, a = De(), o, f) {
+  const { map: m, touchingGlass: l, getMaterial: h, environment: u, bounds: c, nextCellWall: d, surfaceNormal: p = "", aovs: v, textures: E } = de(e), [w, ...b] = a.draws.map((_) => w1(Dn, {
     ...t,
-    library: o,
-    touchingGlass: c,
-    defines: { ...s, ...Ke(F), ...h && { DRAWS_BLOCKS: !0 } },
+    library: r,
+    touchingGlass: l,
+    defines: { ...s, ...p3(_), ...f && { DRAWS_BLOCKS: !0 } },
     name: "draw",
-    textures: ie(y),
+    textures: he(E),
     modules: {
-      map: u,
-      surfaceMaterial: f,
-      environment: m,
-      cutFace: b,
-      sceneBounds: T3(l),
+      map: m,
+      getMaterial: h,
+      environment: u,
+      nextCellWall: d ? `#define SCENE_HAS_CELL_WALLS
+${d}` : "",
+      sceneBounds: X3(c),
       surfaceNormal: p,
-      splitImages: Ye(F),
-      ...F.includes("aovs") && { aovs: qe(a, g) },
-      lightConstants: I3(e.lights, r),
-      fogConstants: _3(e.fog)
+      splitImages: v3(_),
+      ..._.includes("aovs") && { aovs: g3(a, v) },
+      lightConstants: Q3(e.lights, o),
+      fogConstants: K3(e.fog)
     }
   }));
   return {
     vert: {
-      quad: S1(we, { name: "quad", defines: s }),
-      blocks: S1(P3, { name: "blocks", defines: { ...s, BLOCK_SIZE: h ?? 0 } })
+      quad: w1(Oe, { name: "quad", defines: oe(s) }),
+      blocks: w1(tn, { name: "blocks", defines: { ...oe(s), BLOCK_SIZE: f ?? 0 } })
     },
     pass: {
-      draw: E,
-      moreDraws: w,
-      view: S1(dn, { library: o, defines: s, name: "view", modules: { displayTransform: i } }),
-      post: S1(n, { library: o, defines: s, name: "post" }),
-      noise: S1(pn, { library: o, defines: s, name: "noise", modules: { displayTransform: i } }),
-      gatherSlots: S1(mn, { defines: { ...s, BLOCK_SIZE: h ?? 0 }, name: "gather-slots" }),
-      noiseBlocks: S1(vn, { defines: { ...s, BLOCK_SIZE: h ?? 0 }, name: "noise-blocks" })
+      draw: w,
+      moreDraws: b,
+      view: w1(Fn, { library: r, defines: s, name: "view", modules: { displayTransform: i } }),
+      post: w1(n, { library: r, defines: s, name: "post" }),
+      noise: w1(On, { library: r, defines: s, name: "noise", modules: { displayTransform: i } }),
+      gatherSlots: w1(Nn, { defines: { ...s, BLOCK_SIZE: f ?? 0 }, name: "gather-slots" }),
+      noiseBlocks: w1(Un, { defines: { ...s, BLOCK_SIZE: f ?? 0 }, name: "noise-blocks" })
     }
   };
 }
-const i1 = 1024, o1 = 512;
-function In(e) {
-  const t = new Float32Array(i1 * (o1 + 1) * 2), i = new Float64Array(o1), n = i.map((c, f) => 2 * Math.PI / i1 * (Math.sin(((f + 1) / o1 - 0.5) * Math.PI) - Math.sin((f / o1 - 0.5) * Math.PI)));
-  let o = 0;
-  for (let c = 0; c < o1; c++) for (let f = 0; f < i1; f++) o += e[4 * (c * i1 + f)] * n[c] / (4 * Math.PI);
-  const s = (c, f) => Math.max(0, e[4 * (f * i1 + c)] - o);
-  for (let c = 0; c < o1; c++) for (let f = 0; f < i1; f++) i[c] += s(f, c) * n[c];
-  const a = i.reduce((c, f) => c + f, 0);
-  if (!(a > 1e-3 * o && Number.isFinite(a))) return;
-  const r = (c, f) => f > 0 ? c >= f * (1 - 1e-9) ? 1 : c / f : 0;
-  let h = 0, u = 0;
-  for (let c = 0; c < o1; c++) {
-    let f = 0;
-    for (let m = 0; m < i1; m++) {
-      const l = 2 * (c * i1 + m), d = s(m, c) / a;
-      t[l] = r(f += s(m, c) * n[c], i[c]), t[l + 1] = d, u += d ** 2 * n[c];
+const t1 = 1024, r1 = 512;
+function Kn(e) {
+  const t = new Float32Array(t1 * (r1 + 1) * 2), i = new Float64Array(r1), n = i.map((l, h) => 2 * Math.PI / t1 * (Math.sin(((h + 1) / r1 - 0.5) * Math.PI) - Math.sin((h / r1 - 0.5) * Math.PI)));
+  let r = 0;
+  for (let l = 0; l < r1; l++) for (let h = 0; h < t1; h++) r += e[4 * (l * t1 + h)] * n[l] / (4 * Math.PI);
+  const s = (l, h) => Math.max(0, e[4 * (h * t1 + l)] - r);
+  for (let l = 0; l < r1; l++) for (let h = 0; h < t1; h++) i[l] += s(h, l) * n[l];
+  const a = i.reduce((l, h) => l + h, 0);
+  if (!(a > 1e-3 * r && Number.isFinite(a))) return;
+  const o = (l, h) => h > 0 ? l >= h * (1 - 1e-9) ? 1 : l / h : 0;
+  let f = 0, m = 0;
+  for (let l = 0; l < r1; l++) {
+    let h = 0;
+    for (let u = 0; u < t1; u++) {
+      const c = 2 * (l * t1 + u), d = s(u, l) / a;
+      t[c] = o(h += s(u, l) * n[l], i[l]), t[c + 1] = d, m += d ** 2 * n[l];
     }
-    t[2 * (o1 * i1 + c)] = r(h += i[c], a);
+    t[2 * (r1 * t1 + l)] = o(f += i[l], a);
   }
-  return { table: t, average: o, size: 1 / u };
+  return { table: t, average: r, size: 1 / m };
 }
-function Fn(e, t, i, n, o, s) {
+function Yn(e, t, i, n, r, s) {
   const { gl: a } = e;
   if (t >= a.getParameter(a.MAX_TEXTURE_IMAGE_UNITS)) return;
-  const r = new Float32Array(i1 * o1 * 4), h = new H1(a);
+  const o = new Float32Array(t1 * r1 * 4), f = new B1(a);
   try {
-    const { vert: l, frag: d } = Te(i, { SKY_TABLE: `${i1}, ${o1}` }, n, o), p = l1(h, { width: i1, height: o1 }), g = T1(h, l, d, [], [a.COLOR_ATTACHMENT0], b1(h, [p]));
-    g.prep(), s == null || s.bind(), g.draw({ resolution: { width: i1, height: o1 } }), a.readPixels(0, 0, i1, o1, a.RGBA, a.FLOAT, r), g.post();
+    const { vert: c, frag: d } = Me(i, { SKY_TABLE: `${t1}, ${r1}` }, n, r), p = c1(f, { width: t1, height: r1 }), v = A1(f, c, d, [], [a.COLOR_ATTACHMENT0], x1(f, [p]));
+    v.prep(), s == null || s.bind(), v.draw({ resolution: { width: t1, height: r1 } }), a.readPixels(0, 0, t1, r1, a.RGBA, a.FLOAT, o), v.post();
   } catch {
     return;
   } finally {
-    h.dispose();
+    f.dispose();
   }
-  const u = In(r);
-  if (!u) return;
-  const { table: c, average: f, size: m } = u;
-  return a.activeTexture(a.TEXTURE0 + t), a.bindTexture(a.TEXTURE_2D, e.texture()), a.texStorage2D(a.TEXTURE_2D, 1, a.RG32F, i1, o1 + 1), a.texSubImage2D(a.TEXTURE_2D, 0, 0, 0, i1, o1 + 1, a.RG, a.FLOAT, c), a.texParameteri(a.TEXTURE_2D, a.TEXTURE_MIN_FILTER, a.NEAREST), a.texParameteri(a.TEXTURE_2D, a.TEXTURE_MAG_FILTER, a.NEAREST), a.activeTexture(a.TEXTURE0), {
-    light: { average: f, size: m },
+  const m = Kn(o);
+  if (!m) return;
+  const { table: l, average: h, size: u } = m;
+  return a.activeTexture(a.TEXTURE0 + t), a.bindTexture(a.TEXTURE_2D, e.texture()), a.texStorage2D(a.TEXTURE_2D, 1, a.RG32F, t1, r1 + 1), a.texSubImage2D(a.TEXTURE_2D, 0, 0, 0, t1, r1 + 1, a.RG, a.FLOAT, l), a.texParameteri(a.TEXTURE_2D, a.TEXTURE_MIN_FILTER, a.NEAREST), a.texParameteri(a.TEXTURE_2D, a.TEXTURE_MAG_FILTER, a.NEAREST), a.activeTexture(a.TEXTURE0), {
+    light: { average: h, size: u },
     bind() {
       s == null || s.bind(), a.uniform1i(a.getUniformLocation(a.getParameter(a.CURRENT_PROGRAM), "uSkyTable"), t);
     }
   };
 }
-const g1 = 32, Dn = 3, pe = 0.5, Cn = 0.8, _e = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], oe = ({ toward: e, tight: t }, i) => t / (2 * Math.PI * (1 - Math.exp(-2 * t))) * Math.exp(-t * (1 - _e(e, i)));
-function Nn(e, t, i) {
+const b1 = 32, qn = 3, Le = 0.5, jn = 0.8, Pe = (e, t) => e[0] * t[0] + e[1] * t[1] + e[2] * t[2], me = ({ toward: e, tight: t }, i) => t / (2 * Math.PI * (1 - Math.exp(-2 * t))) * Math.exp(-t * (1 - Pe(e, i)));
+function Zn(e, t, i) {
   let n = i;
-  for (let o = 0, s = 1 / 0; o < 60 && s > 1e-3; o++) {
-    const a = Math.max(0, 1 - n.reduce((h, { share: u }) => h + u, 0)) / (4 * Math.PI), r = n.map(() => ({ light: 0, along: [0, 0, 0] }));
-    for (const { light: h, toward: u, along: c } of e) {
-      const f = n.map((l) => l.share * oe(l, u)), m = f.reduce((l, d) => l + d, a);
-      m > 0 && f.forEach((l, d) => {
-        r[d].light += h * l / m;
-        for (let p = 0; p < 3; p++) r[d].along[p] += c[p] * l / m;
+  for (let r = 0, s = 1 / 0; r < 60 && s > 1e-3; r++) {
+    const a = Math.max(0, 1 - n.reduce((f, { share: m }) => f + m, 0)) / (4 * Math.PI), o = n.map(() => ({ light: 0, along: [0, 0, 0] }));
+    for (const { light: f, toward: m, along: l } of e) {
+      const h = n.map((c) => c.share * me(c, m)), u = h.reduce((c, d) => c + d, a);
+      u > 0 && h.forEach((c, d) => {
+        o[d].light += f * c / u;
+        for (let p = 0; p < 3; p++) o[d].along[p] += l[p] * c / u;
       });
     }
-    s = 0, n = n.map((h, u) => {
-      const { light: c, along: f } = r[u], m = Math.hypot(...f);
-      if (!(m > 0)) return { ...h, share: 0 };
-      const l = Math.min(m / c, 1 - 1e-9), d = l * (3 - l ** 2) / (1 - l ** 2), p = {
-        toward: f.map((g) => g / m),
+    s = 0, n = n.map((f, m) => {
+      const { light: l, along: h } = o[m], u = Math.hypot(...h);
+      if (!(u > 0)) return { ...f, share: 0 };
+      const c = Math.min(u / l, 1 - 1e-9), d = c * (3 - c ** 2) / (1 - c ** 2), p = {
+        toward: h.map((v) => v / u),
         // No wider than a sun can be, and no tighter than the scan can see.
         tight: Math.min(Math.max(d, Math.LN2), 6e4),
-        share: c / t
+        share: l / t
       };
-      return s = Math.max(s, Math.abs(p.tight / h.tight - 1), Math.abs(p.share - h.share)), p;
+      return s = Math.max(s, Math.abs(p.tight / f.tight - 1), Math.abs(p.share - f.share)), p;
     });
   }
   return n;
 }
-function ve(e, t, i) {
-  return i.reduce((n, o) => {
+function Ae(e, t, i) {
+  return i.reduce((n, r) => {
     let s = 0, a = 0;
-    for (const { light: r, toward: h, area: u } of e) {
-      const c = Math.max(0, _e(o, h)) / Math.PI;
-      if (!(c > 0 && r > 0)) continue;
-      const f = t.reduce((l, d) => l + Math.min(oe(d, h), 1 / u), 0), m = t.length ? (1 - pe) * c + pe * f / t.length : c;
-      s += (r * c) ** 2 / (u * m), a += r * c;
+    for (const { light: o, toward: f, area: m } of e) {
+      const l = Math.max(0, Pe(r, f)) / Math.PI;
+      if (!(l > 0 && o > 0)) continue;
+      const h = t.reduce((c, d) => c + Math.min(me(d, f), 1 / m), 0), u = t.length ? (1 - Le) * l + Le * h / t.length : l;
+      s += (o * l) ** 2 / (m * u), a += o * l;
     }
     return n + (a > 0 ? s / a ** 2 - 1 : 0);
   }, 0);
 }
-function On(e) {
-  const t = e.reduce((n, { light: o }) => n + o, 0);
+function Qn(e) {
+  const t = e.reduce((n, { light: r }) => n + r, 0);
   let i = [];
   if (!(t > 0 && Number.isFinite(t))) return i;
-  for (; i.length < Dn; ) {
-    const n = Math.max(0, 1 - i.reduce((h, { share: u }) => h + u, 0)) / (4 * Math.PI);
-    let o = e[0], s = 0;
-    for (const h of e) {
-      const u = i.reduce((f, m) => f + m.share * oe(m, h.toward), n), c = h.light / t / h.area - u;
-      c > s && ([o, s] = [h, c]);
+  for (; i.length < qn; ) {
+    const n = Math.max(0, 1 - i.reduce((f, { share: m }) => f + m, 0)) / (4 * Math.PI);
+    let r = e[0], s = 0;
+    for (const f of e) {
+      const m = i.reduce((h, u) => h + u.share * me(u, f.toward), n), l = f.light / t / f.area - m;
+      l > s && ([r, s] = [f, l]);
     }
     if (!(s > 0)) break;
-    const a = Nn(e, t, [...i, { toward: o.toward, tight: 10, share: 0.2 }]), r = a.map(({ toward: h }) => h);
-    if (!(ve(e, a, r) < Cn * ve(e, i, r))) break;
+    const a = Zn(e, t, [...i, { toward: r.toward, tight: 10, share: 0.2 }]), o = a.map(({ toward: f }) => f);
+    if (!(Ae(e, a, o) < jn * Ae(e, i, o))) break;
     i = a;
   }
   return i;
 }
-function Un(e, t, i, n, o) {
-  var u;
-  if ((u = t.lights) != null && u.some(({ type: c }) => c === "sun")) return [];
-  const s = 6 * g1, a = new Float32Array(s * g1 * 4), r = new H1(e);
+function Jn(e, t, i, n, r) {
+  var m;
+  if ((m = t.lights) != null && m.some(({ type: l }) => l === "sun")) return [];
+  const s = 6 * b1, a = new Float32Array(s * b1 * 4), o = new B1(e);
   try {
-    const { vert: c, frag: f } = Te(t, { SKY_CELLS: g1 }, i, n), m = l1(r, { width: s, height: g1 }), l = T1(r, c, f, [], [e.COLOR_ATTACHMENT0], b1(r, [m]));
-    l.prep(), o == null || o.bind(), l.draw({ resolution: { width: s, height: g1 } }), e.readPixels(0, 0, s, g1, e.RGBA, e.FLOAT, a), l.post();
+    const { vert: l, frag: h } = Me(t, { SKY_CELLS: b1 }, i, n), u = c1(o, { width: s, height: b1 }), c = A1(o, l, h, [], [e.COLOR_ATTACHMENT0], x1(o, [u]));
+    c.prep(), r == null || r.bind(), c.draw({ resolution: { width: s, height: b1 } }), e.readPixels(0, 0, s, b1, e.RGBA, e.FLOAT, a), c.post();
   } catch {
     return [];
   } finally {
-    r.dispose();
+    o.dispose();
   }
-  const h = [];
-  for (let c = 0; c < a.length; c += 4) {
-    const [f, m, l, d] = a.subarray(c, c + 4), p = Math.hypot(f, m, l), g = c / 4, y = (g % g1 + 0.5) / g1 * 2 - 1, b = (Math.floor(g / s) + 0.5) / g1 * 2 - 1, E = (2 / g1) ** 2 / (1 + y ** 2 + b ** 2) ** 1.5;
+  const f = [];
+  for (let l = 0; l < a.length; l += 4) {
+    const [h, u, c, d] = a.subarray(l, l + 4), p = Math.hypot(h, u, c), v = l / 4, E = (v % b1 + 0.5) / b1 * 2 - 1, w = (Math.floor(v / s) + 0.5) / b1 * 2 - 1, b = (2 / b1) ** 2 / (1 + E ** 2 + w ** 2) ** 1.5;
     if (!Number.isFinite(p + d)) return [];
-    p > 0 && h.push({ light: d, toward: [f / p, m / p, l / p], along: [f, m, l], area: E });
+    p > 0 && f.push({ light: d, toward: [h / p, u / p, c / p], along: [h, u, c], area: b });
   }
-  return On(h).map(({ toward: c, tight: f }) => ({
+  return Qn(f).map(({ toward: l, tight: h }) => ({
     type: "sun",
-    direction: c.map((m) => Number(m.toFixed(3))),
-    angle: Number((2 * Math.acos(1 - Math.LN2 / f) * 180 / Math.PI).toPrecision(2))
+    direction: l.map((u) => Number(u.toFixed(3))),
+    angle: Number((2 * Math.acos(1 - Math.LN2 / h) * 180 / Math.PI).toPrecision(2))
   }));
 }
-const J1 = 8, Ae = [1, 2, 4];
-function Mn(e, t, i, n) {
-  const o = (a) => a * (Math.floor(e / a) + 1), s = i ? Ae.find((a) => a > e) ?? o(J1) : t;
-  return Math.min(s, o(n), t);
+const et = 8, nt = [1, 2, 4];
+function Ge(e, t, i, n) {
+  const r = (a) => a * (Math.floor(e / a) + 1), s = i ? nt.find((a) => a > e) ?? r(et) : t;
+  return Math.min(s, r(n), t);
 }
-function Pn(e, t, i = e) {
-  const n = (a) => Math.floor((e - 1) / a);
-  if (!t) return n(i) + 1;
-  const o = Ae.filter((a) => a < e && a % i).length, s = i * J1 / [8, 4, 2, 1].find((a) => i % a === 0);
-  return o + n(J1) + n(i) - n(s) + 1;
-}
-function* kn(e, t, i, n = (s) => 1, o = t) {
-  let s = 0;
-  for (let a = 1; s < t; a++) {
-    const r = Mn(s, t, i, o);
-    for (const [h, u] of e.entries())
-      for (let c = s; c < r; ) {
-        const f = c + 1;
-        c = Math.min(c + n(h), r);
-        const m = c === r;
+const tt = (e, t, i = e) => Ge(0, e, t, i) === e;
+function* it(e, t, i, n = t) {
+  let r = 0;
+  for (; r < t; ) {
+    const s = Ge(r, t, i, n);
+    for (const [a, o] of e.entries())
+      for (let f = r + 1; f <= s; f++) {
+        const m = f === s;
         yield {
-          bucket: u,
-          sample: c,
-          count: c - f + 1,
+          bucket: o,
+          sample: f,
           present: m,
-          tileIndex: h,
-          sweep: a,
-          sweepStart: s + 1,
-          sweepEnd: r,
-          final: m && r === t && h === e.length - 1,
-          restoreHistory: s > 0 && f === s + 1,
-          saveHistory: m && r < t
+          tileIndex: a,
+          first: r === 0,
+          final: m && s === t && a === e.length - 1,
+          restoreHistory: r > 0 && f === r + 1,
+          saveHistory: m && s < t,
+          /** Samples that all tiles have taken with this one, together. */
+          taken: r * e.length + (s - r) * a + f - r
         };
       }
-    s = r;
+    r = s;
   }
 }
-const Gn = 250;
-function Bn(e) {
-  const t = /* @__PURE__ */ new Map();
-  let i = 0;
-  return {
-    /** Samples for a tile's next draw. A tile that hasn't been timed yet takes one. */
-    next: (n) => Math.min(e, Math.max(1, Math.floor(Gn / (t.get(n) ?? 1 / 0)))),
-    /** Note draws that were found finished at the same moment, oldest first. */
-    finished(n, o) {
-      if (!n.length) return;
-      const s = o - Math.max(i, n[0].queued);
-      for (const { tileIndex: a, count: r } of n) t.set(a, s / r);
-      i = o;
-    }
-  };
+const at = 2, V1 = {
+  normals: "DEBUG_DRAW_NORMALS",
+  matIDs: "DEBUG_DRAW_MATIDS",
+  facing: "DEBUG_DRAW_FACING",
+  steps: "DEBUG_DRAW_STEPS",
+  exhausted: "DEBUG_DRAW_EXHAUSTED",
+  tiles: "DEBUG_DRAW_TILES"
+};
+function rt(e) {
+  var i;
+  if (typeof (e == null ? void 0 : e.getContext) != "function") throw Error("createRenderer needs a canvas. It makes the WebGL context itself");
+  const t = e.getContext("webgl2", Ke);
+  if (!t) throw Error("Rendering requires WebGL 2, and a canvas without another kind of context");
+  if (((i = t.getContextAttributes()) == null ? void 0 : i.preserveDrawingBuffer) === !1)
+    throw Error("The canvas already has a WebGL context without preserveDrawingBuffer, which could lose the finished picture. Pass a canvas without a context");
+  if (!t.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
+  return t;
 }
-const Hn = 2, zn = 64;
-function Xn(e, t) {
-  const { samples: i, noiseThreshold: n = 1, minSamples: o = 64, tileSize: s = 512, progressive: a = !0, stereo: r, bounceLimits: h, marchLimits: u, onProgress: c, passes: f = [], onTile: m, exportEvery: l, onExport: d } = t;
-  if (!e.getExtension("EXT_color_buffer_float")) throw Error("Rendering requires floating-point color buffers");
-  if (!Number.isSafeInteger(i) || i < 1 || i > N1)
-    throw Error(`samples must be an integer from 1 to ${N1}, received ${i}`);
-  const { samplesPerDraw: p = 1 } = t;
-  if (!Number.isSafeInteger(p) || p < 1) throw Error(`samplesPerDraw must be a positive integer, received ${p}`);
-  const g = i;
-  if (m && !f.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
-  if (l !== void 0 && (!Number.isSafeInteger(l) || l < 1)) throw Error(`exportEvery must be a positive integer, received ${l}`);
-  if (!l != !d) throw Error("exportEvery and onExport need each other: one says how often to export, the other takes the passes");
-  if (l && !f.length) throw Error("exportEvery needs passes to export, such as passes: ['beauty']");
-  if (l && m) throw Error("exportEvery and onTile cannot be combined, because onTile keeps no passes of the whole image");
-  if (!(n >= 0 && Number.isFinite(n))) throw Error(`noiseThreshold must be 0 or more, received ${n}`);
-  if (!Number.isSafeInteger(o) || o < 1) throw Error(`minSamples must be a positive integer, received ${o}`);
-  const y = i3(o), b = n > 0 && i > y, E = !a && !l, w = ae(t.scene), F = w.fog || b ? 1 : p, M = Se(f, w.aovs, { absent: Ln(w, t.glslLibrary), fits: (_) => p3(e, _) }), { images: N, draws: C } = M, v = m ? [] : N.filter((_) => _ !== "beauty" || f.includes("beauty")), S = { width: e.drawingBufferWidth, height: e.drawingBufferHeight };
-  if (S.width < e.canvas.width || S.height < e.canvas.height)
-    throw Error(`The canvas is ${e.canvas.width}×${e.canvas.height} pixels, but the browser only gave it a drawing buffer of ${S.width}×${S.height}. Use a smaller canvas.`);
-  const x = ze(S, t.region), T = { width: x.fullWidth, height: x.fullHeight };
-  if (r && t.printView) throw Error("Use either stereo or printView. stereo already renders every view");
-  const { camera: O, printView: U } = r ? Ge(r, w.camera, T) : { camera: w.camera, printView: t.printView }, L = b3(S, s, x, b ? t1 : 1);
-  if (!L.length) throw Error("Invalid tile count");
-  const { parts: H, largest: z } = r3(S, L, E), D = Pn(g, a, l), A = new H1(e);
-  let G, Y, q;
+function ot({ defines: e = {}, debugView: t }) {
+  for (const [i, n] of Object.entries(V1))
+    if (e[n] !== void 0 && e[n] !== !1) throw Error(`defines.${n} is now debugView: '${i}'`);
+  if (t === void 0) return e;
+  if (!Object.keys(V1).includes(t)) throw Error(`debugView must be ${Object.keys(V1).join(", ")}, received ${t}`);
+  return { ...e, [V1[t]]: !0 };
+}
+const st = () => new Promise((e) => {
+  if (typeof requestAnimationFrame != "function") return void setTimeout(e);
+  const t = () => {
+    clearTimeout(i), cancelAnimationFrame(n), e();
+  }, i = setTimeout(t, 100), n = requestAnimationFrame(t);
+});
+function ht(e, t = {}) {
+  H1(t, Ye);
+  const {
+    maxSamples: i = 1024,
+    minSamples: n = 64,
+    noiseThreshold: r = 1,
+    tileSize: s = 512,
+    progressive: a = !0,
+    region: o,
+    stereo: f,
+    minBounces: m,
+    maxBounces: l,
+    rayMarching: h,
+    displayTransform: u,
+    postShader: c,
+    glslLibrary: d,
+    onProgress: p,
+    passes: v = [],
+    onTile: E,
+    exportEvery: w,
+    onExport: b
+  } = t;
+  if (!Number.isSafeInteger(i) || i < 1 || i > M1)
+    throw Error(`maxSamples must be an integer from 1 to ${M1}, received ${i}`);
+  if (!Number.isSafeInteger(n) || n < 1) throw Error(`minSamples must be a positive integer, received ${n}`);
+  if (!(r >= 0 && Number.isFinite(r))) throw Error(`noiseThreshold must be 0 or more, received ${r}`);
+  if (E && !v.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
+  if (w !== void 0 && (!Number.isSafeInteger(w) || w < 1)) throw Error(`exportEvery must be a positive integer, received ${w}`);
+  if (!w != !b) throw Error("exportEvery and onExport need each other: one says how often to export, the other takes the passes");
+  if (w && !v.length) throw Error("exportEvery needs passes to export, such as passes: ['beauty']");
+  if (w && E) throw Error("exportEvery and onTile cannot be combined, because onTile keeps no passes of the whole image");
+  const _ = ot(t), R = de(t.scene), k = T3(n), M = r > 0 && i > k, F = !a && !w;
+  o && f3(o);
+  const g = o ?? (f && Ie(f)), S = rt(e);
+  g && (e.width !== g.width || e.height !== g.height) && Object.assign(e, { width: g.width, height: g.height });
+  const A = De(v, R.aovs, { absent: Vn(R, d), fits: (y) => P3(S, y) }), { images: T, draws: x } = A, P = E ? [] : T.filter((y) => y !== "beauty" || v.includes("beauty")), L = { width: S.drawingBufferWidth, height: S.drawingBufferHeight };
+  if (L.width < e.width || L.height < e.height)
+    throw Error(`The canvas is ${e.width}×${e.height} pixels, but the browser only gave it a drawing buffer of ${L.width}×${L.height}. Use a smaller canvas, or render the picture in regions.`);
+  const U = o ?? { x: 0, y: 0, ...L, fullWidth: L.width, fullHeight: L.height }, H = { width: U.fullWidth, height: U.fullHeight }, { camera: I, view: G } = f ? s3(f, R.camera, H) : { camera: R.camera, view: void 0 }, C = H3(L, s, U, M ? n1 : 1);
+  if (!C.length) throw Error("Invalid tile count");
+  const { parts: q, largest: j } = A3(L, C, F), Q = new B1(S);
+  let o1, p1, s1, z;
   try {
-    const _ = B1 + C[0].length - 1, R = h3(A, w.textures, _), I = xn(w.environment, t.glslLibrary) ? Fn(A, _ + Object.keys(w.textures ?? {}).length, w, t.glslLibrary, t.defines, R) : void 0, X = [...w.lights ?? [], ...I ? [] : Un(e, w, t.glslLibrary, t.defines, R)], d1 = F > 1 ? { MARCH_CHUNK: zn, ...t.defines } : t.defines, Q = Rn({ ...w, lights: X }, { ...h, ...u }, t.presentation, t.glslLibrary, d1, M, I == null ? void 0 : I.light, b ? t1 : void 0);
-    G = g3({
-      textures: I ?? R,
-      resources: A,
-      SHADERS: Q,
-      resolution: S,
-      fullResolution: T,
-      camera: O,
-      printView: U,
-      tileSize: L[0].size,
-      keepSweepHistory: !b && D > 1 && L.length > 1,
-      draws: C,
-      keep: v,
-      blockSize: b ? t1 : void 0,
-      tileByTile: E
-    }), Y = E3({ resources: A, SHADERS: Q, region: x }), b && (q = S3({ resources: A, SHADERS: Q, region: x, tileSize: L[0].size, blockSize: t1, largest: z, keepsBeauty: !!l }));
-    const J = e.getError();
-    if (J !== e.NO_ERROR) throw Error(`WebGL setup failed (0x${J.toString(16)})`);
-  } catch (_) {
-    A.dispose();
-    const R = [];
-    for (let I = e.getError(); I !== e.NO_ERROR; I = e.getError())
-      R.push(`0x${I.toString(16)}`);
-    if (R.length) {
-      const I = _ instanceof Error ? _.message : String(_);
-      throw Error(`${I} (WebGL ${R.join(", ")})`);
+    const y = K1 + x[0].length - 1, N = N3(Q, R.textures, y), O = Wn(R.environment, d) ? Yn(Q, y + Object.keys(R.textures ?? {}).length, R, d, _, N) : void 0, $ = [...R.lights, ...O ? [] : Jn(S, R, d, _, N)];
+    o1 = Xn({ ...R, lights: $ }, { minBounces: m, maxBounces: l, ...h }, { displayTransform: u, postShader: c }, d, _, A, O == null ? void 0 : O.light, M ? n1 : void 0), p1 = k3({
+      textures: O ?? N,
+      resources: Q,
+      SHADERS: o1,
+      resolution: L,
+      fullResolution: H,
+      camera: I,
+      stereo: G,
+      tileSize: C[0].size,
+      keepSweepHistory: !M && C.length > 1 && !tt(i, a, w),
+      draws: x,
+      keep: P,
+      blockSize: M ? n1 : void 0,
+      tileByTile: F
+    }), s1 = _e({ resources: Q, SHADERS: o1, region: U }), M && (z = B3({ resources: Q, SHADERS: o1, region: U, tileSize: C[0].size, blockSize: n1, largest: j, keepsBeauty: !!w }));
+    const i1 = S.getError();
+    if (i1 !== S.NO_ERROR) throw Error(`WebGL setup failed (0x${i1.toString(16)})`);
+  } catch (y) {
+    Q.dispose();
+    const N = [];
+    for (let O = S.getError(); O !== S.NO_ERROR; O = S.getError())
+      N.push(`0x${O.toString(16)}`);
+    if (N.length) {
+      const O = y instanceof Error ? y.message : String(y);
+      throw Error(`${O} (WebGL ${N.join(", ")})`);
     }
-    throw _;
+    throw y;
   }
-  const j = Bn(F), s1 = kn(L, g, a, j.next, l), n1 = [], y1 = L.map(() => 0);
-  let f1 = !1, $ = !1, a1 = "no", h1, m1 = !1;
-  const e1 = q && o3({
-    draw: G,
-    view: Y,
-    blocks: q,
-    buckets: L,
-    parts: H,
-    canvas: S,
-    corner: x,
-    settings: { samples: i, least: y, noiseThreshold: n, tileByTile: E, exportEvery: l, handsOver: !!m }
+  const R1 = it(C, i, a, w), J = [], I1 = C.map(() => 0);
+  let l1 = !1, _1 = !1, f1 = "no", D1, v1 = !1, j1, T1 = !1;
+  const D = z && R3({
+    draw: p1,
+    view: s1,
+    blocks: z,
+    buckets: C,
+    parts: q,
+    canvas: L,
+    corner: U,
+    settings: { samples: i, least: k, noiseThreshold: r, tileByTile: F, exportEvery: w, handsOver: !!E }
   });
-  let U1 = !1;
-  function M1({ steps: _, progress: R }) {
-    const I = _.next();
-    if (I.done) {
-      f1 = !0;
+  let B = !1, V = 0;
+  function X({ done: y, sweeps: N }) {
+    V = y, p == null || p({ done: y, sweeps: N });
+  }
+  function h1({ steps: y, progress: N }) {
+    const O = y.next();
+    if (O.done) {
+      l1 = !0, V < 1 && X(N);
       return;
     }
-    const { work: X, waits: d1, exports: Q, finishedTile: J } = I.value, u1 = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    if (!u1) throw Error("Could not fence the draw");
-    n1.push({ fence: u1, final: !1, tileIndex: 0, count: X, queued: performance.now() }), e.flush(), U1 = !!d1, Q && (a1 = "due");
-    const { round: p1, part: v1, start: A1, end: x1, done: L1 } = R;
-    c == null || c({ sample: x1, samplesPerTile: g, tileIndex: v1, tileCount: H.length, sweep: p1, totalSweeps: p1, sweepStart: A1, sweepEnd: x1, done: L1 }), J !== void 0 && !m1 && k(J, (R1, W1) => G.readBlocks(R1, W1));
+    const { work: $, waits: i1, exports: a1, finishedTile: L1 } = O.value, g1 = S.fenceSync(S.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!g1) throw Error("Could not fence the draw");
+    J.push({ fence: g1, final: !1, count: $, queued: performance.now() }), S.flush(), B = !!i1, a1 && (f1 = "due"), X(N), L1 !== void 0 && !v1 && W(L1, (S1, E1) => p1.readBlocks(S1, E1));
   }
-  function k(_, R) {
-    const { x: I, y: X, size: d1 } = L[_], Q = { x: I, y: X, width: Math.min(d1, S.width - I), height: Math.min(d1, S.height - X) }, J = fe(M, (v1) => R(v1, Q));
-    r1("read a tile");
-    const u1 = { ...Q, x: x.x + I, y: x.y + X }, p1 = B(_);
-    m({ ...u1, samples: p1, tiles: [{ ...u1, samples: p1 }], ...J });
+  function W(y, N) {
+    const { x: O, y: $, size: i1 } = C[y], a1 = { x: O, y: $, width: Math.min(i1, L.width - O), height: Math.min(i1, L.height - $) }, L1 = we(A, (E1) => N(E1, a1));
+    m1("read a tile");
+    const g1 = { ...a1, x: U.x + O, y: U.y + $ }, S1 = K(y);
+    E({ ...g1, samples: S1, tiles: [{ ...g1, samples: S1 }], ...L1 });
   }
-  const B = (_) => e1 ? e1.reached(_) : y1[_];
-  function W() {
-    return e.drawingBufferWidth === S.width && e.drawingBufferHeight === S.height;
-  }
+  const K = (y) => D ? D.reached(y) : I1[y];
   function Z() {
-    if (!m1) {
-      m1 = !0;
+    return S.drawingBufferWidth === L.width && S.drawingBufferHeight === L.height;
+  }
+  function Y() {
+    if (!v1) {
+      v1 = !0;
       try {
-        !e.isContextLost() && W() && Y.finishPreview();
+        !S.isContextLost() && Z() && s1.finishPreview();
       } finally {
-        for (const { fence: _ } of n1) e.deleteSync(_);
-        A.dispose();
+        for (const { fence: y } of J) S.deleteSync(y);
+        Q.dispose();
       }
     }
   }
-  function c1() {
-    const _ = s1.next();
-    if (_.done) throw Error("Render schedule ended without a completed GPU fence");
-    const { bucket: R, present: I, sample: X, count: d1, tileIndex: Q, sweep: J, sweepStart: u1, sweepEnd: p1, final: v1 } = _.value, A1 = G.execute({ ..._.value, saveHistory: _.value.saveHistory || v.length > 0 && I });
-    I && (y1[Q] = X, J === 1 && Q === 0 && (e.clearColor(0, 0, 0, 1), e.clear(e.COLOR_BUFFER_BIT)), Y.execute(R, A1, Q === L.length - 1));
-    const x1 = e.fenceSync(e.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    if (!x1) throw Error("Could not fence tile draw");
-    n1.push({ fence: x1, final: v1, tileIndex: Q, count: d1, queued: performance.now() }), f1 = v1, l && I && Q === L.length - 1 && (v1 || X % l === 0) && (a1 = "due"), e.flush();
-    const L1 = ((u1 - 1) * L.length + (p1 - u1 + 1) * Q + X - u1 + 1) / (g * L.length);
-    c == null || c({ sample: X, samplesPerTile: g, tileIndex: Q, tileCount: L.length, sweep: J, totalSweeps: D, sweepStart: u1, sweepEnd: p1, done: L1 }), m && !m1 && X === g && k(Q, (R1, { width: W1, height: Le }) => G.readTile(R1, W1, Le));
+  function e1() {
+    const y = R1.next();
+    if (y.done) throw Error("Render schedule ended without a completed GPU fence");
+    const { bucket: N, present: O, sample: $, tileIndex: i1, first: a1, restoreHistory: L1, saveHistory: g1, taken: S1, final: E1 } = y.value, z1 = p1.execute({ bucket: N, sample: $, restoreHistory: L1, saveHistory: g1 || P.length > 0 && O });
+    O && (I1[i1] = $, a1 && i1 === 0 && (S.clearColor(0, 0, 0, 1), S.clear(S.COLOR_BUFFER_BIT)), s1.execute(N, z1, i1 === C.length - 1));
+    const G1 = S.fenceSync(S.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!G1) throw Error("Could not fence tile draw");
+    J.push({ fence: G1, final: E1, count: 1, queued: performance.now() }), l1 = E1, w && O && i1 === C.length - 1 && (E1 || $ % w === 0) && (f1 = "due"), S.flush(), X({ done: S1 / (i * C.length), sweeps: Math.floor(S1 / C.length) }), E && !v1 && $ === i && W(i1, ($1, { width: We, height: ze }) => p1.readTile($1, We, ze));
   }
-  function K() {
-    if (m1) throw Error("Renderer has been disposed");
-    if (e.isContextLost())
+  function d1() {
+    if (T1) throw Error("render() has finished and cleaned up. It returns the passes, as in const {beauty} = await renderer.render()");
+    if (v1) throw Error("Renderer has been disposed");
+    if (S.isContextLost())
       throw Error("WebGL context lost during render. A long tile draw can trigger a GPU reset; try a smaller tileSize.");
-    if (!W()) {
-      const _ = `Drawing buffer resized from ${S.width}×${S.height} to ${e.drawingBufferWidth}×${e.drawingBufferHeight} during render`;
-      throw Z(), Error(_);
+    if (!Z()) {
+      const y = `Drawing buffer resized from ${L.width}×${L.height} to ${S.drawingBufferWidth}×${S.drawingBufferHeight} during render`;
+      throw Y(), Error(y);
     }
   }
-  const w1 = (_) => ({ ..._, x: _.x - x.x, y: _.y - x.y });
-  function r1(_) {
-    const R = e.getError();
-    if (R !== e.NO_ERROR) throw Error(`Could not ${_} (WebGL 0x${R.toString(16)})`);
+  const u1 = (y) => ({ ...y, x: y.x - U.x, y: y.y - U.y });
+  function m1(y) {
+    const N = S.getError();
+    if (N !== S.NO_ERROR) throw Error(`Could not ${y} (WebGL 0x${N.toString(16)})`);
   }
-  function P(_) {
-    if (K(), m) throw Error("Nothing to read. onTile takes the passes as each tile finishes, so none are kept");
-    if (!v.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
-    const R = he("readPasses", x, _), I = L.flatMap((J, u1) => {
-      const p1 = x.x + J.x, v1 = x.y + J.y, A1 = Math.max(R.x, p1), x1 = Math.max(R.y, v1), L1 = Math.min(R.x + R.width, p1 + J.size) - A1, R1 = Math.min(R.y + R.height, v1 + J.size) - x1;
-      return L1 > 0 && R1 > 0 ? [{ x: A1, y: x1, width: L1, height: R1, samples: B(u1) }] : [];
-    }), X = fe(M, (J) => G.readKept(J, w1(R)));
-    r1("read the passes");
-    const d1 = I.map((J) => J.samples), Q = e1 && !d1.includes(0) ? Math.max(...d1) : Math.min(...d1);
-    return { ...R, samples: Q, tiles: I, ...X };
+  function W1(y) {
+    if (d1(), E) throw Error("Nothing to read. onTile takes the passes as each tile finishes, so none are kept");
+    if (!P.length) throw Error("Nothing to read. List what to keep when creating the renderer, such as passes: ['beauty']");
+    return pe(Q1("readPasses", U, y));
   }
-  function V() {
-    a1 = "busy";
-    const _ = () => {
-      a1 = "no";
+  function pe(y) {
+    const N = C.flatMap((a1, L1) => {
+      const g1 = U.x + a1.x, S1 = U.y + a1.y, E1 = Math.max(y.x, g1), z1 = Math.max(y.y, S1), G1 = Math.min(y.x + y.width, g1 + a1.size) - E1, $1 = Math.min(y.y + y.height, S1 + a1.size) - z1;
+      return G1 > 0 && $1 > 0 ? [{ x: E1, y: z1, width: G1, height: $1, samples: K(L1) }] : [];
+    }), O = P.length ? we(A, (a1) => p1.readKept(a1, u1(y))) : { aovs: {} };
+    m1("read the passes");
+    const $ = N.map((a1) => a1.samples), i1 = D && !$.includes(0) ? Math.max(...$) : Math.min(...$);
+    return { ...y, samples: i1, tiles: N, ...O };
+  }
+  function ke() {
+    f1 = "busy";
+    const y = () => {
+      f1 = "no";
     };
     try {
-      const R = d(P());
-      if (typeof (R == null ? void 0 : R.then) != "function") return _();
-      R.then(_, (I) => {
-        if (h1 = { error: I }, m1) throw I;
+      const N = b(W1());
+      if (typeof (N == null ? void 0 : N.then) != "function") return y();
+      N.then(y, (O) => {
+        if (D1 = { error: O }, v1) throw O;
       });
-    } catch (R) {
-      throw h1 = { error: R }, R;
+    } catch (N) {
+      throw D1 = { error: N }, N;
+    }
+  }
+  function ve() {
+    if (d1(), _1) return !0;
+    if (D1) throw D1.error;
+    if (f1 === "busy") return !1;
+    const y = [];
+    for (; J.length; ) {
+      const { fence: N, final: O } = J[0], $ = S.clientWaitSync(N, 0, 0);
+      if ($ === S.TIMEOUT_EXPIRED) break;
+      if ($ !== S.ALREADY_SIGNALED && $ !== S.CONDITION_SATISFIED)
+        throw Error(O ? "Could not verify final canvas draw" : "Could not verify tile draw");
+      S.deleteSync(N), y.push(J.shift());
+    }
+    for (D == null || D.pacer.finished(y, performance.now()), J.length || (B = !1), f1 === "due" && !J.length && ke(); !v1 && !l1 && !B && f1 === "no" && J.length < at; )
+      D ? h1(D) : e1();
+    return _1 = !v1 && l1 && f1 === "no" && !J.length, _1;
+  }
+  function Be(y, N) {
+    if (N.width !== U.width || N.height !== U.height) throw Error("present: after render(), pass the light of the whole canvas");
+    if (S.isContextLost() || !Z()) throw Error("present: the canvas has lost the picture, or has another size now");
+    const O = new B1(S);
+    try {
+      _e({ resources: O, SHADERS: o1, region: U }).showBeauty(y, u1(N), C);
+    } finally {
+      O.dispose();
+    }
+  }
+  async function He() {
+    try {
+      for (; !ve(); )
+        if (await st(), v1) throw Error("dispose() stopped the render");
+      const y = pe(Q1("render", U));
+      return T1 = !0, y;
+    } finally {
+      Y();
     }
   }
   return {
-    renders: Ve(M),
-    readPasses: P,
+    renders: u3(A),
+    render: () => j1 ?? (j1 = He()),
+    step: ve,
+    readPasses: W1,
     readNoise() {
-      return e1 && { blockSize: t1, columns: e1.grid.width, rows: e1.grid.height, samples: e1.samples.slice(), noise: e1.noise.slice() };
+      return D && { blockSize: n1, columns: D.grid.width, rows: D.grid.height, samples: D.samples.slice(), noise: D.noise.slice() };
     },
-    present(_, R) {
-      K();
-      const I = he("present", x, R), X = I.width * I.height * 4;
-      if (!(_ instanceof Float32Array) || _.length !== X)
-        throw Error(`present: ${I.width} × ${I.height} pixels need a Float32Array of ${X} values, received ${_ == null ? void 0 : _.length}`);
-      Y.showBeauty(_, w1(I), L), e1 == null || e1.cover(), r1("present the picture");
+    present(y, N) {
+      T1 || d1();
+      const O = Q1("present", U, N), $ = O.width * O.height * 4;
+      if (!(y instanceof Float32Array) || y.length !== $)
+        throw Error(`present: ${O.width} × ${O.height} pixels need a Float32Array of ${$} values, received ${y == null ? void 0 : y.length}`);
+      T1 ? Be(y, O) : s1.showBeauty(y, u1(O), C), D == null || D.cover(), m1("present the picture");
     },
-    step() {
-      if (K(), $) return !0;
-      if (h1) throw h1.error;
-      if (a1 === "busy") return !1;
-      const _ = [];
-      for (; n1.length; ) {
-        const { fence: R, final: I } = n1[0], X = e.clientWaitSync(R, 0, 0);
-        if (X === e.TIMEOUT_EXPIRED) break;
-        if (X !== e.ALREADY_SIGNALED && X !== e.CONDITION_SATISFIED)
-          throw Error(I ? "Could not verify final canvas draw" : "Could not verify tile draw");
-        e.deleteSync(R), _.push(n1.shift());
-      }
-      for (j.finished(_, performance.now()), e1 == null || e1.pacer.finished(_, performance.now()), n1.length || (U1 = !1), a1 === "due" && !n1.length && V(); !m1 && !f1 && !U1 && a1 === "no" && n1.length < Hn; )
-        e1 ? M1(e1) : c1();
-      return $ = !m1 && f1 && a1 === "no" && !n1.length, $;
-    },
-    dispose: Z
+    dispose: Y
   };
 }
-const Kn = Object.freeze({
-  preserveDrawingBuffer: !0,
-  antialias: !1,
-  depth: !1,
-  stencil: !1,
-  powerPreference: "high-performance"
-});
 export {
-  Kn as CONTEXT_ATTRIBUTES,
-  N3 as DEFAULT_CUT_FACE_REACH,
-  D3 as DEFAULT_MAX_DISTANCE,
-  F3 as DEFAULT_MAX_STEPS,
-  De as DEFAULT_MAX_SURFACE_HITS,
-  Fe as DEFAULT_ROULETTE_DEPTH,
-  C3 as DEFAULT_STEP_SCALE,
-  Xn as createRenderer,
-  $n as createStereoFile,
-  ae as defineScene,
-  Vn as listRegions,
-  Pe as stereoSize
+  ht as createRenderer,
+  lt as createStereoFile,
+  ft as listRegions,
+  Ie as stereoSize
 };

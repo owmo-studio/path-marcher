@@ -58,22 +58,23 @@ import {testFog} from './fog';
 import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
-import {testSamplesPerDraw} from './samples-per-draw';
 import {testAdaptiveSampling} from './adaptive-sampling';
 import {testRegions} from './regions';
+import {testRendering} from './render';
 import {testRenderOptions} from './render-options';
+import {CONTEXT_ATTRIBUTES} from '../ts/context';
 import {makeShaders} from '../ts/shaders';
 
 function testEmitterAndHemisphere(gl: WebGL2RenderingContext) {
     const {vert: {quad}, pass: {draw}} = makeShaders({
         map: 'SDF map(vec3 p) { return SDF(p.y, vec3(0)); }',
-        surfaceMaterial: `Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) {
-            Material m = newMaterial(id);
+        getMaterial: `Material getMaterial(Hit hit) {
+            Material m = newMaterial(); m.ior = 1.0;
             m.emission = vec3(8.0);
             return m;
         }`,
         environment: 'vec3 environment(vec3 d) { return vec3(0); }',
-    }, {maxSurfaceHits: 1});
+    }, {maxBounces: 1});
     const fragment = draw.replace('void main()', 'void originalMain()') + `
         void main() {
             uvec2 pixel = uvec2(vTexcoord * 32.0);
@@ -107,7 +108,7 @@ async function testMaterials() {
     const size = 32;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
-    const gl = canvas.getContext('webgl2');
+    const gl = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
     if (!gl) throw Error('WebGL 2 is required');
     try {
         if (!gl.getExtension('EXT_color_buffer_float')) throw Error('Floating-point readback is required');
@@ -115,9 +116,9 @@ async function testMaterials() {
         const {vert: {quad}, pass: {draw}} = shaders;
         const cases = new Map<string, () => string | Promise<string>>([
             ['emitter', () => testEmitterAndHemisphere(gl)],
+            ['render', () => testRendering(gl)],
             ['render-options', () => testRenderOptions(gl)],
             ['steps-in-flight', () => testStepsInFlight(gl)],
-            ['samples-per-draw', () => testSamplesPerDraw(gl)],
             ['adaptive-sampling', () => testAdaptiveSampling(gl)],
             ['regions', () => testRegions()],
             ['scene-defaults', () => testSceneDefaults(gl)],
