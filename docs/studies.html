@@ -333,20 +333,28 @@ Material agedCopper(Hit hit) {
     mat.roughness = 0.75;
     return mat;
 }</pre></a>
-        <a class="study" id="foam" href="#foam"><img src="assets/img/study-foam.webp" alt="The shader ball in polystyrene foam." width="1000" height="1000" loading="lazy"><span>Polystyrene foam</span><pre hidden><i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
+        <a class="study" id="foam" href="#foam"><img src="assets/img/study-foam.webp" alt="The shader ball in polystyrene foam." width="1000" height="1000" loading="lazy"><span>Polystyrene foam</span><pre hidden><i>// From p to the center of one of the 27 cells around it, and that cell's random number.</i>
+vec4 cellCenter(vec3 p, int i) {
+    vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+    uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
+    vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
+    return vec4(cell + random - p, random.x);
+}
+
+<i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
 vec3 cells(vec3 p) {
-    vec3 base = floor(p), a = vec3(9.0), b = vec3(9.0);   <i>// toward the two nearest centers</i>
-    float id = 0.0;
+    vec4 nearest = vec4(9.0);
     for (int i = 0; i &lt; 27; i++) {
-        vec3 cell = base + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
-        uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
-        uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
-        vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
-        vec3 to = cell + random - p;
-        if (dot(to, to) &lt; dot(a, a)) { b = a; a = to; id = random.x; }
-        else if (dot(to, to) &lt; dot(b, b)) b = to;
+        vec4 center = cellCenter(p, i);
+        if (length(center.xyz) &lt; length(nearest.xyz)) nearest = center;
     }
-    return vec3(0.5 * dot(a + b, normalize(b - a)), length(a), id);
+    float edge = 9.0;   <i>// halfway to the center of the cell next to it</i>
+    for (int i = 0; i &lt; 27; i++) {
+        vec3 center = cellCenter(p, i).xyz, across = center - nearest.xyz;
+        if (length(across) &gt; 0.001) edge = min(edge, 0.5 * dot(nearest.xyz + center, normalize(across)));
+    }
+    return vec3(edge, length(nearest.xyz), nearest.w);
 }
 
 Material foam(Hit hit) {
@@ -360,10 +368,12 @@ Material foam(Hit hit) {
 <i>// For map. shape() returns the distance to the undisplaced shape.</i>
 SDF painted(vec3 p) {
     float d = shape(p);
-    if (d &gt; 0.062) return SDF(d - 0.016, vec3(1.0));   <i>// far from the surface: approximate</i>
+    if (d &gt; 0.098) return SDF(d - 0.034, vec3(1.0));   <i>// far from the surface: approximate</i>
     if (d &lt; -0.1) return SDF(d, vec3(1.0));   <i>// deep inside: no detail needed</i>
-    float height = 0.016 * smoothstep(0.0, 0.32, cells(p * 11.0).x);
-    return SDF((d - height) * 0.6, vec3(1.0));
+    vec3 cell = cells(p * 12.0);
+    float height = 0.014 * (1.0 - exp(-10.0 * cell.x))
+        + 0.02 * (1.0 - cell.y * cell.y);
+    return SDF((d - height) * 0.5, vec3(1.0));
 }</pre></a>
     </div>
 </section>
@@ -408,20 +418,28 @@ SDF painted(vec3 p) {
     mat.clearcoatRoughness = 0.1;
     return mat;
 }</pre></a>
-        <a class="study" id="glitter" href="#glitter"><img src="assets/img/study-glitter.webp" alt="The shader ball in glitter." width="1000" height="1000" loading="lazy"><span>Glitter</span><pre hidden><i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
+        <a class="study" id="glitter" href="#glitter"><img src="assets/img/study-glitter.webp" alt="The shader ball in glitter." width="1000" height="1000" loading="lazy"><span>Glitter</span><pre hidden><i>// From p to the center of one of the 27 cells around it, and that cell's random number.</i>
+vec4 cellCenter(vec3 p, int i) {
+    vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+    uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
+    vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
+    return vec4(cell + random - p, random.x);
+}
+
+<i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
 vec3 cells(vec3 p) {
-    vec3 base = floor(p), a = vec3(9.0), b = vec3(9.0);   <i>// toward the two nearest centers</i>
-    float id = 0.0;
+    vec4 nearest = vec4(9.0);
     for (int i = 0; i &lt; 27; i++) {
-        vec3 cell = base + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
-        uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
-        uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
-        vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
-        vec3 to = cell + random - p;
-        if (dot(to, to) &lt; dot(a, a)) { b = a; a = to; id = random.x; }
-        else if (dot(to, to) &lt; dot(b, b)) b = to;
+        vec4 center = cellCenter(p, i);
+        if (length(center.xyz) &lt; length(nearest.xyz)) nearest = center;
     }
-    return vec3(0.5 * dot(a + b, normalize(b - a)), length(a), id);
+    float edge = 9.0;   <i>// halfway to the center of the cell next to it</i>
+    for (int i = 0; i &lt; 27; i++) {
+        vec3 center = cellCenter(p, i).xyz, across = center - nearest.xyz;
+        if (length(across) &gt; 0.001) edge = min(edge, 0.5 * dot(nearest.xyz + center, normalize(across)));
+    }
+    return vec3(edge, length(nearest.xyz), nearest.w);
 }
 
 Material glitter(Hit hit) {
@@ -911,20 +929,28 @@ SDF painted(vec3 p) {
         + 0.004 * snoise(p * 60.0);
     return SDF((d - height) * 0.45, vec3(1.0));
 }</pre></a>
-        <a class="study" id="asphalt" href="#asphalt"><img src="assets/img/study-asphalt.webp" alt="The shader ball in asphalt." width="1000" height="1000" loading="lazy"><span>Asphalt</span><pre hidden><i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
+        <a class="study" id="asphalt" href="#asphalt"><img src="assets/img/study-asphalt.webp" alt="The shader ball in asphalt." width="1000" height="1000" loading="lazy"><span>Asphalt</span><pre hidden><i>// From p to the center of one of the 27 cells around it, and that cell's random number.</i>
+vec4 cellCenter(vec3 p, int i) {
+    vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+    uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
+    vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
+    return vec4(cell + random - p, random.x);
+}
+
+<i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
 vec3 cells(vec3 p) {
-    vec3 base = floor(p), a = vec3(9.0), b = vec3(9.0);   <i>// toward the two nearest centers</i>
-    float id = 0.0;
+    vec4 nearest = vec4(9.0);
     for (int i = 0; i &lt; 27; i++) {
-        vec3 cell = base + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
-        uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
-        uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
-        vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
-        vec3 to = cell + random - p;
-        if (dot(to, to) &lt; dot(a, a)) { b = a; a = to; id = random.x; }
-        else if (dot(to, to) &lt; dot(b, b)) b = to;
+        vec4 center = cellCenter(p, i);
+        if (length(center.xyz) &lt; length(nearest.xyz)) nearest = center;
     }
-    return vec3(0.5 * dot(a + b, normalize(b - a)), length(a), id);
+    float edge = 9.0;   <i>// halfway to the center of the cell next to it</i>
+    for (int i = 0; i &lt; 27; i++) {
+        vec3 center = cellCenter(p, i).xyz, across = center - nearest.xyz;
+        if (length(across) &gt; 0.001) edge = min(edge, 0.5 * dot(nearest.xyz + center, normalize(across)));
+    }
+    return vec3(edge, length(nearest.xyz), nearest.w);
 }
 
 Material asphalt(Hit hit) {
@@ -945,20 +971,28 @@ SDF painted(vec3 p) {
     float height = 0.012 * smoothstep(0.02, 0.3, cell.x);
     return SDF((d - height) * 0.6, vec3(1.0, cell.x, cell.z));
 }</pre></a>
-        <a class="study" id="charcoal" href="#charcoal"><img src="assets/img/study-charcoal.webp" alt="The shader ball in charcoal." width="1000" height="1000" loading="lazy"><span>Charcoal</span><pre hidden><i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
+        <a class="study" id="charcoal" href="#charcoal"><img src="assets/img/study-charcoal.webp" alt="The shader ball in charcoal." width="1000" height="1000" loading="lazy"><span>Charcoal</span><pre hidden><i>// From p to the center of one of the 27 cells around it, and that cell's random number.</i>
+vec4 cellCenter(vec3 p, int i) {
+    vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+    uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
+    vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
+    return vec4(cell + random - p, random.x);
+}
+
+<i>// The distance to the edge of the nearest cell, the distance to its center, and its random number.</i>
 vec3 cells(vec3 p) {
-    vec3 base = floor(p), a = vec3(9.0), b = vec3(9.0);   <i>// toward the two nearest centers</i>
-    float id = 0.0;
+    vec4 nearest = vec4(9.0);
     for (int i = 0; i &lt; 27; i++) {
-        vec3 cell = base + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
-        uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
-        uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
-        vec3 random = vec3(n &gt;&gt; 24, (n &gt;&gt; 14) &amp; 255u, (n &gt;&gt; 4) &amp; 255u) / 255.0;
-        vec3 to = cell + random - p;
-        if (dot(to, to) &lt; dot(a, a)) { b = a; a = to; id = random.x; }
-        else if (dot(to, to) &lt; dot(b, b)) b = to;
+        vec4 center = cellCenter(p, i);
+        if (length(center.xyz) &lt; length(nearest.xyz)) nearest = center;
     }
-    return vec3(0.5 * dot(a + b, normalize(b - a)), length(a), id);
+    float edge = 9.0;   <i>// halfway to the center of the cell next to it</i>
+    for (int i = 0; i &lt; 27; i++) {
+        vec3 center = cellCenter(p, i).xyz, across = center - nearest.xyz;
+        if (length(across) &gt; 0.001) edge = min(edge, 0.5 * dot(nearest.xyz + center, normalize(across)));
+    }
+    return vec3(edge, length(nearest.xyz), nearest.w);
 }
 
 Material charcoal(Hit hit) {

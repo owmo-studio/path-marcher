@@ -8,21 +8,29 @@ const layers = `float layers(vec3 p) {
 }
 `;
 
-// Irregular cells, for flakes, stones and cracks.
-const cells = `// The distance to the edge of the nearest cell, the distance to its center, and its random number.
+// Irregular cells, for flakes, beads, stones and cracks.
+const cells = `// From p to the center of one of the 27 cells around it, and that cell's random number.
+vec4 cellCenter(vec3 p, int i) {
+    vec3 cell = floor(p) + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
+    uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
+    uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
+    vec3 random = vec3(n >> 24, (n >> 14) & 255u, (n >> 4) & 255u) / 255.0;
+    return vec4(cell + random - p, random.x);
+}
+
+// The distance to the edge of the nearest cell, the distance to its center, and its random number.
 vec3 cells(vec3 p) {
-    vec3 base = floor(p), a = vec3(9.0), b = vec3(9.0);   // toward the two nearest centers
-    float id = 0.0;
+    vec4 nearest = vec4(9.0);
     for (int i = 0; i < 27; i++) {
-        vec3 cell = base + vec3(i % 3, i / 3 % 3, i / 9) - 1.0;
-        uvec3 q = uvec3(ivec3(cell)) * uvec3(1597334673u, 3812015801u, 2798796415u);
-        uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
-        vec3 random = vec3(n >> 24, (n >> 14) & 255u, (n >> 4) & 255u) / 255.0;
-        vec3 to = cell + random - p;
-        if (dot(to, to) < dot(a, a)) { b = a; a = to; id = random.x; }
-        else if (dot(to, to) < dot(b, b)) b = to;
+        vec4 center = cellCenter(p, i);
+        if (length(center.xyz) < length(nearest.xyz)) nearest = center;
     }
-    return vec3(0.5 * dot(a + b, normalize(b - a)), length(a), id);
+    float edge = 9.0;   // halfway to the center of the cell next to it
+    for (int i = 0; i < 27; i++) {
+        vec3 center = cellCenter(p, i).xyz, across = center - nearest.xyz;
+        if (length(across) > 0.001) edge = min(edge, 0.5 * dot(nearest.xyz + center, normalize(across)));
+    }
+    return vec3(edge, length(nearest.xyz), nearest.w);
 }
 `;
 
@@ -230,7 +238,7 @@ mat.roughness = 0.75;`],
         ['foam', 'Polystyrene foam', `
 mat.albedo = vec3(0.86);
 mat.ior = 1.3;
-mat.roughness = 0.6;`, cells, raised({most: 0.016, height: '0.016 * smoothstep(0.0, 0.32, cells(p * 11.0).x)'})],
+mat.roughness = 0.6;`, cells, raised({most: 0.034, scale: 0.5, before: 'vec3 cell = cells(p * 12.0);', height: '0.014 * (1.0 - exp(-10.0 * cell.x)) + 0.02 * (1.0 - cell.y * cell.y)'})],
     ]],
     ['Paint', [
         ['enamel', 'Gloss enamel', `
