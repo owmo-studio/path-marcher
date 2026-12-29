@@ -15,8 +15,8 @@ export const OLD_PRINT: OldNames = {width: 'is now printWidth', height: 'is now 
 export const OLD_LIGHT: OldNames = {radiance: 'is now emission'};
 export const OLD_RECT: OldNames = {
     center: 'is now position',
-    u: 'is gone. A panel has a position, a lookAt, a width and a height',
-    v: 'is gone. A panel has a position, a lookAt, a width and a height',
+    u: 'is gone. A rect light has a position, a lookAt, a width and a height',
+    v: 'is gone. A rect light has a position, a lookAt, a width and a height',
 };
 export const OLD_SPOT: OldNames = {direction: 'is gone. Set lookAt to a point that the spot shines at', angle: 'is now spread'};
 

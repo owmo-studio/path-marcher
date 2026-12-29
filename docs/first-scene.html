@@ -152,7 +152,7 @@ Material getMaterial(Hit hit) {
         <p>Add both to <code>scene</code>.</p>
     </div>
     <div>
-    <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm panel and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm rect light and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const environment = `
 vec3 environment(vec3 direction) {
     vec3 horizon = vec3(0.9, 0.75, 0.6);
@@ -161,7 +161,7 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left, facing the middle of the scene.</i>
+    <i>// A rect light above and to the left, facing the middle of the scene.</i>
     {
         type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
         width: 2, height: 2,
@@ -215,7 +215,7 @@ vec3 environment(vec3 direction) {
 }`;
 
 const lights = [
-    <i>// A panel above and to the left, facing the middle of the scene.</i>
+    <i>// A rect light above and to the left, facing the middle of the scene.</i>
     {
         type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
         width: 2, height: 2,

@@ -36,7 +36,7 @@ await renderer.render();
   | `mat.absorptionCoefficient` | `mat.absorption` |
   | `mat.albedo` as the color of glass | `mat.transmissionColor` |
   | `radiance` of a light | `emission` |
-  | `center`, `u`, `v` of a panel | `position`, `lookAt`, `width`, `height` |
+  | `center`, `u`, `v` of a rect light | `position`, `lookAt`, `width`, `height` |
   | `direction`, `angle` of a spot | `lookAt`, `spread` |
 
 - **Changed** these defaults. A scene that relied on an old one has to set it to look the same.
@@ -89,7 +89,7 @@ await renderer.render();
   scene without being the background.
 - **Fixed** `render()` in a tab that isn't shown, where it took about 15 times as long. A hidden page gets no frames and only
   one timer a second, so the render now waits for the GPU itself there. It also goes on as soon as a slow `onExport` is done.
-- **Fixed** a panel light that shines straight up or down and turned by 90 degrees. It happened when its `position` and
+- **Fixed** a rect light that shines straight up or down and turned by 90 degrees. It happened when its `position` and
   `lookAt` differed by a rounding error, as `0.1 + 0.2` and `0.3` do. Its width now stays along x.
 
 ## 1.6.1

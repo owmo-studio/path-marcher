@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Light · Path Marcher</title>
-    <meta name="description" content="Sphere, panel, tube, spot and sun lights, their settings, the sky, and light from photos.">
+    <meta name="description" content="Sphere, rect, tube, spot and sun lights, their settings, the sky, and light from photos.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -87,11 +87,11 @@
 
 <section class="split" id="light-rect-demo">
     <div>
-        <h2>Panel</h2>
-        <p>A flat light that emits from one side, for windows and softboxes. It stands at <code>position</code> and faces <code>lookAt</code>, like a camera. <code>width</code> and <code>height</code> set its size, and its lower edge stays level. Set <code>rounded</code> to 1 for a circle.</p>
+        <h2>Rect</h2>
+        <p>A flat rectangle that emits light from one side, for windows and softboxes. It stands at <code>position</code> and faces <code>lookAt</code>, like a camera. <code>width</code> and <code>height</code> set its size, and its lower edge stays level. Set <code>rounded</code> to 1 for a circle.</p>
     </div>
     <div>
-    <figure><img src="assets/img/light-rect.webp" alt="Plaster shapes lit by a soft panel on the right." width="1080" height="720" loading="lazy"></figure>
+    <figure><img src="assets/img/light-rect.webp" alt="Plaster shapes lit by a soft rect light on the right." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const lights = [{
     type: 'rect',
     position: [2.8, 1.5, 1.7], lookAt: [0, 1.5, 0.2],
@@ -201,7 +201,7 @@ const lights = [{
 <section class="split" id="light-feather-demo">
     <div>
         <h2>Feather</h2>
-        <p><code>feather</code> fades the brightness toward the edge of the light. On a spot, it softens the edge of the beam. On a panel, it softens the edge of its reflection.</p>
+        <p><code>feather</code> fades the brightness toward the edge of the light. On a spot, it softens the edge of the beam. On a rect light, it softens the edge of its reflection.</p>
         <p>It doesn’t change the size of the light, so it doesn’t soften shadows.</p>
     </div>
     <div>
@@ -222,8 +222,8 @@ const lights = [{
 <section>
     <h2>Visibility</h2>
     <p>Lights are invisible to the camera by default, so they can be placed inside the frame. They are always visible in reflections and through glass.</p>
-    <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, panel and tube examples above.</p>
-    <p>A light also blocks the light of others, even when it is invisible. A sphere between the sun and the ground casts a shadow. A panel only blocks light that comes from behind it.</p>
+    <p>Set <code>visible: true</code> to show a light to the camera, as in the sphere, rect and tube examples above.</p>
+    <p>A light also blocks the light of others, even when it is invisible. A sphere between the sun and the ground casts a shadow. A rect light only blocks light that comes from behind it.</p>
 </section>
 
 <section id="light-glow">
@@ -285,7 +285,7 @@ const scene = {map, getMaterial, environment, textures: {photo}};</pre></div>
     <h2>Troubleshooting</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><strong>A panel gives no light</strong></td><td>It faces away from the scene. Set <code>lookAt</code> to a point in the scene.</td></tr>
+            <tr><td><strong>A rect light gives no light</strong></td><td>It faces away from the scene. Set <code>lookAt</code> to a point in the scene.</td></tr>
             <tr><td><strong>A sun is too dim</strong></td><td>A small <code>angle</code> needs a very high <code>emission</code>. Raise it, or use a larger <code>angle</code>.</td></tr>
             <tr><td><strong>A light has no effect</strong></td><td>A shape may enclose or block it. Move the light, or leave an opening in the shape.</td></tr>
             <tr><td><strong>Bright dots near glass or metal</strong></td><td>Glass and metal focus light into small areas that few paths reach. Use larger lights, or <a href="clean-images.html#clean-dots-demo">increase the roughness for bounced light</a>.</td></tr>
@@ -304,12 +304,12 @@ const scene = {map, getMaterial, environment, textures: {photo}};</pre></div>
 <section class="split" id="light-spread-demo">
     <div>
         <h2>Spread</h2>
-        <p><code>spread</code> limits the angle at which a panel or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
+        <p><code>spread</code> limits the angle at which a rect light or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
         <p>The total light stays the same, so a narrow beam is brighter.</p>
     </div>
     <div>
-    <figure class="dial" id="light-spread" data-frames="[{&quot;value&quot;:&quot;180&quot;,&quot;code&quot;:&quot;180&quot;,&quot;src&quot;:&quot;assets/img/light-spread-0.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 180.&quot;},{&quot;value&quot;:&quot;120&quot;,&quot;code&quot;:&quot;120&quot;,&quot;src&quot;:&quot;assets/img/light-spread-1.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 120.&quot;},{&quot;value&quot;:&quot;70&quot;,&quot;code&quot;:&quot;70&quot;,&quot;src&quot;:&quot;assets/img/light-spread-2.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 70.&quot;},{&quot;value&quot;:&quot;35&quot;,&quot;code&quot;:&quot;35&quot;,&quot;src&quot;:&quot;assets/img/light-spread-3.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 35.&quot;},{&quot;value&quot;:&quot;10&quot;,&quot;code&quot;:&quot;10&quot;,&quot;src&quot;:&quot;assets/img/light-spread-4.webp&quot;,&quot;alt&quot;:&quot;A panel shining down on plaster shapes, with spread 10.&quot;}]">
-        <img src="assets/img/light-spread-3.webp" alt="A panel shining down on plaster shapes, with spread 35." width="1080" height="720" loading="lazy">
+    <figure class="dial" id="light-spread" data-frames="[{&quot;value&quot;:&quot;180&quot;,&quot;code&quot;:&quot;180&quot;,&quot;src&quot;:&quot;assets/img/light-spread-0.webp&quot;,&quot;alt&quot;:&quot;A rect light shining down on plaster shapes, with spread 180.&quot;},{&quot;value&quot;:&quot;120&quot;,&quot;code&quot;:&quot;120&quot;,&quot;src&quot;:&quot;assets/img/light-spread-1.webp&quot;,&quot;alt&quot;:&quot;A rect light shining down on plaster shapes, with spread 120.&quot;},{&quot;value&quot;:&quot;70&quot;,&quot;code&quot;:&quot;70&quot;,&quot;src&quot;:&quot;assets/img/light-spread-2.webp&quot;,&quot;alt&quot;:&quot;A rect light shining down on plaster shapes, with spread 70.&quot;},{&quot;value&quot;:&quot;35&quot;,&quot;code&quot;:&quot;35&quot;,&quot;src&quot;:&quot;assets/img/light-spread-3.webp&quot;,&quot;alt&quot;:&quot;A rect light shining down on plaster shapes, with spread 35.&quot;},{&quot;value&quot;:&quot;10&quot;,&quot;code&quot;:&quot;10&quot;,&quot;src&quot;:&quot;assets/img/light-spread-4.webp&quot;,&quot;alt&quot;:&quot;A rect light shining down on plaster shapes, with spread 10.&quot;}]">
+        <img src="assets/img/light-spread-3.webp" alt="A rect light shining down on plaster shapes, with spread 35." width="1080" height="720" loading="lazy">
         <div class="controls"><label for="d-light-spread">spread</label><input id="d-light-spread" type="range" min="0" max="4" value="3" aria-valuetext="35"><output for="d-light-spread">35</output></div>
     </figure>
     <div class="code" data-for="light-spread"><pre>const lights = [{
