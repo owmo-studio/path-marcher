@@ -15,7 +15,8 @@ await renderer.render();
 - **Changed** `createRenderer`, which takes the canvas instead of a WebGL context. It makes the context itself, and sets the
   size of the canvas for `region` and `stereo`. `CONTEXT_ATTRIBUTES` is gone.
 - **Added** `render()`, which renders to the end, cleans up and returns the passes. `step()` and `dispose()` are now only for
-  programs with a loop of their own, such as `@owmo/engine`.
+  programs with a loop of their own, such as `@owmo/engine`. `dispose()` also stops `render()` early, which then rejects with
+  an error named `AbortError`.
 - **Changed** these names:
 
   | Before | Now |

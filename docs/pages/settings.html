@@ -23,7 +23,7 @@ await renderer.render();</js>
             <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
         </tbody>
     </table></div>
-    <p><code>render()</code> renders to the end and leaves the image on the canvas. The image has the size of the canvas, so set it before you create the renderer. <code>stereo</code> and <code>region</code> set the canvas to the size that they need. To render again, create a new renderer. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
+    <p><code>render()</code> renders to the end and leaves the image on the canvas. The image has the size of the canvas, so set it before you create the renderer. <code>stereo</code> and <code>region</code> set the canvas to the size that they need. To render again, create a new renderer. To stop a render early, call <code>renderer.dispose()</code>. <code>render()</code> then rejects with an error named <code>AbortError</code>. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
 </section>
 
 <section id="scene">

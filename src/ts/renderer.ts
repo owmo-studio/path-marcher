@@ -132,7 +132,8 @@ export interface Renderer {
     readonly renders: number;
     /**
      * Render to the end, then free everything that the GPU held for it. The finished picture stays on the canvas. This gives the
-     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it.
+     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it. After dispose(),
+     * the error has the name 'AbortError', which tells a render that was stopped on purpose from one that failed.
      */
     render(): Promise<RenderPasses>;
     /**
@@ -521,7 +522,8 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
             while (!step()) {
                 // Nothing is drawn during an export, so there is no frame or draw to wait for.
                 await (exporting === 'busy' ? new Promise<void>(resolve => { wake = resolve; }) : pause());
-                if (disposed) throw Error('dispose() stopped the render');
+                // The name that the web gives to a task that was stopped on request, as fetch() does.
+                if (disposed) throw Object.assign(Error('dispose() stopped the render'), {name: 'AbortError'});
             }
             const passes = collect(resolveRegion('render', shown));
             rendered = true;

@@ -60,9 +60,14 @@ async function testRender() {
 
     // It ends when something goes wrong, and frees the canvas for the next one.
     const stopped = createRenderer(canvas, {scene, maxSamples: 6, tileSize: 10});
-    await expectError(() => { const ending = stopped.render(); stopped.dispose(); return ending; }, /dispose\(\) stopped the render/);
+    const ending = stopped.render();
+    stopped.dispose();
+    const reason: unknown = await ending.catch(error => error);
+    // The name tells a render that was stopped on purpose from one that failed.
+    if (!(reason instanceof Error && reason.name === 'AbortError' && /dispose\(\) stopped the render/.test(reason.message))) throw Error(`A render that dispose() stopped ended with ${reason}`);
     const failing = createRenderer(canvas, {scene, maxSamples: 6, passes: ['beauty'], exportEvery: 2, onExport() { throw Error('disk full'); }});
     await expectError(() => failing.render(), /^disk full$/);
+    if ((await failing.render().catch(error => error)).name !== 'Error') throw Error('A render that failed has the name of one that was stopped');
     await expectError(() => failing.step(), /disposed/);
     await createRenderer(canvas, {scene, maxSamples: 6, tileSize: 10}).render();
     expectSame('picture after failures', look(canvas), picture);
