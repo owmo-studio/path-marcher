@@ -208,8 +208,9 @@ function lightConstant(light: Light, index: number) {
         case 'rect': {
             const position = vector('position', light.position), forward = ahead(position, light.lookAt);
             const width = number('width', light.width, 0, Infinity), height = number('height', light.height, 0, Infinity);
-            // The renderer needs half of each edge. The panel shines toward cross(u, v).
-            const level = Math.hypot(forward[0], forward[2]), across = level > 0 ? [forward[2] / level, 0, -forward[0] / level] : [1, 0, 0];
+            // The renderer needs half of each edge. The panel shines toward cross(u, v). Straight up or down, its width is along x,
+            // also when a sum such as 0.1 + 0.2 leaves a rounding error, which would turn the panel any way.
+            const level = Math.hypot(forward[0], forward[2]), across = level > 1e-9 ? [forward[2] / level, 0, -forward[0] / level] : [1, 0, 0];
             const u = across.map(value => value * width / 2), v = cross(forward, across).map(value => value * height / 2);
             return write('PANEL', position, glow(), {u, v, size: share('rounded'), spread: panelSpread(spread())});
         }
