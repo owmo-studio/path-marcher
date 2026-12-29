@@ -58,8 +58,8 @@ const e3 = Object.freeze({
   samplesPerDraw: "is gone, because noiseThreshold saves more time. Leave it out"
 }, t3 = { surfaceMaterial: "is now getMaterial", nextCutFace: "is now nextCellWall, and so is its GLSL function" }, Oe = { cutFaceReach: "is now cellWallReach" }, i3 = { width: "is now printWidth", height: "is now printHeight" }, a3 = { radiance: "is now emission" }, r3 = {
   center: "is now position",
-  u: "is gone. A panel has a position, a lookAt, a width and a height",
-  v: "is gone. A panel has a position, a lookAt, a width and a height"
+  u: "is gone. A rect light has a position, a lookAt, a width and a height",
+  v: "is gone. A rect light has a position, a lookAt, a width and a height"
 }, o3 = { direction: "is gone. Set lookAt to a point that the spot shines at", angle: "is now spread" };
 function B1(e, t, i = "") {
   for (const [n, r] of Object.entries(t))
