@@ -34,7 +34,7 @@ const cameraCode = `const camera = {
     focalLength: 40,             // lens in mm
 };`;
 const lightCode = `const lights = [
-    // A panel above and to the left, facing the middle of the scene.
+    // A rect light above and to the left, facing the middle of the scene.
     {
         type: 'rect', position: [-3, 4, 3], lookAt: [0, 1, 0],
         width: 2, height: 2,
@@ -131,7 +131,7 @@ export const start = {
     'first-sphere': first('', 'A grey sphere under a blue sky.', {}),
     'first-map': first(`${steps.map}\n\n${cameraCode}`, 'A grey sphere and a grey block on a floor.', plain),
     'first-material': first(steps.material, 'The same scene with a gold sphere and a glossy blue block.', {...plain, getMaterial: firstMaterial}),
-    'first-light': first(steps.light, 'The same scene lit by a warm panel and a dim evening sky.',
+    'first-light': first(steps.light, 'The same scene lit by a warm rect light and a dim evening sky.',
         {...plain, getMaterial: firstMaterial, environment: firstSky, lights: run(lightCode, 'lights')}),
     samples: dial({
         setting: 'maxSamples', values: [1, 4, 16, 64, 256, 1024, 4096], start: 0, alt: 'A shader ball in a warm room, rendered with', code: () => '',

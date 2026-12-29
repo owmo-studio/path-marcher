@@ -311,6 +311,10 @@ export function testLamps(gl: WebGL2RenderingContext) {
         }
     }
 
+    // A rounding error, as 0.1 + 0.2 leaves one, doesn't turn a panel that shines straight down. Its width stays along x.
+    const summed = across({...panel4, position: [0.1 + 0.2, 0, 0], lookAt: [0.3, -1, 0]} as Light, [[1.1, 0], [-0.8, 0], [0, 0.9], [0, 1.1]]);
+    if (summed.some((value, i) => Math.abs(value - [1, 1, 1, 0][i]) > 2e-3)) failures.push(`A panel straight down from x = 0.1 + 0.2 looks ${summed}, expected 1,1,1,0`);
+
     // Faded edges let what is behind them show. The camera looks halfway across a feathered sphere: at the
     // sky, at a second feathered sphere, at a solid one, and at the sky from between the two.
     const soft = {type: 'sphere', radius: 1, feather: 1, visible: true} as const;

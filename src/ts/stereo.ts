@@ -1,5 +1,5 @@
 import type {Camera} from './camera.js';
-import {OLD_PRINT, rejectOldNames} from './old-names.js';
+import {OLD_PRINT, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 import type {RenderSize} from './render-buckets.js';
 
 // Lens sheets are mostly sold with 30 to 55 degrees.
@@ -108,10 +108,19 @@ export interface StereoView {
     grid?: {columns: number; rows: number; aspect: number};
 }
 
+const CAMERA_NAMES = {depthAdjustment: true, optics: true, convergeAt: true} as const;
+const NAMES = {
+    lenticular: settingNames<LenticularSettings>({
+        layout: true, printWidth: true, printHeight: true, dpi: true, viewingDistance: true, mechanicalPitch: true, opticalPitch: true,
+        viewingAngle: true, views: true, ...CAMERA_NAMES,
+    }),
+    quilt: settingNames<QuiltSettings>({layout: true, display: true, columns: true, rows: true, width: true, height: true, aspect: true, viewCone: true, ...CAMERA_NAMES}),
+    'side-by-side': settingNames<SideBySideSettings>({layout: true, width: true, height: true, squeeze: true, interaxial: true, ...CAMERA_NAMES}),
+};
+
 const isAbove0 = (value?: number) => Number.isFinite(value) && value! > 0;
 
 function checkPrint({mechanicalPitch, opticalPitch, viewingAngle = VIEWING_ANGLE, views, ...settings}: LenticularSettings) {
-    rejectOldNames(settings, OLD_PRINT, 'stereo.');
     if (mechanicalPitch === undefined && opticalPitch === undefined) throw Error('stereo needs a mechanicalPitch, the LPI of the lens sheet, or an opticalPitch from a pitch test');
     const {printWidth, printHeight, dpi, viewingDistance} = settings;
     for (const [name, value] of Object.entries({printWidth, printHeight, dpi, viewingDistance, mechanicalPitch, opticalPitch})) {
@@ -150,6 +159,10 @@ function checkGrid(grid: Partial<typeof DISPLAYS.go>) {
 
 /** The size of the whole image in pixels, such as for listRegions(). */
 export function stereoSize(settings: StereoSettings): RenderSize {
+    const layout = settings?.layout;
+    if (!Object.prototype.hasOwnProperty.call(NAMES, layout)) throw Error(`stereo.layout must be lenticular, quilt or side-by-side, received ${layout}`);
+    if (layout === 'lenticular') rejectOldNames(settings, OLD_PRINT, 'stereo.');
+    rejectUnknownNames(settings, NAMES[layout], 'stereo.', `A ${layout} image`);
     if (settings.layout !== 'lenticular') {
         const {width, height} = findGrid(settings);
         return {width, height};

@@ -17,6 +17,7 @@ void materialBasis(vec3 n, vec3 tangent, out vec3 t, out vec3 b) {
 // One material at one hit: its surface frame, the facets drawn for it, and how it shares light.
 struct Lobes {
     Material mat;                // colors bounded and roughness squared
+    float slopeWidthX, slopeWidthY; // how far the bumps lean along the tangent and across it, from roughness and anisotropy
     vec3 view;                   // unit direction back along the arriving ray
     vec3 viewLocal;
     vec3 n, t, b;
@@ -112,34 +113,39 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     mat.clearcoatRoughness = clamp(mat.clearcoatRoughness, 0.0, 1.0);
     mat.clearcoatRoughness *= mat.clearcoatRoughness;
 
+    // Two floats that every branch sets whole. As one vec2 with a branch for each part, a scene of many materials took 7%
+    // longer on an M1 Pro. An anisotropy that isn't a number takes no branch and leaves both at the floor below.
+    float slopeWidthX = 0.0, slopeWidthY = 0.0;
     if (mat.anisotropy != 0.0) {
         float ani = min(abs(mat.anisotropy), 1.0);
         if (mat.anisotropy > 0.0) {
-            mat.roughnessX = mix(mat.roughness, 1.0, ani);
-            mat.roughnessY = mat.roughness;
+            slopeWidthX = mix(mat.roughness, 1.0, ani);
+            slopeWidthY = mat.roughness;
         } else if (mat.anisotropy < 0.0) {
-            mat.roughnessX = mat.roughness;
-            mat.roughnessY = mix(mat.roughness, 1.0, ani);
+            slopeWidthX = mat.roughness;
+            slopeWidthY = mix(mat.roughness, 1.0, ani);
         }
     } else {
-        mat.roughnessX = mat.roughnessY = mat.roughness;
+        slopeWidthX = slopeWidthY = mat.roughness;
     }
 
     // Only GGX needs a width floor. EON reaches Lambertian at zero roughness.
-    mat.roughnessX = max(mat.roughnessX, 1e-4);
-    mat.roughnessY = max(mat.roughnessY, 1e-4);
+    slopeWidthX = max(slopeWidthX, 1e-4);
+    slopeWidthY = max(slopeWidthY, 1e-4);
 
     vec3 t, b;
     vec3 n = normalize(ray.normal);
     materialBasis(n, mat.tangent, t, b);
 
     vec3 viewLocal = toLocal(t, b, n, rayIncoming);
-    vec3 h = D_GGX_VNDF(viewLocal, mat.roughnessX, mat.roughnessY, surfacePair(BASE_FACET, 4u));
+    vec3 h = D_GGX_VNDF(viewLocal, slopeWidthX, slopeWidthY, surfacePair(BASE_FACET, 4u));
     if (h.z < 0.0)
         h = -h;
     h = normalize(toWorld(t, b, n, h));
 
     Lobes s;
+    s.slopeWidthX = slopeWidthX;
+    s.slopeWidthY = slopeWidthY;
     s.view = normalize(rayIncoming);
     s.viewLocal = viewLocal;
     s.n = n;
@@ -196,7 +202,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     s.transmittingDielectric = (1.0 - s.metallic) * transmission;
 
     s.metalLoss = s.metallic > 0.0
-        ? lostBetweenBumps(normalize(viewLocal), vec2(mat.roughnessX, mat.roughnessY)) : 0.0;
+        ? lostBetweenBumps(normalize(viewLocal), vec2(slopeWidthX, slopeWidthY)) : 0.0;
     // Off the facets of a very rough metal, many bounces head back into it and the rest have to make up
     // for them. In a corner that adds up to bright dots, so send most of them evenly instead.
     float loss2 = s.metalLoss * s.metalLoss;
@@ -213,7 +219,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     if (meetsNeighbor(trace) && transmission <= 0.0 && mat.ior <= 1.0) s.iorTransmitted = s.iorIncident;
 #ifdef GLASS
     s.roughGlass = s.transmittingDielectric > 0.0 && s.iorIncident != s.iorTransmitted
-        && max(mat.roughnessX, mat.roughnessY) > 1e-4;
+        && max(slopeWidthX, slopeWidthY) > 1e-4;
     s.glassLoss = 0.0;
 #endif
     vec3 v = normalize(-rayIncoming);
@@ -225,7 +231,7 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     float subsurface = clamp(mat.subsurface, 0.0, 1.0);
     // Sheen covers only the opaque dielectric endpoint of a metal/glass mixture.
     s.coveredBase = s.opaqueDielectric * (1.0 - s.sheenBaseLoss);
-    s.entersBase = s.fromInside ? vec3(1.0) : 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(mat.roughnessX, mat.roughnessY));
+    s.entersBase = s.fromInside ? vec3(1.0) : 1.0 - s.F_dielectric * reflectsAway(s, h, vec2(slopeWidthX, slopeWidthY));
     s.subsurfaceStrength = subsurface * s.entersBase.r;
     s.diffuseW = (1.0 - subsurface) * clamp(luma(mat.albedo), 0.0, 1.0);
     s.sheenW = sheen * sheenSelectionFactor;
@@ -284,11 +290,11 @@ vec4 sheenLobe(in Lobes s, vec3 light, float NoL, float NoV) {
 vec4 reflectionLobe(in Lobes s, vec3 light, float NoL, float NoV, vec3 facet, vec3 F, float chance) {
     float D, visibility, density;
     if (s.mat.anisotropy == 0.0) {
-        D = D_GGX_Isotropic(s.n, facet, s.mat.roughnessX);
-        visibility = visibilityGGXCorrelated(NoL, NoV, s.mat.roughnessX);
-        density = pdfGGXVisibleReflection(NoV, s.mat.roughnessX, D);
+        D = D_GGX_Isotropic(s.n, facet, s.slopeWidthX);
+        visibility = visibilityGGXCorrelated(NoL, NoV, s.slopeWidthX);
+        density = pdfGGXVisibleReflection(NoV, s.slopeWidthX, D);
     } else {
-        vec2 slopeWidth = vec2(s.mat.roughnessX, s.mat.roughnessY);
+        vec2 slopeWidth = vec2(s.slopeWidthX, s.slopeWidthY);
         vec3 localView = normalize(s.viewLocal);
         D = D_GGX_Anisotropic(toLocal(s.t, s.b, s.n, facet), slopeWidth);
         visibility = visibilityGGXCorrelated(localView, toLocal(s.t, s.b, s.n, light), slopeWidth);

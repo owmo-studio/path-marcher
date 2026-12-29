@@ -100,7 +100,7 @@ async function testSequence() {
                 maxSamples: 1,
                 scene: {
                     textures: {color, glow},
-                    map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
+                    map: 'SDF map(vec3 p) { return SDF(float(MAX_DISTANCE), vec3(0)); }',
                     environment: 'vec3 environment(vec3 d) { return vec3(texture(color, vec2(0.5)).rg, texture(glow, vec3(0.5)).r); }',
                 },
                 displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb; }',

@@ -28,12 +28,12 @@ export interface SphereLight {
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */
     visible?: boolean;
 }
-/** A glowing panel that shines from one side, toward `lookAt`. It is invisible from behind. */
+/** A glowing rectangle that shines from one side, toward `lookAt`. It is invisible from behind. */
 export interface RectLight {
     type: 'rect';
-    /** The middle of the panel. */
+    /** The middle of the rectangle. */
     position: Vec3;
-    /** A point that the panel faces. Its width stays level, as with a camera. Facing straight up or down, its width runs along x. */
+    /** A point that the rectangle faces. Its width stays level, as with a camera. Facing straight up or down, its width runs along x. */
     lookAt: Vec3;
     width: number;
     height: number;
@@ -44,9 +44,9 @@ export interface RectLight {
     /** How far the glow fades in from the edges, from 0, a hard edge, to 1, from the middle out. Needs `emission`. Default: 0. */
     feather?: number;
     /**
-     * Degrees across the directions that every point of the panel shines in, around straight ahead. Near 0,
+     * Degrees across the directions that every point of the rectangle shines in, around straight ahead. Near 0,
      * the light leaves as a straight column. Above 0, up to 180. The total light stays the same, so a
-     * narrow panel is brighter. Needs `emission`. Default: 180.
+     * narrow beam is brighter. Needs `emission`. Default: 180.
      */
     spread?: number;
     /** Whether the camera sees the light directly. Reflections and glass always show it. Needs `emission`. Default: false. */

@@ -43,7 +43,9 @@ vec2 placeInView(vec2 pixel, vec2 jitter) {
 
 void cameraRayProjection(vec2 uv, out vec3 rayOrigin, out vec3 rayDirection) {
     vec3 forward = normalize(uCameraLookAt - uCameraPosition);
-    vec3 worldUp = (forward.x == 0.0 && forward.z == 0.0) ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    // Straight up or down, the picture keeps the turn that it has for a camera that tilts there from the front, where z is high:
+    // x goes to the right. Looking down, the top of the picture is toward -z, and looking up, toward +z.
+    vec3 worldUp = (forward.x == 0.0 && forward.z == 0.0) ? vec3(0.0, 0.0, forward.y) : vec3(0.0, 1.0, 0.0);
     vec3 right = normalize(cross(forward, worldUp));
     vec3 up = normalize(cross(right, forward));
     if (uOrthoScale > 0.0) {

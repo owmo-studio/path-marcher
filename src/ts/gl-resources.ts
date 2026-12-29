@@ -12,6 +12,7 @@ export class GLResources {
 
     texture() { return this.own(this.gl.createTexture(), this.gl.deleteTexture, 'texture'); }
     framebuffer() { return this.own(this.gl.createFramebuffer(), this.gl.deleteFramebuffer, 'framebuffer'); }
+    renderbuffer() { return this.own(this.gl.createRenderbuffer(), this.gl.deleteRenderbuffer, 'renderbuffer'); }
     shader(type: number) { return this.own(this.gl.createShader(type), this.gl.deleteShader, 'shader'); }
     program() { return this.own(this.gl.createProgram(), this.gl.deleteProgram, 'program'); }
     vertexArray() { return this.own(this.gl.createVertexArray(), this.gl.deleteVertexArray, 'vertex array'); }

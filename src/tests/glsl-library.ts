@@ -14,7 +14,7 @@ export async function testGlslLibrary(gl: WebGL2RenderingContext) {
         tileSize: Math.max(width, height),
         glslLibrary,
         scene: {
-            map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
+            map: 'SDF map(vec3 p) { return SDF(float(MAX_DISTANCE), vec3(0)); }',
             // The environment also reaches the SDF toolkit, which comes before every scene function.
             environment: 'vec3 environment(vec3 d) { return HALF(vec3(0.5, 2.0, 8.0)) + 0.0 * sdSphere(rotateX(1.0) * d, 1.0); }',
         },

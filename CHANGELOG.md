@@ -15,7 +15,8 @@ await renderer.render();
 - **Changed** `createRenderer`, which takes the canvas instead of a WebGL context. It makes the context itself, and sets the
   size of the canvas for `region` and `stereo`. `CONTEXT_ATTRIBUTES` is gone.
 - **Added** `render()`, which renders to the end, cleans up and returns the passes. `step()` and `dispose()` are now only for
-  programs with a loop of their own, such as `@owmo/engine`.
+  programs with a loop of their own, such as `@owmo/engine`. `dispose()` also stops `render()` early, which then rejects with
+  an error named `AbortError`.
 - **Changed** these names:
 
   | Before | Now |
@@ -30,11 +31,12 @@ await renderer.render();
   | `surfaceMaterial` in the scene | `getMaterial` |
   | `nextCutFace` in the scene | `nextCellWall` |
   | `newMaterial(hit.matID)` | `newMaterial()` |
+  | `MAX_DIST` in GLSL | `MAX_DISTANCE`, like the setting `maxDistance` |
   | `mat.specularTint` | `mat.specularColor` |
   | `mat.absorptionCoefficient` | `mat.absorption` |
   | `mat.albedo` as the color of glass | `mat.transmissionColor` |
   | `radiance` of a light | `emission` |
-  | `center`, `u`, `v` of a panel | `position`, `lookAt`, `width`, `height` |
+  | `center`, `u`, `v` of a rect light | `position`, `lookAt`, `width`, `height` |
   | `direction`, `angle` of a spot | `lookAt`, `spread` |
 
 - **Changed** these defaults. A scene that relied on an old one has to set it to look the same.
@@ -47,12 +49,18 @@ await renderer.render();
   | `mat.specularColor`, `mat.sheenColor` | `vec3(0)`, which meant white | `vec3(1)`. Black now means black. |
   | `mat.absorptionCoefficient`, now `mat.absorption` | 0.01 | 1, with a `transmissionColor` of `vec3(1)`, which is clear |
 
+- **Added** an error for a setting that doesn't exist, such as a misspelled `maxSample` or `fstop`. It names the closest setting and
+  lists the ones there are. Before, such a setting did nothing, without a word.
+- **Changed** how glass gets its color. White light now has exactly the `transmissionColor` after 1 / `absorption` scene units
+  of glass, as in glTF and OpenPBR, and a channel at 0 lets no light through. Before, glass stayed paler than its color. A scene
+  keeps its look with `exp(c - 1)` for each channel `c` of the old color: 0.25 becomes 0.472.
 - **Changed** settings that were required and are now optional: `maxSamples` (1,024), all camera settings, and the `angle` of a sun
   (0.53, like the real one).
 - **Changed** `onProgress`, which now gives only `done`, the share of the render that is done, and `sweeps`, roughly how many times
   the render has gone over the whole image.
 - **Removed** `printView`, because `stereo` renders all views at once, and `samplesPerDraw`, because `noiseThreshold` saves more
-  time. Also `defineScene`, the `DEFAULT_…` constants, and the form of `getMaterial` with five arguments.
+  time. Also `defineScene`, the `DEFAULT_…` constants, the form of `getMaterial` with five arguments, and `roughnessX` and
+  `roughnessY` of a material, which the renderer kept there for its own use.
 - **Changed** how samples are spent. Clean parts of an image now stop early, and the time goes to the noisy parts, so `maxSamples`
   is the most that a pixel gets, and `samples` in the render passes is the most that any pixel has. Artworks look the same and
   usually render faster, but don't match older renders pixel for pixel. `noiseThreshold: 0` gives every pixel all samples, as
@@ -63,6 +71,8 @@ await renderer.render();
   TVs, a quilt for Looking Glass displays, or a finished lenticular print that matches a lens sheet. Depth of field and
   orthographic cameras work in every view. `stereoSize` gives the size of the canvas, and `createStereoFile` saves a PNG
   with the size or the name that the printer or display needs.
+- **Changed** a camera that looks straight down. It showed the picture upside down, compared with a camera that tilts down
+  almost that far. Now x goes to the right and -z is at the top, as it does for the tilted camera.
 - **Added** `focusAt` to the camera, the point to focus on. `lookAt` still aims the camera, so the focus can sit anywhere in
   the frame without changing the framing. Without `focusAt`, the camera focuses on `lookAt` as before.
 - **Added** `region`, which renders one part of a larger image, for images that are too large for one canvas or one computer.
@@ -77,6 +87,13 @@ await renderer.render();
   clean too.
 - **Added** `isCameraRay` for `environment`, which is true for what the camera sees directly. The sky can then light the
   scene without being the background.
+- **Fixed** `render()` in a tab that isn't shown, where it took about 15 times as long. A hidden page gets no frames and only
+  one timer a second, so the render now waits for the GPU itself there. It also goes on as soon as a slow `onExport` is done.
+- **Fixed** a render through `attachToEngine` in a hidden tab, which `@owmo/engine` 1.3.1 keeps going with
+  `runWhenHidden: true`. The page asked about 100,000 times a second whether the GPU had finished. It now waits for the GPU
+  there, as `render()` does.
+- **Fixed** a rect light that shines straight up or down and turned by 90 degrees. It happened when its `position` and
+  `lookAt` differed by a rounding error, as `0.1 + 0.2` and `0.3` do. Its width now stays along x.
 
 ## 1.6.1
 
