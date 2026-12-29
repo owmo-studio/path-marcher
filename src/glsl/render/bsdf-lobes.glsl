@@ -117,7 +117,8 @@ Lobes prepareLobes(vec3 rayIncoming, in Ray ray, in Material mat, in Trace trace
     if (mat.anisotropy != 0.0) {
         float ani = min(abs(mat.anisotropy), 1.0);
         if (mat.anisotropy > 0.0) slopeWidth.x = mix(mat.roughness, 1.0, ani);
-        else slopeWidth.y = mix(mat.roughness, 1.0, ani);
+        // Not a plain else: an anisotropy that isn't a number is neither, and leaves both widths at the roughness.
+        else if (mat.anisotropy < 0.0) slopeWidth.y = mix(mat.roughness, 1.0, ani);
     }
     // Only GGX needs a width floor. EON reaches Lambertian at zero roughness.
     slopeWidth = max(slopeWidth, 1e-4);
