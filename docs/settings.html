@@ -183,7 +183,7 @@ await renderer.render();</pre></div>
             <tr><td><code>metallic</code></td><td>0</td><td>1 is metal.</td></tr>
             <tr><td><code>ior</code></td><td>1.5</td><td>Index of refraction, which controls reflection and refraction. Plastic and glass are 1.5, water is 1.33 and diamond 2.42. 1 has no reflection.</td></tr>
             <tr><td><code>emission</code></td><td><code>vec3(0)</code></td><td>Light that the surface gives off. Values can exceed 1.</td></tr>
-            <tr><td><code>specularColor</code></td><td><code>vec3(1)</code></td><td>Color of reflections on non-metals.</td></tr>
+            <tr><td><code>specularColor</code></td><td><code>vec3(1)</code></td><td>Color that reflections take on. On a metal, it multiplies the color that <code>albedo</code> gives them.</td></tr>
             <tr><td><code>clearcoat</code></td><td>0</td><td>The strength of a clear layer on top, from 0 to 1.</td></tr>
             <tr><td><code>clearcoatRoughness</code></td><td>0.03</td><td>Roughness of the clear layer.</td></tr>
             <tr><td><code>sheen</code></td><td>0</td><td>The strength of a soft reflection for cloth, from 0 to 1.</td></tr>
