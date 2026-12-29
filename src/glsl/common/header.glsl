@@ -15,7 +15,7 @@ precision highp float;
 // #define DEBUG_DRAW_TILES
 // #define DEBUG_DRAW_EXHAUSTED
 
-#define MAX_DIST _MAX_DISTANCE_
+#define MAX_DISTANCE _MAX_DISTANCE_
 // Allow shallow rays to clear a close approach and continue toward later surfaces.
 #define MAX_STEPS _MAX_STEPS_
 #define STEP_SCALE _STEP_SCALE_

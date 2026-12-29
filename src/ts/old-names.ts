@@ -64,6 +64,7 @@ const OLD_GLSL: OldNames = {
     nextCutFace: 'nextCutFace is now nextCellWall',
     CUT_FACE_REACH: 'CUT_FACE_REACH is now CELL_WALL_REACH',
     MAX_SURFACE_HITS: 'MAX_SURFACE_HITS is now MAX_BOUNCES',
+    MAX_DIST: 'MAX_DIST is now MAX_DISTANCE',
     uRegionCorner: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
     uFullSize: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
 };

@@ -30,6 +30,7 @@ await renderer.render();
   | `surfaceMaterial` in the scene | `getMaterial` |
   | `nextCutFace` in the scene | `nextCellWall` |
   | `newMaterial(hit.matID)` | `newMaterial()` |
+  | `MAX_DIST` in GLSL | `MAX_DISTANCE`, like the setting `maxDistance` |
   | `mat.specularTint` | `mat.specularColor` |
   | `mat.absorptionCoefficient` | `mat.absorption` |
   | `mat.albedo` as the color of glass | `mat.transmissionColor` |

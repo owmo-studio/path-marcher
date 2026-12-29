@@ -178,6 +178,7 @@ async function testOldNames(canvas: HTMLCanvasElement) {
         [{defines: {DEBUG_DRAW_NORMALS: true}}, /^defines.DEBUG_DRAW_NORMALS is now debugView: 'normals'/],
         [{scene: {surfaceMaterial: ''}}, /surfaceMaterial is now getMaterial/],
         [{scene: {nextCutFace: ''}}, /nextCutFace is now nextCellWall/],
+        [{scene: {map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }'}}, /MAX_DIST is now MAX_DISTANCE/],
         [material('m.specularTint = vec3(1.0);'), /specularTint is now specularColor/],
         [material('m.absorptionCoefficient = 1.0;'), /absorptionCoefficient is now absorption. transmissionColor/],
         [material('m = newMaterial(hit.matID);'), /newMaterial\(\) takes no material ID/],

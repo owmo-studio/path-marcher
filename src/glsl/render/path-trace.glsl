@@ -92,7 +92,7 @@ bool startCheck(out LightCheck check, vec3 point, vec3 toward, bool sky) {
     check.toward = toward;
     float lampDist = nearestLamp(point, toward, false, check.radiance);
     if (lampDist == NO_LAMP) check.radiance = sunDiscs(toward, false) + (sky || CHECKS_SKY ? environment(toward) : vec3(0.0));
-    check.limit = min(lampDist - 2.0 * EPSILON, float(MAX_DIST));
+    check.limit = min(lampDist - 2.0 * EPSILON, float(MAX_DISTANCE));
 #ifdef FEATHERED_LIGHTS
     check.lamps = featheredLamps(point, toward, check.limit, false, vec3(0.0), true);
     if (check.radiance == vec3(0.0)) check.limit = check.lamps.farthest;
@@ -230,9 +230,9 @@ void aimPath(inout Path path) {
 #ifdef LIGHT_COUNT
     // Lamps are not part of the scene's shapes. March only as far as the nearest one.
     path.lampDist = ANY_DRAWN ? nearestLamp(path.origin, path.direction, path.bounce == 0, path.lampRadiance) : NO_LAMP;
-    path.limit = min(path.lampDist, float(MAX_DIST));
+    path.limit = min(path.lampDist, float(MAX_DISTANCE));
 #else
-    path.limit = float(MAX_DIST);
+    path.limit = float(MAX_DISTANCE);
 #endif
 #ifdef CLOUDY_GLASS
     // In cloudy glass, pick how far light gets before it scatters, and march no further.
