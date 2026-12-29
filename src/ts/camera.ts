@@ -1,3 +1,5 @@
+import {rejectUnknownNames, settingNames} from './old-names.js';
+
 export interface CameraSettings {
     /** Default: [0, 0, 4]. */
     position?: [number, number, number];
@@ -20,6 +22,12 @@ export interface CameraSettings {
 /** A camera with its defaults filled in. */
 export type Camera = CameraSettings & Required<Pick<CameraSettings, 'position' | 'lookAt' | 'focalLength' | 'sensorHeight' | 'fStop'>>;
 
-export function resolveCamera({position = [0, 0, 4], lookAt = [0, 0, 0], focalLength = 35, sensorHeight = 24, fStop = 0, ...others}: CameraSettings = {}): Camera {
+const NAMES = settingNames<CameraSettings>({
+    position: true, lookAt: true, focusAt: true, focalLength: true, sensorHeight: true, fStop: true, sceneUnit: true, orthoScale: true,
+});
+
+export function resolveCamera(camera: CameraSettings = {}): Camera {
+    rejectUnknownNames(camera, NAMES, 'camera.');
+    const {position = [0, 0, 4], lookAt = [0, 0, 0], focalLength = 35, sensorHeight = 24, fStop = 0, ...others} = camera;
     return {position, lookAt, focalLength, sensorHeight, fStop, ...others};
 }

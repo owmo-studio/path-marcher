@@ -1,5 +1,5 @@
 import {MAX_GLSL_INT} from './bounces.js';
-import {OLD_MARCHING, rejectOldNames} from './old-names.js';
+import {OLD_MARCHING, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 
 export interface RayMarching {
     /** Sphere-tracing steps per ray segment. A segment that uses them all ends its path as absorbed. Default: 2048. */
@@ -23,6 +23,14 @@ export interface RayMarching {
      * stretched shapes can lose thin parts and edges. Default: false.
      */
     longerSteps?: boolean;
+}
+
+const NAMES = settingNames<RayMarching>({maxSteps: true, maxDistance: true, stepScale: true, cellWallReach: true, longerSteps: true});
+
+/** Stop at a name that rayMarching doesn't have. For the settings as they were passed, before others join them. */
+export function checkRayMarchingNames(settings?: RayMarching) {
+    rejectOldNames(settings, OLD_MARCHING, 'rayMarching.');
+    rejectUnknownNames(settings, NAMES, 'rayMarching.');
 }
 
 /** Apply defaults and reject values that would not compile or would march nowhere. */

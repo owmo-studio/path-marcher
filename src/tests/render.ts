@@ -190,13 +190,40 @@ async function testOldNames(canvas: HTMLCanvasElement) {
     return cases.length;
 }
 
+/** A name that isn't a setting, such as a misspelled one, stops the render and says which names there are. */
+async function testUnknownNames(canvas: HTMLCanvasElement) {
+    const region = {x: 0, y: 0, width: 8, height: 8, fullWidth: 16, fullHeight: 8};
+    const cases: [object, RegExp][] = [
+        [{maxSample: 8}, /^maxSample is not a setting. Did you mean maxSamples\? createRenderer takes scene, maxSamples, /],
+        [{scene: {mapp: ''}}, /^scene.mapp is not a setting. Did you mean map\? scene takes map, /],
+        [{scene: {camera: {fstop: 2}}}, /^camera.fstop is not a setting. Did you mean fStop\? camera takes position, /],
+        [{scene: {lights: [{type: 'sun', direction: [0, 1, 0], radus: 1}]}}, /^lights\[0\].radus is not a setting. A sun light takes type, direction, angle, emission, feather, visible$/],
+        [{scene: {lights: [{type: 'sun', direction: [0, 1, 0], emission: [1, 1, 1]}, {type: 'sphere', position: [0, 2, 0], radus: 1}]}}, /^lights\[1\].radus is not a setting. Did you mean radius\? A sphere light takes /],
+        [{scene: {fog: {density: 1, fallof: 1}}}, /^fog.fallof is not a setting. Did you mean falloff\? fog takes density, /],
+        [{scene: {bounds: {maximum: [1, 1, 1]}}}, /^bounds.maximum is not a setting. bounds takes min, max$/],
+        [{scene: {textures: {paint: {data: new Uint8Array(4), width: 1, height: 1, format: 'rgba8', wraps: 'repeat'}}}}, /^textures.paint.wraps is not a setting. Did you mean wrap\? textures.paint takes data, /],
+        [{rayMarching: {maxStep: 8}}, /^rayMarching.maxStep is not a setting. Did you mean maxSteps\? rayMarching takes maxSteps, /],
+        [{stereo: {layout: 'side-by-side', interAxial: 1}}, /^stereo.interAxial is not a setting. Did you mean interaxial\? A side-by-side image takes layout, /],
+        [{stereo: {layout: 'quilt', display: 'go', squeeze: true}}, /^stereo.squeeze is not a setting. A quilt image takes layout, /],
+        [{stereo: {layout: 'sidebyside'}}, /^stereo.layout must be lenticular, quilt or side-by-side, received sidebyside/],
+        [{region: {...region, fullwidth: 16}}, /^region.fullwidth is not a setting. Did you mean fullWidth\? region takes x, /],
+        // An old name still says what to use now.
+        [{stereo: {layout: 'lenticular', width: 6}}, /^stereo.width is now printWidth/],
+        [{rayMarching: {cutFaceReach: 8, maxStep: 8}}, /^rayMarching.cutFaceReach is now cellWallReach/],
+    ];
+    for (const [options, pattern] of cases) await expectError(() => createRenderer(canvas, options).dispose(), pattern);
+    // A setting that is left undefined counts as left out.
+    createRenderer(canvas, {maxSample: undefined, scene: {camera: {fstop: undefined}}} as object).dispose();
+    return cases.length - 3;
+}
+
 export async function testRendering(gl: WebGL2RenderingContext) {
     await testRender();
     await testProgress();
     await testHiddenPage();
     await testInterruptions();
     await testCanvas(gl);
-    const names = await testOldNames(gl.canvas as HTMLCanvasElement);
+    const names = await testOldNames(gl.canvas as HTMLCanvasElement), unknown = await testUnknownNames(gl.canvas as HTMLCanvasElement);
     if (gl.getError() !== gl.NO_ERROR) throw Error('render() raised a WebGL error');
-    return `render() gives the passes and the same picture as step(), cleans up, reports its progress, goes on in a hidden page, and ends with the reason when it's stopped. The canvas needs no setup, and ${names} old names say what to use now.`;
+    return `render() gives the passes and the same picture as step(), cleans up, reports its progress, goes on in a hidden page, and ends with the reason when it's stopped. The canvas needs no setup, ${names} old names say what to use now, and ${unknown} misspelled names say which names there are.`;
 }

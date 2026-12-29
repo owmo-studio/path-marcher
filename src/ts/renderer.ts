@@ -1,9 +1,9 @@
 import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type Bounces} from './bounces.js';
 import {CONTEXT_ATTRIBUTES} from './context.js';
-import {OLD_RENDERER, rejectOldNames} from './old-names.js';
+import {OLD_RENDERER, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 import {placeStereo, stereoSize, type StereoSettings} from './stereo.js';
-import type {RayMarching} from './ray-marching.js';
+import {checkRayMarchingNames, type RayMarching} from './ray-marching.js';
 import {checkRegion, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type ImageName, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeAdaptiveRender, planParts} from './adaptive-render.js';
@@ -108,6 +108,12 @@ export interface RenderOptions extends Bounces, Display {
      */
     region?: RenderRegion;
 }
+
+const OPTION_NAMES = settingNames<RenderOptions>({
+    scene: true, maxSamples: true, minSamples: true, noiseThreshold: true, tileSize: true, progressive: true, stereo: true, rayMarching: true,
+    minBounces: true, maxBounces: true, displayTransform: true, postShader: true, glslLibrary: true, defines: true, debugView: true,
+    onProgress: true, passes: true, onTile: true, exportEvery: true, onExport: true, region: true,
+});
 
 /** Samples and noise in blocks of blockSize × blockSize pixels, row by row from the lower left. Noise is Infinity until it is measured. */
 export interface BlockNoise {
@@ -222,6 +228,8 @@ function makePause(GL: WebGL2RenderingContext) {
  */
 export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Renderer {
     rejectOldNames(options, OLD_RENDERER);
+    rejectUnknownNames(options, OPTION_NAMES, '', 'createRenderer');
+    checkRayMarchingNames(options.rayMarching);
     const {
         maxSamples: samples = 1024, minSamples = 64, noiseThreshold = 1, tileSize = 512, progressive = true, region, stereo,
         minBounces, maxBounces, rayMarching, displayTransform, postShader, glslLibrary, onProgress, passes = [], onTile, exportEvery, onExport,

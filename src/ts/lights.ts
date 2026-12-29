@@ -1,4 +1,4 @@
-import {OLD_LIGHT, OLD_RECT, OLD_SPOT, rejectOldNames} from './old-names.js';
+import {OLD_LIGHT, OLD_RECT, OLD_SPOT, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 
 type Vec3 = [number, number, number];
 
@@ -109,6 +109,16 @@ export interface SkyLight {
 
 export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
 
+const NAMES: Record<Light['type'], string[]> = {
+    sun: settingNames<SunLight>({type: true, direction: true, angle: true, emission: true, feather: true, visible: true}),
+    sphere: settingNames<SphereLight>({type: true, position: true, radius: true, emission: true, feather: true, visible: true}),
+    rect: settingNames<RectLight>({
+        type: true, position: true, lookAt: true, width: true, height: true, emission: true, rounded: true, feather: true, spread: true, visible: true,
+    }),
+    tube: settingNames<TubeLight>({type: true, from: true, to: true, radius: true, emission: true, rounded: true, feather: true, spread: true, visible: true}),
+    spot: settingNames<SpotLight>({type: true, position: true, radius: true, lookAt: true, spread: true, feather: true, emission: true, visible: true}),
+};
+
 const float = (value: number) => value.toExponential(9);
 const vec = (values: number[]) => `vec${values.length}(${values.map(float).join(', ')})`;
 const NONE = [0, 0, 0];
@@ -193,6 +203,7 @@ function lightConstant(light: Light, index: number) {
         {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number; spread?: Spread}) =>
         `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${float(feather)}, ${float(focus)}, ${vec((radiance ?? NONE).map(channel => channel * gain))}, ${light.visible === true}, ${radiance !== undefined})`;
 
+    if (Object.prototype.hasOwnProperty.call(NAMES, light?.type)) rejectUnknownNames(light, NAMES[light.type], `lights[${index}].`, `A ${light.type} light`);
     switch (light?.type) {
         case 'sun': {
             const direction = unit('direction', light.direction), radiance = glow(), {angle = radiance && 0.53} = light;
