@@ -47,6 +47,9 @@ await renderer.render();
   | `mat.specularColor`, `mat.sheenColor` | `vec3(0)`, which meant white | `vec3(1)`. Black now means black. |
   | `mat.absorptionCoefficient`, now `mat.absorption` | 0.01 | 1, with a `transmissionColor` of `vec3(1)`, which is clear |
 
+- **Changed** how glass gets its color. White light now has exactly the `transmissionColor` after 1 / `absorption` scene units
+  of glass, as in glTF and OpenPBR, and a channel at 0 lets no light through. Before, glass stayed paler than its color. A scene
+  keeps its look with `exp(c - 1)` for each channel `c` of the old color: 0.25 becomes 0.472.
 - **Changed** settings that were required and are now optional: `maxSamples` (1,024), all camera settings, and the `angle` of a sun
   (0.53, like the real one).
 - **Changed** `onProgress`, which now gives only `done`, the share of the render that is done, and `sweeps`, roughly how many times

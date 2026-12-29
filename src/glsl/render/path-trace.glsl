@@ -285,9 +285,12 @@ Path startPath(vec3 rayOrigin, vec3 rayDirection) {
     return path;
 }
 
-// Take on what the inside of a material does to light.
+// Take on what the inside of a material does to light. After 1 / absorption units, white light has become transmissionColor.
 void enterMedium(inout Path path, in Material mat) {
-    path.mediumAbsorption = (1.0 - boundedReflectance(mat.transmissionColor)) * max(mat.absorption, 0.0);
+    vec3 color = boundedReflectance(mat.transmissionColor);
+    // A channel at 0 lets no light through, however thin the glass. Its number stays finite, so that no distance turns it invalid.
+    vec3 perUnit = mix(-log(max(color, 1e-30)), vec3(1e18), lessThanEqual(color, vec3(0.0)));
+    path.mediumAbsorption = min(perUnit * max(mat.absorption, 0.0), 1e30);
 #ifdef CLOUDY_GLASS
     path.mediumCloudiness = mat.cloudiness;
 #endif

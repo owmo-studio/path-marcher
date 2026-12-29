@@ -211,12 +211,12 @@ Material getMaterial(Hit hit) {
     if (id < 0.5) { spread = true; mat.albedo = vec3(0.07, 0.06, 0.055); mat.roughness = 0.3; return mat; }
     mat.transmission = 1.0;
     mat.roughness = 0.0;
-    if (abs(id - 2.0) < 0.5) { mat.ior = 1.35; mat.transmissionColor = vec3(0.95, 0.42, 0.04); mat.absorption = 1.6; }
-    if (abs(id - 3.0) < 0.5) { mat.transmissionColor = vec3(0.1, 0.62, 0.42); mat.absorption = 7.0; }
+    if (abs(id - 2.0) < 0.5) { mat.ior = 1.35; mat.transmissionColor = vec3(0.951, 0.56, 0.383); mat.absorption = 1.6; }
+    if (abs(id - 3.0) < 0.5) { mat.transmissionColor = vec3(0.407, 0.684, 0.56); mat.absorption = 7.0; }
     if (abs(id - 4.0) < 0.5) { mat.ior = 2.417; mat.dispersion = 1.0; }
-    if (abs(id - 5.0) < 0.5) { mat.roughness = 0.42; mat.transmissionColor = vec3(0.45, 0.68, 0.95); mat.absorption = 0.9; }
+    if (abs(id - 5.0) < 0.5) { mat.roughness = 0.42; mat.transmissionColor = vec3(0.577, 0.726, 0.951); mat.absorption = 0.9; }
     // Light finds the lamps more easily on its way out of a milky ball that is frosted inside.
-    if (abs(id - 6.0) < 0.5) { mat.cloudiness = 6.0; mat.transmissionColor = vec3(1.0, 0.82, 0.72); mat.absorption = 0.5; mat.roughness = hit.inside ? 0.6 : 0.0; }
+    if (abs(id - 6.0) < 0.5) { mat.cloudiness = 6.0; mat.transmissionColor = vec3(1.0, 0.835, 0.756); mat.absorption = 0.5; mat.roughness = hit.inside ? 0.6 : 0.0; }
     ${SOFTEN}
     return mat;
 }`,

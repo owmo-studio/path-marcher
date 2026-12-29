@@ -32,8 +32,8 @@ struct Material {
     vec3 sheenColor;             // peak-limit sheen * color
     float sheenRoughness;        // [0, 1] sheen smooth to rough
     float transmission;          // [0, 1] share of the light that passes through
-    vec3 transmissionColor;      // color that light takes on inside glass, vec3(1) leaves it clear
-    float absorption;            // [0, ∞] how strongly glass takes on transmissionColor, per scene unit
+    vec3 transmissionColor;      // color of white light after 1 / absorption scene units of glass, vec3(1) leaves it clear
+    float absorption;            // [0, ∞] how quickly glass takes on transmissionColor: 2 gets there in half a unit
     float cloudiness;            // [0, ∞] how often light scatters inside glass, per scene unit
     float ior;                   // [0, ∞] index of refraction
     float dispersion;            // [0, ∞] how far glass spreads colors apart, 20 / Abbe number
