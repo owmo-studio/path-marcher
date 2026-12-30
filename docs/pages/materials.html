@@ -78,7 +78,16 @@ Material getMaterial(Hit hit) {
         <p>The radius is in scene units, so it depends on the size of the object. A larger red value gives thin parts and shadow edges a warm tint.</p>
 </demo>
 
-<section>
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<demo name="material-anisotropy" title="Anisotropy">
+        <p><code>anisotropy</code> stretches highlights, as on brushed metal. Positive values stretch them along <code>tangent</code>, and negative values across it.</p>
+        <p>Highlights on brushed metal stretch across the scratches, so <code>tangent</code> should point across the brushing direction. A vertical <code>tangent</code> matches metal that is brushed around its axis, such as a part turned on a lathe.</p>
+</demo>
+
+<section class="after-part">
     <h2>Performance</h2>
     <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares how long each kind of material takes.</p>
 </section>
@@ -97,12 +106,3 @@ Material getMaterial(Hit hit) {
     </table></div>
     <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
 </section>
-
-<section class="part" id="advanced">
-    <p class="label">Advanced</p>
-</section>
-
-<demo name="material-anisotropy" title="Anisotropy">
-        <p><code>anisotropy</code> stretches highlights, as on brushed metal. Positive values stretch them along <code>tangent</code>, and negative values across it.</p>
-        <p>Highlights on brushed metal stretch across the scratches, so <code>tangent</code> should point across the brushing direction. A vertical <code>tangent</code> matches metal that is brushed around its axis, such as a part turned on a lathe.</p>
-</demo>

@@ -36,12 +36,14 @@ The site in `docs/` is plain HTML, and nothing in it goes into the package.
 | `npm run docs:render` | Renders missing images. It measures the noise of each one first to choose the sample count. |
 | `npm run docs:render -- --again fog-` | Renders every image whose name starts with `fog-` again. |
 
+Each page needs a card with a render on `docs/pages/index.html`, in the order of the menu.
+
 To add an image, add a scene to a file in `docs/scenes/` and place it on a page with `<shot name="…">`, or
 `<demo name="…" title="…">` for one with a slider and code. Rendering all images takes most of a day on a
 laptop. Pass `--samples 32 --scale 0.5 --out drafts` for quick drafts.
 
-Keep the Performance and Troubleshooting sections general. Their advice should apply to any scene, not to one
-example or material on the page.
+Performance and Troubleshooting come last on a page, in that order. Keep them general: their advice should apply
+to any scene, not to one example or material on the page.
 
 ## How the renderer behaves
 

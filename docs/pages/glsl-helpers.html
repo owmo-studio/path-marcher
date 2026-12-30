@@ -105,6 +105,12 @@ const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
     <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>getMaterial</code>.</p>
 </section>
 
+<section>
+    <h2>Animation</h2>
+    <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
+    <js>createRenderer(canvas, {scene, defines: {TIME: 1.25}});</js>
+</section>
+
 <section id="debug">
     <h2>Debug views</h2>
     <p>Debug views replace the image with other information about the scene. One sample is enough for most of them.</p>
@@ -124,12 +130,6 @@ const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
 <section>
     <h2>Compile errors</h2>
     <p>GLSL errors appear in the browser’s console. Each error names the part of the scene and the line, such as <code>map:3</code>. Two common causes are an integer where GLSL requires a decimal number (<code>1</code> instead of <code>1.0</code>) and a missing semicolon on the previous line.</p>
-</section>
-
-<section>
-    <h2>Animation</h2>
-    <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
-    <js>createRenderer(canvas, {scene, defines: {TIME: 1.25}});</js>
 </section>
 
 <section id="credits">

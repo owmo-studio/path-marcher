@@ -218,26 +218,6 @@ mat.roughness = 0.4;</pre></div>
     </div>
 </section>
 
-<section>
-    <h2>Performance</h2>
-    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares how long each kind of material takes.</p>
-</section>
-
-<section>
-    <h2>Troubleshooting</h2>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><strong>A non-metal has no reflections</strong></td><td>Lower <code>roughness</code>, and set <code>ior</code> above 1. A material with an <code>ior</code> of 1 doesn’t reflect.</td></tr>
-            <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
-            <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
-            <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>
-            <tr><td><strong>A color doesn’t get brighter</strong></td><td>All colors except <code>emission</code> are limited to 1. Increase the light instead.</td></tr>
-            <tr><td><strong>Stretched highlights have a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
-        </tbody>
-    </table></div>
-    <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
-</section>
-
 <section class="part" id="advanced">
     <p class="label">Advanced</p>
 </section>
@@ -259,6 +239,26 @@ mat.anisotropy = <b>0.9</b>;</pre></div>
         <div class="controls"><label for="d-material-anisotropy">anisotropy</label><input id="d-material-anisotropy" type="range" min="0" max="4" value="4" aria-valuetext="0.9"><output for="d-material-anisotropy">0.9</output></div>
     </figure>
     </div>
+</section>
+
+<section class="after-part">
+    <h2>Performance</h2>
+    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares how long each kind of material takes.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>A non-metal has no reflections</strong></td><td>Lower <code>roughness</code>, and set <code>ior</code> above 1. A material with an <code>ior</code> of 1 doesn’t reflect.</td></tr>
+            <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
+            <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
+            <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>
+            <tr><td><strong>A color doesn’t get brighter</strong></td><td>All colors except <code>emission</code> are limited to 1. Increase the light instead.</td></tr>
+            <tr><td><strong>Stretched highlights have a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

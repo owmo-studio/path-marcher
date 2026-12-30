@@ -47,27 +47,6 @@ const scene = {map, getMaterial, textures: {fans, fansHeight}};
         <p>Relief makes the distance inexact. Multiply the result by about 0.6 to shorten the steps.</p>
 </demo>
 
-<section>
-    <h2>Performance</h2>
-    <p>Color and masks have almost no effect on render time. Relief takes longer, because it needs shorter steps and <code>map</code> reads the image at every step. A stored shape takes about the same time per step however complex it is.</p>
-</section>
-
-<section>
-    <h2>Troubleshooting</h2>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><strong>Colors look washed out</strong></td><td>Set <code>srgb: true</code>.</td></tr>
-            <tr><td><strong>The edge stretches into streaks</strong></td><td>The surface extends past the image. Set <code>wrap: 'repeat'</code>.</td></tr>
-            <tr><td><strong>A line is visible at every repeat</strong></td><td>The image doesn’t tile. Its left and right edges must match, and so must its top and bottom edges.</td></tr>
-            <tr><td><strong>The image is upside down or mirrored</strong></td><td>Negate the coordinate for that direction.</td></tr>
-            <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number to shorten the steps.</td></tr>
-            <tr><td><strong>Reflections on a stored shape are uneven</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
-            <tr><td><strong>A narrow gap in a stored shape looks like a dashed line</strong></td><td>The gap is narrower than a cell. Store the shape with more cells, or make the gap wider.</td></tr>
-        </tbody>
-    </table></div>
-    <p>All texture settings are listed in <a href="settings.html#textures">Settings</a>.</p>
-</section>
-
 <section class="part" id="advanced">
     <p class="label">Advanced</p>
     <p>Shapes from other programs, scans or simulations.</p>
@@ -102,4 +81,25 @@ const shape = await loadTexture(framePath('shape.NNNN.raw.gz', 7), {
     width: 48, height: 48, depth: 48, format: 'r16f',
 });   // loads shape.0007.raw.gz
 </js>
+</section>
+
+<section class="after-part">
+    <h2>Performance</h2>
+    <p>Color and masks have almost no effect on render time. Relief takes longer, because it needs shorter steps and <code>map</code> reads the image at every step. A stored shape takes about the same time per step however complex it is.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Colors look washed out</strong></td><td>Set <code>srgb: true</code>.</td></tr>
+            <tr><td><strong>The edge stretches into streaks</strong></td><td>The surface extends past the image. Set <code>wrap: 'repeat'</code>.</td></tr>
+            <tr><td><strong>A line is visible at every repeat</strong></td><td>The image doesn’t tile. Its left and right edges must match, and so must its top and bottom edges.</td></tr>
+            <tr><td><strong>The image is upside down or mirrored</strong></td><td>Negate the coordinate for that direction.</td></tr>
+            <tr><td><strong>Relief has holes or torn edges</strong></td><td>Multiply the distance by a smaller number to shorten the steps.</td></tr>
+            <tr><td><strong>Reflections on a stored shape are uneven</strong></td><td>The cells of the stored data are visible. See <a href="#clean-highlights">Smooth normals</a>.</td></tr>
+            <tr><td><strong>A narrow gap in a stored shape looks like a dashed line</strong></td><td>The gap is narrower than a cell. Store the shape with more cells, or make the gap wider.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All texture settings are listed in <a href="settings.html#textures">Settings</a>.</p>
 </section>
