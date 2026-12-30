@@ -12,6 +12,7 @@
 //   <scene-code name="first-map">             the code of one picture
 //   <helper name="film">                      a whole helper or file from docs/scenes
 //   <studies>, <setups>                       the shader balls and the lighting setups
+//   <study-groups>                            links to the groups of shader balls
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {demos, images} from '../docs/scenes/index.js';
@@ -80,7 +81,9 @@ function demo(name) {
 
 const helpers = {film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
 
-const gallery = groups => groups.map(({group, list}) => `<section>
+const groupId = group => 'group-' + group.toLowerCase().replace(/\W+/g, '-');
+
+const gallery = groups => groups.map(({group, list}) => `<section id="${groupId(group)}">
     <h2>${group}</h2>
     <div class="studies">
 ${list.map(({image, title, code}) => {
@@ -113,6 +116,7 @@ ${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}
         })
         .replace(/<(glsl|js)>([\s\S]*?)<\/\1>/g, (_, kind, text) => code(highlight(trim(text))))
         .replace(/<sh>([\s\S]*?)<\/sh>/g, (_, text) => code(escape(trim(text))))
+        .replace('<study-groups>', () => `<p class="jump">${studies.map(({group}) => `<a href="#${groupId(group)}">${group}</a>`).join(' ')}</p>`)
         .replace('<studies>', () => gallery(studies))
         .replace('<setups>', () => gallery(setups))
         .replaceAll('{tag}', unreleased ? '' : `#v${version}`);
