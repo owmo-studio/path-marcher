@@ -141,20 +141,26 @@ td:first-child { white-space: nowrap; }
 .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.75rem; }
 .hero img { aspect-ratio: 2.1; object-fit: cover; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 1.5rem; margin-top: 1.75rem; }
+.cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cards + .cards { margin-top: 2.25rem; }
 .card { display: block; text-decoration: none; }
 .card img { aspect-ratio: 3 / 2; object-fit: cover; }
-/* Renders of one scene side by side in one image, an image in four parts, and an image on paper. */
+/* Renders of one scene in slices, an image in four parts, an image on paper, and six small images. */
 .slices, .quarters, .sheet { display: grid; position: relative; }
 .slices img { grid-area: 1 / 1; }
-.slices img:nth-child(2) { clip-path: inset(0 0 0 50%); }
-.slices.four img:nth-child(2) { clip-path: inset(0 0 0 25%); }
-.slices.four img:nth-child(3) { clip-path: inset(0 0 0 50%); }
-.slices.four img:nth-child(4) { clip-path: inset(0 0 0 75%); }
+.slices { --slices: 2; }
+.slices.three { --slices: 3; }
+.slices.four { --slices: 4; }
+.slices img:nth-child(2) { clip-path: inset(0 0 0 calc(100% / var(--slices))); }
+.slices img:nth-child(3) { clip-path: inset(0 0 0 calc(200% / var(--slices))); }
+.slices img:nth-child(4) { clip-path: inset(0 0 0 calc(300% / var(--slices))); }
 .quarters::before, .quarters::after { content: ''; position: absolute; background: var(--canvas); }
 .quarters::before { inset: 0 calc(50% - .1875rem); }
 .quarters::after { inset: calc(50% - .1875rem) 0; }
 .sheet { aspect-ratio: 3 / 2; place-items: center; background: var(--mist); }
 .sheet img { width: 76%; padding: 4%; background: #fff; }
+.contact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.contact img { aspect-ratio: 1; }
 .card h3 { margin: .875rem 0 .25rem; }
 .card p { margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--graphite); }
 a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -177,7 +183,7 @@ a.card:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; te
     .viewer > div { padding: 1.25rem; }
     .viewer .code { overflow: visible; }
 }
-@media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards, .pair, .grid { grid-template-columns: minmax(0, 1fr); } .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 34rem) { td, th { padding-right: 1rem; } td:first-child { white-space: normal; } .cards, .cards.two, .pair, .grid { grid-template-columns: minmax(0, 1fr); } .studies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem .875rem; } .controls { grid-template-columns: minmax(0, 1fr) auto; } .controls input { grid-column: 1 / -1; grid-row: 2; } }
 /* On a phone, a setting and its default share a line, with the description under them. */
 @media (max-width: 34rem) {
     table.settings, table.settings :is(thead, tbody) { display: block; }
