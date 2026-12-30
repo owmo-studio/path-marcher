@@ -64,9 +64,9 @@ export const passes = {
     'passes-misty': still({alt: 'The courtyard in thin fog, with a glowing ball on the floor.', code: '', scene: () => misty}),
     'passes-background': light('background', 'The sky above the wall and behind the arches. Everything else is black.'),
     'passes-emission': light('emission', 'Only the glowing ball, on black.'),
-    'passes-volume': light('volume', 'The fog without the courtyard, brightest where the sun comes through the arches.'),
+    'passes-volume': light('volume', 'Only the fog, brightest in the distance behind the arches. The shapes are flat silhouettes in it.'),
     'passes-diffuse': light('diffuse', 'The matte floor, wall and stairs in sunlight. The glass sphere and the gold sphere are black.'),
-    'passes-specular': light('specular', 'Only reflections: the gold sphere, highlights on the smaller shapes and the outline of the glass sphere.'),
+    'passes-specular': light('specular', 'Only reflections: bright on the gold sphere, and faint on the glass sphere and the smaller shapes.'),
     'passes-transmission': light('transmission', 'Only the glass sphere, with the courtyard upside down in it.'),
     'passes-wall': data({
         pass: 'wall', numbers: 1, color: ([amount]) => Array(3).fill(amount), code: wall,
