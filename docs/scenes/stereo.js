@@ -43,20 +43,21 @@ Material getMaterial(Hit hit) {
 };
 export const tower = {...views['camera-perspective'].image.scene, camera: {position: [5.2, 5, 6.2], lookAt: [0, 2.05, 0], focalLength: 26, sensorHeight: 24, fStop: 0}};
 
+// Stereo images only render at their full size, so docs:render can't work out the samples from a small one.
 const settings = code => ({stereo: run(code, 'stereo')});
 const film = {...pieces, camera: {...pieces.camera, fStop: 8}};
 // Both eyes at their full width, so that the shapes aren't squeezed.
-const PAIR = {width: 1600, height: 450};
+const PAIR = {width: 1600, height: 450, samples: 2048};
 const pair = `layout: 'side-by-side', squeeze: false,
     width: 800, height: 450,`;
 
 export const stereo = {
     'stereo-side-by-side': still({
-        code: "const stereo = {layout: 'side-by-side'};", scene: () => pieces, options: settings, width: 1920, height: 1080,
+        code: "const stereo = {layout: 'side-by-side'};", scene: () => pieces, options: settings, width: 1920, height: 1080, samples: 4096,
         alt: 'Two views of game pieces on a board next to each other, squeezed to half their width.',
     }),
     'stereo-quilt': still({
-        code: "const stereo = {layout: 'quilt', display: 'portrait'};", scene: () => tower, width: 1680, height: 1680,
+        code: "const stereo = {layout: 'quilt', display: 'portrait'};", scene: () => tower, width: 1680, height: 1680, samples: 2048,
         // Half the size of the real file, which looks the same on this page.
         options: code => ({stereo: {...run(code, 'stereo'), width: 1680, height: 1680}}),
         alt: 'Eight by six small views of a tower with colored blocks around it. The viewpoint moves a little to the right from each to the next.',
@@ -66,8 +67,8 @@ export const stereo = {
     layout: 'lenticular',
     printWidth: 3, printHeight: 2, dpi: 360,   // inches
     viewingDistance: 12,
-    mechanicalPitch: 50,             // LPI
-};`, scene: () => layers, options: settings,
+    mechanicalPitch: 50,                       // LPI
+};`, scene: () => layers, options: settings, samples: 2048,
         alt: 'Layers of colored paper with wavy holes. The edges far from the paper look like combs, because neighboring columns show different views.',
     }),
     'stereo-depth': dial({
