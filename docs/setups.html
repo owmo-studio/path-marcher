@@ -78,7 +78,7 @@ const scene = {map, camera, getMaterial, lights, environment};</pre></div>
     <p>The ball is light grey, with a chrome core that shows the reflections of the lights. The images use the <a href="tonemapping.html">ACES display curve</a>.</p>
 </section>
 
-<section>
+<section id="group-studio">
     <h2>Studio</h2>
     <div class="studies">
         <a class="study" id="three-softboxes" href="#three-softboxes"><img src="assets/img/setup-three-softboxes.webp" alt="A light grey shader ball with a chrome core: soft light from the left, with a bright edge on the right." width="1000" height="1000" loading="lazy"><span>Three softboxes</span><pre hidden>const lights = [
@@ -166,7 +166,7 @@ vec3 environment(vec3 direction) {
     </div>
 </section>
 
-<section>
+<section id="group-low-key">
     <h2>Low key</h2>
     <div class="studies">
         <a class="study" id="rim-lights" href="#rim-lights"><img src="assets/img/setup-rim-lights.webp" alt="A light grey shader ball with a chrome core: a bright line along both edges and a dark front." width="1000" height="1000" loading="lazy"><span>Rim lights</span><pre hidden>const lights = [
@@ -245,7 +245,7 @@ vec3 environment(vec3 direction) {
     </div>
 </section>
 
-<section>
+<section id="group-daylight">
     <h2>Daylight</h2>
     <div class="studies">
         <a class="study" id="midday-sun" href="#midday-sun"><img src="assets/img/setup-midday-sun.webp" alt="A light grey shader ball with a chrome core: high sun with sharp shadows, under a blue sky." width="1000" height="1000" loading="lazy"><span>Midday sun</span><pre hidden>const lights = [{
@@ -293,7 +293,7 @@ vec3 environment(vec3 direction) {
     </div>
 </section>
 
-<section>
+<section id="group-interior-and-night">
     <h2>Interior and night</h2>
     <div class="studies">
         <a class="study" id="window" href="#window"><img src="assets/img/setup-window.webp" alt="A light grey shader ball with a chrome core: light from a window with four panes on the left." width="1000" height="1000" loading="lazy"><span>Window</span><pre hidden>const lights = [];

@@ -128,19 +128,27 @@ createRenderer(canvas, {scene: {map, camera}, stereo: {layout: 'side-by-side'}})
         <h2>Focus</h2>
         <p><code>focusAt</code> is the point that should be sharp, anywhere in front of the camera. It works like the focus point of a real camera and leaves the framing as it is. Without it, the camera focuses on <code>lookAt</code>.</p>
         <p>Everything at the same depth as that point is sharp too, across the whole frame. Focus only shows with an <code>fStop</code> above 0.</p>
-        <p>Moving <code>lookAt</code> to something at the side also brings it into focus, but turns the camera and changes the composition. Use <code>focusAt</code> when the subject isn’t in the middle of the frame, or for a series that moves the focus from one object to the next.</p>
     </div>
     <div>
-    <figure class="dial" id="camera-focus" data-frames="[{&quot;value&quot;:&quot;-4&quot;,&quot;code&quot;:&quot;-0.98, 0.13, -4&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-0.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -4.&quot;},{&quot;value&quot;:&quot;-2&quot;,&quot;code&quot;:&quot;-0.49, 0.37, -2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-1.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus -2.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0, 0.6, 0&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-2.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 0.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;0.49, 0.83, 2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-3.webp&quot;,&quot;alt&quot;:&quot;Game pieces on a board, with the focus 2.&quot;}]">
-        <img src="assets/img/camera-focus-2.webp" alt="Game pieces on a board, with the focus 0." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-camera-focus">focus</label><input id="d-camera-focus" type="range" min="0" max="3" value="2" aria-valuetext="0"><output for="d-camera-focus">0</output></div>
+    <figure class="dial" id="camera-focus" data-frames="[{&quot;value&quot;:&quot;back&quot;,&quot;code&quot;:&quot;-2, 0.6, -4&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-0.webp&quot;,&quot;alt&quot;:&quot;The same view of game pieces on a board, with focus at the back.&quot;},{&quot;value&quot;:&quot;middle&quot;,&quot;code&quot;:&quot;0, 0.6, 0&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-1.webp&quot;,&quot;alt&quot;:&quot;The same view of game pieces on a board, with focus at the middle.&quot;},{&quot;value&quot;:&quot;front&quot;,&quot;code&quot;:&quot;1, 0.6, 2&quot;,&quot;src&quot;:&quot;assets/img/camera-focus-2.webp&quot;,&quot;alt&quot;:&quot;The same view of game pieces on a board, with focus at the front.&quot;}]">
+        <img src="assets/img/camera-focus-2.webp" alt="The same view of game pieces on a board, with focus at the front." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-camera-focus">focus at the</label><input id="d-camera-focus" type="range" min="0" max="2" value="2" aria-valuetext="front"><output for="d-camera-focus">front</output></div>
     </figure>
     <div class="code" data-for="camera-focus"><pre>const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
-    focusAt: [<b>0, 0.6, 0</b>],
+    focusAt: [<b>1, 0.6, 2</b>],
     focalLength: 50,
     fStop: 1.4, sceneUnit: 0.05,
 };</pre></div>
+    </div>
+</section>
+
+<section>
+    <h2>Aim or focus</h2>
+    <p><code>lookAt</code> aims the camera. Moving it to a piece at the side brings that piece into focus, but also turns the camera and changes the composition. Use <code>focusAt</code> when the subject isn’t in the middle of the frame, or for a series that moves the focus from one object to the next.</p>
+    <div class="pair">
+        <figure><img src="assets/img/camera-aim.webp" alt="The camera has turned to the front piece, which is now sharp and in the middle of the image." width="1080" height="720" loading="lazy"><figcaption><code>lookAt: [1, 0.6, 2]</code> turns the camera</figcaption></figure>
+        <figure><img src="assets/img/camera-focus-2.webp" alt="The same view of game pieces on a board, with focus at the front." width="1080" height="720" loading="lazy"><figcaption><code>focusAt: [1, 0.6, 2]</code> keeps the framing</figcaption></figure>
     </div>
 </section>
 
