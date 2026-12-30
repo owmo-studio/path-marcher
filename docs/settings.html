@@ -26,7 +26,7 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
@@ -210,21 +210,7 @@ await renderer.render();</pre></div>
 
 <section id="hit">
     <h2>Hit</h2>
-    <p><code>getMaterial</code> receives these fields for each surface that a path hits. See <a href="tricks.html">Material effects</a> for examples.</p>
-    <div class="scroll"><table class="settings">
-        <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What it is</th></tr></thead>
-        <tbody>
-            <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>, for choosing a material.</td></tr>
-            <tr><td><code>point</code></td><td><code>vec3</code></td><td>The position of the hit. For patterns, height and distance.</td></tr>
-            <tr><td><code>normal</code></td><td><code>vec3</code></td><td>The direction the surface faces, always toward the ray. For snow or dust on top, and for brushing.</td></tr>
-            <tr><td><code>rayDirection</code></td><td><code>vec3</code></td><td>The direction of the incoming ray. For colors that depend on the view.</td></tr>
-            <tr><td><code>facing</code></td><td><code>float</code></td><td>1 where the surface faces the ray, 0 at its edge. For edge tints, velvet and oil films.</td></tr>
-            <tr><td><code>facingTotal</code></td><td><code>float</code></td><td>The sum of <code>facing</code> along the path. Hits inside glass are subtracted. For effects that build up through glass.</td></tr>
-            <tr><td><code>bounce</code></td><td><code>int</code></td><td>0 for the first hit, then 1, 2 and so on. For effects that only the camera sees.</td></tr>
-            <tr><td><code>steps</code></td><td><code>int</code></td><td>The number of steps along the path so far. For outlines and glitch effects.</td></tr>
-            <tr><td><code>inside</code></td><td><code>bool</code></td><td>True when the ray arrives from inside glass. For inner and outer surfaces that differ.</td></tr>
-        </tbody>
-    </table></div>
+    <p><code>getMaterial</code> receives a <code>Hit</code> for each surface that a path hits. <a href="tricks.html#fields">Surfaces</a> lists its fields and shows examples.</p>
 </section>
 
 <section class="part" id="advanced">
@@ -246,7 +232,7 @@ await renderer.render();</pre></div>
             <tr><td><code>rayMarching.longerSteps</code></td><td>false</td><td>Lets rays try steps longer than the distance to the nearest shape. This can be faster, but deformed shapes can lose thin parts and edges.</td></tr>
             <tr><td><code>minSamples</code></td><td>64</td><td>The fewest samples per pixel before a part of the image can stop. Higher values find <a href="clean-images.html#noise-threshold">rare bright dots</a> more reliably.</td></tr>
             <tr><td><code>postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
-            <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call.</td></tr>
+            <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call. See <a href="glsl-helpers.html#shared">Shared functions</a>.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>.</td></tr>
             <tr><td><code>debugView</code></td><td>None</td><td>Shows something about the scene instead of the image, such as <code>'normals'</code>. See <a href="glsl-helpers.html#debug">Debug views</a>.</td></tr>
             <tr><td><code>stereo</code></td><td>None</td><td>Renders many views at once, for 3D TVs, light field displays and lenticular prints. See <a href="#stereo">Stereo settings</a>.</td></tr>

@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GLSL · Path Marcher</title>
-    <meta name="description" content="Built-in GLSL functions for shapes, combining, repetition, rotation, photos and noise, and debug views.">
+    <meta name="description" content="Built-in GLSL functions for shapes, combining, repetition, rotation, photos and noise, shared functions and debug views.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -26,7 +26,7 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
@@ -66,7 +66,7 @@
 <header>
     <h1>GLSL</h1>
     <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import. Some of them come from other libraries, listed under <a href="#credits">Credits</a>.</p>
-    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
+    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#noise">Noise and math</a> <a href="#shared">Shared functions</a> <a href="#debug">Debug views</a></p>
 </header>
 
 <section id="shapes">
@@ -151,6 +151,17 @@
             <tr><td><code>PI</code>, <code>TAU</code>, <code>RECIPROCAL_PI</code></td><td>Constants. <code>EPSILON</code>, <code>MAX_DISTANCE</code> and <code>MAX_STEPS</code> hold the renderer’s limits.</td></tr>
         </tbody>
     </table></div>
+</section>
+
+<section id="shared">
+    <h2>Shared functions</h2>
+    <p><code>glslLibrary</code> is a string of GLSL functions that every part of the scene can call. It suits general helpers, such as color palettes, that are used in several scenes.</p>
+    <div class="code"><pre>const palette = `
+vec3 palette(float t) {
+    return 0.5 + 0.5 * cos(TAU * (t + vec3(0.0, 0.33, 0.67)));
+}`;
+const renderer = createRenderer(canvas, {scene, glslLibrary: palette});</pre></div>
+    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>getMaterial</code>.</p>
 </section>
 
 <section id="debug">
