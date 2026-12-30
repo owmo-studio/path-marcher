@@ -105,7 +105,9 @@ function expand(body) {
             const {code, picture} = demo(name);
             // Short code sits beside the picture, and longer lines go below it, where there's more room.
             const beside = Math.max(...plain(code).split('\n').map(line => line.length)) <= 36;
-            return `<section class="split" id="${name}-demo">
+            // A very wide picture, such as a stereo pair, needs the whole width of the page.
+            const {width, height} = images[demos[name].image ? name : `${name}-${demos[name].start}`], wide = width > 2.5 * height;
+            return `<section class="split${wide ? ' stacked' : ''}" id="${name}-demo">
     <div>
         <h2>${title}</h2>
 ${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}

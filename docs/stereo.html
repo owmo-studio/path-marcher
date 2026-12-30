@@ -126,35 +126,67 @@ const file = await createStereoFile(canvas, stereo, 'tower');   <i>// tower_qs11
     <figure><img src="assets/img/stereo-lenticular.webp" alt="Layers of colored paper with wavy holes. The edges far from the paper look like combs, because neighboring columns show different views." width="1080" height="720" loading="lazy"></figure>
     <div class="code"><pre>const stereo = {
     layout: 'lenticular',
-    printWidth: 6, printHeight: 4, dpi: 720,   <i>// inches</i>
-    viewingDistance: 24,
-    mechanicalPitch: 50,             <i>// LPI</i>
+    printWidth: 3, printHeight: 2, dpi: 360,   <i>// inches</i>
+    viewingDistance: 12,
+    mechanicalPitch: 50,                       <i>// LPI</i>
 };</pre></div>
     <p><a href="lenticular.html">Lenticulars</a> explains how to match a lens sheet and print the file.</p>
 </section>
 
-<section id="depth">
-    <h2>Depth</h2>
-    <p><code>depthAdjustment</code> moves the viewpoints closer together or further apart. 0 is the usual amount for each layout, -1 is flat and 1 is twice as much.</p>
-    <p>On quilts and lenticular prints, more depth also blurs what is far from the paper or screen. On a TV, a lot of depth is tiring to look at.</p>
-    <div class="code"><pre>const stereo = {layout: 'side-by-side', depthAdjustment: -0.5};</pre></div>
+<section class="split stacked" id="stereo-depth-demo">
+    <div>
+        <h2>Depth</h2>
+        <p><code>depthAdjustment</code> moves the viewpoints closer together or further apart. 0 is the usual amount for each layout, -1 is flat and 1 is twice as much.</p>
+        <p>On quilts and lenticular prints, more depth also blurs what is far from the paper or screen. On a TV, a lot of depth is tiring to look at.</p>
+    </div>
+    <div>
+    <figure class="dial" id="stereo-depth" data-frames="[{&quot;value&quot;:&quot;-1&quot;,&quot;code&quot;:&quot;-1&quot;,&quot;src&quot;:&quot;assets/img/stereo-depth-0.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with depthAdjustment -1.&quot;},{&quot;value&quot;:&quot;-0.5&quot;,&quot;code&quot;:&quot;-0.5&quot;,&quot;src&quot;:&quot;assets/img/stereo-depth-1.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with depthAdjustment -0.5.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/stereo-depth-2.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with depthAdjustment 0.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/stereo-depth-3.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with depthAdjustment 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/stereo-depth-4.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with depthAdjustment 1.&quot;}]">
+        <img src="assets/img/stereo-depth-2.webp" alt="The left and the right view of game pieces, with depthAdjustment 0." width="1600" height="450" loading="lazy">
+        <div class="controls"><label for="d-stereo-depth">depthAdjustment</label><input id="d-stereo-depth" type="range" min="0" max="4" value="2" aria-valuetext="0"><output for="d-stereo-depth">0</output></div>
+    </figure>
+    <div class="code" data-for="stereo-depth"><pre>const stereo = {
+    layout: 'side-by-side', squeeze: false,
+    width: 800, height: 450,
+    depthAdjustment: <b>0</b>,
+};</pre></div>
+    </div>
 </section>
 
-<section id="converge">
-    <h2>In front or behind</h2>
-    <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. Move it away from the camera and more of the scene floats in front. Move it closer and more of the scene sinks behind.</p>
-    <p>Shapes that float in front look best when the edge of the image doesn’t cut them off.</p>
-    <div class="code"><pre>const stereo = {layout: 'side-by-side', convergeAt: [0, 0.6, -2]};</pre></div>
+<section class="split stacked" id="stereo-converge-demo">
+    <div>
+        <h2>In front or behind</h2>
+        <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. Move it away from the camera and more of the scene floats in front. Move it closer and more of the scene sinks behind.</p>
+        <p>Shapes that float in front look best when the edge of the image doesn’t cut them off.</p>
+    </div>
+    <div>
+    <figure class="dial" id="stereo-converge" data-frames="[{&quot;value&quot;:&quot;-4&quot;,&quot;code&quot;:&quot;-4&quot;,&quot;src&quot;:&quot;assets/img/stereo-converge-0.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with convergeAt z -4.&quot;},{&quot;value&quot;:&quot;-2&quot;,&quot;code&quot;:&quot;-2&quot;,&quot;src&quot;:&quot;assets/img/stereo-converge-1.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with convergeAt z -2.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/stereo-converge-2.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with convergeAt z 0.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/stereo-converge-3.webp&quot;,&quot;alt&quot;:&quot;The left and the right view of game pieces, with convergeAt z 2.&quot;}]">
+        <img src="assets/img/stereo-converge-2.webp" alt="The left and the right view of game pieces, with convergeAt z 0." width="1600" height="450" loading="lazy">
+        <div class="controls"><label for="d-stereo-converge">convergeAt z</label><input id="d-stereo-converge" type="range" min="0" max="3" value="2" aria-valuetext="0"><output for="d-stereo-converge">0</output></div>
+    </figure>
+    <div class="code" data-for="stereo-converge"><pre>const stereo = {
+    layout: 'side-by-side', squeeze: false,
+    width: 800, height: 450,
+    convergeAt: [0, 0.6, <b>0</b>],
+};</pre></div>
+    </div>
 </section>
 
 <section id="optics">
     <h2>Optics</h2>
     <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the image is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length, for example if the camera would otherwise move into a wall. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
+    <div class="pair">
+        <figure><img src="assets/img/stereo-optics-camera.webp" alt="The pieces through a wide lens. The one in front is huge and those behind are tiny." width="1600" height="450" loading="lazy"><figcaption><code>'camera'</code>, with a 20 mm lens</figcaption></figure>
+        <figure><img src="assets/img/stereo-optics-human.webp" alt="The same pieces from further away. Their sizes hardly differ." width="1600" height="450" loading="lazy"><figcaption><code>'human'</code></figcaption></figure>
+    </div>
     <div class="code"><pre>const camera = {
     position: [0.75, 0.95, 2.6], lookAt: [0, 0.6, 0],
-    focalLength: 20, sensorHeight: 24, fStop: 0,
+    focalLength: 20,
 };
-const stereo = {layout: 'quilt', display: 'go', optics: 'camera'};</pre></div>
+const stereo = {
+    layout: 'side-by-side', squeeze: false,
+    width: 800, height: 450,
+    optics: 'camera',
+};</pre></div>
     <p>The default is <code>'camera'</code> for side by side, and <code>'human'</code> for quilts and lenticular prints.</p>
 </section>
 
