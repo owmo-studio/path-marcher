@@ -58,6 +58,7 @@ import {testFog} from './fog';
 import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
 import {testSkySuns} from './sky-suns';
+import {testAdaptiveCombinations} from './adaptive-combinations';
 import {testAdaptiveSampling} from './adaptive-sampling';
 import {testRegions} from './regions';
 import {testRendering} from './render';
@@ -120,6 +121,7 @@ async function testMaterials() {
             ['render-options', () => testRenderOptions(gl)],
             ['steps-in-flight', () => testStepsInFlight(gl)],
             ['adaptive-sampling', () => testAdaptiveSampling(gl)],
+            ['adaptive-combinations', () => testAdaptiveCombinations()],
             ['regions', () => testRegions()],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],

@@ -1,9 +1,9 @@
 import {GLResources} from './gl-resources';
 import {MAX_GLSL_INT, type Bounces} from './bounces.js';
 import {CONTEXT_ATTRIBUTES} from './context.js';
-import {OLD_RENDERER, rejectOldNames} from './old-names.js';
+import {OLD_RENDERER, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 import {placeStereo, stereoSize, type StereoSettings} from './stereo.js';
-import type {RayMarching} from './ray-marching.js';
+import {checkRayMarchingNames, type RayMarching} from './ray-marching.js';
 import {checkRegion, type RenderRegion} from './region.js';
 import {collectPasses, countRenders, planPasses, resolveRegion, type ImageName, type PassName, type PassRegion, type RenderPasses} from './render-passes.js';
 import {makeAdaptiveRender, planParts} from './adaptive-render.js';
@@ -109,6 +109,12 @@ export interface RenderOptions extends Bounces, Display {
     region?: RenderRegion;
 }
 
+const OPTION_NAMES = settingNames<RenderOptions>({
+    scene: true, maxSamples: true, minSamples: true, noiseThreshold: true, tileSize: true, progressive: true, stereo: true, rayMarching: true,
+    minBounces: true, maxBounces: true, displayTransform: true, postShader: true, glslLibrary: true, defines: true, debugView: true,
+    onProgress: true, passes: true, onTile: true, exportEvery: true, onExport: true, region: true,
+});
+
 /** Samples and noise in blocks of blockSize × blockSize pixels, row by row from the lower left. Noise is Infinity until it is measured. */
 export interface BlockNoise {
     blockSize: number;
@@ -126,7 +132,8 @@ export interface Renderer {
     readonly renders: number;
     /**
      * Render to the end, then free everything that the GPU held for it. The finished picture stays on the canvas. This gives the
-     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it.
+     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it. After dispose(),
+     * the error has the name 'AbortError', which tells a render that was stopped on purpose from one that failed.
      */
     render(): Promise<RenderPasses>;
     /**
@@ -179,16 +186,62 @@ function resolveDefines({defines = {}, debugView}: RenderOptions): ShaderDefines
     return {...defines, [DEBUG_VIEWS[debugView]]: true};
 }
 
-/** Let the page react before the next step. Not every worker has animation frames, and a page in a hidden tab gets none, but timers go on. */
-const nextFrame = () => new Promise<void>(resolve => {
-    if (typeof requestAnimationFrame !== 'function') return void setTimeout(resolve);
-    const go = () => {
-        clearTimeout(timer);
-        cancelAnimationFrame(frame);
+/** Let the page handle what came in. Without a timer, because a hidden page delays those. */
+const nextTask = () => new Promise<void>(resolve => {
+    const {port1, port2} = new MessageChannel();
+    port1.onmessage = () => {
+        port1.close();
         resolve();
     };
-    const timer = setTimeout(go, 100), frame = requestAnimationFrame(go);
+    port2.postMessage(0);
 });
+
+/**
+ * A wait for the GPU to finish everything that it was sent. Reading a pixel only waits for the draws that made it, and on
+ * Metal a pixel of the canvas waits for none of the samples. So this clears a pixel of its own, which is last in line, and
+ * reads that one.
+ */
+function makeGPUWait(resources: GLResources) {
+    const {gl} = resources, target = resources.framebuffer(), storage = resources.renderbuffer(), pixel = new Uint8Array(4);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, storage);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 1, 1);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, storage);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return () => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    };
+}
+
+/**
+ * The wait between two steps of render(), which lets the page react. A page that is shown waits for its next frame. A hidden
+ * page gets no frames, and its timers run once a second at most, and later once a minute, which would all but stop the render.
+ * So there, the wait is for the GPU itself. That holds up the page for as long as the queued draws take, while nobody looks at it.
+ */
+function makePause(resources: GLResources) {
+    let waitForGPU: (() => void) | undefined;
+    return () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+            // Nothing can be made in a lost context. The next step reports that.
+            if (!resources.gl.isContextLost()) (waitForGPU ??= makeGPUWait(resources))();
+            return nextTask();
+        }
+        return new Promise<void>(resolve => {
+            // Not every worker has animation frames, and a frame can take long to come.
+            if (typeof requestAnimationFrame !== 'function') return void setTimeout(resolve);
+            const go = () => {
+                clearTimeout(timer);
+                cancelAnimationFrame(frame);
+                resolve();
+            };
+            const timer = setTimeout(go, 100), frame = requestAnimationFrame(go);
+        });
+    };
+}
 
 /**
  * Render a scene to a canvas. The picture has the size of the canvas, which has to stay the same until the render ends. With `region`
@@ -196,6 +249,8 @@ const nextFrame = () => new Promise<void>(resolve => {
  */
 export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Renderer {
     rejectOldNames(options, OLD_RENDERER);
+    rejectUnknownNames(options, OPTION_NAMES, '', 'createRenderer');
+    checkRayMarchingNames(options.rayMarching);
     const {
         maxSamples: samples = 1024, minSamples = 64, noiseThreshold = 1, tileSize = 512, progressive = true, region, stereo,
         minBounces, maxBounces, rayMarching, displayTransform, postShader, glslLibrary, onProgress, passes = [], onTile, exportEvery, onExport,
@@ -285,6 +340,8 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     // An export starts once the draws before it have finished. No others are queued until it's over.
     let exporting: 'no' | 'due' | 'busy' = 'no';
     let exportFailure: {error: unknown} | undefined;
+    // Ends the wait of render() for an export that takes its time.
+    let wake = () => {};
     let disposed = false;
     let rendering: Promise<RenderPasses> | undefined;
     // Whether render() has got to the end.
@@ -342,6 +399,7 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     function dispose() {
         if (disposed) return;
         disposed = true;
+        wake();
         try {
             if (!GL.isContextLost() && hasInitialSize()) view.finishPreview();
         } finally {
@@ -419,12 +477,16 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
 
     function runExport() {
         exporting = 'busy';
-        const finish = () => { exporting = 'no'; };
+        const finish = () => {
+            exporting = 'no';
+            wake();
+        };
         try {
             const result = onExport!(readPasses()) as PromiseLike<unknown> | undefined;
             if (typeof result?.then !== 'function') return finish();
             result.then(finish, error => {
                 exportFailure = {error};
+                wake();
                 // step() reports it, but nothing calls that after dispose().
                 if (disposed) throw error;
             });
@@ -475,10 +537,13 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     }
 
     async function renderToEnd() {
+        const pause = makePause(resources);
         try {
             while (!step()) {
-                await nextFrame();
-                if (disposed) throw Error('dispose() stopped the render');
+                // Nothing is drawn during an export, so there is no frame or draw to wait for.
+                await (exporting === 'busy' ? new Promise<void>(resolve => { wake = resolve; }) : pause());
+                // The name that the web gives to a task that was stopped on request, as fetch() does.
+                if (disposed) throw Object.assign(Error('dispose() stopped the render'), {name: 'AbortError'});
             }
             const passes = collect(resolveRegion('render', shown));
             rendered = true;

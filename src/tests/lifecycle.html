@@ -7,11 +7,12 @@
         import {createRenderer} from '../path-marcher.ts';
         import {CONTEXT_ATTRIBUTES} from '../ts/context.ts';
         import {attachToEngine} from '../attach-to-engine.ts';
-        import {testAdapterContext, testLifecycle} from './lifecycle.js';
+        import {testAdapterContext, testAdapterHidden, testLifecycle} from './lifecycle.js';
         const result = document.querySelector('#result');
         try {
             testAdapterContext(attachToEngine, CONTEXT_ATTRIBUTES);
-            result.textContent = await testLifecycle(createRenderer, CONTEXT_ATTRIBUTES);
+            const hidden = await testAdapterHidden(attachToEngine);
+            result.textContent = `${await testLifecycle(createRenderer, CONTEXT_ATTRIBUTES)} ${hidden}`;
             result.dataset.status = 'passed';
         } catch (error) {
             result.textContent = String(error);

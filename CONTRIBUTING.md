@@ -79,7 +79,8 @@ Mac's GPU, a few paths go another way, most likely because the two shaders round
 - `noiseThreshold: 0`, or no more `maxSamples` than `minSamples`, takes the plain path below.
 
 **Steps.** `render()` calls `step()` once a frame until the image is ready to capture, then releases everything. In a hidden
-tab, where the browser gives no frames, a timer keeps it going. A program with a loop of its own can call `step()` itself
+tab, where the browser gives no frames and slows timers down, it waits for the GPU itself between steps. For that it clears
+and reads a pixel of its own: on Metal, reading a pixel of the canvas returns at once, as does `gl.finish()`. A program with a loop of its own can call `step()` itself
 until it returns `true`, and has to dispose the renderer when it finishes, stops early or fails. If the canvas changes
 size, `step()` releases everything and throws, so create a new renderer.
 
@@ -113,7 +114,8 @@ slightly darker.
 version 1.x of [`@owmo/engine`](https://github.com/owmo-studio/engine). Start the engine with
 `renderMethod: 'offline'` and `samples: Infinity`, and give `maxSamples` to `attachToEngine`. The engine has a loop of its
 own and reads the passes in `engine.export` after the render, so the adapter uses `step()` instead of `render()`. It asks the
-engine to export once the last tile is ready.
+engine to export once the last tile is ready. The engine stops in a hidden tab unless it runs with `runWhenHidden: true`
+(1.3.1 or later). Its ticks then follow each other without a pause, so the adapter waits for the GPU after each step there.
 
 **Old names.** Settings and GLSL that were renamed give an error with the new name (`src/ts/old-names.ts`). Add an entry
 there when a name changes, because a setting that nobody reads would do nothing, without a word.

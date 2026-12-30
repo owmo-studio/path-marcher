@@ -41,9 +41,9 @@ const spreadBy = {rect: 70, tube: 60};
 /** GLSL lines for a material, and the same thing in a white that never loses light. */
 const materials = {
     metal: 'mat.metallic = 1.0; mat.albedo = vec3(0.95, 0.75, 0.4); mat.roughness = 0.25;',
-    'clear glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.6, 0.9, 0.75); mat.absorption = 1.5;',
+    'clear glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.67, 0.905, 0.779); mat.absorption = 1.5;',
     'frosted glass': 'mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.4;',
-    'milky glass': 'mat.transmission = 1.0; mat.ior = 1.4; mat.roughness = 0.05; mat.cloudiness = 4.0; mat.transmissionColor = vec3(0.9, 0.85, 0.75); mat.absorption = 0.3;',
+    'milky glass': 'mat.transmission = 1.0; mat.ior = 1.4; mat.roughness = 0.05; mat.cloudiness = 4.0; mat.transmissionColor = vec3(0.905, 0.861, 0.779); mat.absorption = 0.3;',
     dispersion: 'mat.transmission = 1.0; mat.ior = 1.6; mat.roughness = 0.0; mat.dispersion = 0.6;',
     wax: 'mat.subsurface = 1.0; mat.subsurfaceColor = vec3(0.92, 0.7, 0.45); mat.subsurfaceRadius = vec3(0.18, 0.09, 0.05); mat.ior = 1.4; mat.roughness = 0.4;',
     clearcoat: 'mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.05; mat.albedo = vec3(0.6, 0.06, 0.05); mat.ior = 1.5; mat.roughness = 0.6;',

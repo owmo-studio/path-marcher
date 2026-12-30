@@ -251,13 +251,13 @@ mat.roughness = 0.4;`],
 mat.transmission = 1.0;
 mat.ior = 1.5;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.12, 0.62, 0.22);
+mat.transmissionColor = vec3(0.415, 0.684, 0.458);
 mat.absorption = 1.3;`],
         ['seaGlass', 'Sea glass', `
 mat.transmission = 1.0;
 mat.ior = 1.5;
 mat.roughness = 0.55;
-mat.transmissionColor = vec3(0.35, 0.85, 0.75);
+mat.transmissionColor = vec3(0.522, 0.861, 0.779);
 mat.absorption = 0.7;
 mat.cloudiness = 0.8;`],
         ['opal', 'Milk glass', `
@@ -270,21 +270,21 @@ float cracks = smoothstep(0.1, 0.5, layers(hit.point * 2.0));
 mat.transmission = 1.0;
 mat.ior = 1.31;
 mat.roughness = 0.35 * cracks;
-mat.transmissionColor = vec3(0.7, 0.9, 1.0);
+mat.transmissionColor = vec3(0.741, 0.905, 1.0);
 mat.absorption = 0.5;
 mat.cloudiness = 0.5;`, layers],
         ['honey', 'Honey', `
 mat.transmission = 1.0;
 mat.ior = 1.49;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.97, 0.66, 0.1);
+mat.transmissionColor = vec3(0.97, 0.712, 0.407);
 mat.absorption = 1.3;
 mat.cloudiness = 0.4;`],
         ['ruby', 'Ruby', `
 mat.transmission = 1.0;
 mat.ior = 1.77;
 mat.roughness = 0.0;
-mat.transmissionColor = vec3(0.85, 0.02, 0.06);
+mat.transmissionColor = vec3(0.861, 0.375, 0.391);
 mat.absorption = 1.4;`],
         ['crystal', 'Lead crystal', `
 mat.transmission = 1.0;

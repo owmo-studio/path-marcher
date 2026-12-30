@@ -49,7 +49,7 @@ Material getMaterial(Hit hit) {
     else if (id < 4.5) { mat.transmission = 1.0; mat.ior = 1.45; mat.roughness = 0.45; }
     else if (id < 5.5) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; }
     else if (id < 6.5) { mat.transmission = 1.0; mat.ior = 1.4; mat.roughness = 0.05; mat.cloudiness = 8.0; }
-    else if (id < 7.5) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.1, 0.6, 0.35); mat.absorption = 6.0; }
+    else if (id < 7.5) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.407, 0.67, 0.522); mat.absorption = 6.0; }
     else if (id < 8.5) { mat.metallic = 1.0; mat.albedo = vec3(0.95, 0.54, 0.4); mat.roughness = 0.2; }
     else { mat.albedo = vec3(0.02); mat.ior = 1.5; mat.roughness = 0.5; mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.02; }
     return mat;
@@ -106,7 +106,7 @@ Material getMaterial(Hit hit) {
     else if (id < 4.5) { mat.metallic = 1.0; mat.albedo = vec3(0.62, 0.6, 0.57); mat.roughness = 0.35; mat.anisotropy = 0.85; mat.tangent = vec3(-hit.point.z - 0.9, 0.0, hit.point.x + 0.35); }
     else if (id < 5.5) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; }
     else if (id < 6.5) { mat.metallic = 1.0; mat.albedo = vec3(0.96, 0.79, 0.34); mat.roughness = 0.08; }
-    else { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.2; mat.transmissionColor = vec3(0.3, 0.6, 0.9); mat.absorption = 3.0; }
+    else { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.2; mat.transmissionColor = vec3(0.497, 0.67, 0.905); mat.absorption = 3.0; }
     return mat;
 }`,
     environment: 'vec3 environment(vec3 direction) { return vec3(0.05, 0.045, 0.05) * (0.5 + 0.5 * direction.y); }',
@@ -160,12 +160,12 @@ Material getMaterial(Hit hit) {
     mat.transmission = 1.0; mat.ior = 1.6; mat.roughness = 0.0;
     if (kind == 0) { mat.ior = 2.0; mat.dispersion = 0.6; }                                                          // clear
     if (kind == 1) { mat.cloudiness = 12.0; mat.ior = 1.4; mat.roughness = 0.1; } // milky
-    if (kind == 2) { mat.transmissionColor = vec3(0.8, 0.05, 0.1); mat.absorption = 3.0; mat.dispersion = 0.8; }     // tinted, splits
+    if (kind == 2) { mat.transmissionColor = vec3(0.819, 0.387, 0.407); mat.absorption = 3.0; mat.dispersion = 0.8; }     // tinted, splits
     if (kind == 3) { mat.roughness = 0.3; mat.dispersion = 1.0; }                                                    // frosted, splits
-    if (kind == 4) { mat.ior = 2.0; mat.dispersion = 0.6; mat.roughness = 0.15; mat.transmissionColor = vec3(0.7, 0.85, 0.99); mat.absorption = 1.0; }
+    if (kind == 4) { mat.ior = 2.0; mat.dispersion = 0.6; mat.roughness = 0.15; mat.transmissionColor = vec3(0.741, 0.861, 0.99); mat.absorption = 1.0; }
     if (kind == 5) { mat.cloudiness = 3.0; mat.dispersion = 0.8; }                                                   // cloudy, splits
-    if (kind == 6) { mat.transmissionColor = vec3(0.1, 0.7, 0.4); mat.absorption = 4.0; mat.dispersion = 0.5; }
-    if (kind == 7) { mat.cloudiness = 1.0; mat.roughness = 0.3; mat.transmissionColor = vec3(0.95, 0.8, 0.5); mat.absorption = 1.0; mat.dispersion = 0.6; }
+    if (kind == 6) { mat.transmissionColor = vec3(0.407, 0.741, 0.549); mat.absorption = 4.0; mat.dispersion = 0.5; }
+    if (kind == 7) { mat.cloudiness = 1.0; mat.roughness = 0.3; mat.transmissionColor = vec3(0.951, 0.819, 0.607); mat.absorption = 1.0; mat.dispersion = 0.6; }
     if (kind == 8) { mat.ior = 1.33; mat.dispersion = 0.4; }
     if (kind == 9) { mat.transmission = 0.6; mat.albedo = vec3(0.2, 0.3, 0.8); mat.dispersion = 0.6; }               // half painted
     return mat;
@@ -215,7 +215,7 @@ Material getMaterial(Hit hit) {
     int kind = int(hit.matID.y + 0.5);
     mat.ior = 1.5; mat.roughness = 0.2;
     if (kind == 0) { mat.metallic = 1.0; mat.albedo = vec3(0.96, 0.79, 0.34); }
-    if (kind == 1) { mat.transmission = 1.0; mat.roughness = 0.0; mat.transmissionColor = vec3(0.5, 0.85, 0.75); mat.absorption = 1.5; }
+    if (kind == 1) { mat.transmission = 1.0; mat.roughness = 0.0; mat.transmissionColor = vec3(0.607, 0.861, 0.779); mat.absorption = 1.5; }
     if (kind == 2) { mat.subsurface = 1.0; mat.subsurfaceColor = vec3(0.9, 0.5, 0.35); mat.subsurfaceRadius = vec3(0.12, 0.06, 0.03); mat.roughness = 0.4; }
     if (kind == 3) { mat.albedo = vec3(0.5, 0.03, 0.04); mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.03; mat.roughness = 0.6; }
     if (kind == 4) { mat.transmission = 1.0; mat.roughness = 0.35; }
@@ -286,7 +286,7 @@ Material getMaterial(Hit hit) {
     if (hit.matID.x < 1.5) { mat.albedo = vec3(0.14); mat.ior = 1.5; mat.roughness = 0.12; return mat; }
     int kind = int(hit.matID.y + 0.5);
     if (kind == 0) { mat.albedo = vec3(0.72, 0.68, 0.6) * (0.85 + 0.15 * snoise(hit.point * 6.0)); mat.ior = 1.5; mat.roughness = 0.5; }
-    if (kind == 1) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.4, 0.8, 0.7); mat.absorption = 0.7; }
+    if (kind == 1) { mat.transmission = 1.0; mat.ior = 1.5; mat.roughness = 0.0; mat.transmissionColor = vec3(0.549, 0.819, 0.741); mat.absorption = 0.7; }
     if (kind == 2) { mat.subsurface = 1.0; mat.subsurfaceColor = vec3(0.95, 0.75, 0.5); mat.subsurfaceRadius = vec3(0.2, 0.1, 0.05); mat.ior = 1.44; mat.roughness = 0.35; }
     return mat;
 }`,
@@ -441,7 +441,7 @@ Material getMaterial(Hit hit) {
     if (kind == 15) { mat.transmission = 1.0; mat.ior = 4.0; }
     if (kind == 16) { mat.transmission = 1.0; mat.ior = 1.5; mat.dispersion = 2.0; }
     if (kind == 17) { mat.transmission = 1.0; mat.ior = 1.4; mat.cloudiness = 60.0 / SIZE; }
-    if (kind == 18) { mat.transmission = 1.0; mat.transmissionColor = vec3(0.0); mat.absorption = 20.0 / SIZE; }
+    if (kind == 18) { mat.transmission = 1.0; mat.transmissionColor = vec3(0.368); mat.absorption = 20.0 / SIZE; }
     if (kind == 19) { mat.transmission = 0.5; mat.metallic = 0.5; mat.albedo = vec3(0.9, 0.6, 0.3); mat.roughness = 0.2; mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.0; }
     if (kind == 20) { mat.subsurface = 0.5; mat.subsurfaceColor = vec3(0.9, 0.3, 0.2); mat.subsurfaceRadius = vec3(0.001) * SIZE; mat.roughness = 0.0; }
     return mat;

@@ -5,7 +5,7 @@ export async function testPresentation(gl: WebGL2RenderingContext) {
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
     const tileSize = 13;
     const scene = {
-        map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
+        map: 'SDF map(vec3 p) { return SDF(float(MAX_DISTANCE), vec3(0)); }',
         environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0); }',
     };
 

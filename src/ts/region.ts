@@ -1,3 +1,4 @@
+import {rejectUnknownNames, settingNames} from './old-names.js';
 import type {RenderSize} from './render-buckets.js';
 import type {PassRegion} from './render-passes.js';
 
@@ -8,8 +9,12 @@ export interface RenderRegion extends PassRegion {
     fullHeight: number;
 }
 
+const NAMES = settingNames<RenderRegion>({x: true, y: true, width: true, height: true, fullWidth: true, fullHeight: true});
+
 /** Stop at a region that doesn't fit into its picture. */
-export function checkRegion({x, y, width, height, fullWidth, fullHeight}: RenderRegion) {
+export function checkRegion(region: RenderRegion) {
+    rejectUnknownNames(region, NAMES, 'region.');
+    const {x, y, width, height, fullWidth, fullHeight} = region;
     if (![x, y, width, height, fullWidth, fullHeight].every(Number.isSafeInteger) || x < 0 || y < 0 || width < 1 || height < 1 || x + width > fullWidth || y + height > fullHeight) {
         throw Error(`region: ${width} × ${height} pixels at ${x}, ${y} don't fit in a picture of ${fullWidth} × ${fullHeight}. All six need whole numbers`);
     }

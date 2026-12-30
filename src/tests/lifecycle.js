@@ -77,6 +77,47 @@ export function testAdapterContext(attachToEngine, attributes) {
     }
 }
 
+// With runWhenHidden, the engine lets the ticks of a hidden page follow each other without a pause. The adapter then has to wait
+// for the GPU, or the page asks a hundred thousand times a second whether a draw has finished.
+export async function testAdapterHidden(attachToEngine) {
+    const canvas = Object.assign(document.createElement('canvas'), {width: 48, height: 48});
+    let entity, finished = false, reports = 0, ticks = 0;
+    attachToEngine({
+        canvas,
+        config: {renderMethod: 'offline', samples: Infinity},
+        entityManager: {register(registered) { entity = registered; }},
+        inputsHandler: {bind() {}},
+        finishAndExport() { finished = true; },
+        shutdown() {},
+    }, () => ({}), {maxSamples: 64, onProgress() { reports++; }});
+    const nextTask = () => new Promise(resolve => {
+        const {port1, port2} = new MessageChannel();
+        port1.onmessage = () => { port1.close(); resolve(); };
+        port2.postMessage(0);
+    });
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
+    // The adapter waits on a pixel of its own, and frees it when the engine shuts down.
+    const own = {made: 0, freed: 0};
+    try {
+        entity.start();
+        const gl = canvas.getContext('webgl2');
+        gl.createRenderbuffer = () => (own.made++, WebGL2RenderingContext.prototype.createRenderbuffer.call(gl));
+        gl.deleteRenderbuffer = buffer => (own.freed++, WebGL2RenderingContext.prototype.deleteRenderbuffer.call(gl, buffer));
+        while (!finished) {
+            if (++ticks > 100000) throw Error(`A hidden page had ${ticks} ticks for ${reports} reports of progress, so it doesn't wait for the GPU`);
+            entity.execute();
+            await nextTask();
+        }
+    } finally {
+        delete document.visibilityState;
+        entity.destroy();
+    }
+    if (document.visibilityState !== 'visible') throw Error('The test left the page hidden');
+    if (own.made !== 1 || own.freed !== 1) throw Error(`The adapter made ${own.made} pixels of its own to wait on, and freed ${own.freed}`);
+    if (ticks > 20 * (reports + 1)) throw Error(`A hidden page had ${ticks} ticks for ${reports} reports of progress, so it doesn't wait for the GPU`);
+    return `A hidden page takes ${ticks} ticks for ${reports} reports of progress.`;
+}
+
 export async function testLifecycle(createRenderer, attributes) {
     const canvas = document.createElement('canvas');
     canvas.width = 17;
@@ -89,7 +130,7 @@ export async function testLifecycle(createRenderer, attributes) {
     const options = {
         maxSamples: 3, tileSize: 8,
         scene: {
-            map: 'SDF map(vec3 p) { return SDF(float(MAX_DIST), vec3(0)); }',
+            map: 'SDF map(vec3 p) { return SDF(float(MAX_DISTANCE), vec3(0)); }',
             environment: 'vec3 environment(vec3 d) { return vec3(0.25, 1.0, 4.0); }',
         },
     };

@@ -1,6 +1,6 @@
 import { type Bounces } from './bounces.js';
 import { type StereoSettings } from './stereo.js';
-import type { RayMarching } from './ray-marching.js';
+import { type RayMarching } from './ray-marching.js';
 import { type RenderRegion } from './region.js';
 import { type PassName, type PassRegion, type RenderPasses } from './render-passes.js';
 import { type Scene } from './scene.js';
@@ -107,7 +107,8 @@ export interface Renderer {
     readonly renders: number;
     /**
      * Render to the end, then free everything that the GPU held for it. The finished picture stays on the canvas. This gives the
-     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it.
+     * passes that `passes` lists, unless onTile takes them. It rejects if the render fails or dispose() stops it. After dispose(),
+     * the error has the name 'AbortError', which tells a render that was stopped on purpose from one that failed.
      */
     render(): Promise<RenderPasses>;
     /**

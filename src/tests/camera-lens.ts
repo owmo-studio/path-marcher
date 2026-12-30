@@ -44,6 +44,17 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
     }
     if (slopeError > 1e-5) throw Error(`Pinhole slope differs from sensorHeight / focalLength by ${slopeError}`);
 
+    // A camera that looks straight up or down shows the picture the same way round as one that tilts there from the front.
+    const turns = [-1, 1].map(side => {
+        const [straight, tilted] = [0, 1e-4].map(z => readRays(gl, {...pinhole, position: [0, -10 * side, z]}, 'vec4 result = vec4(rayDirection, 0.0);', size));
+        const apart = straight.reduce((most, value, i) => Math.max(most, Math.abs(value - tilted[i])), 0);
+        if (!(apart < 1e-4)) throw Error(`A camera straight ${side < 0 ? 'down' : 'up'} is turned against one that tilts there: rays differ by ${apart}`);
+        // x goes to the right in both.
+        const right = straight[4 * (size * size / 2 + size - 1)] - straight[4 * size * size / 2];
+        if (!(right > 0.5)) throw Error(`A camera straight ${side < 0 ? 'down' : 'up'} has x to the ${right < 0 ? 'left' : 'side'}`);
+        return apart;
+    });
+
     // 50 mm at f/2 has a 12.5 mm pupil radius. With centimetre scene units that is 1.25 units.
     const lens: Camera = {position: [0, 0, 10], lookAt: [0, 0, 0], focalLength: 50, sensorHeight: 24, fStop: 2, sceneUnit: 0.01};
     const radius = 1.25;
@@ -107,5 +118,5 @@ export function testCameraLens(gl: WebGL2RenderingContext, size = 32) {
         if (!message.includes('focusAt')) throw Error(`focusAt ${focusAt} is not in front of the camera, but gave ${message || 'no error'}`);
     }
 
-    return `The focal plane is flat to ${focusError.toExponential(1)} units, and to ${asideError.toExponential(1)} at focusAt. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}), and 256 samples of one pixel cover ${cells.size} of 256 cells.`;
+    return `The focal plane is flat to ${focusError.toExponential(1)} units, and to ${asideError.toExponential(1)} at focusAt. Pinhole slopes match sensorHeight / focalLength; ${count} lens samples fill a ${radius}-unit hexagon (mean r² ${meanSquare.toFixed(3)} R², expected ${(5 / 12).toFixed(3)}), and 256 samples of one pixel cover ${cells.size} of 256 cells. Cameras straight down and up match tilted ones to ${Math.max(...turns).toExponential(1)}.`;
 }
