@@ -20,7 +20,6 @@
         <ul>
             <li><a href="how-it-works.html">How it works</a></li>
             <li><a href="first-scene.html">Your first scene</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Build a scene</p>
         <ul>
@@ -59,6 +58,11 @@
         <ul>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -116,7 +120,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   <i>// tower_qs11
     <p>A quilt holds every view in a grid. The first is at the lower left and seen from the far left, and the last is at the upper right.</p>
     <figure><img src="assets/img/stereo-quilt.webp" alt="Eight by six small views of a tower with colored blocks around it. The viewpoint moves a little to the right from each to the next." width="1680" height="1680" loading="lazy"></figure>
     <div class="code"><pre>const stereo = {layout: 'quilt', display: 'portrait'};</pre></div>
-    <p>The file’s name ends with its grid, such as <code>_qs8x6a0.75</code>, which Looking Glass software reads. A Go with firmware 1.1.0 or later also <a href="https://lfdocs.lookingglassfactory.com/getting-started/looking-glass-go/advanced-playlist-creation.md">plays such files from its own storage</a>. For another display, set <code>columns</code>, <code>rows</code>, <code>width</code>, <code>height</code> and <code>aspect</code> yourself.</p>
+    <p>The file’s name ends with its grid, such as <code>_qs8x6a0.75</code>, which Looking Glass software reads. A Go with firmware 1.1.0 or later also <a href="https://lfdocs.lookingglassfactory.com/getting-started/looking-glass-go/advanced-playlist-creation">plays such files from its own storage</a>. For another display, set <code>columns</code>, <code>rows</code>, <code>width</code>, <code>height</code> and <code>aspect</code> yourself.</p>
     <p>Keep the subject near <code>lookAt</code>, where the display is sharpest. The viewpoints cover 35 degrees, <a href="https://lfdocs.lookingglassfactory.com/keyconcepts/camera">as Looking Glass suggests</a>. <code>viewCone</code> changes that.</p>
 </section>
 

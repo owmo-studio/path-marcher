@@ -20,7 +20,6 @@
         <ul>
             <li><a href="how-it-works.html">How it works</a></li>
             <li><a href="first-scene.html">Your first scene</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Build a scene</p>
         <ul>
@@ -59,6 +58,11 @@
         <ul>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -124,7 +128,7 @@ await createRenderer(canvas, {scene, region}).render();</pre></div>
 
 <section id="region-url">
     <h2>Choose the region in the URL</h2>
-    <p>With a URL parameter, the same page can render any region or the whole image:</p>
+    <p>With a <a href="url-parameters.html#own">URL parameter</a>, the same page can render any region or the whole image:</p>
     <div class="code"><pre>const image = {width: 16000, height: 16000};
 const number = new URLSearchParams(location.search).get('region');
 const region = number ? listRegions(image, 2, 2)[number - 1] : undefined;

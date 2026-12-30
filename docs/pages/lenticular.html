@@ -56,15 +56,23 @@ const file = await createStereoFile(canvas, stereo, 'print');   // a PNG that op
     <p>Without <code>opticalPitch</code>, it is estimated from the mechanical pitch, the viewing distance and the viewing angle of the sheet. Without a <code>viewingAngle</code>, that assumes 50 degrees. Most sheets have 30 to 55, which changes the estimate very little: a 50 LPI sheet seen from 24 inches has an optical pitch of 49.96 at 54 degrees and 49.94 at 41. A pitch test replaces the estimate with a measured number.</p>
 </section>
 
-<section id="test">
-    <h2>Pitch test</h2>
-    <p>Sheets and printers are never exactly the size they claim. On an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens.</p>
-    <ol>
-        <li>Print a page with strips at slightly different pitches, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
-        <li>Lay the sheet on it, and look with one eye from the viewing distance.</li>
-        <li>The number of the band that changes all at once is your <code>opticalPitch</code>.</li>
-    </ol>
-    <p>It covers the sheet, the printer and the viewing distance together. If one of them changes, test again. Don’t enter it as <code>mechanicalPitch</code>, or the viewing distance counts twice.</p>
+<section class="split" id="test">
+    <div>
+        <h2>Pitch test</h2>
+        <p>Sheets and printers are never exactly the size they claim. On an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens. A pitch test measures the error.</p>
+        <ol>
+            <li>Download the page for your sheet: <a href="assets/pitch-tests/pitch-test-20-lpi.pdf" download>20</a>, <a href="assets/pitch-tests/pitch-test-30-lpi.pdf" download>30</a>, <a href="assets/pitch-tests/pitch-test-40-lpi.pdf" download>40</a>, <a href="assets/pitch-tests/pitch-test-50-lpi.pdf" download>50</a>, <a href="assets/pitch-tests/pitch-test-60-lpi.pdf" download>60</a>, <a href="assets/pitch-tests/pitch-test-75-lpi.pdf" download>75</a> or <a href="assets/pitch-tests/pitch-test-100-lpi.pdf" download>100 LPI</a>.</li>
+            <li>Print it at 100%, on the paper and with the settings of the final print. The line at the bottom should then be 6 inches long. Feed the paper in the same direction as for the final print, because printers can be less exact along the paper than across it.</li>
+            <li>Lay the sheet on the rows with the ridges up, so that they run up and down.</li>
+            <li>Close one eye and look from the viewing distance. Turn the sheet until the stripes that you see are upright, then move your head slowly from side to side.</li>
+            <li>Find the row that turns dark or light all at once. If several do, take the middle one. Its number is your <code>opticalPitch</code>.</li>
+        </ol>
+        <p>The result covers the sheet, the printer and the viewing distance together. If one of them changes, test again. Don’t enter it as <code>mechanicalPitch</code>, or the viewing distance counts twice.</p>
+    </div>
+    <figure class="pitch">
+        <svg viewBox="-90 0 730 817" role="img" aria-label="41 rows of dark and light stripes. The stripes get wider toward one row just above the middle, which is dark from side to side."><text x="-14" y="14">49.40</text><text x="-14" y="214">49.70</text><text x="-14" y="414">50.00</text><text x="-14" y="614">50.30</text><text x="-14" y="814">50.60</text><path d="M0 0h8v17h-8zM97 0h89v17h-89zM275 0h89v17h-89zM454 0h89v17h-89zM632 0h8v17h-8zM84 20h94v17h-94zM273 20h94v17h-94zM462 20h94v17h-94zM70 40h100v17h-100zM270 40h100v17h-100zM470 40h100v17h-100zM54 60h106v17h-106zM267 60h106v17h-106zM480 60h106v17h-106zM36 80h114v17h-114zM263 80h114v17h-114zM490 80h114v17h-114zM15 100h122v17h-122zM259 100h122v17h-122zM503 100h122v17h-122zM0 120h123v17h-123zM254 120h132v17h-132zM517 120h123v17h-123zM0 140h106v17h-106zM249 140h143v17h-143zM534 140h106v17h-106zM0 160h86v17h-86zM242 160h156v17h-156zM554 160h86v17h-86zM0 180h61v17h-61zM234 180h172v17h-172zM579 180h61v17h-61zM0 200h32v17h-32zM224 200h192v17h-192zM608 200h32v17h-32zM211 220h217v17h-217zM195 240h250v17h-250zM173 260h294v17h-294zM141 280h357v17h-357zM93 300h455v17h-455zM7 320h625v17h-625zM0 340h640v17h-640zM0 360h640v17h-640zM0 380h640v17h-640zM0 400h640v17h-640zM0 420h640v17h-640zM70 440h500v17h-500zM128 460h385v17h-385zM164 480h313v17h-313zM188 500h263v17h-263zM206 520h227v17h-227zM0 540h20v17h-20zM220 540h200v17h-200zM620 540h20v17h-20zM0 560h52v17h-52zM231 560h179v17h-179zM588 560h52v17h-52zM0 580h78v17h-78zM239 580h161v17h-161zM562 580h78v17h-78zM0 600h99v17h-99zM246 600h147v17h-147zM541 600h99v17h-99zM0 620h117v17h-117zM252 620h135v17h-135zM523 620h117v17h-117zM7 640h125v17h-125zM257 640h125v17h-125zM508 640h125v17h-125zM29 660h116v17h-116zM262 660h116v17h-116zM494 660h116v17h-116zM48 680h109v17h-109zM266 680h109v17h-109zM483 680h109v17h-109zM65 700h102v17h-102zM269 700h102v17h-102zM473 700h102v17h-102zM80 720h96v17h-96zM272 720h96v17h-96zM464 720h96v17h-96zM0 740h2v17h-2zM93 740h91v17h-91zM275 740h91v17h-91zM456 740h91v17h-91zM638 740h2v17h-2zM0 760h18v17h-18zM104 760h86v17h-86zM277 760h86v17h-86zM449 760h86v17h-86zM622 760h18v17h-18zM0 780h33v17h-33zM115 780h82v17h-82zM279 780h82v17h-82zM443 780h82v17h-82zM607 780h33v17h-33zM0 800h47v17h-47zM125 800h78v17h-78zM281 800h78v17h-78zM437 800h78v17h-78zM593 800h47v17h-47z"/></svg>
+        <figcaption>The page for 50 LPI as seen through a sheet from 24 inches. The row for 49.97 is the same from side to side. The further a row is from it, the more stripes it has.</figcaption>
+    </figure>
 </section>
 
 <section id="depth">

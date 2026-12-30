@@ -35,6 +35,11 @@ nav.site a:hover { text-decoration: underline; }
 nav.site li a[aria-current] { font-weight: 700; }
 nav.site li a[aria-current]::before { content: ''; position: absolute; left: 0; top: .52rem; width: .375rem; height: .375rem; background: var(--orange); }
 nav.site .menu { display: none; }
+@media (max-height: 960px) {
+    nav.site { padding-top: 1.5rem; }
+    nav.site .name { margin-bottom: .75rem; }
+    nav.site .label { margin-top: .625rem; }
+}
 main { padding: 2.5rem 3rem 6rem 2rem; min-width: 0; }
 section { margin-top: clamp(4rem, 8vw, 6.5rem); }
 footer { margin-top: 6rem; display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
@@ -116,6 +121,9 @@ figcaption { font-size: .9375rem; line-height: 1.45; color: var(--graphite); max
 .regions svg { display: block; width: 100%; height: auto; }
 .regions circle { fill: var(--paper); }
 .regions text { font: 700 34px/1 var(--sans); text-anchor: middle; fill: var(--ink); }
+.pitch svg { display: block; width: 100%; max-width: 32rem; height: auto; margin-bottom: .75rem; }
+.pitch path { fill: var(--ink); }
+.pitch text { font: 20px/1 var(--mono); text-anchor: end; fill: var(--graphite); }
 .drawing svg { display: block; width: 100%; height: auto; background: var(--paper); touch-action: pan-y; }
 .drawing .status { margin: .375rem 0 0; font: .875rem/1.45 var(--mono); max-width: none; min-height: 1.45em; }
 .drawing .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding-top: .875rem; }

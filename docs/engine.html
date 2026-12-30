@@ -20,7 +20,6 @@
         <ul>
             <li><a href="how-it-works.html">How it works</a></li>
             <li><a href="first-scene.html">Your first scene</a></li>
-            <li><a href="engine.html" aria-current="page">@owmo/engine</a></li>
         </ul>
         <p class="label">Build a scene</p>
         <ul>
@@ -59,6 +58,11 @@
         <ul>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html" aria-current="page">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -237,13 +241,13 @@ attachToEngine(engine, createScene, {defines});</pre></div>
     <p>Then use the names in <code>map</code>:</p>
     <div class="code"><pre>vec3 center = vec3(BOX_X, BOX_HEIGHT, 0.5);
 SDF box = SDF(sdBox(p - center, vec3(0.6, BOX_HEIGHT, 0.6)), vec3(2.0));</pre></div>
-    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the URL:</p>
+    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the <a href="url-parameters.html">URL</a>:</p>
     <div class="code"><pre>http://localhost:5173/?config={"seed":"002"}</pre></div>
 </section>
 
 <section id="frames">
     <h2>Animation frames</h2>
-    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the URL. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
+    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the <a href="url-parameters.html#image">URL</a>. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
     <div class="code"><pre>const {frame, framerate} = engine.config;
 const defines = {TIME: `float(${frame / framerate})`};</pre></div>
     <div class="code"><pre>http://localhost:5173/?config={"frame":12}</pre></div>
@@ -263,8 +267,8 @@ engine.export = async () =&gt; {
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="first-scene.html"><span class="label">Previous</span>Your first scene</a>
-    <a class="next" href="shapes.html"><span class="label">Next</span>Shapes</a>
+    <a class="previous" href="glsl-helpers.html"><span class="label">Previous</span>GLSL</a>
+    <a class="next" href="url-parameters.html"><span class="label">Next</span>URL parameters</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

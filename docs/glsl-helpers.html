@@ -20,7 +20,6 @@
         <ul>
             <li><a href="how-it-works.html">How it works</a></li>
             <li><a href="first-scene.html">Your first scene</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Build a scene</p>
         <ul>
@@ -59,6 +58,11 @@
         <ul>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html" aria-current="page">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -200,7 +204,7 @@ const renderer = createRenderer(canvas, {scene, glslLibrary: palette});</pre></d
             <tr><td><code>pMod2</code>, <code>pModMirror2</code>, <code>fOpUnionStairs</code>, <code>vmax</code>, <code>vmin</code></td><td><a href="https://mercury.sexy/hg_sdf/">hg_sdf</a> by Mercury. <code>opUnionStairs</code> is based on <code>fOpUnionStairs</code>.</td></tr>
             <tr><td><code>sdSphere</code>, <code>sdBox</code>, <code>sdCappedCylinder</code>, <code>sdPlane</code>, <code>udQuad</code></td><td><a href="https://iquilezles.org/articles/distfunctions/">Distance functions</a> by Inigo Quilez.</td></tr>
             <tr><td><code>opUnionSmooth</code>, <code>opIntersectionSmooth</code></td><td>Based on the <a href="https://iquilezles.org/articles/smin/">smooth minimum</a> by Inigo Quilez.</td></tr>
-            <tr><td><code>snoise</code></td><td><a href="https://github.com/ashima/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>
+            <tr><td><code>snoise</code></td><td><a href="https://github.com/stegu/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>
         </tbody>
     </table></div>
     <p>Copyright notices and licenses are in <a href="https://github.com/owmo-studio/path-marcher/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>.</p>
@@ -208,6 +212,7 @@ const renderer = createRenderer(canvas, {scene, glslLibrary: palette});</pre></d
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="settings.html"><span class="label">Previous</span>Settings</a>
+    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

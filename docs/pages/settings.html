@@ -10,8 +10,18 @@ description: All settings and defaults for the renderer, scene, textures, camera
 
 <section id="renderer">
     <h2>Renderer</h2>
-    <js>const renderer = createRenderer(canvas, {scene, maxSamples: 256});
-await renderer.render();</js>
+    <js>
+import {createRenderer} from '@owmo/path-marcher';
+
+canvas.width = 1080;
+canvas.height = 720;
+const renderer = createRenderer(canvas, {
+    scene,
+    maxSamples: 2048,
+    noiseThreshold: 0.5,   // cleaner than the default of 1
+});
+await renderer.render();
+</js>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -28,6 +38,28 @@ await renderer.render();</js>
 
 <section id="scene">
     <h2>Scene</h2>
+    <js>
+const scene = {
+    map: `
+SDF map(vec3 p) {
+    SDF floor = SDF(p.y, vec3(0.0));
+    SDF ball = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
+    return opUnion(floor, ball);
+}`,
+    getMaterial: `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    if (hit.matID.x == 1.0) mat.albedo = vec3(0.6, 0.12, 0.05);
+    return mat;
+}`,
+    environment: `
+vec3 environment(vec3 direction) {
+    return vec3(0.4, 0.5, 0.65);
+}`,
+    camera: {position: [0, 2, 6], lookAt: [0, 1, 0]},
+    lights: [{type: 'sphere', position: [3, 5, 3], radius: 0.6, emission: [30, 28, 24]}],
+};
+</js>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
         <tbody>
@@ -44,6 +76,23 @@ await renderer.render();</js>
 
 <section id="textures">
     <h2>Textures</h2>
+    <js>
+import {loadTexture} from '@owmo/path-marcher/load-textures';
+
+const paint = await loadTexture('paint.png', {srgb: true, wrap: 'repeat'});
+const checks = {   // four texels without a file
+    data: new Uint8Array([255, 0, 0, 255]),
+    width: 2, height: 2, format: 'r8', filter: 'nearest', wrap: 'repeat',
+};
+const getMaterial = `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    mat.albedo = texture(paint, hit.point.xz).rgb;
+    mat.roughness = 0.2 + 0.6 * texture(checks, hit.point.xz).r;
+    return mat;
+}`;
+const scene = {map, getMaterial, textures: {paint, checks}};
+</js>
     <p>Images and data that the GLSL functions can read. See <a href="textures.html">Textures</a> for examples.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
@@ -61,6 +110,20 @@ await renderer.render();</js>
 
 <section id="camera">
     <h2>Camera</h2>
+    <js>
+const camera = {
+    position: [0, 1.5, 6],
+    lookAt: [0, 1, 0],
+    focalLength: 50,
+    fStop: 2.8,
+    focusAt: [0, 1, 1],   // the front of a ball with a radius of 1
+};
+const fromAbove = {
+    position: [5, 5, 5],
+    lookAt: [0, 1, 0],
+    orthoScale: 4,        // an orthographic view, 4 units high
+};
+</js>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -78,6 +141,15 @@ await renderer.render();</js>
 
 <section id="lights">
     <h2>Lights</h2>
+    <js>
+const lights = [
+    {type: 'sphere', position: [-3, 3, 2], radius: 0.4, emission: [20, 18, 15]},
+    {type: 'rect', position: [3, 3, 2], lookAt: [0, 1, 0], width: 1.5, height: 1, emission: [12, 12, 12]},
+    {type: 'tube', from: [-1, 3, -1], to: [1, 3, -1], radius: 0.05, emission: [40, 15, 30]},
+    {type: 'spot', position: [0, 6, 0], radius: 0.2, lookAt: [0, 0, 0], spread: 40, emission: [200, 190, 170]},
+    {type: 'sun', direction: [1, 2, 1], angle: 2, emission: [900, 800, 650]},
+];
+</js>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Type</th><th scope="col">Settings</th></tr></thead>
         <tbody>
@@ -89,6 +161,16 @@ await renderer.render();</js>
         </tbody>
     </table></div>
     <h3>Settings for all lights</h3>
+    <js>
+const softbox = {
+    type: 'rect', position: [3, 3, 2], lookAt: [0, 1, 0], width: 1.5, height: 1,
+    emission: [12, 12, 12],
+    feather: 0.5,    // fades toward the edge
+    rounded: 0.3,    // rounds the corners
+    spread: 90,      // a narrower beam
+    visible: true,   // also shows in the image
+};
+</js>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -103,6 +185,15 @@ await renderer.render();</js>
 
 <section id="fog">
     <h2>Fog</h2>
+    <js>
+const fog = {
+    density: 0.2,        // light travels 5 units on average
+    falloff: 0.5,        // half as fast as usual with height
+    forward: 0.8,        // like real fog
+    maxScatters: 4,
+};
+const scene = {map, lights, fog};
+</js>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -118,6 +209,21 @@ await renderer.render();</js>
 
 <section id="materials">
     <h2>Materials</h2>
+    <glsl>
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    if (hit.matID.x == 1.0) {   // red paint under a clear layer
+        mat.albedo = vec3(0.45, 0.03, 0.02);
+        mat.roughness = 0.4;
+        mat.clearcoat = 1.0;
+    } else {                    // green glass
+        mat.transmission = 1.0;
+        mat.transmissionColor = vec3(0.4, 0.8, 0.5);
+        mat.roughness = 0.0;
+    }
+    return mat;
+}
+</glsl>
     <p><code>newMaterial()</code> returns a material with these defaults.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
@@ -149,6 +255,15 @@ await renderer.render();</js>
 
 <section id="hit">
     <h2>Hit</h2>
+    <glsl>
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    float stripes = step(0.5, fract(hit.point.y * 4.0));
+    mat.albedo = mix(vec3(0.05, 0.1, 0.3), vec3(0.9, 0.3, 0.1), stripes);
+    mat.roughness = mix(0.8, 0.2, hit.facing);   // smoother where it faces the ray
+    return mat;
+}
+</glsl>
     <p><code>getMaterial</code> receives a <code>Hit</code> for each surface that a path hits. <a href="tricks.html#fields">Surfaces</a> lists its fields and shows examples.</p>
 </section>
 
@@ -159,6 +274,17 @@ await renderer.render();</js>
 
 <section id="renderer-advanced">
     <h2>Advanced renderer settings</h2>
+    <js>
+const renderer = createRenderer(canvas, {
+    scene,
+    maxBounces: 512,
+    rayMarching: {maxDistance: 40, stepScale: 0.7},
+    defines: {TIME: 1.25},   // a constant for the GLSL functions
+    passes: ['beauty', 'albedo'],
+    onProgress: ({done}) => console.log(`${Math.round(done * 100)}%`),
+});
+const {beauty, albedo} = await renderer.render();
+</js>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -187,6 +313,17 @@ await renderer.render();</js>
 
 <section id="stereo">
     <h2>Stereo settings</h2>
+    <js>
+import {createRenderer, createStereoFile} from '@owmo/path-marcher';
+
+const stereo = {
+    layout: 'side-by-side',
+    depthAdjustment: -0.3,    // a little flatter than usual
+    convergeAt: [0, 1, 1],    // this point sits on the screen
+};
+await createRenderer(canvas, {scene, stereo}).render();
+const file = await createStereoFile(canvas, stereo, 'my-scene');   // a PNG
+</js>
     <p>The <code>stereo</code> setting of the renderer turns the camera into a <a href="stereo.html">stereo camera</a>. The first four settings work in every layout.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -198,6 +335,9 @@ await renderer.render();</js>
         </tbody>
     </table></div>
     <h3>Side by side</h3>
+    <js>
+const stereo = {layout: 'side-by-side', width: 3840, height: 2160, interaxial: 0.1};
+</js>
     <p>Two views for a 3D TV, with the left eye on the left.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -208,6 +348,14 @@ await renderer.render();</js>
         </tbody>
     </table></div>
     <h3>Quilt</h3>
+    <js>
+const forLookingGlass = {layout: 'quilt', display: 'go'};
+const forOtherDisplays = {
+    layout: 'quilt',
+    columns: 8, rows: 6, width: 3360, height: 3360,
+    aspect: 0.75, viewCone: 40,
+};
+</js>
     <p>A grid of views for a light field display. The first view is at the lower left, and the last at the upper right.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -220,6 +368,14 @@ await renderer.render();</js>
         </tbody>
     </table></div>
     <h3>Lenticular</h3>
+    <js>
+const stereo = {
+    layout: 'lenticular',
+    printWidth: 6, printHeight: 4, dpi: 720,
+    viewingDistance: 24,
+    mechanicalPitch: 50,   // after a pitch test, use opticalPitch instead
+};
+</js>
     <p>The <a href="lenticular.html">print</a> and its lens sheet. Lengths are in inches, and a pitch is a number per inch.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -237,6 +393,20 @@ await renderer.render();</js>
 
 <section id="scene-advanced">
     <h2>Advanced scene settings</h2>
+    <js>
+const scene = {
+    map, getMaterial, lights,
+    bounds: {min: [-3, 0, -3], max: [3, 2.5, 3]},
+    touchingGlass: false,
+    aovs: {
+        ball: `
+float ball(Hit hit) {
+    return hit.matID.x == 1.0 ? 1.0 : 0.0;   // a mask of the ball
+}`,
+    },
+};
+const {aovs} = await createRenderer(canvas, {scene, passes: ['ball']}).render();
+</js>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
         <tbody>

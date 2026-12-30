@@ -20,7 +20,6 @@
         <ul>
             <li><a href="how-it-works.html">How it works</a></li>
             <li><a href="first-scene.html" aria-current="page">Your first scene</a></li>
-            <li><a href="engine.html">@owmo/engine</a></li>
         </ul>
         <p class="label">Build a scene</p>
         <ul>
@@ -59,6 +58,11 @@
         <ul>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -238,12 +242,12 @@ const canvas = document.querySelector('canvas');
 const scene = {map, getMaterial, environment, lights, camera};
 const renderer = createRenderer(canvas, {scene, maxSamples: 256});
 await renderer.render();</pre></div>
-    <p><a href="engine.html">@owmo/engine</a> shows how to build the same scene with an engine that creates the canvas and exports the image.</p>
+    <p>As a next step, <a href="engine.html">@owmo/engine</a> builds the same scene with an engine that creates the canvas, exports the image and provides seeds.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="how-it-works.html"><span class="label">Previous</span>How it works</a>
-    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
+    <a class="next" href="shapes.html"><span class="label">Next</span>Shapes</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

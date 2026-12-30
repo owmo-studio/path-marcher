@@ -122,13 +122,13 @@ attachToEngine(engine, createScene, {defines});
 vec3 center = vec3(BOX_X, BOX_HEIGHT, 0.5);
 SDF box = SDF(sdBox(p - center, vec3(0.6, BOX_HEIGHT, 0.6)), vec3(2.0));
 </glsl>
-    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the URL:</p>
+    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the <a href="url-parameters.html">URL</a>:</p>
     <sh>http://localhost:5173/?config={"seed":"002"}</sh>
 </section>
 
 <section id="frames">
     <h2>Animation frames</h2>
-    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the URL. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
+    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the <a href="url-parameters.html#image">URL</a>. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
     <js>
 const {frame, framerate} = engine.config;
 const defines = {TIME: `float(${frame / framerate})`};

@@ -35,8 +35,10 @@ The site in `docs/` is plain HTML, and nothing in it goes into the package.
 | `npm run docs:build` | Builds the pages. Run it after changing a page or a scene's code, and after changing the version. |
 | `npm run docs:render` | Renders missing images. It measures the noise of each one first to choose the sample count. |
 | `npm run docs:render -- --again fog-` | Renders every image whose name starts with `fog-` again. |
+| `node scripts/draw-pitch-tests.mjs` | Draws the pitch test pages for Lenticulars. |
 
-Each page needs a card with a render on `docs/pages/index.html`, in the order of the menu.
+Each page needs a card with a render on `docs/pages/index.html`, in the order of the menu,
+except the pages under Engine.
 
 To add an image, add a scene to a file in `docs/scenes/` and place it on a page with `<shot name="…">`, or
 `<demo name="…" title="…">` for one with a slider and code. Rendering all images takes most of a day on a
