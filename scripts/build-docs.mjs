@@ -12,6 +12,7 @@
 //   <scene-code name="first-map">             the code of one picture
 //   <helper name="film">                      a whole helper or file from docs/scenes
 //   <studies>, <setups>                       the shader balls and the lighting setups
+//   <study-groups>                            links to the groups of shader balls
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {demos, images} from '../docs/scenes/index.js';
@@ -80,7 +81,9 @@ function demo(name) {
 
 const helpers = {film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
 
-const gallery = groups => groups.map(({group, list}) => `<section>
+const groupId = group => 'group-' + group.toLowerCase().replace(/\W+/g, '-');
+
+const gallery = groups => groups.map(({group, list}) => `<section id="${groupId(group)}">
     <h2>${group}</h2>
     <div class="studies">
 ${list.map(({image, title, code}) => {
@@ -101,7 +104,9 @@ function expand(body) {
             const {code, picture} = demo(name);
             // Short code sits beside the picture, and longer lines go below it, where there's more room.
             const beside = Math.max(...plain(code).split('\n').map(line => line.length)) <= 36;
-            return `<section class="split" id="${name}-demo">
+            // A very wide picture, such as a stereo pair, needs the whole width of the page.
+            const {width, height} = images[demos[name].image ? name : `${name}-${demos[name].start}`], wide = width > 2.5 * height;
+            return `<section class="split${wide ? ' stacked' : ''}" id="${name}-demo">
     <div>
         <h2>${title}</h2>
 ${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}
@@ -113,6 +118,7 @@ ${text.trimEnd()}${beside && code ? `\n        ${code}` : ''}
         })
         .replace(/<(glsl|js)>([\s\S]*?)<\/\1>/g, (_, kind, text) => code(highlight(trim(text))))
         .replace(/<sh>([\s\S]*?)<\/sh>/g, (_, text) => code(escape(trim(text))))
+        .replace('<study-groups>', () => `<p class="jump">${studies.map(({group}) => `<a href="#${groupId(group)}">${group}</a>`).join(' ')}</p>`)
         .replace('<studies>', () => gallery(studies))
         .replace('<setups>', () => gallery(setups))
         .replaceAll('{tag}', unreleased ? '' : `#v${version}`);

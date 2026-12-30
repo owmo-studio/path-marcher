@@ -64,45 +64,28 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
     <h2>Lenticular</h2>
     <p>The views are cut into strips and interlaced, so that each lens of the sheet covers one strip of every view. Without the sheet, whatever is far from the paper looks like a comb.</p>
     <shot name="stereo-lenticular">
-    <js>
-const stereo = {
-    layout: 'lenticular',
-    printWidth: 6, printHeight: 4, dpi: 720,   // inches
-    viewingDistance: 24,
-    mechanicalPitch: 50,             // LPI
-};
-</js>
+    <scene-code name="stereo-lenticular">
     <p><a href="lenticular.html">Lenticular prints</a> explains how to match a lens sheet and print the file.</p>
 </section>
 
-<section id="depth">
-    <h2>Depth</h2>
-    <p><code>depthAdjustment</code> moves the viewpoints closer together or further apart. 0 is the usual amount for each layout, -1 is flat and 1 is twice as much.</p>
-    <p>On quilts and lenticular prints, more depth also blurs what is far from the paper or screen. On a TV, a lot of depth is tiring to look at.</p>
-    <js>
-const stereo = {layout: 'side-by-side', depthAdjustment: -0.5};
-</js>
-</section>
+<demo name="stereo-depth" title="Depth">
+        <p><code>depthAdjustment</code> moves the viewpoints closer together or further apart. 0 is the usual amount for each layout, -1 is flat and 1 is twice as much.</p>
+        <p>On quilts and lenticular prints, more depth also blurs what is far from the paper or screen. On a TV, a lot of depth is tiring to look at.</p>
+</demo>
 
-<section id="converge">
-    <h2>In front or behind</h2>
-    <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. Move it away from the camera and more of the scene floats in front. Move it closer and more of the scene sinks behind.</p>
-    <p>Shapes that float in front look best when the edge of the picture doesn’t cut them off.</p>
-    <js>
-const stereo = {layout: 'side-by-side', convergeAt: [0, 0.6, -2]};
-</js>
-</section>
+<demo name="stereo-converge" title="In front or behind">
+        <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. Move it away from the camera and more of the scene floats in front. Move it closer and more of the scene sinks behind.</p>
+        <p>Shapes that float in front look best when the edge of the picture doesn’t cut them off.</p>
+</demo>
 
 <section id="optics">
     <h2>Optics</h2>
     <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the picture is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
-    <js>
-const camera = {
-    position: [0.75, 0.95, 2.6], lookAt: [0, 0.6, 0],
-    focalLength: 20, sensorHeight: 24, fStop: 0,
-};
-const stereo = {layout: 'quilt', display: 'go', optics: 'camera'};
-</js>
+    <div class="pair">
+        <figure><shot-only name="stereo-optics-camera"><figcaption><code>'camera'</code>, with a 20 mm lens</figcaption></figure>
+        <figure><shot-only name="stereo-optics-human"><figcaption><code>'human'</code></figcaption></figure>
+    </div>
+    <scene-code name="stereo-optics-camera">
     <p>The default is <code>'camera'</code> for side by side, and <code>'human'</code> for quilts and lenticular prints.</p>
 </section>
 
