@@ -25,16 +25,29 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,14 +59,10 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
+        <p class="label">Engine</p>
         <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -68,24 +77,78 @@
 </header>
 
 <section>
+    <h2>Start</h2>
+    <p>How Path Marcher renders an image, and a first scene to build step by step.</p>
+    <div class="cards two">
+        <a class="card" href="how-it-works.html"><img src="assets/img/shape-blend-4.webp" alt="A sphere that melts into a box." loading="lazy" width="1080" height="720"><h3>How it works</h3><p>Signed distance functions, ray marching and path tracing, in interactive diagrams.</p></a>
+        <a class="card" href="first-scene.html"><span class="slices three"><img src="assets/img/first-map.webp" alt="A sphere and a box in three slices: the shapes in grey, with their materials, and with lights." loading="lazy" width="1080" height="720"><img src="assets/img/first-material.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/first-light.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Your first scene</h3><p>Shapes, materials and lights, one step at a time.</p></a>
+    </div>
+</section>
+
+<section>
     <h2>Build a scene</h2>
     <p>A scene consists of GLSL functions for the shapes, materials and sky, and JavaScript settings for the lights, fog and camera. Every part is optional.</p>
-    <div class="cards">
+    <div class="cards two">
         <a class="card" href="shapes.html"><img src="assets/img/shapes-hero.webp" alt="Seven colorful shapes on plinths." loading="lazy" width="1800" height="860"><h3>Shapes</h3><p>Primitives, smooth unions, cuts, repetition, deformation and noise.</p></a>
         <a class="card" href="materials.html"><img src="assets/img/materials-hero.webp" alt="Shader balls in metal, plastic, lacquer, wax and glass." loading="lazy" width="1800" height="860"><h3>Materials</h3><p>Metal, plastic, emission, clearcoat, sheen and subsurface scattering.</p></a>
+        <a class="card" href="tricks.html"><span class="slices four"><img src="assets/img/trick-wet.webp" alt="A shader ball in four slices: wet clay, brushed brass, an oil film and etched glass." loading="lazy" width="1000" height="1000"><img src="assets/img/trick-brush.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/trick-film.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/trick-etched.webp" alt="" loading="lazy" width="1000" height="1000"></span><h3>Surfaces</h3><p>Patterns, layers and edge colors that change with position, angle and bounce.</p></a>
         <a class="card" href="textures.html"><img src="assets/img/textures-hero.webp" alt="A glazed knot, a painted jar, a jar inlaid with gold and a jar with relief." loading="lazy" width="1800" height="860"><h3>Textures</h3><p>Images as color, masks and relief, and shapes stored as data.</p></a>
+    </div>
+    <div class="cards">
         <a class="card" href="glass.html"><img src="assets/img/glass-hero.webp" alt="A green bottle, a drink, a gem, a frosted block and a cloudy sphere." loading="lazy" width="1800" height="860"><h3>Glass</h3><p>Refraction, absorption, roughness, internal scattering and dispersion.</p></a>
         <a class="card" href="light.html"><img src="assets/img/light-hero.webp" alt="A steel shader ball in front of a pink neon triangle." loading="lazy" width="1800" height="860"><h3>Light</h3><p>Sphere, rect, tube, spot and sun lights, and the sky.</p></a>
         <a class="card" href="fog.html"><img src="assets/img/fog-hero.webp" alt="A stone circle in low fog at sunrise." loading="lazy" width="1800" height="860"><h3>Fog</h3><p>Density, height falloff, scattering direction and light beams.</p></a>
-        <a class="card" href="camera.html"><img src="assets/img/camera-hero.webp" alt="Game pieces on a board, one in focus and lamps blurred behind it." loading="lazy" width="1800" height="860"><h3>Camera</h3><p>Focal length, depth of field, orthographic views and exposure.</p></a>
+    </div>
+</section>
+
+<section>
+    <h2>Cameras</h2>
+    <p>Every camera is built from the same base, with the settings of a photographic lens.</p>
+    <div class="cards two">
+        <a class="card" href="camera.html"><img src="assets/img/camera-hero.webp" alt="Game pieces on a board, one in focus and lamps blurred behind it." loading="lazy" width="1800" height="860"><h3>Camera</h3><p>Focal length, depth of field, focus and orthographic views.</p></a>
+        <a class="card" href="stereo.html"><img src="assets/img/stereo-lenticular.webp" alt="Layers of colored paper with wavy holes, cut into fine strips." loading="lazy" width="1080" height="720"><h3>Stereoscopy</h3><p>Many viewpoints at once, for 3D TVs, light field displays and lenticular prints.</p></a>
+    </div>
+</section>
+
+<section>
+    <h2>Render</h2>
+    <p>From how the image looks to how fast it renders.</p>
+    <div class="cards two">
+        <a class="card" href="tonemapping.html"><span class="slices"><img src="assets/img/camera-default.webp" alt="A tower of colored blocks. The left half is pale, the right half has more contrast." loading="lazy" width="1080" height="720"><img src="assets/img/camera-perspective.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Tonemapping</h3><p>How does the image look? Contrast, exposure and the film look.</p></a>
+        <a class="card" href="passes.html"><span class="slices four"><img src="assets/img/passes-beauty.webp" alt="A courtyard with arches in four slices: the finished image, its colors without light, the direction of its surfaces and its depth." loading="lazy" width="1080" height="720"><img src="assets/img/passes-albedo.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/passes-normal.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/passes-depth.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Passes</h3><p>How can I adjust the look afterwards? Light, color, depth and masks.</p></a>
+    </div>
+    <div class="cards">
+        <a class="card" href="clean-images.html"><span class="slices"><img src="assets/img/samples-1.webp" alt="A shader ball in a box. The left half is grainy, the right half is clean." loading="lazy" width="1080" height="720"><img src="assets/img/samples-6.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Noise</h3><p>How can I make it cleaner? Samples, causes of noise and bright dots.</p></a>
+        <a class="card" href="regions.html"><span class="quarters"><img src="assets/img/shape-repeat-1.webp" alt="Hundreds of orange and yellow columns, divided into four parts." loading="lazy" width="1080" height="720"></span><h3>Regions</h3><p>Can I render it larger? Images beyond the size of a canvas.</p></a>
+        <a class="card" href="speed.html"><span class="slices"><img src="assets/img/speed-picture.webp" alt="A stone circle at dusk. The right half shows in grey how many steps each pixel takes." loading="lazy" width="1080" height="720"><img src="assets/img/speed-steps.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Performance</h3><p>How do I get there faster? Previews, step counts and limits.</p></a>
+    </div>
+</section>
+
+<section>
+    <h2>Printing</h2>
+    <p>Take an image from the screen to paper, at a size in inches.</p>
+    <div class="cards two">
+        <a class="card" href="prints.html"><span class="sheet"><img src="assets/img/fog-beams.webp" alt="A print with a white border. Light falls through three arched windows onto a metal ball." loading="lazy" width="1080" height="720"></span><h3>Prints</h3><p>Pixels and DPI, test strips and the saved file.</p></a>
+        <a class="card" href="lenticular.html"><img src="assets/img/lenticular-detail.webp" alt="A white ball up close, cut into fine vertical strips." loading="lazy" width="1000" height="667"><h3>Lenticulars</h3><p>Prints with depth, matched to a sheet of tiny lenses.</p></a>
     </div>
 </section>
 
 <section>
     <h2>Gallery</h2>
     <p>Materials and lighting setups on the same shader ball, each with its code.</p>
-    <a class="strip" href="studies.html" aria-label="Open the shader balls"><img src="assets/img/study-gold.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-velvet.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-honey.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-aged-copper.webp" alt="" loading="lazy" width="1000" height="1000"></a>
-    <div class="actions"><a class="button" href="studies.html">Shader balls</a><a class="button" href="setups.html">Lighting setups</a></div>
+    <div class="cards two">
+        <a class="card" href="studies.html"><span class="contact"><img src="assets/img/study-gold.webp" alt="Six shader balls: gold, velvet, honey, aged copper, snow and amethyst." loading="lazy" width="1000" height="1000"><img src="assets/img/study-velvet.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-honey.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-aged-copper.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-snow.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/study-amethyst.webp" alt="" loading="lazy" width="1000" height="1000"></span><h3>Shader balls</h3><p>Metal, plastic, glass, stone, cloth and more.</p></a>
+        <a class="card" href="setups.html"><span class="contact"><img src="assets/img/setup-candle.webp" alt="The same shader ball by candlelight, by a window, between neon tubes, in low sun, at midday and in moonlight." loading="lazy" width="1000" height="1000"><img src="assets/img/setup-window.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/setup-neon-tubes.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/setup-low-sun.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/setup-midday-sun.webp" alt="" loading="lazy" width="1000" height="1000"><img src="assets/img/setup-moonlight.webp" alt="" loading="lazy" width="1000" height="1000"></span><h3>Lighting setups</h3><p>Lamps, softboxes, neon, sun and sky.</p></a>
+    </div>
+</section>
+
+<section>
+    <h2>Reference</h2>
+    <p>Every setting and every built-in function.</p>
+    <div class="cards two">
+        <a class="card" href="settings.html"><span class="slices four"><img src="assets/img/fog-density-0.webp" alt="Two rows of columns in four slices, each with denser fog than the one before." loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-2.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-3.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-5.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Settings</h3><p>The settings for each part of a scene, and their defaults.</p></a>
+        <a class="card" href="glsl-helpers.html"><img src="assets/img/shape-ripple-4.webp" alt="A sphere with a surface pushed in and out by noise." loading="lazy" width="1080" height="720"><h3>GLSL</h3><p>Functions for shapes, repetition, rotation and noise.</p></a>
+    </div>
 </section>
 
 <section>

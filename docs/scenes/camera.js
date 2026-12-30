@@ -67,7 +67,7 @@ export const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [1, 0.6, 2],
     focalLength: 50,
     fStop: 1.4, sceneUnit: 0.05,
-};`, 'The camera has turned to the front piece, which is now sharp and in the middle of the picture.', pieces),
+};`, 'The camera has turned to the front piece, which is now sharp and in the middle of the image.', pieces),
     'camera-unit': setting('sceneUnit', [1, 0.3, 0.1, 0.05, 0.02], 3, v => `const camera = {
     position: [1.15, 1.15, 4.7], lookAt: [0, 0.6, 0],
     focalLength: 50, fStop: 2,

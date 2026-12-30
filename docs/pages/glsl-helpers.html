@@ -1,11 +1,11 @@
 <!--
 title: GLSL
-description: Built-in GLSL functions for shapes, combining, repetition, rotation, photos and noise, and debug views.
+description: Built-in GLSL functions for shapes, combining, repetition, rotation, photos and noise, shared functions and debug views.
 -->
 <header>
     <h1>GLSL</h1>
     <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import. Some of them come from other libraries, listed under <a href="#credits">Credits</a>.</p>
-    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#noise">Noise and math</a> <a href="#debug">Debug views</a></p>
+    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#noise">Noise and math</a> <a href="#shared">Shared functions</a> <a href="#debug">Debug views</a></p>
 </header>
 
 <section id="shapes">
@@ -92,6 +92,25 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
     </table></div>
 </section>
 
+<section id="shared">
+    <h2>Shared functions</h2>
+    <p><code>glslLibrary</code> is a string of GLSL functions that every part of the scene can call. It suits general helpers, such as color palettes, that are used in several scenes.</p>
+    <js>
+const palette = `
+vec3 palette(float t) {
+    return 0.5 + 0.5 * cos(TAU * (t + vec3(0.0, 0.33, 0.67)));
+}`;
+const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
+</js>
+    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>getMaterial</code>.</p>
+</section>
+
+<section>
+    <h2>Animation</h2>
+    <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
+    <js>createRenderer(canvas, {scene, defines: {TIME: 1.25}});</js>
+</section>
+
 <section id="debug">
     <h2>Debug views</h2>
     <p>Debug views replace the image with other information about the scene. One sample is enough for most of them.</p>
@@ -113,12 +132,6 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
     <p>GLSL errors appear in the browser’s console. Each error names the part of the scene and the line, such as <code>map:3</code>. Two common causes are an integer where GLSL requires a decimal number (<code>1</code> instead of <code>1.0</code>) and a missing semicolon on the previous line.</p>
 </section>
 
-<section>
-    <h2>Animation</h2>
-    <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
-    <js>createRenderer(canvas, {scene, defines: {TIME: 1.25}});</js>
-</section>
-
 <section id="credits">
     <h2>Credits</h2>
     <p>These functions come from other libraries and authors, some with small changes.</p>
@@ -128,7 +141,7 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
             <tr><td><code>pMod2</code>, <code>pModMirror2</code>, <code>fOpUnionStairs</code>, <code>vmax</code>, <code>vmin</code></td><td><a href="https://mercury.sexy/hg_sdf/">hg_sdf</a> by Mercury. <code>opUnionStairs</code> is based on <code>fOpUnionStairs</code>.</td></tr>
             <tr><td><code>sdSphere</code>, <code>sdBox</code>, <code>sdCappedCylinder</code>, <code>sdPlane</code>, <code>udQuad</code></td><td><a href="https://iquilezles.org/articles/distfunctions/">Distance functions</a> by Inigo Quilez.</td></tr>
             <tr><td><code>opUnionSmooth</code>, <code>opIntersectionSmooth</code></td><td>Based on the <a href="https://iquilezles.org/articles/smin/">smooth minimum</a> by Inigo Quilez.</td></tr>
-            <tr><td><code>snoise</code></td><td><a href="https://github.com/ashima/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>
+            <tr><td><code>snoise</code></td><td><a href="https://github.com/stegu/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>
         </tbody>
     </table></div>
     <p>Copyright notices and licenses are in <a href="https://github.com/owmo-studio/path-marcher/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>.</p>

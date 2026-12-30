@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- Built from docs/pages/prints.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prints · Path Marcher</title>
+    <meta name="description" content="Render an image at the size of a print, test a detail on paper, and save the file.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">Cameras</p>
+        <ul>
+            <li><a href="camera.html">Camera</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html" aria-current="page">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Prints</h1>
+    <p class="lead" style="margin-top:1.25rem">On paper, an image has a size in inches. This page shows how to render an image at that size, test one detail of it first, and save the file. For prints with depth, see <a href="lenticular.html">Lenticulars</a>.</p>
+</header>
+
+<section id="size">
+    <h2>Image size</h2>
+    <p>Multiply the size of the print in inches by its resolution in dots per inch (DPI) to get the size of the canvas.</p>
+    <div class="code"><pre>const print = {width: 18, height: 24, dpi: 300};   <i>// inches</i>
+
+canvas.width = Math.round(print.width * print.dpi);     <i>// 5400</i>
+canvas.height = Math.round(print.height * print.dpi);   <i>// 7200</i></pre></div>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Print</th><th scope="col">Pixels at 300 DPI</th><th scope="col">Pixels at 200 DPI</th></tr></thead>
+        <tbody>
+            <tr><td>8 × 10 inches</td><td>2,400 × 3,000</td><td>1,600 × 2,000</td></tr>
+            <tr><td>18 × 24 inches</td><td>5,400 × 7,200</td><td>3,600 × 4,800</td></tr>
+            <tr><td>40 × 60 inches</td><td>12,000 × 18,000</td><td>8,000 × 12,000</td></tr>
+        </tbody>
+    </table></div>
+    <p>Render time grows with the number of pixels. An image at 200 DPI has less than half the pixels of one at 300.</p>
+    <p>A canvas is often limited to 16,384 pixels a side, which is 54 inches at 300 DPI. Render larger images in <a href="regions.html">regions</a>.</p>
+</section>
+
+<section id="test-strip">
+    <h2>Preview and test strip</h2>
+    <p>The framing depends on the proportions of the image, not on its number of pixels. Set up the scene on a small canvas with the same proportions, such as 540 × 720 pixels for 18 × 24 inches.</p>
+    <p>To see the sharpness, noise and brightness on paper before the full render, print one detail at its final size. A <a href="regions.html#divide">region</a> renders exactly those pixels:</p>
+    <div class="code"><pre>const region = {
+    x: 1800, y: 2400,                  <i>// its lower left corner in the image</i>
+    width: 1200, height: 900,          <i>// 4 × 3 inches at 300 DPI</i>
+    fullWidth: 5400, fullHeight: 7200,
+};
+await createRenderer(canvas, {scene, region, progressive: false}).render();</pre></div>
+    <p>The renderer measures noise in each pixel, whatever the size of the print. If the test strip looks clean, try <code>noiseThreshold: 2</code>, which takes up to four times fewer samples. If it looks grainy, see <a href="clean-images.html#noise-threshold">Noise</a>. If it looks too dark, raise the <a href="tonemapping.html#camera-exposure-demo">exposure</a>.</p>
+</section>
+
+<section id="file">
+    <h2>Save the file</h2>
+    <div class="code"><pre>import {createRenderer} from '@owmo/path-marcher';
+import {downloadFile} from '@owmo/path-marcher/save-passes';
+
+await createRenderer(canvas, {scene, progressive: false}).render();
+canvas.toBlob(file =&gt; downloadFile(file, 'image.png'));</pre></div>
+    <p>The PNG file has 8 bits per channel and sRGB colors. It doesn’t contain the size of the print or a color profile, so enter the size in the program that you print from, and choose sRGB if it asks.</p>
+    <p>To adjust the colors for a certain paper in another program, save an <a href="passes.html#exr">EXR file</a> instead. It keeps the full range of light, without a display curve.</p>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="speed.html"><span class="label">Previous</span>Performance</a>
+    <a class="next" href="lenticular.html"><span class="label">Next</span>Lenticulars</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

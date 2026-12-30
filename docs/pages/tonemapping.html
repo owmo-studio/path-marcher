@@ -1,0 +1,32 @@
+<!--
+title: Tonemapping
+description: How light becomes the colors of the finished image: the display curve, the ACES film look and exposure.
+-->
+<header>
+    <h1>Tonemapping</h1>
+    <p class="lead" style="margin-top:1.25rem">A render contains a wider range of brightness than a screen can show. Tonemapping compresses it, and sets the contrast and exposure of the finished image.</p>
+</header>
+
+<section>
+    <h2>Display curve</h2>
+    <p>The display curve decides how bright each amount of light looks. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
+    <div class="pair">
+        <figure><shot-only name="camera-default"><figcaption>The default</figcaption></figure>
+        <figure><shot-only name="camera-perspective"><figcaption>The ACES film look</figcaption></figure>
+    </div>
+</section>
+
+<demo name="camera-exposure" title="Exposure">
+        <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
+        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
+</demo>
+
+<section>
+    <h2>Light without a curve</h2>
+    <p>For compositing or grading in another program, export the light itself as a <a href="passes.html">render pass</a>. Passes are linear and have no display curve.</p>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Tonemapping takes almost no time. The renderer measures <a href="clean-images.html#noise-threshold">noise</a> in the finished image, though, so a higher exposure can make dark scenes take more samples.</p>
+</section>

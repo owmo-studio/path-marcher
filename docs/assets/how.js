@@ -31,19 +31,18 @@ function drawScene(figure, lamp) {
     return {root, marks, status: figure.querySelector('.status')};
 }
 const eye = () => svg('path', {d: `M${EYE.x - 34} ${EYE.y - 15}h24v30h-24zM${EYE.x - 10} ${EYE.y - 5}l14-9v28l-14-9z`, fill: '#262626', stroke: 'none'});
-function pointer(root, move) {
-    const report = event => {
+/** Call `choose` with the place in the drawing that was clicked or tapped. */
+function onClick(root, choose) {
+    root.style.cursor = 'crosshair';
+    root.addEventListener('click', event => {
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(root.getScreenCTM().inverse());
-        move(Math.min(960, Math.max(0, point.x)), Math.min(400, Math.max(0, point.y)));
-    };
-    root.addEventListener('pointerdown', event => { root.setPointerCapture(event.pointerId); report(event); });
-    root.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || event.buttons) report(event); });
+        choose(Math.min(960, Math.max(0, point.x)), Math.min(400, Math.max(0, point.y)));
+    });
 }
 
 // 1. Distance to the nearest surface.
 {
     const {root, marks, status} = drawScene(document.querySelector('#distance'));
-    root.style.cursor = 'crosshair';
     const ask = (x, y) => {
         const {name, d} = nearest(x, y);
         marks.replaceChildren(
@@ -54,7 +53,7 @@ function pointer(root, move) {
             ? `${(d / UNIT).toFixed(2)}: inside ${name}, so the distance is negative`
             : `${(d / UNIT).toFixed(2)} to ${name}`;
     };
-    pointer(root, ask);
+    onClick(root, ask);
     ask(300, 170);
 }
 
@@ -63,7 +62,6 @@ function pointer(root, move) {
     const figure = document.querySelector('#march');
     const {root, marks, status} = drawScene(figure);
     const input = figure.querySelector('input'), output = figure.querySelector('output');
-    root.style.cursor = 'crosshair';
     const march = degrees => {
         const dx = Math.cos(degrees * Math.PI / 180), dy = -Math.sin(degrees * Math.PI / 180);
         let x = EYE.x, y = EYE.y, steps = 0, hit = null;
@@ -81,7 +79,7 @@ function pointer(root, move) {
         status.textContent = hit ? `${steps} steps, then the ray hits ${hit}` : `${steps} steps, then the ray leaves the scene and returns the sky color`;
     };
     input.addEventListener('input', () => march(+input.value));
-    pointer(root, (x, y) => {
+    onClick(root, (x, y) => {
         input.value = Math.atan2(EYE.y - y, Math.max(1, x - EYE.x)) * 180 / Math.PI;
         march(+input.value);
     });

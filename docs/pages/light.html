@@ -103,9 +103,17 @@ vec3 environment(vec3 direction) {
         <p><code>isCameraRay</code> is <code>true</code> for what the camera sees directly. Return a plain color there, and the photo only shows in reflections, through glass and as light.</p>
 </demo>
 
-<section>
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<demo name="light-spread" title="Spread">
+        <p><code>spread</code> limits the angle at which a rect light or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
+        <p>The total light stays the same, so a narrow beam is brighter.</p>
+</demo>
+
+<section class="after-part">
     <h2>Performance</h2>
-    <p>Sampling a light adds time to each sample, but the image needs far fewer samples than with an emissive shape, so the total time is usually shorter.</p>
     <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
     <p>For a sky that uses <code>readPanorama</code>, the renderer measures how bright each part is and checks the bright parts directly, as it does with <code>lights</code>. Photos of studios and rooms with many lamps work as well as photos taken outdoors.</p>
 </section>
@@ -125,12 +133,3 @@ vec3 environment(vec3 direction) {
     </table></div>
     <p>All light settings are listed in <a href="settings.html#lights">Settings</a>.</p>
 </section>
-
-<section class="part" id="advanced">
-    <p class="label">Advanced</p>
-</section>
-
-<demo name="light-spread" title="Spread">
-        <p><code>spread</code> limits the angle at which a rect light or a tube emits light, like a grid on a softbox. Low values produce a parallel beam with the shape of the light.</p>
-        <p>The total light stays the same, so a narrow beam is brighter.</p>
-</demo>

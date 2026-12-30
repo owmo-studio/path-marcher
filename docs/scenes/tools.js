@@ -43,7 +43,7 @@ ${lines.trim().split('\n').map(line => line.trim() ? '    ' + line : '').join('\
 
 /**
  * Keep bright dots out: once light has landed on something matte, treat polished things as a little rough. The camera
- * still sees them sharp. Clean images explains it. A scene declares SPREAD, starts getMaterial with FRESH, sets `spread`
+ * still sees them sharp. The Noise page explains it. A scene declares SPREAD, starts getMaterial with FRESH, sets `spread`
  * to true on matte things, and ends with SOFTEN.
  */
 export const SPREAD = 'bool spread = false;';

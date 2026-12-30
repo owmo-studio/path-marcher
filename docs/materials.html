@@ -25,16 +25,29 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html" aria-current="page">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,14 +59,10 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
+        <p class="label">Engine</p>
         <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -75,7 +84,7 @@
     }
     return mat;
 }</pre></div>
-    <p>The examples below go in the same place. The <a href="studies.html">shader balls</a> show complete materials, and <a href="tricks.html">Material effects</a> covers patterns and view-dependent effects.</p>
+    <p>The examples below go in the same place. The <a href="studies.html">shader balls</a> show complete materials, and <a href="tricks.html">Surfaces</a> covers patterns and view-dependent effects.</p>
 </section>
 
 <section>
@@ -213,27 +222,6 @@ mat.roughness = 0.4;</pre></div>
     </div>
 </section>
 
-<section>
-    <h2>Performance</h2>
-    <p>Matte materials render fastest. Reflective materials, such as metal, glossy plastic and clearcoat, need more samples for the same noise level. Subsurface scattering and glass take the longest, because light also travels inside the shape.</p>
-    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares these with other features.</p>
-</section>
-
-<section>
-    <h2>Troubleshooting</h2>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><strong>A non-metal has no reflections</strong></td><td>Lower <code>roughness</code>, and set <code>ior</code> above 1. A material with an <code>ior</code> of 1 doesn’t reflect.</td></tr>
-            <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
-            <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
-            <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>
-            <tr><td><strong>A color doesn’t get brighter</strong></td><td>All colors except <code>emission</code> are limited to 1. Increase the light instead.</td></tr>
-            <tr><td><strong>Stretched highlights have a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
-        </tbody>
-    </table></div>
-    <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
-</section>
-
 <section class="part" id="advanced">
     <p class="label">Advanced</p>
 </section>
@@ -257,9 +245,29 @@ mat.anisotropy = <b>0.9</b>;</pre></div>
     </div>
 </section>
 
+<section class="after-part">
+    <h2>Performance</h2>
+    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares how long each kind of material takes.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>A non-metal has no reflections</strong></td><td>Lower <code>roughness</code>, and set <code>ior</code> above 1. A material with an <code>ior</code> of 1 doesn’t reflect.</td></tr>
+            <tr><td><strong>Metal looks black</strong></td><td>Metal only reflects its surroundings. Add a light or a brighter sky.</td></tr>
+            <tr><td><strong>Gaps and corners glow or change color</strong></td><td>An <code>albedo</code> value is too close to 1, so light doesn’t fade between bounces. See <a href="#real-colors">Realistic albedo values</a>.</td></tr>
+            <tr><td><strong>Subsurface scattering isn’t visible</strong></td><td>The radius is too small for the object. Start at about a tenth of its size.</td></tr>
+            <tr><td><strong>A color doesn’t get brighter</strong></td><td>All colors except <code>emission</code> are limited to 1. Increase the light instead.</td></tr>
+            <tr><td><strong>Stretched highlights have a seam</strong></td><td>Set <code>tangent</code>. The automatic direction can change abruptly.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
+</section>
+
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="shapes.html"><span class="label">Previous</span>Shapes</a>
-    <a class="next" href="textures.html"><span class="label">Next</span>Textures</a>
+    <a class="next" href="tricks.html"><span class="label">Next</span>Surfaces</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

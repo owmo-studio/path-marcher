@@ -30,11 +30,13 @@ const repository = 'https://github.com/owmo-studio/path-marcher';
 
 const sections = [
     ['Start', ['how-it-works', 'first-scene']],
-    ['Build a scene', ['shapes', 'materials', 'textures', 'glass', 'light', 'fog']],
-    ['Camera', ['camera', 'stereo', 'lenticular']],
+    ['Build a scene', ['shapes', 'materials', 'tricks', 'textures', 'glass', 'light', 'fog']],
+    ['Cameras', ['camera', 'stereo']],
+    ['Render', ['tonemapping', 'passes', 'clean-images', 'regions', 'speed']],
+    ['Printing', ['prints', 'lenticular']],
     ['Gallery', ['studies', 'setups']],
     ['Reference', ['settings', 'glsl-helpers']],
-    ['Advanced', ['speed', 'clean-images', 'tricks', 'passes', 'regions', 'engine']],
+    ['Engine', ['engine', 'url-parameters']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
 

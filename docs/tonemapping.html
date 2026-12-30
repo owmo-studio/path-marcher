@@ -1,0 +1,128 @@
+<!doctype html>
+<!-- Built from docs/pages/tonemapping.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tonemapping · Path Marcher</title>
+    <meta name="description" content="How light becomes the colors of the finished image: the display curve, the ACES film look and exposure.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">Cameras</p>
+        <ul>
+            <li><a href="camera.html">Camera</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html" aria-current="page">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+        </ul>
+        <p class="label">Engine</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Tonemapping</h1>
+    <p class="lead" style="margin-top:1.25rem">A render contains a wider range of brightness than a screen can show. Tonemapping compresses it, and sets the contrast and exposure of the finished image.</p>
+</header>
+
+<section>
+    <h2>Display curve</h2>
+    <p>The display curve decides how bright each amount of light looks. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
+    <div class="pair">
+        <figure><img src="assets/img/camera-default.webp" alt="The blocks with the default display. Colors are flat and soft." width="1080" height="720" loading="lazy"><figcaption>The default</figcaption></figure>
+        <figure><img src="assets/img/camera-perspective.webp" alt="A spiral of colored blocks around a tower, seen through a normal lens." width="1080" height="720" loading="lazy"><figcaption>The ACES film look</figcaption></figure>
+    </div>
+</section>
+
+<section class="split" id="camera-exposure-demo">
+    <div>
+        <h2>Exposure</h2>
+        <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
+        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
+    </div>
+    <div>
+    <figure class="dial" id="camera-exposure" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-0.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-1.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-2.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-3.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-4.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 4.&quot;}]">
+        <img src="assets/img/camera-exposure-2.webp" alt="A spiral of colored blocks around a tower, with exposure 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-camera-exposure">exposure</label><input id="d-camera-exposure" type="range" min="0" max="4" value="2" aria-valuetext="1"><output for="d-camera-exposure">1</output></div>
+    </figure>
+    <div class="code" data-for="camera-exposure"><pre>const exposure = <b>1</b>;
+<i>// The ACES film look by Krzysztof Narkowicz</i>
+const displayTransform = `
+vec3 displayTransform(vec4 hdr) {
+    vec3 x = hdr.rgb * ${exposure.toFixed(2)};
+    x = max(x, vec3(0.0)) * 0.6;
+    x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+    x = clamp(x, 0.0, 1.0);
+    vec3 bright = 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055;
+    return mix(12.92 * x, bright, step(vec3(0.0031308), x));
+}`;</pre></div>
+    </div>
+</section>
+
+<section>
+    <h2>Light without a curve</h2>
+    <p>For compositing or grading in another program, export the light itself as a <a href="passes.html">render pass</a>. Passes are linear and have no display curve.</p>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Tonemapping takes almost no time. The renderer measures <a href="clean-images.html#noise-threshold">noise</a> in the finished image, though, so a higher exposure can make dark scenes take more samples.</p>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="stereo.html"><span class="label">Previous</span>Stereoscopy</a>
+    <a class="next" href="passes.html"><span class="label">Next</span>Passes</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

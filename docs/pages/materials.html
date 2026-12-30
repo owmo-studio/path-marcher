@@ -21,7 +21,7 @@ Material getMaterial(Hit hit) {
     return mat;
 }
 </glsl>
-    <p>The examples below go in the same place. The <a href="studies.html">shader balls</a> show complete materials, and <a href="tricks.html">Material effects</a> covers patterns and view-dependent effects.</p>
+    <p>The examples below go in the same place. The <a href="studies.html">shader balls</a> show complete materials, and <a href="tricks.html">Surfaces</a> covers patterns and view-dependent effects.</p>
 </section>
 
 <section>
@@ -78,10 +78,18 @@ Material getMaterial(Hit hit) {
         <p>The radius is in scene units, so it depends on the size of the object. A larger red value gives thin parts and shadow edges a warm tint.</p>
 </demo>
 
-<section>
+<section class="part" id="advanced">
+    <p class="label">Advanced</p>
+</section>
+
+<demo name="material-anisotropy" title="Anisotropy">
+        <p><code>anisotropy</code> stretches highlights, as on brushed metal. Positive values stretch them along <code>tangent</code>, and negative values across it.</p>
+        <p>Highlights on brushed metal stretch across the scratches, so <code>tangent</code> should point across the brushing direction. A vertical <code>tangent</code> matches metal that is brushed around its axis, such as a part turned on a lathe.</p>
+</demo>
+
+<section class="after-part">
     <h2>Performance</h2>
-    <p>Matte materials render fastest. Reflective materials, such as metal, glossy plastic and clearcoat, need more samples for the same noise level. Subsurface scattering and glass take the longest, because light also travels inside the shape.</p>
-    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares these with other features.</p>
+    <p>Larger lights reduce the noise in reflections. A larger <code>subsurfaceRadius</code> takes fewer steps inside the material. The <a href="speed.html#cost">Performance page</a> compares how long each kind of material takes.</p>
 </section>
 
 <section>
@@ -98,12 +106,3 @@ Material getMaterial(Hit hit) {
     </table></div>
     <p>All material settings and defaults are listed in <a href="settings.html#materials">Settings</a>.</p>
 </section>
-
-<section class="part" id="advanced">
-    <p class="label">Advanced</p>
-</section>
-
-<demo name="material-anisotropy" title="Anisotropy">
-        <p><code>anisotropy</code> stretches highlights, as on brushed metal. Positive values stretch them along <code>tangent</code>, and negative values across it.</p>
-        <p>Highlights on brushed metal stretch across the scratches, so <code>tangent</code> should point across the brushing direction. A vertical <code>tangent</code> matches metal that is brushed around its axis, such as a part turned on a lathe.</p>
-</demo>

@@ -59,13 +59,13 @@ await renderer.render();
 
 <section>
     <h2>Save the image</h2>
-    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, leave out <code>maxSamples</code>. The default is 1,024. See <a href="clean-images.html">Reducing noise</a>.</p>
-    <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="camera.html#display">Camera</a> page.</p>
+    <p>When the render is complete, right-click the canvas and save it as an image. For a final render, leave out <code>maxSamples</code>. The default is 1,024. See <a href="clean-images.html">Noise</a>.</p>
+    <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="tonemapping.html">Tonemapping</a> page.</p>
 </section>
 
 <section>
     <h2>Complete code</h2>
     <p>This is <code>main.js</code> with all of the steps above.</p>
     <helper name="first-program">
-    <p><a href="engine.html">@owmo/engine</a> shows how to build the same scene with an engine that creates the canvas and exports the image.</p>
+    <p>As a next step, <a href="engine.html">@owmo/engine</a> builds the same scene with an engine that creates the canvas, exports the image and provides seeds.</p>
 </section>

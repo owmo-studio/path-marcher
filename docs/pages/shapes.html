@@ -55,15 +55,7 @@ SDF map(vec3 p) {
 
 <section>
     <h2>Performance</h2>
-    <p>The renderer calls <code>map</code> at every step of every ray, so <code>map</code> usually accounts for most of the render time.</p>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Feature</th><th scope="col">Cost</th><th scope="col">How to reduce it</th></tr></thead>
-        <tbody>
-            <tr><td>More shapes</td><td>Each shape adds to every step</td><td>Repeat a shape with <code>pMod2</code>, or mirror it with <code>abs</code>.</td></tr>
-            <tr><td>Noise</td><td>High</td><td>Evaluate it only near the surface. Use the plain distance elsewhere.</td></tr>
-            <tr><td>Shorter steps</td><td>A factor of 0.5 takes about twice as many steps</td><td>Shorten only the shapes that need it.</td></tr>
-        </tbody>
-    </table></div>
+    <p>The renderer calls <code>map</code> at every step of every ray, so <code>map</code> usually accounts for most of the render time. The <a href="speed.html#map">Performance page</a> shows how to make it faster.</p>
 </section>
 
 <section>
@@ -72,7 +64,6 @@ SDF map(vec3 p) {
         <tbody>
             <tr><td><strong>Holes or torn edges</strong></td><td>Rays step through the surface. Multiply the distance by 0.5, or lower <code>stepScale</code> for the whole scene.</td></tr>
             <tr><td><strong>Repeated shapes are cut off</strong></td><td>The shapes extend past their cells. Use larger cells or smaller shapes.</td></tr>
-            <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
             <tr><td><strong>The floor ends before the horizon</strong></td><td>Rays stop after 128 units. Set <code>rayMarching.maxDistance</code> to 1000.</td></tr>
             <tr><td><strong>A mirror-like floor ends in a black line</strong></td><td>Reflected rays along the floor run out of steps. Set <code>rayMarching.maxSteps</code> to 8192.</td></tr>
             <tr><td><strong>Distant shapes look faceted</strong></td><td>Precision decreases away from the origin. Keep the scene within about 50 units of it.</td></tr>

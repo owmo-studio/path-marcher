@@ -1,10 +1,10 @@
 <!--
-title: Large images
-description: How to render an image in regions, for images that are too large for one canvas or one computer, and join them.
+title: Regions
+description: Render a large image in parts, for images that are too large for one canvas or one computer, and join them.
 -->
 <header>
-    <h1>Large images</h1>
-    <p class="lead" style="margin-top:1.25rem">A large image can be rendered in regions, one at a time or on several computers, and joined afterwards. The edges line up without a seam.</p>
+    <h1>Regions</h1>
+    <p class="lead" style="margin-top:1.25rem">Regions are the parts of a large image. Render them one at a time or on several computers, and join them afterwards. The edges line up without a seam.</p>
 </header>
 
 <section>
@@ -18,6 +18,7 @@ description: How to render an image in regions, for images that are too large fo
         </tbody>
     </table></div>
     <p>Regions don’t make a render faster on one computer. Each one also has to compile the scene again.</p>
+    <p>For a print, <a href="prints.html#size">Prints</a> explains how many pixels it needs.</p>
 </section>
 
 <section id="divide">
@@ -32,6 +33,26 @@ const region = regions[1]; // the lower right quarter
 await createRenderer(canvas, {scene, region}).render();
 </js>
     <p>The list starts at the bottom left and goes to the right, then up. For 2 × 2 regions, the order is bottom left, bottom right, top left, top right.</p>
+    <div class="pair">
+        <figure class="regions">
+            <svg viewBox="0 0 1092 732" role="img" aria-label="An image of a courtyard cut into four regions with a gap between them. 1 is at the bottom left, 2 at the bottom right, 3 at the top left and 4 at the top right.">
+                <defs><image id="region-image" href="assets/img/passes-beauty.webp" width="1080" height="720"/></defs>
+                <svg x="0" y="372" width="540" height="360" viewBox="0 360 540 360"><use href="#region-image"/></svg>
+                <circle cx="56" cy="428" r="32"/><text x="56" y="440">1</text>
+                <svg x="552" y="372" width="540" height="360" viewBox="540 360 540 360"><use href="#region-image"/></svg>
+                <circle cx="608" cy="428" r="32"/><text x="608" y="440">2</text>
+                <svg x="0" y="0" width="540" height="360" viewBox="0 0 540 360"><use href="#region-image"/></svg>
+                <circle cx="56" cy="56" r="32"/><text x="56" y="68">3</text>
+                <svg x="552" y="0" width="540" height="360" viewBox="540 0 540 360"><use href="#region-image"/></svg>
+                <circle cx="608" cy="56" r="32"/><text x="608" y="68">4</text>
+            </svg>
+            <figcaption>The four regions, in the order of the list</figcaption>
+        </figure>
+        <figure class="regions">
+            <svg viewBox="0 0 1092 732" role="img" aria-label="The four regions joined to one image, without a visible seam."><use href="#region-image" transform="scale(1.01111 1.01667)"/></svg>
+            <figcaption>The <a href="#join">joined</a> image</figcaption>
+        </figure>
+    </div>
     <p>The camera and the noise follow the whole image, so the edges line up. Keep the scene and all other settings the same for every region. Without <code>region</code>, the canvas shows the whole image.</p>
     <p>Each region decides for itself <a href="clean-images.html#noise-threshold">where it is clean</a>. Pixels near its edges can therefore have a few more or fewer samples than in one full render, which isn’t visible. If the joined image has to match a full render exactly, set <code>noiseThreshold</code> to 0.</p>
     <p>To render one detail, write the region yourself, in whole pixels:</p>
@@ -46,7 +67,7 @@ const region = {
 
 <section id="region-url">
     <h2>Choose the region in the URL</h2>
-    <p>With a URL parameter, the same page can render any region or the whole image:</p>
+    <p>With a <a href="url-parameters.html#own">URL parameter</a>, the same page can render any region or the whole image:</p>
     <js>
 const image = {width: 16000, height: 16000};
 const number = new URLSearchParams(location.search).get('region');
@@ -66,7 +87,18 @@ Object.assign(canvas, image);            // the size without a region
 </section>
 
 <section id="region-passes">
-    <h2>Join render passes</h2>
+    <h2>Render passes</h2>
+    <p>The complete <a href="passes.html">passes</a> of a large image may not fit in GPU memory, even without regions. <code>onTile</code> is called with the passes of each tile as soon as it is finished, so the GPU doesn’t need to store them.</p>
+    <js>
+const renderer = createRenderer(canvas, {
+    scene, progressive: false,
+    passes: ['beauty', 'albedo'],
+    onTile({x, y, width, height, beauty, albedo}) {
+        // Store this tile. x and y count from the bottom left.
+    },
+});
+</js>
+    <p>With <code>onTile</code>, <code>render()</code> doesn’t return the passes, and <code>exportEvery</code> isn’t available.</p>
     <p>With <code>region</code>, <code>onTile</code> and <code>render()</code> give positions in the whole image. One <a href="passes.html#exr">EXR file</a> can therefore collect all regions if the same page renders them in turn:</p>
     <js>
 import {createPassFile, downloadFile} from '@owmo/path-marcher/save-passes';
@@ -83,9 +115,22 @@ downloadFile(await file.finish(), 'image.exr');
 </js>
 </section>
 
+<section id="region-stereo">
+    <h2>Stereo images</h2>
+    <p>For a <a href="stereo.html">stereo image</a>, <code>stereoSize</code> gives the size to divide. Save each region with <code>createStereoFile</code>. When lenticular prints are joined, the file keeps its size in inches.</p>
+    <js>
+import {createRenderer, createStereoFile, listRegions, stereoSize} from '@owmo/path-marcher';
+
+const region = listRegions(stereoSize(stereo), 2, 2)[1];
+
+await createRenderer(canvas, {scene, stereo, region, progressive: false}).render();
+const file = await createStereoFile(canvas, stereo, 'region-2');
+</js>
+</section>
+
 <section id="region-effects">
     <h2>Display effects</h2>
-    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
+    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
     <glsl>
 vec3 displayTransform(vec4 hdr) {
     vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));

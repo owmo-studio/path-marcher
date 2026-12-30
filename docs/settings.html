@@ -25,16 +25,29 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,14 +59,10 @@
             <li><a href="settings.html" aria-current="page">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
+        <p class="label">Engine</p>
         <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -66,7 +75,15 @@
 
 <section id="renderer">
     <h2>Renderer</h2>
-    <div class="code"><pre>const renderer = createRenderer(canvas, {scene, maxSamples: 256});
+    <div class="code"><pre>import {createRenderer} from '@owmo/path-marcher';
+
+canvas.width = 1080;
+canvas.height = 720;
+const renderer = createRenderer(canvas, {
+    scene,
+    maxSamples: 2048,
+    noiseThreshold: 0.5,   <i>// cleaner than the default of 1</i>
+});
 await renderer.render();</pre></div>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
@@ -76,7 +93,7 @@ await renderer.render();</pre></div>
             <tr><td><code>noiseThreshold</code></td><td>1</td><td>How much noise may be left. Lower values are cleaner, and higher values are faster. 0 gives every pixel all samples. See <a href="clean-images.html#noise-threshold">Noise threshold</a>.</td></tr>
             <tr><td><code>progressive</code></td><td>true</td><td>Renders the whole image and refines it. <code>false</code> completes one tile at a time.</td></tr>
             <tr><td><code>tileSize</code></td><td>512</td><td>Width and height of a tile in pixels. Smaller tiles keep the computer more responsive.</td></tr>
-            <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="camera.html#display">Display curve</a>.</td></tr>
+            <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="tonemapping.html">Tonemapping</a>.</td></tr>
         </tbody>
     </table></div>
     <p><code>render()</code> renders to the end and leaves the image on the canvas. The image has the size of the canvas, so set it before you create the renderer. <code>stereo</code> and <code>region</code> set the canvas to the size that they need. To render again, create a new renderer. To stop a render early, call <code>renderer.dispose()</code>. <code>render()</code> then rejects with an error named <code>AbortError</code>. If the canvas is larger than the browser allows, <code>createRenderer</code> throws an error. Render the image <a href="regions.html">in regions</a> instead.</p>
@@ -84,6 +101,26 @@ await renderer.render();</pre></div>
 
 <section id="scene">
     <h2>Scene</h2>
+    <div class="code"><pre>const scene = {
+    map: `
+SDF map(vec3 p) {
+    SDF floor = SDF(p.y, vec3(0.0));
+    SDF ball = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
+    return opUnion(floor, ball);
+}`,
+    getMaterial: `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    if (hit.matID.x == 1.0) mat.albedo = vec3(0.6, 0.12, 0.05);
+    return mat;
+}`,
+    environment: `
+vec3 environment(vec3 direction) {
+    return vec3(0.4, 0.5, 0.65);
+}`,
+    camera: {position: [0, 2, 6], lookAt: [0, 1, 0]},
+    lights: [{type: 'sphere', position: [3, 5, 3], radius: 0.6, emission: [30, 28, 24]}],
+};</pre></div>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
         <tbody>
@@ -100,6 +137,21 @@ await renderer.render();</pre></div>
 
 <section id="textures">
     <h2>Textures</h2>
+    <div class="code"><pre>import {loadTexture} from '@owmo/path-marcher/load-textures';
+
+const paint = await loadTexture('paint.png', {srgb: true, wrap: 'repeat'});
+const checks = {   <i>// four texels without a file</i>
+    data: new Uint8Array([255, 0, 0, 255]),
+    width: 2, height: 2, format: 'r8', filter: 'nearest', wrap: 'repeat',
+};
+const getMaterial = `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    mat.albedo = texture(paint, hit.point.xz).rgb;
+    mat.roughness = 0.2 + 0.6 * texture(checks, hit.point.xz).r;
+    return mat;
+}`;
+const scene = {map, getMaterial, textures: {paint, checks}};</pre></div>
     <p>Images and data that the GLSL functions can read. See <a href="textures.html">Textures</a> for examples.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
@@ -117,11 +169,23 @@ await renderer.render();</pre></div>
 
 <section id="camera">
     <h2>Camera</h2>
+    <div class="code"><pre>const camera = {
+    position: [0, 1.5, 6],
+    lookAt: [0, 1, 0],
+    focalLength: 50,
+    fStop: 2.8,
+    focusAt: [0, 1, 1],   <i>// the front of a ball with a radius of 1</i>
+};
+const fromAbove = {
+    position: [5, 5, 5],
+    lookAt: [0, 1, 0],
+    orthoScale: 4,        <i>// an orthographic view, 4 units high</i>
+};</pre></div>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>position</code></td><td><code>[0, 0, 4]</code></td><td>The position of the camera.</td></tr>
-            <tr><td><code>lookAt</code></td><td><code>[0, 0, 0]</code></td><td>The point that the camera faces. The picture stays upright, with y at the top. Straight down, x goes to the right and −z is at the top.</td></tr>
+            <tr><td><code>lookAt</code></td><td><code>[0, 0, 0]</code></td><td>The point that the camera faces. The image stays upright, with y at the top. Straight down, x goes to the right and −z is at the top.</td></tr>
             <tr><td><code>focusAt</code></td><td><code>lookAt</code></td><td>The point that the camera focuses on, in front of the camera.</td></tr>
             <tr><td><code>focalLength</code></td><td>35</td><td>The focal length of the lens in millimeters.</td></tr>
             <tr><td><code>sensorHeight</code></td><td>24</td><td>The height of the sensor in millimeters. 24 is full-frame.</td></tr>
@@ -134,6 +198,13 @@ await renderer.render();</pre></div>
 
 <section id="lights">
     <h2>Lights</h2>
+    <div class="code"><pre>const lights = [
+    {type: 'sphere', position: [-3, 3, 2], radius: 0.4, emission: [20, 18, 15]},
+    {type: 'rect', position: [3, 3, 2], lookAt: [0, 1, 0], width: 1.5, height: 1, emission: [12, 12, 12]},
+    {type: 'tube', from: [-1, 3, -1], to: [1, 3, -1], radius: 0.05, emission: [40, 15, 30]},
+    {type: 'spot', position: [0, 6, 0], radius: 0.2, lookAt: [0, 0, 0], spread: 40, emission: [200, 190, 170]},
+    {type: 'sun', direction: [1, 2, 1], angle: 2, emission: [900, 800, 650]},
+];</pre></div>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Type</th><th scope="col">Settings</th></tr></thead>
         <tbody>
@@ -145,6 +216,14 @@ await renderer.render();</pre></div>
         </tbody>
     </table></div>
     <h3>Settings for all lights</h3>
+    <div class="code"><pre>const softbox = {
+    type: 'rect', position: [3, 3, 2], lookAt: [0, 1, 0], width: 1.5, height: 1,
+    emission: [12, 12, 12],
+    feather: 0.5,    <i>// fades toward the edge</i>
+    rounded: 0.3,    <i>// rounds the corners</i>
+    spread: 90,      <i>// a narrower beam</i>
+    visible: true,   <i>// also shows in the image</i>
+};</pre></div>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -159,6 +238,13 @@ await renderer.render();</pre></div>
 
 <section id="fog">
     <h2>Fog</h2>
+    <div class="code"><pre>const fog = {
+    density: 0.2,        <i>// light travels 5 units on average</i>
+    falloff: 0.5,        <i>// half as fast as usual with height</i>
+    forward: 0.8,        <i>// like real fog</i>
+    maxScatters: 4,
+};
+const scene = {map, lights, fog};</pre></div>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -174,6 +260,19 @@ await renderer.render();</pre></div>
 
 <section id="materials">
     <h2>Materials</h2>
+    <div class="code"><pre>Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    if (hit.matID.x == 1.0) {   <i>// red paint under a clear layer</i>
+        mat.albedo = vec3(0.45, 0.03, 0.02);
+        mat.roughness = 0.4;
+        mat.clearcoat = 1.0;
+    } else {                    <i>// green glass</i>
+        mat.transmission = 1.0;
+        mat.transmissionColor = vec3(0.4, 0.8, 0.5);
+        mat.roughness = 0.0;
+    }
+    return mat;
+}</pre></div>
     <p><code>newMaterial()</code> returns a material with these defaults.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
@@ -205,21 +304,14 @@ await renderer.render();</pre></div>
 
 <section id="hit">
     <h2>Hit</h2>
-    <p><code>getMaterial</code> receives these fields. See <a href="tricks.html">Material effects</a> for examples.</p>
-    <div class="scroll"><table class="settings">
-        <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What it is</th></tr></thead>
-        <tbody>
-            <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>.</td></tr>
-            <tr><td><code>point</code></td><td><code>vec3</code></td><td>The position of the hit.</td></tr>
-            <tr><td><code>normal</code></td><td><code>vec3</code></td><td>The direction the surface faces, always toward the ray.</td></tr>
-            <tr><td><code>rayDirection</code></td><td><code>vec3</code></td><td>The direction of the incoming ray.</td></tr>
-            <tr><td><code>facing</code></td><td><code>float</code></td><td>1 where the surface faces the ray, 0 at its edge.</td></tr>
-            <tr><td><code>facingTotal</code></td><td><code>float</code></td><td>The sum of <code>facing</code> along the path. Hits inside glass are subtracted.</td></tr>
-            <tr><td><code>bounce</code></td><td><code>int</code></td><td>0 for the first hit, then 1, 2 and so on.</td></tr>
-            <tr><td><code>steps</code></td><td><code>int</code></td><td>The number of steps along the path so far.</td></tr>
-            <tr><td><code>inside</code></td><td><code>bool</code></td><td>True when the ray arrives from inside glass.</td></tr>
-        </tbody>
-    </table></div>
+    <div class="code"><pre>Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    float stripes = step(0.5, fract(hit.point.y * 4.0));
+    mat.albedo = mix(vec3(0.05, 0.1, 0.3), vec3(0.9, 0.3, 0.1), stripes);
+    mat.roughness = mix(0.8, 0.2, hit.facing);   <i>// smoother where it faces the ray</i>
+    return mat;
+}</pre></div>
+    <p><code>getMaterial</code> receives a <code>Hit</code> for each surface that a path hits. <a href="tricks.html#fields">Surfaces</a> lists its fields and shows examples.</p>
 </section>
 
 <section class="part" id="advanced">
@@ -229,6 +321,15 @@ await renderer.render();</pre></div>
 
 <section id="renderer-advanced">
     <h2>Advanced renderer settings</h2>
+    <div class="code"><pre>const renderer = createRenderer(canvas, {
+    scene,
+    maxBounces: 512,
+    rayMarching: {maxDistance: 40, stepScale: 0.7},
+    defines: {TIME: 1.25},   <i>// a constant for the GLSL functions</i>
+    passes: ['beauty', 'albedo'],
+    onProgress: ({done}) =&gt; console.log(`${Math.round(done * 100)}%`),
+});
+const {beauty, albedo} = await renderer.render();</pre></div>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -241,7 +342,7 @@ await renderer.render();</pre></div>
             <tr><td><code>rayMarching.longerSteps</code></td><td>false</td><td>Lets rays try steps longer than the distance to the nearest shape. This can be faster, but deformed shapes can lose thin parts and edges.</td></tr>
             <tr><td><code>minSamples</code></td><td>64</td><td>The fewest samples per pixel before a part of the image can stop. Higher values find <a href="clean-images.html#noise-threshold">rare bright dots</a> more reliably.</td></tr>
             <tr><td><code>postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
-            <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call.</td></tr>
+            <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call. See <a href="glsl-helpers.html#shared">Shared functions</a>.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>.</td></tr>
             <tr><td><code>debugView</code></td><td>None</td><td>Shows something about the scene instead of the image, such as <code>'normals'</code>. See <a href="glsl-helpers.html#debug">Debug views</a>.</td></tr>
             <tr><td><code>stereo</code></td><td>None</td><td>Renders many views at once, for 3D TVs, light field displays and lenticular prints. See <a href="#stereo">Stereo settings</a>.</td></tr>
@@ -249,7 +350,7 @@ await renderer.render();</pre></div>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
             <tr><td><code>exportEvery</code></td><td>None</td><td>The number of samples between <a href="passes.html#during">exports during a render</a>. Requires <code>passes</code> and <code>onExport</code>.</td></tr>
             <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>
-            <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="passes.html#large-prints">large prints</a>.</td></tr>
+            <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="regions.html#region-passes">large images</a>.</td></tr>
             <tr><td><code>region</code></td><td>The whole image</td><td><code>{x, y, width, height, fullWidth, fullHeight}</code> renders one part of a <a href="regions.html">large image</a>. <code>listRegions</code> creates them.</td></tr>
         </tbody>
     </table></div>
@@ -257,6 +358,15 @@ await renderer.render();</pre></div>
 
 <section id="stereo">
     <h2>Stereo settings</h2>
+    <div class="code"><pre>import {createRenderer, createStereoFile} from '@owmo/path-marcher';
+
+const stereo = {
+    layout: 'side-by-side',
+    depthAdjustment: -0.3,    <i>// a little flatter than usual</i>
+    convergeAt: [0, 1, 1],    <i>// this point sits on the screen</i>
+};
+await createRenderer(canvas, {scene, stereo}).render();
+const file = await createStereoFile(canvas, stereo, 'my-scene');   <i>// a PNG</i></pre></div>
     <p>The <code>stereo</code> setting of the renderer turns the camera into a <a href="stereo.html">stereo camera</a>. The first four settings work in every layout.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -264,20 +374,27 @@ await renderer.render();</pre></div>
             <tr><td><code>layout</code></td><td>Required</td><td><code>'side-by-side'</code>, <code>'quilt'</code> or <code>'lenticular'</code>.</td></tr>
             <tr><td><code>depthAdjustment</code></td><td>0</td><td>How much depth, from -1 to 1. 0 is the usual amount for the layout, -1 is flat and 1 is twice as much. See <a href="stereo.html#stereo-depth-demo">Depth</a>.</td></tr>
             <tr><td><code>convergeAt</code></td><td><code>lookAt</code></td><td>A point that sits on the paper or the screen. Anything nearer floats in front, and anything further sinks behind.</td></tr>
-            <tr><td><code>optics</code></td><td><code>'human'</code>, or <code>'camera'</code> for side by side</td><td><code>'human'</code> moves the camera to where the picture is seen from, so depth looks natural. <code>'camera'</code> uses the scene’s own <code>position</code> and <code>focalLength</code>. See <a href="stereo.html#optics">Optics</a>.</td></tr>
+            <tr><td><code>optics</code></td><td><code>'human'</code>, or <code>'camera'</code> for side by side</td><td><code>'human'</code> moves the camera to where the image is seen from, so depth looks natural. <code>'camera'</code> uses the scene’s own <code>position</code> and <code>focalLength</code>. See <a href="stereo.html#optics">Optics</a>.</td></tr>
         </tbody>
     </table></div>
     <h3>Side by side</h3>
+    <div class="code"><pre>const stereo = {layout: 'side-by-side', width: 3840, height: 2160, interaxial: 0.1};</pre></div>
     <p>Two views for a 3D TV, with the left eye on the left.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
         <tbody>
-            <tr><td><code>width</code>, <code>height</code></td><td>1920, 1080</td><td>Size of the picture on the TV in pixels.</td></tr>
+            <tr><td><code>width</code>, <code>height</code></td><td>1920, 1080</td><td>Size of the image on the TV in pixels.</td></tr>
             <tr><td><code>squeeze</code></td><td>true</td><td>Squeezes both views into that size, as 3D TVs expect. <code>false</code> keeps each at its full width, so the image is twice as wide.</td></tr>
-            <tr><td><code>interaxial</code></td><td>1/30 of the picture’s width</td><td>Distance between the two viewpoints in scene units.</td></tr>
+            <tr><td><code>interaxial</code></td><td>1/30 of the image’s width</td><td>Distance between the two viewpoints in scene units.</td></tr>
         </tbody>
     </table></div>
     <h3>Quilt</h3>
+    <div class="code"><pre>const forLookingGlass = {layout: 'quilt', display: 'go'};
+const forOtherDisplays = {
+    layout: 'quilt',
+    columns: 8, rows: 6, width: 3360, height: 3360,
+    aspect: 0.75, viewCone: 40,
+};</pre></div>
     <p>A grid of views for a light field display. The first view is at the lower left, and the last at the upper right.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -286,10 +403,16 @@ await renderer.render();</pre></div>
             <tr><td><code>columns</code>, <code>rows</code></td><td>From the display</td><td>Number of views across and up. They have to fit evenly into the size.</td></tr>
             <tr><td><code>width</code>, <code>height</code></td><td>From the display</td><td>Size of the whole quilt in pixels.</td></tr>
             <tr><td><code>aspect</code></td><td>From the display</td><td>Width of the display divided by its height. The views are stretched to it.</td></tr>
-            <tr><td><code>viewCone</code></td><td>35</td><td>Angle from the first viewpoint to the last, in degrees around the picture.</td></tr>
+            <tr><td><code>viewCone</code></td><td>35</td><td>Angle from the first viewpoint to the last, in degrees around the image.</td></tr>
         </tbody>
     </table></div>
     <h3>Lenticular</h3>
+    <div class="code"><pre>const stereo = {
+    layout: 'lenticular',
+    printWidth: 6, printHeight: 4, dpi: 720,
+    viewingDistance: 24,
+    mechanicalPitch: 50,   <i>// after a pitch test, use opticalPitch instead</i>
+};</pre></div>
     <p>The <a href="lenticular.html">print</a> and its lens sheet. Lengths are in inches, and a pitch is a number per inch.</p>
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it is</th></tr></thead>
@@ -307,6 +430,18 @@ await renderer.render();</pre></div>
 
 <section id="scene-advanced">
     <h2>Advanced scene settings</h2>
+    <div class="code"><pre>const scene = {
+    map, getMaterial, lights,
+    bounds: {min: [-3, 0, -3], max: [3, 2.5, 3]},
+    touchingGlass: false,
+    aovs: {
+        ball: `
+float ball(Hit hit) {
+    return hit.matID.x == 1.0 ? 1.0 : 0.0;   <i>// a mask of the ball</i>
+}`,
+    },
+};
+const {aovs} = await createRenderer(canvas, {scene, passes: ['ball']}).render();</pre></div>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it is</th></tr></thead>
         <tbody>

@@ -1,14 +1,15 @@
 <!--
-title: Stereo camera
+title: Stereoscopy
 description: Render a scene from many viewpoints at once for 3D TVs, Looking Glass displays and lenticular prints.
 -->
 <header>
-    <h1>Stereo camera</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">A stereo camera sees the scene from several viewpoints next to each other. Give each eye a different one, and the picture has depth. One render makes the finished file for a 3D TV, a light field display or a lenticular print.</p>
+    <h1>Stereoscopy</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">A stereo camera sees the scene from several viewpoints next to each other. Give each eye a different one, and the image has depth. One render makes the finished file for a 3D TV, a light field display or a lenticular print.</p>
 </header>
 
 <section>
     <h2>How it works</h2>
+    <p>A stereo camera is built from the base <a href="camera.html">camera</a>. Frame the scene with that one first, then add <code>stereo</code>.</p>
     <p>The viewpoints sit in a row, and all look straight ahead. Each sees the same area at the distance of <code>lookAt</code>, so whatever is there looks the same from everywhere. That area becomes the paper or the screen. Shapes in front of it shift one way from view to view, and shapes behind it shift the other way. Your eyes read that shift as depth.</p>
     <figure class="drawing"><svg viewBox="0 0 960 380" role="img" aria-label="Seen from above: three viewpoints in a row look at the same stretch of paper. One ball is in front of the paper and one is behind it.">
         <g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".3">
@@ -48,7 +49,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
     <p>The left eye’s view is on the left. Both are squeezed to half their width, and a TV in its side-by-side 3D mode stretches them back. For players and headsets that expect each view at its full width, set <code>squeeze: false</code>.</p>
     <shot name="stereo-side-by-side">
     <scene-code name="stereo-side-by-side">
-    <p>This layout keeps your camera as it is. The two viewpoints are far enough apart for the furthest background to shift by 1/30 of the picture’s width. That stays comfortable on TVs up to about 85 inches. <code>interaxial</code> sets another distance between them, in scene units.</p>
+    <p>This layout keeps your camera as it is. The two viewpoints are far enough apart for the furthest background to shift by 1/30 of the image’s width. That stays comfortable on TVs up to about 85 inches. <code>interaxial</code> sets another distance between them, in scene units.</p>
 </section>
 
 <section id="quilt">
@@ -56,7 +57,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
     <p>A quilt holds every view in a grid. The first is at the lower left and seen from the far left, and the last is at the upper right.</p>
     <shot name="stereo-quilt">
     <scene-code name="stereo-quilt">
-    <p>The file’s name ends with its grid, such as <code>_qs8x6a0.75</code>, which Looking Glass software reads. A Go with firmware 1.1.0 or later also <a href="https://lfdocs.lookingglassfactory.com/getting-started/looking-glass-go/advanced-playlist-creation.md">plays such files from its own storage</a>. For another display, set <code>columns</code>, <code>rows</code>, <code>width</code>, <code>height</code> and <code>aspect</code> yourself.</p>
+    <p>The file’s name ends with its grid, such as <code>_qs8x6a0.75</code>, which Looking Glass software reads. A Go with firmware 1.1.0 or later also <a href="https://lfdocs.lookingglassfactory.com/getting-started/looking-glass-go/advanced-playlist-creation">plays such files from its own storage</a>. For another display, set <code>columns</code>, <code>rows</code>, <code>width</code>, <code>height</code> and <code>aspect</code> yourself.</p>
     <p>Keep the subject near <code>lookAt</code>, where the display is sharpest. The viewpoints cover 35 degrees, <a href="https://lfdocs.lookingglassfactory.com/keyconcepts/camera">as Looking Glass suggests</a>. <code>viewCone</code> changes that.</p>
 </section>
 
@@ -65,7 +66,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
     <p>The views are cut into strips and interlaced, so that each lens of the sheet covers one strip of every view. Without the sheet, whatever is far from the paper looks like a comb.</p>
     <shot name="stereo-lenticular">
     <scene-code name="stereo-lenticular">
-    <p><a href="lenticular.html">Lenticular prints</a> explains how to match a lens sheet and print the file.</p>
+    <p><a href="lenticular.html">Lenticulars</a> explains how to match a lens sheet and print the file.</p>
 </section>
 
 <demo name="stereo-depth" title="Depth">
@@ -75,12 +76,12 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
 
 <demo name="stereo-converge" title="In front or behind">
         <p><code>convergeAt</code> puts another point on the paper or screen without turning the camera. Move it away from the camera and more of the scene floats in front. Move it closer and more of the scene sinks behind.</p>
-        <p>Shapes that float in front look best when the edge of the picture doesn’t cut them off.</p>
+        <p>Shapes that float in front look best when the edge of the image doesn’t cut them off.</p>
 </demo>
 
 <section id="optics">
     <h2>Optics</h2>
-    <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the picture is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
+    <p><code>optics</code> decides whose view shapes the perspective. <code>'human'</code> moves the camera to where the image is seen from and adjusts the focal length to frame the same area. Depth then looks as it would through a window. <code>'camera'</code> keeps your own position and focal length, for example if the camera would otherwise move into a wall. A wide lens then exaggerates depth, and a long lens flattens it, like cardboard cutouts. That isn’t realistic, but it can be what you want.</p>
     <div class="pair">
         <figure><shot-only name="stereo-optics-camera"><figcaption><code>'camera'</code>, with a 20 mm lens</figcaption></figure>
         <figure><shot-only name="stereo-optics-human"><figcaption><code>'human'</code></figcaption></figure>
@@ -97,7 +98,7 @@ const file = await createStereoFile(canvas, stereo, 'tower');   // tower_qs11x6a
         <tbody>
             <tr><td><code>position</code></td><td>Sets the direction of view. The distance changes.</td><td>As usual.</td></tr>
             <tr><td><code>lookAt</code></td><td>Sits on the paper or screen, unless there is a <code>convergeAt</code>.</td><td>The same.</td></tr>
-            <tr><td><code>focalLength</code>, <code>sensorHeight</code></td><td>Set how much of the scene is in the picture, like a zoom.</td><td>As usual. Below about 28 mm and above about 85 mm, depth looks distorted.</td></tr>
+            <tr><td><code>focalLength</code>, <code>sensorHeight</code></td><td>Set how much of the scene is in the image, like a zoom.</td><td>As usual. Below about 28 mm and above about 85 mm, depth looks distorted.</td></tr>
             <tr><td><code>focusAt</code></td><td>What should be sharp. It doesn’t change what sits on the paper or screen.</td><td>The same.</td></tr>
             <tr><td><code>fStop</code>, <code>sceneUnit</code></td><td>Work in every view. A strong blur leaves less depth to see.</td><td>The same.</td></tr>
             <tr><td><code>orthoScale</code></td><td>Works. Depth comes only from the shift between views, because nothing gets smaller with distance.</td><td>The same.</td></tr>
@@ -117,12 +118,12 @@ const fStop = focalLength * (views - 1) / (0.63 * distance * sceneUnit * 1000);
     <p>That is about 15 for a Portrait quilt of the game pieces above. For a lenticular print without <code>views</code>, use the pixels per inch divided by the pitch.</p>
 </section>
 
-<section>
+<section id="limits">
     <h2>Limits</h2>
     <ul>
         <li>Don’t resize, crop, sharpen or denoise the finished file. Neighboring pixels can belong to different views.</li>
         <li>A quilt for a Go has 16.7 million pixels, about eight times as many as a full HD image, and takes that much longer.</li>
-        <li>An image that is too large for one canvas can be rendered in <a href="regions.html">regions</a>. <code>listRegions(stereoSize(stereo), 2, 2)</code> divides it.</li>
+        <li>An image that is too large for one canvas can be rendered in <a href="regions.html#region-stereo">regions</a>.</li>
     </ul>
     <p><a href="settings.html#stereo">Settings</a> lists every setting.</p>
 </section>

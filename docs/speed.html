@@ -25,16 +25,29 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html" aria-current="page">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,14 +59,10 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
+        <p class="label">Engine</p>
         <ul>
-            <li><a href="speed.html" aria-current="page">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -65,8 +74,8 @@
 
 <section>
     <h2>Previews</h2>
-    <p>A canvas with half the width and height renders about four times as fast. Use about 32 samples while setting up a scene, and add slow features, such as fog, depth of field and glass, last.</p>
-    <p>A higher <a href="clean-images.html#noise-threshold"><code>noiseThreshold</code></a> also makes previews faster. At 2, an image takes up to four times fewer samples than with the default of 1, and has about twice the noise.</p>
+    <p>A canvas with half the width and height renders about four times as fast. Add slow features, such as fog, depth of field and glass, last.</p>
+    <p>Fewer samples also make previews faster. <a href="clean-images.html">Noise</a> lists how many are enough, and which <code>noiseThreshold</code> suits a preview.</p>
 </section>
 
 <section>
@@ -83,13 +92,15 @@
     <p>White is 400 steps or more. Rays that pass close to a surface without hitting it take the most steps, as do rays along the ground toward the horizon.</p>
 </section>
 
-<section>
+<section id="map">
     <h2>Optimizing map</h2>
+    <p>Every shape in <code>map</code> adds time to every step. These changes make the most difference:</p>
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>Repeat shapes</strong></td><td>A <code>pMod2</code> grid of one shape costs about the same as a single shape.</td></tr>
             <tr><td><strong>Mirror shapes</strong></td><td><code>p.x = abs(p.x)</code> produces both sides of a symmetric shape from one half.</td></tr>
             <tr><td><strong>Skip distant detail</strong></td><td>Evaluate noise only near the surface.</td></tr>
+            <tr><td><strong>Shorten steps sparingly</strong></td><td>Multiplying a distance by 0.5 takes about twice as many steps. Do it only for the shapes that need it.</td></tr>
             <tr><td><strong>Move patterns to the material</strong></td><td><code>getMaterial</code> runs once per surface hit, while <code>map</code> runs at every step.</td></tr>
         </tbody>
     </table></div>
@@ -170,8 +181,8 @@
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="glsl-helpers.html"><span class="label">Previous</span>GLSL</a>
-    <a class="next" href="clean-images.html"><span class="label">Next</span>Reducing noise</a>
+    <a class="previous" href="regions.html"><span class="label">Previous</span>Regions</a>
+    <a class="next" href="prints.html"><span class="label">Next</span>Prints</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

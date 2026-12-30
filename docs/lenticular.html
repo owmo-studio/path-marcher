@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lenticular prints · Path Marcher</title>
+    <title>Lenticulars · Path Marcher</title>
     <meta name="description" content="Match a 3D lenticular print to a real lens sheet, and print it.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -25,16 +25,29 @@
         <ul>
             <li><a href="shapes.html">Shapes</a></li>
             <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
             <li><a href="textures.html">Textures</a></li>
             <li><a href="glass.html">Glass</a></li>
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
-        <p class="label">Camera</p>
+        <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
-            <li><a href="stereo.html">Stereo camera</a></li>
-            <li><a href="lenticular.html" aria-current="page">Lenticular prints</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html" aria-current="page">Lenticulars</a></li>
         </ul>
         <p class="label">Gallery</p>
         <ul>
@@ -46,21 +59,17 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Advanced</p>
+        <p class="label">Engine</p>
         <ul>
-            <li><a href="speed.html">Performance</a></li>
-            <li><a href="clean-images.html">Reducing noise</a></li>
-            <li><a href="tricks.html">Material effects</a></li>
-            <li><a href="passes.html">Render passes</a></li>
-            <li><a href="regions.html">Large images</a></li>
             <li><a href="engine.html">@owmo/engine</a></li>
+            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
 <main>
 <header>
-    <h1>Lenticular prints</h1>
-    <p class="lead" style="margin-top:1.25rem">A lenticular print shows depth through a sheet of tiny lenses. The <a href="stereo.html">stereo camera</a> renders the finished, interlaced print at once. Its settings describe the print, the lens sheet and where it is seen from.</p>
+    <h1>Lenticulars</h1>
+    <p class="lead" style="margin-top:1.25rem">A lenticular is a print that shows depth through a sheet of tiny lenses. The <a href="stereo.html">stereo camera</a> renders the finished, interlaced image at once. Its settings describe the print, the lens sheet and where it is seen from.</p>
 </header>
 
 <section>
@@ -79,7 +88,13 @@ const stereo = {
 
 await createRenderer(canvas, {scene, stereo, progressive: false}).render();
 const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that opens at 11 × 11 inches</i></pre></div>
-    <p>The picture is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
+    <p>The image is already interlaced. Every column of pixels is rendered from the viewpoint that its place under a lens shows, so the print takes as long as one normal image of the same size.</p>
+    <!-- Both are from one full-size render of the scene "layers" in docs/scenes/stereo.js: printWidth 6, printHeight 4, dpi 720,
+         viewingDistance 24, mechanicalPitch 50, viewingAngle 54. docs:render doesn't make them. -->
+    <div class="pair">
+        <figure><img src="assets/img/lenticular-print.webp" alt="Layers of colored paper with wavy holes and three balls. Every edge is cut into fine vertical strips." loading="lazy" width="1080" height="720"><figcaption>A 6 × 4 inch print for a sheet with 50 lenses per inch</figcaption></figure>
+        <figure><img src="assets/img/lenticular-detail.webp" alt="The white ball up close. Its outline is a row of vertical strips, each a little longer or shorter than the next." loading="lazy" width="1000" height="667"><figcaption>1.4 inches of it, with about 14 views under each lens</figcaption></figure>
+    </div>
     <p><a href="settings.html#stereo">Settings</a> lists the whole config.</p>
 </section>
 
@@ -87,7 +102,7 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
     <h2>Find the settings for a sheet</h2>
     <p>Most sheets only come with their size and LPI. That is enough:</p>
     <ul>
-        <li><strong><code>printWidth</code> and <code>printHeight</code>:</strong> the lenses have to run up and down the picture. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
+        <li><strong><code>printWidth</code> and <code>printHeight</code>:</strong> the lenses have to run up and down the image. Feel for the ridges. On a 4 × 6 inch sheet, if they run along the long side, the width is 4 and the height is 6.</li>
         <li><strong><code>mechanicalPitch</code>:</strong> the LPI on the label.</li>
         <li><strong><code>viewingDistance</code>:</strong> your choice. Measure from where people will stand, or how far away the print will be held.</li>
         <li><strong><code>opticalPitch</code>:</strong> leave it out at first, then measure it with a <a href="#test">pitch test</a>. It replaces <code>mechanicalPitch</code>.</li>
@@ -104,26 +119,28 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
     <p>Without <code>opticalPitch</code>, it is estimated from the mechanical pitch, the viewing distance and the viewing angle of the sheet. Without a <code>viewingAngle</code>, that assumes 50 degrees. Most sheets have 30 to 55, which changes the estimate very little: a 50 LPI sheet seen from 24 inches has an optical pitch of 49.96 at 54 degrees and 49.94 at 41. A pitch test replaces the estimate with a measured number.</p>
 </section>
 
-<section id="test">
-    <h2>Pitch test</h2>
-    <p>Sheets and printers are never exactly the size they claim. On an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens.</p>
-    <ol>
-        <li>Print a page with strips at slightly different pitches, such as the one that this <a href="https://owmo-studio.github.io/genuary-2027/day/03/">lenticular tool</a> saves. Use the paper and settings of the final print, at 100%.</li>
-        <li>Lay the sheet on it, and look with one eye from the viewing distance.</li>
-        <li>The number of the band that changes all at once is your <code>opticalPitch</code>.</li>
-    </ol>
-    <p>It covers the sheet, the printer and the viewing distance together. If one of them changes, test again. Don’t enter it as <code>mechanicalPitch</code>, or the viewing distance counts twice.</p>
-</section>
-
-<section>
-    <h2>What sits on the paper</h2>
-    <p>What the camera shows at the distance of <code>lookAt</code> sits on the paper. Anything nearer floats in front of it, and anything further sinks behind it. <a href="stereo.html#stereo-converge-demo"><code>convergeAt</code></a> puts another point on the paper.</p>
-    <p>The camera moves to where the print is seen from, and its focal length changes to frame the same area. If it would move into a wall, or to keep the look of a wide lens, use <a href="stereo.html#optics"><code>optics: 'camera'</code></a>.</p>
+<section class="split" id="test">
+    <div>
+        <h2>Pitch test</h2>
+        <p>Sheets and printers are never exactly the size they claim. On an 11 inch print, an error of 0.1% at 40 lenses per inch moves the edges by a fifth of a lens. A pitch test measures the error.</p>
+        <ol>
+            <li>Download the page for your sheet: <a href="assets/pitch-tests/pitch-test-20-lpi.pdf" download>20</a>, <a href="assets/pitch-tests/pitch-test-30-lpi.pdf" download>30</a>, <a href="assets/pitch-tests/pitch-test-40-lpi.pdf" download>40</a>, <a href="assets/pitch-tests/pitch-test-50-lpi.pdf" download>50</a>, <a href="assets/pitch-tests/pitch-test-60-lpi.pdf" download>60</a>, <a href="assets/pitch-tests/pitch-test-75-lpi.pdf" download>75</a> or <a href="assets/pitch-tests/pitch-test-100-lpi.pdf" download>100 LPI</a>.</li>
+            <li>Print it at 100%, on the paper and with the settings of the final print. The line at the bottom should then be 6 inches long. Feed the paper in the same direction as for the final print, because printers can be less exact along the paper than across it.</li>
+            <li>Lay the sheet on the rows with the ridges up, so that they run up and down.</li>
+            <li>Close one eye and look from the viewing distance. Turn the sheet until the stripes that you see are upright, then move your head slowly from side to side.</li>
+            <li>Find the row that turns dark or light all at once. If several do, take the middle one. Its number is your <code>opticalPitch</code>.</li>
+        </ol>
+        <p>The result covers the sheet, the printer and the viewing distance together. If one of them changes, test again. Don’t enter it as <code>mechanicalPitch</code>, or the viewing distance counts twice.</p>
+    </div>
+    <figure class="pitch">
+        <svg viewBox="-90 0 730 817" role="img" aria-label="41 rows of dark and light stripes. The stripes get wider toward one row just above the middle, which is dark from side to side."><text x="-14" y="14">49.40</text><text x="-14" y="214">49.70</text><text x="-14" y="414">50.00</text><text x="-14" y="614">50.30</text><text x="-14" y="814">50.60</text><path d="M0 0h8v17h-8zM97 0h89v17h-89zM275 0h89v17h-89zM454 0h89v17h-89zM632 0h8v17h-8zM84 20h94v17h-94zM273 20h94v17h-94zM462 20h94v17h-94zM70 40h100v17h-100zM270 40h100v17h-100zM470 40h100v17h-100zM54 60h106v17h-106zM267 60h106v17h-106zM480 60h106v17h-106zM36 80h114v17h-114zM263 80h114v17h-114zM490 80h114v17h-114zM15 100h122v17h-122zM259 100h122v17h-122zM503 100h122v17h-122zM0 120h123v17h-123zM254 120h132v17h-132zM517 120h123v17h-123zM0 140h106v17h-106zM249 140h143v17h-143zM534 140h106v17h-106zM0 160h86v17h-86zM242 160h156v17h-156zM554 160h86v17h-86zM0 180h61v17h-61zM234 180h172v17h-172zM579 180h61v17h-61zM0 200h32v17h-32zM224 200h192v17h-192zM608 200h32v17h-32zM211 220h217v17h-217zM195 240h250v17h-250zM173 260h294v17h-294zM141 280h357v17h-357zM93 300h455v17h-455zM7 320h625v17h-625zM0 340h640v17h-640zM0 360h640v17h-640zM0 380h640v17h-640zM0 400h640v17h-640zM0 420h640v17h-640zM70 440h500v17h-500zM128 460h385v17h-385zM164 480h313v17h-313zM188 500h263v17h-263zM206 520h227v17h-227zM0 540h20v17h-20zM220 540h200v17h-200zM620 540h20v17h-20zM0 560h52v17h-52zM231 560h179v17h-179zM588 560h52v17h-52zM0 580h78v17h-78zM239 580h161v17h-161zM562 580h78v17h-78zM0 600h99v17h-99zM246 600h147v17h-147zM541 600h99v17h-99zM0 620h117v17h-117zM252 620h135v17h-135zM523 620h117v17h-117zM7 640h125v17h-125zM257 640h125v17h-125zM508 640h125v17h-125zM29 660h116v17h-116zM262 660h116v17h-116zM494 660h116v17h-116zM48 680h109v17h-109zM266 680h109v17h-109zM483 680h109v17h-109zM65 700h102v17h-102zM269 700h102v17h-102zM473 700h102v17h-102zM80 720h96v17h-96zM272 720h96v17h-96zM464 720h96v17h-96zM0 740h2v17h-2zM93 740h91v17h-91zM275 740h91v17h-91zM456 740h91v17h-91zM638 740h2v17h-2zM0 760h18v17h-18zM104 760h86v17h-86zM277 760h86v17h-86zM449 760h86v17h-86zM622 760h18v17h-18zM0 780h33v17h-33zM115 780h82v17h-82zM279 780h82v17h-82zM443 780h82v17h-82zM607 780h33v17h-33zM0 800h47v17h-47zM125 800h78v17h-78zM281 800h78v17h-78zM437 800h78v17h-78zM593 800h47v17h-47z"/></svg>
+        <figcaption>The page for 50 LPI as seen through a sheet from 24 inches. The row for 49.97 is the same from side to side. The further a row is from it, the more stripes it has.</figcaption>
+    </figure>
 </section>
 
 <section id="depth">
     <h2>Depth</h2>
-    <p><code>depthAdjustment</code> goes from -1 to 1, and 0 is the usual amount. Every 0.1 adds or removes a tenth of it.</p>
+    <p>What is at the distance of <code>lookAt</code> sits on the paper. <a href="stereo.html#stereo-converge-demo">Stereoscopy</a> explains how to move it, and how <a href="stereo.html#optics"><code>optics</code></a> places the camera. <code>depthAdjustment</code> sets how far the rest floats in front or sinks behind. It goes from -1 to 1, and every 0.1 adds or removes a tenth of the usual amount.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Value</th><th scope="col">Depth</th><th scope="col">Good for</th></tr></thead>
         <tbody>
@@ -134,7 +151,6 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
             <tr><td>1</td><td>Double</td><td>Shallow reliefs.</td></tr>
         </tbody>
     </table></div>
-    <p>More depth blurs whatever is far in front of the paper or behind it, because neighboring views show it further apart.</p>
     <p>At 0, the first and the last viewpoint are a sixth of the distance to the paper apart. <a href="https://parallaxprinting.squarespace.com/lenticular-3d-guide">Parallax Printing</a> suggests a sixth to a fifth, which is 0 to 0.2. <a href="https://www.vicgi.com/lenticular-interlacing-algorithm.html">ViCGI</a> suggests a fifteenth, which is -0.6.</p>
 </section>
 
@@ -158,14 +174,13 @@ engine.export = async () =&gt; {
     <h2>Limits</h2>
     <ul>
         <li>Print at exactly 100%, without borderless expansion. Any scaling changes the pitch.</li>
-        <li>Don’t blur, denoise, sharpen or resize the picture. Pixels next to each other belong to different views.</li>
-        <li>The lenses run up and down the print.</li>
-        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch. Render larger prints in <a href="regions.html">regions</a>: divide <code>stereoSize(stereo)</code> with <code>listRegions</code>, and save each region with <code>createStereoFile</code>. The joined file keeps its print size.</li>
+        <li>The <a href="stereo.html#limits">limits of all stereo images</a> also apply. Don’t resize, sharpen or denoise the file.</li>
+        <li>The largest canvas depends on the GPU. At 16,384 pixels, it is 22.7 inches at 720 pixels per inch. Render larger prints in <a href="regions.html#region-stereo">regions</a>.</li>
     </ul>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="stereo.html"><span class="label">Previous</span>Stereo camera</a>
+    <a class="previous" href="prints.html"><span class="label">Previous</span>Prints</a>
     <a class="next" href="studies.html"><span class="label">Next</span>Shader balls</a>
 </nav>
 

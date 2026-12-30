@@ -1,34 +1,35 @@
 <!--
-title: Material effects
-description: View-dependent colors, thin films, patterns, layers and per-bounce materials, based on the Hit fields.
+title: Surfaces
+description: How a material changes with position, angle and bounce, using the fields of Hit.
 -->
 <header>
-    <h1>Material effects</h1>
-    <p class="lead" style="margin-top:1.25rem"><code>getMaterial</code> receives information about each surface hit. Materials can use it for patterns, edge effects and behavior that isn’t physically possible.</p>
+    <h1>Surfaces</h1>
+    <p class="lead" style="margin-top:1.25rem"><a href="materials.html">Materials</a> covers what a surface is made of. This page shows how a surface can change from one point to the next, with the angle of the view, or along the path of the light.</p>
+    <p class="jump"><a href="#fields">Hit</a> <a href="#position">Position</a> <a href="#angle">Angle</a> <a href="#path">Path</a> <a href="#material-id">Material ID</a> <a href="#accuracy">Physical accuracy</a></p>
 </header>
 
-<section>
-    <h2>Hit fields</h2>
-    <p>The renderer calls <code>getMaterial</code> at every surface that a path hits, with a new <code>Hit</code> each time.</p>
-    <div class="scroll"><table>
-        <thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Typical use</th></tr></thead>
+<section id="fields">
+    <h2>Hit</h2>
+    <p>The renderer calls <code>getMaterial</code> at every surface that a path hits. It passes a new <code>Hit</code> each time, which describes that point of the surface and the ray that reached it. Every example on this page reads one or two of its fields.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What it is</th></tr></thead>
         <tbody>
-            <tr><td><code>matID</code></td><td>The ID from <code>map</code></td><td>Choosing a material</td></tr>
-            <tr><td><code>point</code></td><td>The position of the hit</td><td>Patterns, height, distance</td></tr>
-            <tr><td><code>normal</code></td><td>The direction the surface faces</td><td>Snow or dust on top, brushing</td></tr>
-            <tr><td><code>facing</code></td><td>1 where the surface faces the ray, 0 at its edge</td><td>Edge tints, velvet, oil films</td></tr>
-            <tr><td><code>rayDirection</code></td><td>The direction of the incoming ray</td><td>View-dependent color</td></tr>
-            <tr><td><code>bounce</code></td><td>0 for the first hit, then 1, 2, 3 …</td><td>Effects visible only to the camera</td></tr>
-            <tr><td><code>inside</code></td><td>True when the ray arrives from inside glass</td><td>Different inner and outer surfaces</td></tr>
-            <tr><td><code>facingTotal</code></td><td>The sum of <code>facing</code> along the path</td><td>Effects that build up through glass</td></tr>
-            <tr><td><code>steps</code></td><td>The number of steps along the path so far</td><td>Outlines and glitch effects</td></tr>
+            <tr><td><code>matID</code></td><td><code>vec3</code></td><td>The material ID from <code>map</code>, for choosing a material.</td></tr>
+            <tr><td><code>point</code></td><td><code>vec3</code></td><td>The position of the hit. For patterns, height and distance.</td></tr>
+            <tr><td><code>normal</code></td><td><code>vec3</code></td><td>The direction the surface faces, always toward the ray. For snow or dust on top, and for brushing.</td></tr>
+            <tr><td><code>rayDirection</code></td><td><code>vec3</code></td><td>The direction of the incoming ray. For colors that depend on the view.</td></tr>
+            <tr><td><code>facing</code></td><td><code>float</code></td><td>1 where the surface faces the ray, 0 at its edge. For edge tints, velvet and oil films.</td></tr>
+            <tr><td><code>facingTotal</code></td><td><code>float</code></td><td>The sum of <code>facing</code> along the path. Hits inside glass are subtracted. For effects that build up through glass.</td></tr>
+            <tr><td><code>bounce</code></td><td><code>int</code></td><td>0 for the first hit, then 1, 2 and so on. For effects that only the camera sees.</td></tr>
+            <tr><td><code>steps</code></td><td><code>int</code></td><td>The number of steps along the path so far. For outlines and glitch effects.</td></tr>
+            <tr><td><code>inside</code></td><td><code>bool</code></td><td>True when the ray arrives from inside glass. For inner and outer surfaces that differ.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <section>
-    <h2>Example path</h2>
-    <p>A ray from the camera passes through a glass sphere and hits the floor. The path has three hits, so <code>getMaterial</code> runs three times.</p>
+    <h2>Hits along a path</h2>
+    <p>In this example, a ray from the camera passes through a glass sphere and hits the floor. The path has three hits, so <code>getMaterial</code> runs three times.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Hit</th><th scope="col">bounce</th><th scope="col">inside</th><th scope="col">facing</th></tr></thead>
         <tbody>
@@ -40,38 +41,58 @@ description: View-dependent colors, thin films, patterns, layers and per-bounce 
     <p><code>facing</code> only describes the current hit, which suits most edge effects. <code>facingTotal</code> accumulates along the path.</p>
 </section>
 
-<demo name="trick-lamp" title="Emission visible only to the camera">
-        <p>The sphere has emission only at bounce 0. For all later hits it is dark, so it doesn’t light the scene and appears dark in the mirror.</p>
-        <p>With <code>hit.bounce &gt; 0</code>, the sphere lights the scene but appears dark to the camera.</p>
+<section class="part" id="position">
+    <p class="label">Position</p>
+    <p><code>hit.point</code> is the position of the hit. Any material setting can follow it.</p>
+</section>
+
+<demo name="trick-etched" title="Etched glass">
+        <p>In this example, <code>roughness</code> alternates with height, which produces frosted bands on clear glass.</p>
 </demo>
+
+<demo name="trick-brush" title="Brushing direction">
+        <p>The scratches in this example are horizontal, so the cross product calculates a <a href="materials.html#material-anisotropy-demo"><code>tangent</code></a> that runs up and down the front of the ball. Noise in <code>roughness</code> adds fine lines.</p>
+</demo>
+
+<demo name="trick-wet" title="Layered materials">
+        <p>A single value from 0 to 1 controls several settings. In this example, it darkens the clay and adds a clearcoat for the water. The same method works for rust, moss, dust and worn paint.</p>
+</demo>
+
+<section class="part" id="angle">
+    <p class="label">Angle</p>
+    <p><code>hit.facing</code> and <code>hit.rayDirection</code> describe how the ray meets the surface, so these materials change with the view.</p>
+</section>
 
 <demo name="trick-edge" title="Edge tint">
         <p><code>hit.facing</code> blends two colors. The first appears at the edges, and the second where the surface faces the camera.</p>
-</demo>
-
-<demo name="trick-shift" title="View-dependent color">
-        <p><code>hit.rayDirection</code> varies across the image, so the color varies too. The bands move when the camera moves.</p>
 </demo>
 
 <demo name="trick-film" title="Thin film">
         <p>The color of a thin film, such as oil on water, depends on its thickness and the viewing angle. In this example, <code>facing</code> provides the angle and <code>snoise</code> varies the thickness.</p>
 </demo>
 
+<demo name="trick-shift" title="View-dependent color">
+        <p><code>hit.rayDirection</code> varies across the image, so the color varies too. The bands move when the camera moves.</p>
+</demo>
+
+<section class="part" id="path">
+    <p class="label">Path</p>
+    <p><code>hit.inside</code> and <code>hit.bounce</code> describe what the path did before this hit.</p>
+</section>
+
 <demo name="trick-inside" title="Glass frosted on one side">
         <p>Light crosses the surface of the glass when it enters and when it exits. Applying roughness only on entry keeps the glass brighter and more transparent than frosting both.</p>
 </demo>
 
-<demo name="trick-etched" title="Etched glass">
-        <p>Any material setting can follow a pattern. In this example, <code>roughness</code> alternates with height, which produces frosted bands on clear glass.</p>
+<demo name="trick-lamp" title="Emission visible only to the camera">
+        <p>The sphere has emission only at bounce 0. For all later hits it is dark, so it doesn’t light the scene and appears dark in the mirror.</p>
+        <p>With <code>hit.bounce &gt; 0</code>, the sphere lights the scene but appears dark to the camera.</p>
 </demo>
 
-<demo name="trick-brush" title="Brushing direction">
-        <p><code>tangent</code> should point across the scratches. The scratches in this example are horizontal, so the cross product calculates a <code>tangent</code> that runs up and down the front of the ball. Noise in <code>roughness</code> adds fine lines.</p>
-</demo>
-
-<demo name="trick-wet" title="Layered materials">
-        <p>A single value from 0 to 1 controls several settings. In this example, it darkens the clay and adds a clearcoat for the water. The same method works for rust, moss, dust and worn paint.</p>
-</demo>
+<section class="part" id="material-id">
+    <p class="label">Material ID</p>
+    <p><code>hit.matID</code> is the ID that <code>map</code> assigned to the shape. <a href="materials.html">Materials</a> shows how to select a shape with it.</p>
+</section>
 
 <section>
     <h2>Blend by material ID</h2>
@@ -88,21 +109,8 @@ Material getMaterial(Hit hit) {
     <p>The ID has three components. The other two can hold any value, such as a cell number or a random number.</p>
 </section>
 
-<section>
-    <h2>Physical accuracy</h2>
+<section class="part" id="accuracy">
+    <p class="label">Physical accuracy</p>
     <p>Patterns, layers, brushing and etched glass are physically plausible and give consistent results for every path.</p>
     <p>Materials that depend on <code>bounce</code>, <code>facing</code> or <code>rayDirection</code> can differ from path to path. Reflections and lighting may then not match what the camera sees.</p>
-</section>
-
-<section>
-    <h2>Shared GLSL functions</h2>
-    <p><code>glslLibrary</code> is a string of GLSL functions that every part of the scene can call. It suits general helpers, such as color palettes, that are used in several scenes.</p>
-    <js>
-const palette = `
-vec3 palette(float t) {
-    return 0.5 + 0.5 * cos(TAU * (t + vec3(0.0, 0.33, 0.67)));
-}`;
-const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
-</js>
-    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>getMaterial</code>.</p>
 </section>
