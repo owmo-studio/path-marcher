@@ -57,6 +57,7 @@ import pass_gather_slots from '../glsl/passes/gather-slots.glsl';
 import pass_noise from '../glsl/passes/noise.glsl';
 import pass_noise_blocks from '../glsl/passes/noise-blocks.glsl';
 import pass_sky_scan from '../glsl/passes/sky-scan.glsl';
+import display from '../glsl/passes/display.glsl';
 import defaultDisplay from '../glsl/passes/default-display.glsl';
 
 // Expand parent modules before the includes they introduce. Test scenes can
@@ -65,7 +66,7 @@ const {map, getMaterial, environment} = resolveScene();
 const modules = {
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, skyLight, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, getMaterial, nextCellWall: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', sceneDefines: '', displayTransform: defaultDisplay,
+    map, getMaterial, nextCellWall: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', sceneDefines: '', display, displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends Bounces, RayMarching {
@@ -212,7 +213,7 @@ export interface Shaders {
 
 export interface Display {
     /**
-     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance, alpha is the accumulated
+     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance after exposure, alpha is the accumulated
      * facing ratio. Here and in postShader, placeInImage() is the place of the pixel in the whole picture, from 0 to 1, also when
      * the canvas shows one `region` of it. Default: Reinhard.
      */

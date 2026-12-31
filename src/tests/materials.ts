@@ -5,6 +5,7 @@ import {testCameraLens} from './camera-lens';
 import {testStereo} from './stereo';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
+import {testExposure} from './exposure';
 import {testGlslLibrary} from './glsl-library';
 import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
@@ -125,6 +126,7 @@ async function testMaterials() {
             ['regions', () => testRegions()],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
+            ['exposure', () => testExposure(gl)],
             ['passes', () => testPasses(gl)],
             ['regular-exports', () => testRegularExports(gl)],
             ['surface-passes', () => testSurfacePasses(gl)],

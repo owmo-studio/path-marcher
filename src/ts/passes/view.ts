@@ -3,16 +3,17 @@ import type {RenderTile} from '../render-buckets.js';
 import type {RenderRegion} from '../region.js';
 import type {PassRegion} from '../render-passes.js';
 import type {Shaders} from '../shaders.js';
-import {makeFloatTexture, makeFrameBuffer, makeProgram} from '../webgl.js';
+import {makeFloatTexture, makeFrameBuffer, makeProgram, type Region} from '../webgl.js';
 
 interface Params {
     resources: GLResources;
     SHADERS: Shaders;
     /** What the canvas shows of the whole picture. */
     region: RenderRegion;
+    exposureScale: number;
 }
 
-export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
+export const makeViewPass = ({resources, SHADERS, region: shown, exposureScale}: Params) => {
     const GL = resources.gl;
     const resolution = {width: GL.drawingBufferWidth, height: GL.drawingBufferHeight};
     const image = resources.texture();
@@ -26,7 +27,7 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
 
     const framebuffer = makeFrameBuffer(resources, [image]);
     const program = makeProgram(resources, SHADERS.vert.quad, SHADERS.pass.view,
-        ['uTexture', 'uCanvasResolution', 'uCanvasCorner', 'uPictureSize'], [GL.COLOR_ATTACHMENT0], framebuffer);
+        ['uTexture', 'uCanvasResolution', 'uCanvasCorner', 'uPictureSize', 'uExposureScale'], [GL.COLOR_ATTACHMENT0], framebuffer);
     program.prep();
     if (GL.checkFramebufferStatus(GL.FRAMEBUFFER) !== GL.FRAMEBUFFER_COMPLETE) {
         throw Error('Could not allocate the post-processing image');
@@ -44,7 +45,7 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
         shader.post();
     }
     const fullFrame = {resolution};
-    const present = (region: {resolution: typeof resolution; x?: number; y?: number}) => {
+    const present = (region: Region) => {
         post.prep();
         GL.activeTexture(GL.TEXTURE0);
         GL.bindTexture(GL.TEXTURE_2D, image);
@@ -52,28 +53,28 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
         post.draw(region);
         post.post();
     };
-    // Display-encode one tile of light into the image.
-    const develop = (bucket: RenderTile, texture: WebGLTexture) => {
-        const tile = {
-            x: bucket.x,
-            y: bucket.y,
-            resolution: {width: bucket.size, height: bucket.size},
-        };
+    // Set the scale on every draw so an exposure chosen for present() never carries over to the render.
+    const drawLight = (region: Region, texture: WebGLTexture, scale: number) => {
         program.prep();
         GL.activeTexture(GL.TEXTURE0);
         GL.bindTexture(GL.TEXTURE_2D, texture);
         GL.uniform1i(program.uTexture, 0);
-        if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, GL.drawingBufferWidth, GL.drawingBufferHeight);
-        // Preserve texel placement on clipped edge tiles.
-        program.draw(tile);
+        GL.uniform1f(program.uExposureScale, scale);
+        if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, resolution.width, resolution.height);
+        program.draw(region);
         program.post();
+    };
+    const develop = (bucket: RenderTile, texture: WebGLTexture, scale = exposureScale) => {
+        // Preserve texel placement on clipped edge tiles.
+        const tile = {x: bucket.x, y: bucket.y, resolution: {width: bucket.size, height: bucket.size}};
+        drawLight(tile, texture, scale);
         return tile;
     };
     let needsFullRefresh = false;
     let supplied: WebGLTexture | undefined;
     return {
         /** Show a beauty pass that the host hands back, one tile at a time as in a render, then post-process it all. */
-        showBeauty(beauty: Float32Array, region: PassRegion, buckets: RenderTile[]) {
+        showBeauty(beauty: Float32Array, region: PassRegion, buckets: RenderTile[], scale = exposureScale) {
             supplied ??= makeFloatTexture(resources, {width: buckets[0].size, height: buckets[0].size});
             GL.enable(GL.SCISSOR_TEST);
             GL.pixelStorei(GL.UNPACK_ROW_LENGTH, region.width);
@@ -87,7 +88,7 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
                     GL.texSubImage2D(GL.TEXTURE_2D, 0, left - bucket.x, bottom - bucket.y, right - left, top - bottom, GL.RGBA, GL.FLOAT,
                         beauty, ((bottom - region.y) * region.width + left - region.x) * 4);
                     GL.scissor(left, bottom, right - left, top - bottom);
-                    develop(bucket, supplied);
+                    develop(bucket, supplied, scale);
                 }
             } finally {
                 GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0);
@@ -100,13 +101,7 @@ export const makeViewPass = ({resources, SHADERS, region: shown}: Params) => {
         develop,
         /** The same for the whole canvas. */
         developAll(light: WebGLTexture) {
-            program.prep();
-            GL.activeTexture(GL.TEXTURE0);
-            GL.bindTexture(GL.TEXTURE_2D, light);
-            GL.uniform1i(program.uTexture, 0);
-            if (program.uCanvasResolution) GL.uniform2f(program.uCanvasResolution, resolution.width, resolution.height);
-            program.draw(fullFrame);
-            program.post();
+            drawLight(fullFrame, light, exposureScale);
         },
         /** Show the image as it is now. */
         showAll() {

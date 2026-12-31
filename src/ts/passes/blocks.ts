@@ -11,6 +11,7 @@ interface Params {
     SHADERS: Shaders;
     /** What the canvas shows of the whole picture. */
     region: RenderRegion;
+    exposureScale: number;
     tileSize: number;
     blockSize: number;
     /** The largest part of the canvas that is measured at once, in blocks. */
@@ -23,7 +24,7 @@ interface Params {
  * Brings the samples of blocks back into the picture, and measures how much each block changed with them. The numbers go to
  * a buffer, and the page collects them once a fence shows that they are there, so the GPU never waits.
  */
-export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize, largest, keepsBeauty}: Params) {
+export function makeBlocksPass({resources, SHADERS, region, exposureScale, tileSize, blockSize, largest, keepsBeauty}: Params) {
     const GL = resources.gl, canvas: Size = {width: region.width, height: region.height};
     const slotsAcross = tileSize / blockSize, tile = {width: tileSize, height: tileSize};
     const table = makeFloatTexture(resources, largest), blocks = makeFloatTexture(resources, largest);
@@ -33,7 +34,7 @@ export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize,
     const gatheredBuffer = makeFrameBuffer(resources, [gathered]), copyBuffer = makeFrameBuffer(resources, []);
     const color = [GL.COLOR_ATTACHMENT0], {quad} = SHADERS.vert;
     const gather = makeProgram(resources, quad, SHADERS.pass.gatherSlots, ['uTexture', 'uSlots', 'uTable', 'uSlotsAcross', 'uFirstBlock', 'uCorner'], color, gatheredBuffer);
-    const compare = makeProgram(resources, quad, SHADERS.pass.noise, ['uTexture', 'uEarlier', 'uCorner', 'uEarlierCorner', 'uTileSize', 'uCanvasCorner', 'uPictureSize'], color, pixelBuffer);
+    const compare = makeProgram(resources, quad, SHADERS.pass.noise, ['uTexture', 'uEarlier', 'uCorner', 'uEarlierCorner', 'uTileSize', 'uCanvasCorner', 'uPictureSize', 'uExposureScale'], color, pixelBuffer);
     const average = makeProgram(resources, quad, SHADERS.pass.noiseBlocks, ['uTexture', 'uTable', 'uFirstBlock'], color, blockBuffer);
     const transfer = resources.buffer();
     GL.bindBuffer(GL.PIXEL_PACK_BUFFER, transfer);
@@ -55,6 +56,7 @@ export function makeBlocksPass({resources, SHADERS, region, tileSize, blockSize,
     compare.prep();
     GL.uniform1i(compare.uTexture, 0);
     GL.uniform1i(compare.uEarlier, OTHER);
+    GL.uniform1f(compare.uExposureScale, exposureScale);
     GL.uniform2f(compare.uPictureSize, region.fullWidth, region.fullHeight);
     compare.post();
     average.prep();

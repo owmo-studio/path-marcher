@@ -93,6 +93,7 @@ await renderer.render();</pre></div>
             <tr><td><code>noiseThreshold</code></td><td>1</td><td>How much noise may be left. Lower values are cleaner, and higher values are faster. 0 gives every pixel all samples. See <a href="clean-images.html#noise-threshold">Noise threshold</a>.</td></tr>
             <tr><td><code>progressive</code></td><td>true</td><td>Renders the whole image and refines it. <code>false</code> completes one tile at a time.</td></tr>
             <tr><td><code>tileSize</code></td><td>512</td><td>Width and height of a tile in pixels. Smaller tiles keep the computer more responsive.</td></tr>
+            <tr><td><code>exposure</code></td><td>0</td><td>Brightness in <a href="tonemapping.html#camera-exposure-demo">stops</a> before <code>displayTransform</code>. 1 doubles the light and −1 halves it. Takes any finite number, including fractions. Debug views ignore it.</td></tr>
             <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="tonemapping.html">Tonemapping</a>.</td></tr>
         </tbody>
     </table></div>

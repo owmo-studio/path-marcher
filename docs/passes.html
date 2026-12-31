@@ -178,7 +178,7 @@ const {beauty, aovs} = await renderer.render();   <i>// the mask is aovs.wall</i
 
 <section id="present">
     <h2>Display a modified image</h2>
-    <p><code>present()</code> displays a modified <code>beauty</code> pass with the same display curve as the original.</p>
+    <p><code>present()</code> displays a <code>beauty</code> pass with the original exposure and display curve. To <a href="tonemapping.html#camera-exposure-demo">try another exposure</a>, use <code>renderer.present(beauty, {exposure: 1})</code>. This replaces the exposure for that call only, without changing the pass.</p>
     <div class="pair">
         <figure><img src="assets/img/passes-beauty.webp" alt="The courtyard, with sun falling through its arches." width="1080" height="720" loading="lazy"><figcaption>As rendered</figcaption></figure>
         <figure><img src="assets/img/passes-changed.webp" alt="The same courtyard with a blue-green wall. The glass sphere still shows the wall in its old color." width="1080" height="720" loading="lazy"><figcaption>With a different wall color</figcaption></figure>

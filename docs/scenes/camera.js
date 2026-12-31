@@ -1,5 +1,4 @@
 // Camera: game pieces for the lens, and a small house for the views.
-import {film} from './film.js';
 import {pieces} from './heroes.js';
 import {dial, run, still} from './tools.js';
 
@@ -35,10 +34,6 @@ Material getMaterial(Hit hit) {
 };
 const view = (code, alt, shapes = steps) => still({code, alt, scene: text => ({...shapes, camera: run(text, 'camera')})});
 
-const exposed = v => `const exposure = ${v};
-// The ACES film look by Krzysztof Narkowicz
-const displayTransform = \`
-${film.trim().replace('vec3 x = max(hdr.rgb,', 'vec3 x = hdr.rgb * \${exposure.toFixed(2)};\n    x = max(x,')}\`;`;
 const tower = {...steps, camera: {position: [5.2, 5, 6.2], lookAt: [0, 1.75, 0], focalLength: 32, sensorHeight: 24, fStop: 0}};
 
 // A piece on the left at the back, the one in the middle, and one on the right at the front.
@@ -87,8 +82,10 @@ export const camera = {
         scene: () => tower, options: () => ({displayTransform: undefined}),
     }),
     'camera-exposure': dial({
-        setting: 'exposure', values: [0.25, 0.5, 1, 2, 4], start: 2, alt: 'A spiral of colored blocks around a tower, with',
-        code: exposed,
-        scene: () => tower, options: code => ({displayTransform: run(code, 'displayTransform')}),
+        setting: 'exposure', values: [-2, -1, 0, 1, 2], start: 2, alt: 'A spiral of colored blocks around a tower, with',
+        code: v => `await createRenderer(canvas, {
+    scene, exposure: ${v},
+}).render();`,
+        scene: () => tower, options: (_, exposure) => ({exposure}),
     }),
 };
