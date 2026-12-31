@@ -1,7 +1,7 @@
 import {boundsConstants} from './bounds.js';
 import {resolveBounces, type Bounces} from './bounces.js';
 import {fogConstants} from './fog.js';
-import {lightConstants, type SkyLight} from './lights.js';
+import {lightConstants, type SkyLight, type SunLight} from './lights.js';
 import {aovCode, imageDefines, planPasses, splitImageCode, type PassPlan} from './render-passes.js';
 import {resolveRayMarching, type RayMarching} from './ray-marching.js';
 import {resolveScene, type FullScene, type Scene} from './scene.js';
@@ -239,7 +239,7 @@ export function makeShaders(
     library = '',
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
-    sky?: SkyLight,
+    sky?: SkyLight | SunLight[],
     blockSize?: number,
 ): Shaders {
     const {map, touchingGlass, getMaterial, environment, bounds, nextCellWall, surfaceNormal = '', aovs, textures} = resolveScene(scene);
@@ -248,7 +248,7 @@ export function makeShaders(
         modules: {
             map, getMaterial, environment, nextCellWall: nextCellWall ? `#define SCENE_HAS_CELL_WALLS\n${nextCellWall}` : '', sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
-            lightConstants: lightConstants(scene.lights, sky), fogConstants: fogConstants(scene.fog),
+            lightConstants: lightConstants(scene.lights, scene.samplingTargets, sky), fogConstants: fogConstants(scene.fog),
         },
     }));
     return {

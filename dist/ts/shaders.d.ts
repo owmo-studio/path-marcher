@@ -1,5 +1,5 @@
 import { type Bounces } from './bounces.js';
-import { type SkyLight } from './lights.js';
+import { type SkyLight, type SunLight } from './lights.js';
 import { type PassPlan } from './render-passes.js';
 import { type RayMarching } from './ray-marching.js';
 import { type FullScene, type Scene } from './scene.js';
@@ -97,5 +97,5 @@ export declare function makeSkyScan(scene: FullScene, shape: {
     vert: string;
     frag: string;
 };
-export declare function makeShaders(scene?: Scene, limits?: Bounces & RayMarching, { displayTransform, postShader }?: Display, library?: string, defines?: ShaderDefines, plan?: PassPlan, sky?: SkyLight, blockSize?: number): Shaders;
+export declare function makeShaders(scene?: Scene, limits?: Bounces & RayMarching, { displayTransform, postShader }?: Display, library?: string, defines?: ShaderDefines, plan?: PassPlan, sky?: SkyLight | SunLight[], blockSize?: number): Shaders;
 export {};

@@ -4,7 +4,7 @@ export type {Scene} from './ts/scene.js';
 export type {RayMarching} from './ts/ray-marching.js';
 export type {SceneTexture, SceneTextures, TextureFormat} from './ts/textures.js';
 export type {Fog} from './ts/fog.js';
-export type {Light, RectLight, SphereLight, SpotLight, SunLight, TubeLight} from './ts/lights.js';
+export type {Light, RectLight, SamplingTarget, SphereLight, SpotLight, SunLight, TubeLight} from './ts/lights.js';
 export type {Bounds} from './ts/bounds.js';
 export type {CameraSettings} from './ts/camera.js';
 export {createStereoFile, stereoSize, type LenticularSettings, type QuiltSettings, type SideBySideSettings, type StereoSettings} from './ts/stereo.js';

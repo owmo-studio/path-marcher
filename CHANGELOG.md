@@ -2,6 +2,12 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `scene.samplingTargets` to aim some bounces at a rectangle, sphere or tube without adding light or
+  geometry. Use it for a lens, an opening or a glowing shape. Listing the shape in `lights` without `emission`
+  still works.
+
 ## 1.0.0
 
 The first stable version. From here on, a scene keeps working with every 1.x version. The versions before it were first

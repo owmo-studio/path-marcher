@@ -1,7 +1,7 @@
 import type {Bounds} from './bounds.js';
 import {resolveCamera, type Camera, type CameraSettings} from './camera.js';
 import type {Fog} from './fog.js';
-import type {Light} from './lights.js';
+import type {Light, SamplingTarget} from './lights.js';
 import {OLD_SCENE, rejectOldNames, rejectUnknownNames, settingNames} from './old-names.js';
 import type {SceneTextures} from './textures.js';
 import sphere from '../glsl/scenes/default/map.glsl';
@@ -62,6 +62,11 @@ export interface Scene {
      * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
+    /**
+     * Aim some bounces toward a lens, opening or glowing shape to reduce noise. These shapes
+     * add no geometry or light. A rectangle's lookAt faces the surface that receives the light.
+     */
+    samplingTargets?: SamplingTarget[];
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
@@ -71,7 +76,7 @@ export type FullScene = Scene & Required<Pick<Scene, 'map' | 'touchingGlass' | '
 
 const NAMES = settingNames<Scene>({
     map: true, touchingGlass: true, getMaterial: true, environment: true, bounds: true, nextCellWall: true, surfaceNormal: true,
-    aovs: true, textures: true, camera: true, lights: true, fog: true,
+    aovs: true, textures: true, camera: true, lights: true, samplingTargets: true, fog: true,
 });
 
 export function resolveScene(scene: Scene = {}): FullScene {

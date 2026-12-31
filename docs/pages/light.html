@@ -68,12 +68,31 @@ description: Sphere, rect, tube, spot and sun lights, their settings, the sky, a
         <figure><shot-only name="light-listed"><figcaption>The same source in <code>lights</code></figcaption></figure>
     </div>
     <p>Use a light for small, bright sources. Emissive shapes work well when they are large or dim. Don’t use both for the same source, because its light is then counted twice.</p>
-    <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>emission</code>. The renderer then directs some bounces toward it:</p>
+    <p>To reduce the noise from an emissive shape, put a sampling target in the same place:</p>
     <js>
-const lights = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
+const samplingTargets = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
 </js>
     <p>If <code>map</code> repeats the shape, each copy needs its own entry. For more than a few copies, use larger, dimmer shapes.</p>
     <p>A light inside frosted glass causes a lot of noise, because its light only gets out by chance. For a glowing lantern, make the lantern itself a visible light. In a test scene with four lanterns in fog, that took about 15 times fewer samples.</p>
+</section>
+
+<section id="sampling-targets">
+    <h2>Sampling targets</h2>
+    <p>A target tells the renderer where to look for light. It adds no light or geometry. For example, if a lamp shines through a clear lens onto paper, aim some bounces from the paper toward the lens. Put a rectangle across the lens, facing the paper:</p>
+    <js>
+const scene = {
+    map, getMaterial,        // the lens at z = 4 and the paper at z = 0
+    lights: [
+        {type: 'rect', position: [0, 0, 8], lookAt: [0, 0, 0], width: 0.32, height: 0.32, emission: [160, 160, 160]},
+    ],
+    samplingTargets: [
+        {type: 'rect', position: [0, 0, 4], lookAt: [0, 0, 0], width: 1.6, height: 1.6},
+    ],
+};
+</js>
+    <p>The glass still bends the ray, so it can miss the lamp. The same idea works without glass: put a rectangle across a small window, facing into the room.</p>
+    <p>Use <code>rect</code>, <code>sphere</code> or <code>tube</code> with just the position and size settings listed in <a href="settings.html#sampling-targets">Settings</a>. Leaving <code>emission</code> out of one of these shapes in <code>lights</code> works the same way. Setting it to <code>[0, 0, 0]</code> turns the light off instead.</p>
+    <p>Targets share the aimed bounces. They don’t tell a ray to visit several lenses in order. Try one target first and compare at the same render time: following more paths through glass takes longer, and a misplaced target can add grain.</p>
 </section>
 
 <section>
@@ -114,7 +133,7 @@ vec3 environment(vec3 direction) {
 
 <section class="after-part">
     <h2>Performance</h2>
-    <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
+    <p>The renderer picks one light for a direct check, but considers the whole list when choosing it. More lights can add noise and take more time per sample. A narrow <code>spread</code> also adds noise.</p>
     <p>For a sky that uses <code>readPanorama</code>, the renderer measures how bright each part is and checks the bright parts directly, as it does with <code>lights</code>. Photos of studios and rooms with many lamps work as well as photos taken outdoors.</p>
 </section>
 

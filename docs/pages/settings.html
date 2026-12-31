@@ -68,6 +68,7 @@ vec3 environment(vec3 direction) {
             <tr><td><code>environment</code></td><td>GLSL. <code>vec3 environment(vec3 direction)</code> returns the light that arrives from one direction outside the scene.</td></tr>
             <tr><td><code>camera</code></td><td><a href="#camera">Camera</a> settings.</td></tr>
             <tr><td><code>lights</code></td><td>A list of <a href="#lights">lights</a>.</td></tr>
+            <tr><td><code>samplingTargets</code></td><td>A list of <a href="#sampling-targets">shapes to aim bounces at</a>. They add no light or geometry.</td></tr>
             <tr><td><code>fog</code></td><td><a href="#fog">Fog</a> settings.</td></tr>
             <tr><td><code>textures</code></td><td><a href="#textures">Images and data</a> that the GLSL functions can read.</td></tr>
         </tbody>
@@ -174,11 +175,24 @@ const softbox = {
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
-            <tr><td><code>emission</code></td><td>None</td><td>Color and brightness of the light’s surface. Without it, the light only marks the position of an emissive shape, so that some bounces are directed toward it.</td></tr>
+            <tr><td><code>emission</code></td><td>None</td><td>Color and brightness of the light’s surface. Required for a spot. Without it, a sun marks a bright part of the sky, and a sphere, rectangle or tube acts as a sampling target. Zero on all channels turns the light off.</td></tr>
             <tr><td><code>feather</code></td><td>0</td><td>Fades the brightness toward the edge, from 0 to 1.</td></tr>
             <tr><td><code>visible</code></td><td>false</td><td>Shows the light to the camera. It is always visible in reflections.</td></tr>
             <tr><td><code>rounded</code></td><td>0</td><td>For <code>rect</code> and <code>tube</code>. At 1, a rect light has fully rounded corners and a tube has round ends.</td></tr>
             <tr><td><code>spread</code></td><td>180</td><td>For <code>rect</code>, <code>tube</code> and <code>spot</code>. The angle in which light is emitted, in degrees. Required for <code>spot</code>.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="sampling-targets">
+    <h2>Sampling targets</h2>
+    <p>Each entry in <code>scene.samplingTargets</code> takes only the shape settings below. They work as for <a href="#lights">lights</a>. A rectangle faces <code>lookAt</code>, a point on the side that receives the light. See <a href="light.html#sampling-targets">aiming at a clear lens</a>.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Type</th><th scope="col">Required settings</th></tr></thead>
+        <tbody>
+            <tr><td><code>rect</code></td><td><code>position</code>, <code>lookAt</code>, <code>width</code>, <code>height</code></td></tr>
+            <tr><td><code>sphere</code></td><td><code>position</code>, <code>radius</code></td></tr>
+            <tr><td><code>tube</code></td><td><code>from</code>, <code>to</code>, <code>radius</code></td></tr>
         </tbody>
     </table></div>
 </section>

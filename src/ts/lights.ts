@@ -109,6 +109,13 @@ export interface SkyLight {
 
 export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
 
+/** A shape to aim some bounces at. It adds neither a surface nor light. Rectangles face lookAt. */
+export type SamplingTarget = (
+    | Pick<RectLight, 'type' | 'position' | 'lookAt' | 'width' | 'height'>
+    | Pick<SphereLight, 'type' | 'position' | 'radius'>
+    | Pick<TubeLight, 'type' | 'from' | 'to' | 'radius'>
+) & {emission?: never};
+
 const NAMES: Record<Light['type'], string[]> = {
     sun: settingNames<SunLight>({type: true, direction: true, angle: true, emission: true, feather: true, visible: true}),
     sphere: settingNames<SphereLight>({type: true, position: true, radius: true, emission: true, feather: true, visible: true}),
@@ -154,9 +161,9 @@ function tubeSpread(degrees: number, straight: number, curve: number, radius: nu
 const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** Check one light and write it as a GLSL Light. See lights.glsl for the fields. */
-function lightConstant(light: Light, index: number) {
+function lightConstant(light: Light, path: string) {
     const fail = (message: string): never => {
-        throw Error(`lights[${index}]${message}`);
+        throw Error(path + message);
     };
     const vector = (name: string, value: unknown): number[] =>
         Array.isArray(value) && value.length === 3 && value.every(Number.isFinite)
@@ -178,7 +185,7 @@ function lightConstant(light: Light, index: number) {
         const way = vector('lookAt', lookAt).map((value, i) => value - position[i]), length = Math.hypot(...way);
         return length > 0 && Number.isFinite(length) ? way.map(value => value / length) : fail('.lookAt must be away from its position');
     };
-    rejectOldNames(light, {...OLD_LIGHT, ...light?.type === 'rect' && OLD_RECT, ...light?.type === 'spot' && OLD_SPOT}, `lights[${index}].`);
+    rejectOldNames(light, {...OLD_LIGHT, ...light?.type === 'rect' && OLD_RECT, ...light?.type === 'spot' && OLD_SPOT}, path + '.');
     if (light?.visible !== undefined) {
         if (typeof light.visible !== 'boolean') fail(`.visible must be true or false, received ${light.visible}`);
         if (light.emission === undefined) fail('.visible only works with emission, for lights that the renderer draws');
@@ -203,7 +210,7 @@ function lightConstant(light: Light, index: number) {
         {u?: number[]; v?: number[]; size?: number; beam?: number[]; feather?: number; spread?: Spread}) =>
         `Light(${kind}, ${vec(center)}, ${vec(u)}, ${vec(v)}, ${float(size)}, ${vec(beam)}, ${float(feather)}, ${float(focus)}, ${vec((radiance ?? NONE).map(channel => channel * gain))}, ${light.visible === true}, ${radiance !== undefined})`;
 
-    if (Object.prototype.hasOwnProperty.call(NAMES, light?.type)) rejectUnknownNames(light, NAMES[light.type], `lights[${index}].`, `A ${light.type} light`);
+    if (Object.prototype.hasOwnProperty.call(NAMES, light?.type)) rejectUnknownNames(light, NAMES[light.type], path + '.', `A ${light.type} light`);
     switch (light?.type) {
         case 'sun': {
             const direction = unit('direction', light.direction), radiance = glow(), {angle = radiance && 0.53} = light;
@@ -248,10 +255,21 @@ function lightConstant(light: Light, index: number) {
     }
 }
 
-/** Check the scene's lights and turn them into GLSL constants, with the sky as one more. No lights gives no code. */
-export function lightConstants(lights: Light[] = [], sky?: SkyLight) {
+/** Keep targets in the same order as appending them to lights, before any automatically detected suns. */
+export function lightConstants(lights: Light[] = [], targets: SamplingTarget[] = [], environment?: SkyLight | SunLight[]) {
+    if (!Array.isArray(targets)) throw Error('scene.samplingTargets must be an array');
     // A light with no brightness is off.
-    const lit = lights.map(lightConstant).filter((_, index) => lights[index].emission?.every(channel => channel === 0) !== true);
+    const lit = lights.map((light, i) => lightConstant(light, `lights[${i}]`))
+        .filter((_, index) => lights[index].emission?.every(channel => channel === 0) !== true);
+    targets.forEach((target, i) => {
+        const path = `samplingTargets[${i}]`;
+        if (target?.type !== 'rect' && target?.type !== 'sphere' && target?.type !== 'tube')
+            throw Error(`${path}.type must be 'rect', 'sphere' or 'tube'`);
+        if (target.emission !== undefined) throw Error(`${path}.emission is not a setting. To add light, use lights instead`);
+        lit.push(lightConstant(target, path));
+    });
+    const sky = Array.isArray(environment) ? undefined : environment;
+    if (Array.isArray(environment)) environment.forEach((sun, i) => lit.push(lightConstant(sun, `suns[${i}]`)));
     if (sky) lit.push(`Light(WHOLE_SKY, ${vec(NONE)}, ${vec(NONE)}, ${vec(NONE)}, ${float(sky.size)}, ${vec([10, 11])}, 0.0, 0.0, ${vec([sky.average, sky.average, sky.average])}, false, true)`);
     if (!lit.length) return '';
     // Constants let the compiler leave out the half that a scene doesn't use.
@@ -259,7 +277,8 @@ export function lightConstants(lights: Light[] = [], sky?: SkyLight) {
     const narrowed = lights.some(light => (light.type === 'rect' || light.type === 'tube') && (light.spread ?? 180) < 180);
     // Lights with a narrow spread fade from view to the side, much like a feathered edge.
     const feathered = narrowed || lights.some(light => light.type !== 'sun' && light.feather);
-    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${narrowed ? '\n#define SPREAD_LIGHTS' : ''}${lights.some(light => light.type === 'tube') ? '\n#define TUBE_LIGHTS' : ''}${sky ? '\n#define SKY_LIGHT' : ''}
+    const tubes = lights.some(light => light.type === 'tube') || targets.some(target => target.type === 'tube');
+    return `#define LIGHT_COUNT ${lit.length}${feathered ? '\n#define FEATHERED_LIGHTS' : ''}${narrowed ? '\n#define SPREAD_LIGHTS' : ''}${tubes ? '\n#define TUBE_LIGHTS' : ''}${sky ? '\n#define SKY_LIGHT' : ''}
 const bool ANY_DRAWN = ${drawn.includes(true)}, ANY_UNDRAWN = ${drawn.includes(false)};
 const Light LIGHTS[LIGHT_COUNT] = Light[LIGHT_COUNT](
     ${lit.join(',\n    ')});`;

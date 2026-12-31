@@ -1,7 +1,7 @@
 import type { Bounds } from './bounds.js';
 import { type Camera, type CameraSettings } from './camera.js';
 import type { Fog } from './fog.js';
-import type { Light } from './lights.js';
+import type { Light, SamplingTarget } from './lights.js';
 import type { SceneTextures } from './textures.js';
 /** What to render: GLSL functions, plus the camera, lights and data. Everything left out comes from the default scene, a gray ball under a plain sky. */
 export interface Scene {
@@ -57,6 +57,11 @@ export interface Scene {
      * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
+    /**
+     * Aim some bounces toward a lens, opening or glowing shape to reduce noise. These shapes
+     * add no geometry or light. A rectangle's lookAt faces the surface that receives the light.
+     */
+    samplingTargets?: SamplingTarget[];
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
