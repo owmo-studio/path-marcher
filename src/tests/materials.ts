@@ -58,6 +58,7 @@ import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
+import {testSamplingTargets} from './sampling-targets';
 import {testSkySuns} from './sky-suns';
 import {testAdaptiveCombinations} from './adaptive-combinations';
 import {testAdaptiveSampling} from './adaptive-sampling';
@@ -177,6 +178,7 @@ async function testMaterials() {
             ['touching-glass', () => testTouchingGlass(gl)],
             ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
+            ['sampling-targets', () => testSamplingTargets(gl)],
             ['photo-light', () => testPhotoLight(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],

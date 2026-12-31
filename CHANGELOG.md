@@ -7,6 +7,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 - **Added** `exposure` in stops. `1` doubles the light before `displayTransform`, `-1` halves it, and the default of `0`
   keeps the same picture. The noise check includes exposure. Debug views and the light in render passes stay unscaled.
   Use `renderer.present(beauty, {exposure: 1})` to try another exposure without rendering again.
+- **Added** `scene.samplingTargets` to aim some bounces at a rectangle, sphere or tube without adding light or
+  geometry. Use it for a lens, an opening or a glowing shape. Listing the shape in `lights` without `emission`
+  still works.
 
 ## 1.0.0
 

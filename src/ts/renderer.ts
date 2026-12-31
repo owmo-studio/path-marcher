@@ -315,8 +315,8 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
         const textures = loadTextures(resources, scene.textures, firstUnit);
         const sky = readsPhoto(scene.environment, glslLibrary)
             ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, glslLibrary, defines, textures) : undefined;
-        const lights = [...scene.lights, ...sky ? [] : findSkySuns(GL, scene, glslLibrary, defines, textures)];
-        SHADERS = makeShaders({...scene, lights}, {minBounces, maxBounces, ...rayMarching}, {displayTransform, postShader}, glslLibrary, defines, plan, sky?.light, stopsEarly ? BLOCK_SIZE : undefined);
+        const skySource = sky?.light ?? findSkySuns(GL, scene, glslLibrary, defines, textures);
+        SHADERS = makeShaders(scene, {minBounces, maxBounces, ...rayMarching}, {displayTransform, postShader}, glslLibrary, defines, plan, skySource, stopsEarly ? BLOCK_SIZE : undefined);
         draw = makeDrawPass({
             textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, stereo: stereoView, tileSize: buckets[0].size,
             keepSweepHistory: !stopsEarly && buckets.length > 1 && !takesOneSweep(samples, progressive, exportEvery), draws, keep, blockSize: stopsEarly ? BLOCK_SIZE : undefined, tileByTile,

@@ -99,6 +99,10 @@ export interface SkyLight {
     size: number;
 }
 export type Light = SunLight | SphereLight | RectLight | TubeLight | SpotLight;
-/** Check the scene's lights and turn them into GLSL constants, with the sky as one more. No lights gives no code. */
-export declare function lightConstants(lights?: Light[], sky?: SkyLight): string;
+/** A shape to aim some bounces at. It adds neither a surface nor light. Rectangles face lookAt. */
+export type SamplingTarget = (Pick<RectLight, 'type' | 'position' | 'lookAt' | 'width' | 'height'> | Pick<SphereLight, 'type' | 'position' | 'radius'> | Pick<TubeLight, 'type' | 'from' | 'to' | 'radius'>) & {
+    emission?: never;
+};
+/** Keep targets in the same order as appending them to lights, before any automatically detected suns. */
+export declare function lightConstants(lights?: Light[], targets?: SamplingTarget[], environment?: SkyLight | SunLight[]): string;
 export {};
