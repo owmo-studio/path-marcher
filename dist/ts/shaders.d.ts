@@ -40,6 +40,7 @@ declare const modules: {
     splitLight: string;
     splitImages: string;
     sceneDefines: string;
+    display: string;
     displayTransform: string;
 };
 interface ShaderOptions extends Bounces, RayMarching {
@@ -80,7 +81,7 @@ export interface Shaders {
 }
 export interface Display {
     /**
-     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance, alpha is the accumulated
+     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance after exposure, alpha is the accumulated
      * facing ratio. Here and in postShader, placeInImage() is the place of the pixel in the whole picture, from 0 to 1, also when
      * the canvas shows one `region` of it. Default: Reinhard.
      */

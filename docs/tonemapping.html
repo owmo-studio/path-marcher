@@ -69,12 +69,12 @@
 <main>
 <header>
     <h1>Tonemapping</h1>
-    <p class="lead" style="margin-top:1.25rem">A render contains a wider range of brightness than a screen can show. Tonemapping compresses it, and sets the contrast and exposure of the finished image.</p>
+    <p class="lead" style="margin-top:1.25rem">A render contains a wider range of brightness than a screen can show. Exposure adjusts the light, then the display curve compresses that range to fit the screen.</p>
 </header>
 
 <section>
     <h2>Display curve</h2>
-    <p>The display curve decides how bright each amount of light looks. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
+    <p>The display curve decides how bright each amount of light looks. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="#film">ACES film look</a>, which has more contrast.</p>
     <div class="pair">
         <figure><img src="assets/img/camera-default.webp" alt="The blocks with the default display. Colors are flat and soft." width="1080" height="720" loading="lazy"><figcaption>The default</figcaption></figure>
         <figure><img src="assets/img/camera-perspective.webp" alt="A spiral of colored blocks around a tower, seen through a normal lens." width="1080" height="720" loading="lazy"><figcaption>The ACES film look</figcaption></figure>
@@ -84,31 +84,44 @@
 <section class="split" id="camera-exposure-demo">
     <div>
         <h2>Exposure</h2>
-        <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
-        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
+        <p>Set <code>exposure</code> in stops. The default is 0. One stop up doubles the light, one stop down halves it. Try <code>0.5</code> for a smaller change.</p>
+        <p>All lights keep their balance. The renderer multiplies the light by 2 to the power of <code>exposure</code> before the default curve or your own <code>displayTransform</code>. The slider shows the ACES film look.</p>
+        <div class="code" data-for="camera-exposure"><pre>await createRenderer(canvas, {
+    scene, exposure: <b>0</b>,
+}).render();</pre></div>
     </div>
     <div>
-    <figure class="dial" id="camera-exposure" data-frames="[{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-0.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.25.&quot;},{&quot;value&quot;:&quot;0.5&quot;,&quot;code&quot;:&quot;0.5&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-1.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.5.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-2.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-3.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 2.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;4&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-4.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 4.&quot;}]">
-        <img src="assets/img/camera-exposure-2.webp" alt="A spiral of colored blocks around a tower, with exposure 1." width="1080" height="720" loading="lazy">
-        <div class="controls"><label for="d-camera-exposure">exposure</label><input id="d-camera-exposure" type="range" min="0" max="4" value="2" aria-valuetext="1"><output for="d-camera-exposure">1</output></div>
+    <figure class="dial" id="camera-exposure" data-frames="[{&quot;value&quot;:&quot;-2&quot;,&quot;code&quot;:&quot;-2&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-0.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure -2.&quot;},{&quot;value&quot;:&quot;-1&quot;,&quot;code&quot;:&quot;-1&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-1.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure -1.&quot;},{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-2.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 0.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-3.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 1.&quot;},{&quot;value&quot;:&quot;2&quot;,&quot;code&quot;:&quot;2&quot;,&quot;src&quot;:&quot;assets/img/camera-exposure-4.webp&quot;,&quot;alt&quot;:&quot;A spiral of colored blocks around a tower, with exposure 2.&quot;}]">
+        <img src="assets/img/camera-exposure-2.webp" alt="A spiral of colored blocks around a tower, with exposure 0." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-camera-exposure">exposure</label><input id="d-camera-exposure" type="range" min="0" max="4" value="2" aria-valuetext="0"><output for="d-camera-exposure">0</output></div>
     </figure>
-    <div class="code" data-for="camera-exposure"><pre>const exposure = <b>1</b>;
-<i>// The ACES film look by Krzysztof Narkowicz</i>
-const displayTransform = `
-vec3 displayTransform(vec4 hdr) {
-    vec3 x = hdr.rgb * ${exposure.toFixed(2)};
-    x = max(x, vec3(0.0)) * 0.6;
-    x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
-    x = clamp(x, 0.0, 1.0);
-    vec3 bright = 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055;
-    return mix(12.92 * x, bright, step(vec3(0.0031308), x));
-}`;</pre></div>
     </div>
 </section>
 
 <section>
+    <h2>Change exposure after rendering</h2>
+    <p>Keep the <a href="passes.html#present"><code>beauty</code> pass</a> to try another exposure without rendering again. Each call to <code>present()</code> starts from the original light.</p>
+    <div class="code"><pre>const renderer = createRenderer(canvas, {scene, passes: ['beauty']});
+const {beauty} = await renderer.render();
+renderer.present(beauty, {exposure: 1});   <i>// one stop brighter</i></pre></div>
+    <p>Call <code>renderer.present(beauty)</code> to go back to the render’s exposure. Brightening a finished image can reveal noise. For the final render, set <code>exposure</code> in <code>createRenderer</code> so the noise check sees it too.</p>
+</section>
+
+<section id="film">
+    <h2>The ACES film look</h2>
+    <p>To use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">curve by Krzysztof Narkowicz</a>, pass this GLSL function as a string in <code>displayTransform</code>.</p>
+    <div class="code"><pre>vec3 displayTransform(vec4 hdr) {
+    vec3 x = max(hdr.rgb, vec3(0.0)) * 0.6;
+    x = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+    x = clamp(x, 0.0, 1.0);
+    vec3 bright = 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055;
+    return mix(12.92 * x, bright, step(vec3(0.0031308), x));
+}</pre></div>
+</section>
+
+<section>
     <h2>Light without a curve</h2>
-    <p>For compositing or grading in another program, export the light itself as a <a href="passes.html">render pass</a>. Passes are linear and have no display curve.</p>
+    <p>For compositing or grading in another program, export the light itself as a <a href="passes.html">render pass</a>. Passes and <a href="passes.html#exr">EXR files</a> keep the linear light before exposure and the display curve.</p>
 </section>
 
 <section>

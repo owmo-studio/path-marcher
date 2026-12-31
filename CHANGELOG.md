@@ -2,6 +2,12 @@
 
 Install a version with `npm install git+https://github.com/owmo-studio/path-marcher.git#<tag>`.
 
+## Unreleased
+
+- **Added** `exposure` in stops. `1` doubles the light before `displayTransform`, `-1` halves it, and the default of `0`
+  keeps the same picture. The noise check includes exposure. Debug views and the light in render passes stay unscaled.
+  Use `renderer.present(beauty, {exposure: 1})` to try another exposure without rendering again.
+
 ## 1.0.0
 
 The first stable version. From here on, a scene keeps working with every 1.x version. The versions before it were first

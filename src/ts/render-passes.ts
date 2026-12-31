@@ -34,7 +34,7 @@ export interface RenderPasses extends PassRegion {
     /** Each tile's part of the region, with the samples per pixel behind it. 0 means nothing is finished there yet. */
     tiles: (PassRegion & {samples: number})[];
     /**
-     * The full render before displayTransform, four numbers a pixel: linear RGB with no upper limit, then the
+     * The full render before exposure and displayTransform, four numbers a pixel: linear RGB with no upper limit, then the
      * facing total that displayTransform receives as alpha. Read the color as linear Rec. 709 (sRGB) primaries.
      */
     beauty?: Float32Array;

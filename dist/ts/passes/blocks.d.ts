@@ -10,6 +10,7 @@ interface Params {
     SHADERS: Shaders;
     /** What the canvas shows of the whole picture. */
     region: RenderRegion;
+    exposureScale: number;
     tileSize: number;
     blockSize: number;
     /** The largest part of the canvas that is measured at once, in blocks. */
@@ -21,7 +22,7 @@ interface Params {
  * Brings the samples of blocks back into the picture, and measures how much each block changed with them. The numbers go to
  * a buffer, and the page collects them once a fence shows that they are there, so the GPU never waits.
  */
-export declare function makeBlocksPass({ resources, SHADERS, region, tileSize, blockSize, largest, keepsBeauty }: Params): {
+export declare function makeBlocksPass({ resources, SHADERS, region, exposureScale, tileSize, blockSize, largest, keepsBeauty }: Params): {
     /** Slots that fit side by side in one draw. */
     slots: number;
     /** Choose the part of the canvas that all calls below are about. */

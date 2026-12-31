@@ -33,8 +33,8 @@ export interface RenderOptions extends Bounces, Display {
     /**
      * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
      * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
-     * much, for up to four times the samples, and may need more `maxSamples` too. Higher values are faster. Noise counts as
-     * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
+     * much, for up to four times the samples, and may need more `maxSamples` too. Higher values are faster. Noise counts after
+     * exposure and displayTransform. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
      * pixel gets all samples. Default: 1.
      */
     noiseThreshold?: number;
@@ -45,6 +45,11 @@ export interface RenderOptions extends Bounces, Display {
     /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas takes the size that it needs. */
     stereo?: StereoSettings;
     rayMarching?: RayMarching;
+    /**
+     * Brightness in stops, before displayTransform. 1 doubles the light, -1 halves it. Fractional stops work too.
+     * Does not scale render passes or debug views. Default: 0.
+     */
+    exposure?: number;
     /** GLSL macros and functions shared by the draw, view and post shaders, such as a host's shorthand. */
     glslLibrary?: string;
     /** GLSL constants for every shader, such as {TIME: 1.25}. false leaves one undefined. */
@@ -122,11 +127,13 @@ export interface Renderer {
      */
     readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
-     * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
-     * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
+     * Show a beauty pass with the artwork's displayTransform and postShader. Set exposure in stops to replace the
+     * render's exposure for this call only. Keep the layout that readPasses() returns, including the fourth channel. Call it once
      * for the whole canvas or once for each region of it. Later steps draw over it. After render(), it takes the whole canvas.
      */
-    present(beauty: Float32Array, region?: Partial<PassRegion>): void;
+    present(beauty: Float32Array, options?: Partial<PassRegion> & {
+        exposure?: number;
+    }): void;
     /**
      * The samples that each block of pixels has, and the noise that's left in it, on the scale of noiseThreshold. Blocks
      * count from the lower left. Undefined if every pixel gets all samples.
