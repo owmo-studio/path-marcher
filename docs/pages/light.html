@@ -78,7 +78,7 @@ const samplingTargets = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0
 
 <section id="sampling-targets">
     <h2>Sampling targets</h2>
-    <p>A target tells the renderer where to look for light. It adds no light or geometry. For example, if a lamp shines through a clear lens onto paper, aim some bounces from the paper toward the lens. Put a rectangle across the lens, facing the paper:</p>
+    <p>A target tells the renderer where to look for light. It adds no light or geometry. If a lamp shines through a clear lens onto paper, aim some bounces from the paper toward the lens. For a round lens, center a square on the clear opening, facing the paper. Set both sides to the diameter of the opening:</p>
     <js>
 const scene = {
     map, getMaterial,        // the lens at z = 4 and the paper at z = 0
@@ -92,7 +92,11 @@ const scene = {
 </js>
     <p>The glass still bends the ray, so it can miss the lamp. The same idea works without glass: put a rectangle across a small window, facing into the room.</p>
     <p>Use <code>rect</code>, <code>sphere</code> or <code>tube</code> with just the position and size settings listed in <a href="settings.html#sampling-targets">Settings</a>. Leaving <code>emission</code> out of one of these shapes in <code>lights</code> works the same way. Setting it to <code>[0, 0, 0]</code> turns the light off instead.</p>
-    <p>Targets share the aimed bounces. They don’t tell a ray to visit several lenses in order. Try one target first and compare at the same render time: following more paths through glass takes longer, and a misplaced target can add grain.</p>
+    <h3 id="lens-stacks">One lens or a stack?</h3>
+    <p>For one lens, start with the default <code>minBounces: 4</code>. In a single-lens test for the artwork GRAV, one target halved the error in the focal spot after 24 seconds, even though the renderer finished fewer samples.</p>
+    <p>For a stack, try one rectangle across the layer closest to the lamp, still facing the paper. Targets share the aimed bounces. A target on each lens doesn’t tell a ray to visit them in order.</p>
+    <p>A ray hits two surfaces as it passes through a lens. Try <a href="settings.html#renderer-advanced"><code>minBounces: 8</code></a> on the renderer. This lets a path cross more layers before it can end by chance. Longer paths cost more, so compare the grain at the same render time, not the same sample count.</p>
+    <p>In both GRAV stacks, one rectangle on the lamp side with <code>minBounces: 8</code> gave the cleanest image at 3, 9 and 24 seconds. In the 18-lens stack, the renderer finished 712 samples per pixel in 9 seconds with that rectangle and 344 with a target on each lens. In your scene, compare both placements with no target at all.</p>
 </section>
 
 <section>
