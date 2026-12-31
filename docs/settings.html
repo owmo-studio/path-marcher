@@ -240,7 +240,7 @@ const fromAbove = {
 
 <section id="sampling-targets">
     <h2>Sampling targets</h2>
-    <p>Each entry in <code>scene.samplingTargets</code> takes only the shape settings below. They work as for <a href="#lights">lights</a>. A rectangle faces <code>lookAt</code>, a point on the side that receives the light. See <a href="light.html#sampling-targets">aiming at a clear lens</a>.</p>
+    <p>Each entry in <code>scene.samplingTargets</code> takes only the shape settings below. They work as for <a href="#lights">lights</a>. A rectangle faces <code>lookAt</code>, a point on the side that receives the light. See <a href="light.html#sampling-targets">how to place sampling targets</a>.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Type</th><th scope="col">Required settings</th></tr></thead>
         <tbody>
@@ -349,7 +349,7 @@ const {beauty, albedo} = await renderer.render();</pre></div>
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>maxBounces</code></td><td>64</td><td>The maximum number of surface hits in a path, including the first. Raise it to 512 for closed rooms with walls lighter than about 0.9. At 0.95, 64 hits lose 4% of the light.</td></tr>
-            <tr><td><code>minBounces</code></td><td>4</td><td>The number of hits after which dim paths may end early. This saves time without changing the average brightness. For <a href="light.html#lens-stacks">stacked lenses</a>, compare 4 and 8 at the same render time.</td></tr>
+            <tr><td><code>minBounces</code></td><td>4</td><td>The number of hits after which dim paths may end early. This saves time without changing the average brightness. A higher value can reduce noise from <a href="light.html#sampling-through-glass">light passing through glass</a>.</td></tr>
             <tr><td><code>rayMarching.maxSteps</code></td><td>2048</td><td>The maximum number of steps per ray.</td></tr>
             <tr><td><code>rayMarching.maxDistance</code></td><td>128</td><td>The maximum length of a ray in scene units. Beyond it, the ray returns the sky.</td></tr>
             <tr><td><code>rayMarching.stepScale</code></td><td>1</td><td>Multiplies the length of every step. Lower it if deformed shapes have holes or torn edges.</td></tr>

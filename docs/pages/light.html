@@ -72,31 +72,30 @@ description: Sphere, rect, tube, spot and sun lights, their settings, the sky, a
     <js>
 const samplingTargets = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
 </js>
-    <p>If <code>map</code> repeats the shape, each copy needs its own entry. For more than a few copies, use larger, dimmer shapes.</p>
+    <p>If <code>map</code> repeats the shape, it doesn’t repeat the target. You can add a target for each copy or cover a group of nearby copies with one target.</p>
     <p>A light inside frosted glass causes a lot of noise, because its light only gets out by chance. For a glowing lantern, make the lantern itself a visible light. In a test scene with four lanterns in fog, that took about 15 times fewer samples.</p>
 </section>
 
 <section id="sampling-targets">
     <h2>Sampling targets</h2>
-    <p>A target tells the renderer where to look for light. It adds no light or geometry. If a lamp shines through a clear lens onto paper, aim some bounces from the paper toward the lens. For a round lens, center a square on the clear opening, facing the paper. Set both sides to the diameter of the opening:</p>
+    <p>Use <code>scene.samplingTargets</code> to reduce noise when most of the light reaches a surface from a narrow range of directions. The renderer aims some bounces toward the targets and lets the material choose the rest. Targets add no light or geometry.</p>
+    <p>For example, in a room lit through a small window, most bounces from the floor miss the opening. Place a rectangle across the window, facing into the room. Match its width and height to the opening:</p>
     <js>
 const scene = {
-    map, getMaterial,        // the lens at z = 4 and the paper at z = 0
-    lights: [
-        {type: 'rect', position: [0, 0, 8], lookAt: [0, 0, 0], width: 0.32, height: 0.32, emission: [160, 160, 160]},
-    ],
+    map, getMaterial, environment,  // the wall in map has an opening at z = 4
     samplingTargets: [
-        {type: 'rect', position: [0, 0, 4], lookAt: [0, 0, 0], width: 1.6, height: 1.6},
+        {type: 'rect', position: [0, 1.5, 4], lookAt: [0, 1.5, 0], width: 1.2, height: 1},
     ],
 };
 </js>
-    <p>The glass still bends the ray, so it can miss the lamp. The same idea works without glass: put a rectangle across a small window, facing into the room.</p>
+    <p>The target only sets the direction to try. It doesn’t cut a hole in the wall. If you close the shutters, they still block the light.</p>
     <p>Use <code>rect</code>, <code>sphere</code> or <code>tube</code> with just the position and size settings listed in <a href="settings.html#sampling-targets">Settings</a>. Leaving <code>emission</code> out of one of these shapes in <code>lights</code> works the same way. Setting it to <code>[0, 0, 0]</code> turns the light off instead.</p>
-    <h3 id="lens-stacks">One lens or a stack?</h3>
-    <p>For one lens, start with the default <code>minBounces: 4</code>. In a single-lens test for the artwork GRAV, one target halved the error in the focal spot after 24 seconds, even though the renderer finished fewer samples.</p>
-    <p>For a stack, try one rectangle across the layer closest to the lamp, still facing the paper. Targets share the aimed bounces. A target on each lens doesn’t tell a ray to visit them in order.</p>
-    <p>A ray hits two surfaces as it passes through a lens. Try <a href="settings.html#renderer-advanced"><code>minBounces: 8</code></a> on the renderer. This lets a path cross more layers before it can end by chance. Longer paths cost more, so compare the grain at the same render time, not the same sample count.</p>
-    <p>In both GRAV stacks, one rectangle on the lamp side with <code>minBounces: 8</code> gave the cleanest image at 3, 9 and 24 seconds. In the 18-lens stack, the renderer finished 712 samples per pixel in 9 seconds with that rectangle and 344 with a target on each lens. In your scene, compare both placements with no target at all.</p>
+    <h3>Choosing how many targets to use</h3>
+    <p>Start with one target. For two windows side by side, one rectangle may cover both well. If a wide strip of wall separates them, try two rectangles so fewer rays aim at the wall.</p>
+    <p>Each aimed bounce uses one target. The renderer still checks which other targets could have produced the same direction, so adding targets can slow each sample. Compare noise with and without targets at the same render time, not the same sample count.</p>
+    <h3 id="sampling-through-glass">Light through glass</h3>
+    <p>For a round lens, center a square on the clear opening and set both sides to its diameter. For several layers of glass, try one target across the opening nearest the light source, facing the surface that receives the light. Targets are alternatives, not a sequence. The glass still determines how the ray bends.</p>
+    <p>Each time a ray enters or leaves glass, it hits a surface. If light passing through several layers looks grainy, try raising <a href="settings.html#renderer-advanced"><code>minBounces</code></a> on the renderer from 4 to 8. This lets paths cross more surfaces before they can end by chance, but longer paths take more time.</p>
 </section>
 
 <section>
