@@ -13,11 +13,14 @@ export interface OptimizationRow {
 }
 export type CompileOptions = Omit<Scene, 'map'> & {
     geometry: SDF;
+    /** Allow safe pruning (default true). False evaluates all instances, retaining full-precision storage. */
     optimizeMap?: boolean;
+    /** Called once with planning decisions, never added to the resulting scene. */
     onOptimizationReport?: (rows: OptimizationRow[]) => void;
 };
 const operators = {union: 'opUnion', subtract: 'opSubtract', intersect: 'opIntersection'};
 
+/** Build an ordinary scene with a map and any generated textures. No WebGL context is needed. */
 export function compile({geometry, optimizeMap = true, onOptimizationReport, ...scene}: CompileOptions): Scene & {map: string} {
     if ('map' in scene) throw Error('sdf.compile takes geometry instead of map');
     const sources = new Map<string,string>();
@@ -31,7 +34,7 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
         if (struct) structs.add(struct);
         sources.set(name, source);
     }
-    const planner = plans(scene.textures, register, report);
+    const planner = plans(scene.textures, register, report, scene.bounds);
     function fn(root: SDF, name: string, enabled: boolean) {
         const lines: string[] = [];
         function save(expr: string, type = 'SDF') {
@@ -53,14 +56,26 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
                     return save(field(n, q, args(n.values, q, active)));
                 }
                 case 'union': {
+                    // An incremental union(union(a,b),c) is already a left
+                    // fold. Never flatten right operands: union(a,union(b,c))
+                    // has different behaviour at material contacts.
+                    const tail: SDF[] = [];
+                    let head = n;
+                    let first = node(head.items[0]);
+                    while (first.kind === 'union') {
+                        for (let j = head.items.length-1; j > 0; --j) tail.push(head.items[j]);
+                        head = first;
+                        first = node(head.items[0]);
+                    }
+                    const items = tail.length ? head.items.concat(tail.reverse()) : head.items;
                     let a = '';
-                    for (let i = 0; i < n.items.length;) {
-                        const run = planner.union(n.items, i, active);
+                    for (let i = 0; i < items.length;) {
+                        const run = planner.union(items, i, active);
                         if (run) {
                             a = save(run.name + '(' + p + (a ? ', ' + a : '') + ')');
                             i += run.length;
                         } else {
-                            const b = emit(n.items[i++], p, active);
+                            const b = emit(items[i++], p, active);
                             if (a) lines.push(a + ' = opUnion(' + a + ', ' + b + ');');
                             else a = b;
                         }

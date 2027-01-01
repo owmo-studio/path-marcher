@@ -1,5 +1,5 @@
-/** A reusable geometry expression. No shader or GPU resources are created until compilation/rendering. */
 declare const brand: unique symbol;
+/** A reusable geometry expression. No shader or GPU resources are created during construction. */
 export type SDF = {readonly [brand]: true};
 export type Vec3 = [number, number, number];
 export type Vec2 = [number, number];

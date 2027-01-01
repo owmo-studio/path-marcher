@@ -1,3 +1,5 @@
+import {lattice} from './lattice.js';
+import type {Bounds} from '../ts/bounds.js';
 import type {SceneTextures} from '../ts/textures.js';
 import type {OptimizationRow} from './compile.js';
 import {isGeometry, node, type Definition, type Leaf, type SDF} from './geometry.js';
@@ -15,16 +17,24 @@ function candidate(geometry: SDF) {
     if (n.kind === 'leaf' && n.radii && !n.rotation.some(Boolean) && !n.values.some(isGeometry)) return n;
 }
 
-export function plans(textures: SceneTextures | undefined, register: (definition: Definition) => void, report: OptimizationRow[]) {
+export function plans(textures: SceneTextures | undefined, register: (definition: Definition) => void, report: OptimizationRow[], scene?: Bounds) {
     let texture = 'pmRecords';
     for (let i = 1; textures && texture in textures; i++) texture = 'pmRecords' + i;
     const data: number[] = [];
-    const pending: {header: number; grid: NonNullable<ReturnType<typeof makeGrid>>}[] = [];
+    const pending: {header: number; stride: number; grid: NonNullable<ReturnType<typeof makeGrid>>}[] = [];
     let gridSize = 0, serial = 0;
     const count = () => data.length / 4;
     const fetch = 'vec4 pmRead(int i) { return texelFetch(' + texture + ', ivec2(i % 1024, i / 1024), 0); }';
 
     function batch(rows: Row[], active: boolean, prior: boolean, smooth: boolean) {
+        const name = 'pmRun' + serial;
+        const regular = !smooth && lattice(rows, name, prior);
+        if (regular) {
+            register({name, source: regular, fields: []});
+            report.push({geometry: 'union #' + ++serial + ': ' + rows[0].leaf.name,
+                instances: rows.length, method: 'Direct', reason: 'Regular array; no data texture needed'});
+            return name;
+        }
         const types = new Map<string, Leaf>();
         for (const {leaf} of rows) {
             if (leaf.definition) register(leaf.definition);
@@ -32,37 +42,28 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         }
         const variants = [...types.values()];
         if (variants.length > 4) return;
-        const stride = Math.ceil(Math.max(...variants.map(v => v.values.flat().length + 4))/4);
+        const mixed = variants.length > 1;
+        const extra = Number(mixed && smooth);
+        const stride = Math.ceil(Math.max(...variants.map(v => v.values.flat().length + 4 + extra))/4);
         if (count() + gridSize + 3 + stride*rows.length > capacity) return;
         register({name:'pmRead', source:fetch, fields:[]});
         const header = count();
         data.push(0,0,0,0, 0,0,0,0, 0,0,0,0);
-        const shape = (leaf: Leaf) => variants.findIndex(v => v.name === leaf.name && !!v.definition === !!leaf.definition);
         for (const {leaf, width} of rows) {
-            const values = leaf.values.flat() as number[];
-            data.push(...leaf.position, width, ...values);
-            while (data.length%4 !== 0 || (count()-header-3)%stride !== 0) data.push(0);
+            const tag = variants.findIndex(v => v.name === leaf.name && !!v.definition === !!leaf.definition);
+            const end = data.length + stride*4;
+            data.push(...leaf.position, smooth ? width : tag, ...leaf.values.flat() as number[]);
+            while (data.length < end) data.push(0);
+            if (extra) data[end-1] = tag;
         }
-        // Variant IDs live in a separate lane only for heterogeneous runs.
-        // Width is unused in a hard union, so reuse it there.
-        const mixed = variants.length > 1;
-        const tags = count();
-        if (mixed && smooth) {
-            if (count() + gridSize + rows.length > capacity) {
-                data.length = header*4;
-                return;
-            }
-            for (const {leaf} of rows) data.push(shape(leaf),0,0,0);
-        }
-        if (mixed && !smooth) rows.forEach(({leaf}, i) => { data[(header+3+i*stride)*4+3] = shape(leaf); });
-        const grid = active ? makeGrid(rows, smooth) : undefined;
-        const space = grid ? grid.cells.length/4 + Math.ceil(grid.indices.length/4) : 0;
+        const grid = active ? makeGrid(rows, smooth, scene) : undefined;
+        const space = grid ? grid.cells.length/4 + grid.indices.length*stride : 0;
         const indexed = !!grid && count() + gridSize + space <= capacity;
         if (indexed) {
             gridSize += space;
-            pending.push({header, grid});
+            pending.push({header, stride, grid});
         }
-        const name = 'pmRun' + serial++;
+        ++serial;
         report.push({geometry: (smooth ? 'smooth union' : 'union') + ' #' + serial + ': ' + variants.map(v => v.name).join(', '),
             instances: rows.length, method: indexed ? 'Spatial grid' : 'Direct',
             reason: !active ? 'Disabled' : indexed ? 'Ordered candidates; exhaustive outside the grid' : 'Insufficient separation or index budget'});
@@ -75,12 +76,13 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             return field(v, '(p - pos.xyz)', params);
         }
         const reads = Array.from({length: stride-1}, (_,i) => 'vec4 v' + i + ' = pmRead(base + ' + (i+1) + ');');
-        const tag = smooth ? 'int(pmRead(' + tags + ' + id).x)' : 'int(pos.w)';
+        const tag = smooth ? 'int(v' + (stride-2) + '.w)' : 'int(pos.w)';
         const body = variants.map((v,i) => (i ? 'else ' : '') + (i === variants.length-1 ? '' : 'if (kind == ' + i + ') ') +
             'b = ' + evaluate(v) + ';').join('\n            ');
         const combine = smooth ? 'opUnionSmooth(a, b, pos.w)' : 'opUnion(a, b)';
         // A skipped operand can be a glass boundary even when it cannot
         // win a minimum. Keep the original sequence on all interior reads.
+        const retry = !smooth && rows.some(r => r.leaf.radii!.innerRadius === undefined);
         const source = `SDF ${name}(vec3 p${prior ? ', SDF previous' : ''}) {
     vec4 dims = pmRead(${header});
     vec4 low = pmRead(${header+1});
@@ -89,19 +91,14 @@ export function plans(textures: SceneTextures | undefined, register: (definition
 #ifdef KEEPS_PIECES
     useGrid = useGrid && !inGlass;
 #endif
-    vec4 span = vec4(0);
+    vec4 span = vec4(0, ${rows.length}, 0, 0);
     if (useGrid) span = pmRead(int(dims.w + cell.x + dims.x * (cell.y + dims.y * cell.z)));
+    int start = useGrid ? int(low.w) + int(span.x) * ${stride} : ${header+3};
     SDF a;
-    for (int attempt = 0; attempt < 2; ++attempt) {
+    ${retry ? 'for (int attempt = 0; attempt < 2; ++attempt)' : ''} {
         a = ${prior ? 'previous' : 'SDF(0.0, vec3(0.0))'};
-        int total = useGrid ? int(span.y) : ${rows.length};
-        for (int i = 0; i < total; ++i) {
-            int id = i;
-            if (useGrid) {
-                int index = int(span.x) + i;
-                id = int(pmRead(int(low.w) + index / 4)[index % 4]);
-            }
-            int base = ${header+3} + id * ${stride};
+        for (int i = 0; i < int(span.y); ++i) {
+            int base = start + i * ${stride};
             vec4 pos = pmRead(base);
             ${reads.join('\n            ')}
             ${mixed ? 'int kind = ' + tag + ';' : ''}
@@ -109,8 +106,9 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             ${body}
             ${prior ? '' : 'if (i == 0) a = b; else '}a = ${combine};
         }
-        if (!useGrid || span.w == 0.0 || a.dist <= span.z) break;
-        useGrid = false;
+        ${retry ? `if (span.w == 0.0 || a.dist <= span.z) break;
+        start = ${header+3};
+        span = vec4(0, ${rows.length}, 0, 0);` : ''}
     }
     return a;
 }`;
@@ -150,18 +148,23 @@ export function plans(textures: SceneTextures | undefined, register: (definition
 
     function finish(): SceneTextures | undefined {
         if (!data.length) return textures;
-        // Appending indices last keeps every record address identical with
-        // pruning on/off, including later groups in the same shader.
-        for (const {header, grid: {dim,min,scale,cells,indices}} of pending) {
-            const start = count();
-            data.splice(header*4, 12, ...dim, start, ...min, start+cells.length/4, ...scale, 0);
-            for (const v of cells) data.push(v);
-            for (const i of indices) data.push(i);
-            while (data.length%4) data.push(0);
-        }
-        const height = Math.ceil(count()/textureWidth);
+        // Contiguous candidate records avoid a dependent texture fetch
+        // per shape. The full records come first so their addresses (and
+        // the shader) stay identical when pruning is disabled.
+        const height = Math.ceil((count()+gridSize)/textureWidth);
         const pixels = new Float32Array(textureWidth*height*4);
         pixels.set(data);
+        let start = count();
+        for (const {header, stride, grid: {dim,min,scale,cells,indices}} of pending) {
+            pixels.set([...dim, start, ...min, start+cells.length/4, ...scale, 0], header*4);
+            pixels.set(cells, start*4);
+            start += cells.length/4;
+            for (const i of indices) {
+                const src = (header + 3 + i*stride)*4;
+                pixels.copyWithin(start*4, src, src + stride*4);
+                start += stride;
+            }
+        }
         return {...textures, [texture]: {width: textureWidth, height, format:'rgba32f', filter:'nearest', data:pixels}};
     }
     return {union, smoothUnion, finish};

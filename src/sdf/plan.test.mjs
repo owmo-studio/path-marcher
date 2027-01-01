@@ -35,7 +35,7 @@ test('grid cell lists preserve source order, ties and winners for hard and smoot
         const all = balls.map((_,i)=>i);
         for(let c=0;c<nx*ny*nz;c++) {
             const [start,count] = t.subarray(4*(cells+c));
-            const kept = Array.from(t.subarray(ids*4+start,ids*4+start+count));
+            const kept = Array.from({length:count},(_,i)=>t[4*ids+8*(i+start)+5]);
             assert.ok(kept.every((v,i)=>!i || kept[i-1]<v));
             for(const edge of [0,0.5,1]) {
                 const px=x+(c%nx+edge)/sx, py=y+(Math.floor(c/nx)%ny+edge)/sy, pz=z+(Math.floor(c/(nx*ny))+edge)/sz;
@@ -73,4 +73,17 @@ test('custom fields without bounds stay direct; outer-only runs verify the candi
     assert.equal(t[t[3]*4+3], 1);
     assert.match(map,/a.dist <= span.z/);
     assert.match(map,/useGrid && !inGlass/);
+});
+
+test('incremental unions group in original order; an exact lattice needs no texture', () => {
+    const line = Array.from({length:80}, (_,i) => sdf.shape.sphere({
+        radius:0.23828125, position:[(i%10-4.5)*0.5,0.25+Math.floor(i/10)*0.5,-1.75]
+    }));
+    const geometry = line.reduce((a,b) => sdf.union(a,b));
+    const scene = sdf.compile({geometry});
+    assert.equal(scene.textures, undefined);
+    assert.match(scene.map, /i % 10/);
+    assert.equal(scene.map, sdf.compile({geometry:sdf.union(...line)}).map);
+    line[55] = sdf.shape.sphere({radius:0.23828125,position:[0.2500001,2.75,-1.75]});
+    assert.ok(sdf.compile({geometry:sdf.union(...line)}).textures.pmRecords);
 });

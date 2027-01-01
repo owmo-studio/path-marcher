@@ -1,3 +1,4 @@
+import type { Bounds } from '../ts/bounds.js';
 import type { Leaf } from './geometry.js';
 export interface Row {
     leaf: Leaf;
@@ -9,7 +10,7 @@ export interface Row {
  * For a smooth fold it must be able to blend with the prefix at its own
  * position in the program. The blended distance never exceeds either input.
  */
-export declare function makeGrid(rows: Row[], smooth: boolean): {
+export declare function makeGrid(rows: Row[], smooth: boolean, scene?: Bounds): {
     min: number[];
     scale: number[];
     dim: number[];

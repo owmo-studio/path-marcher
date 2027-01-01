@@ -3,9 +3,11 @@ import {make, origin, scalar, vec3, type SDF, type Vec2, type Vec3} from './geom
 export function translate(child: SDF, by: Vec3) {
     return make({kind: 'translate', child, by: vec3(by, 'translation')});
 }
+/** Rotate about a pivot in the current space, defaulting to the origin. Angles are XYZ radians. */
 export function rotate(child: SDF, angles: Vec3, {pivot = origin}: {pivot?: Vec3} = {}) {
     return make({kind: 'rotate', child, angles: vec3(angles, 'rotation'), pivot: vec3(pivot, 'pivot')});
 }
+/** Uniform scale about the origin or the given pivot, including distances. */
 export function scale(child: SDF, factor: number, {pivot = origin}: {pivot?: Vec3} = {}) {
     return make({kind: 'scale', child, factor: scalar(factor, 'scale', true), pivot: vec3(pivot, 'pivot')});
 }
@@ -27,12 +29,18 @@ function plane({axis, offset}: AxisOptions) {
     const normal = n.map(v => v/length) as Vec3;
     return {normal, offset: scalar(vec3(axis.point, 'point').reduce((s,v,i) => s + v*normal[i], 0), 'point')};
 }
+/** Keep the source and its reflection. clip folds only the selected half. spacing is the total gap added. */
 export function mirror(child: SDF, options: MirrorOptions) {
     const {keep = 'positive', clip = false, spacing = 0} = options;
     if (scalar(spacing, 'spacing') < 0) throw Error('Negative mirror spacing');
     if (keep !== 'positive' && keep !== 'negative') throw Error('Unknown side to keep');
     return make({kind: 'mirror', child, ...plane(options), clip, spacing, side: clip && keep === 'negative' ? -1 : 1});
 }
+/**
+ * Repeat along one axis, optionally mirroring alternate copies. Indices are inclusive
+ * and default to both directions without end. For an open range, supply a field with
+ * bounds along that axis or clip to the cell. Finite ranges also support unbounded fields.
+ */
 export function repeat(child: SDF, options: RepeatOptions) {
     const {range = [-Infinity, Infinity], mirror = false, clip = false} = options;
     const valid = (n: number) => Number.isInteger(n) && Math.abs(n) < 2**24;

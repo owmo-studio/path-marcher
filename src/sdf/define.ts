@@ -27,8 +27,15 @@ export function definition(name: string, glsl: string, params: Fields): Definiti
     return {name, fields, source, struct};
 }
 
-/** SDF fields receive evaluated operands. A transform returns vec4(localPoint, distanceMultiplier). */
+/**
+ * Define a reusable coordinate transform. Return vec4(localPoint, distanceMultiplier).
+ * The multiplier must be positive and conservative for the particular warp.
+ */
 export function define<P extends Fields>(spec: Warp<P>): (geometry: SDF, params: Values<P>) => SDF;
+/**
+ * Define a reusable field. SDF parameters receive operands evaluated at the local point.
+ * A bounded field eligible for pruning must be pure: skipped calls must have no side effects.
+ */
 export function define<P extends Fields>(spec: Field<P>): (params: Values<P> & Placement) => SDF;
 export function define<P extends Fields>(spec: Field<P> | Warp<P>) {
     const {name, glsl, params, type = 'sdf'} = spec;
