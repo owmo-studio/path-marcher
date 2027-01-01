@@ -132,7 +132,7 @@ Material getMaterial(Hit hit) {
 };
 
 // Materials and Surfaces share the same studio and use the shaders from their examples.
-const ballRow = (lineup, camera, floor) => ({
+const ballRow = (lineup, camera) => ({
     map: `${ballShape}${backdrop}
 SDF map(vec3 p) {${row({count: lineup.length, spacing: 2.5, gap: 0.14})}
     return opUnion(SDF(backdrop(p), vec3(0.0)), SDF(min(shaderBall(q), max(edge, length(p.xz) - 7.0)), vec3(1.0, cell, 0.0)));
@@ -150,7 +150,7 @@ ${lineup.map((code, i) => `        if (ball == ${i}) mat = ${nameOf(code)}(hit);
         return mat;
     }
     spread = true;
-    mat.albedo = vec3(${floor});
+    mat.albedo = vec3(0.5, 0.49, 0.475);
     mat.ior = 1.0;
     mat.roughness = 0.9;
     return mat;
@@ -164,9 +164,9 @@ ${lineup.map((code, i) => `        if (ball == ${i}) mat = ${nameOf(code)}(hit);
     camera: {...camera, focalLength: 50, sensorHeight: 24, fStop: 0},
 });
 const balls = ballRow(['Glossy plastic', 'Gold', 'Marble', 'Aged copper', 'Bottle glass'].map(study),
-    {position: [0, 2.7, 13], lookAt: [0, 1.4, 0]}, '0.5, 0.49, 0.475');
+    {position: [0, 2.7, 13], lookAt: [0, 1.4, 0]});
 const surfaces = ballRow(['trick-wet', 'trick-brush', 'trick-film', 'trick-etched'].map(name => tricks[name].code),
-    {position: [0, 2.65, 10.5], lookAt: [0, 1.22, 0]}, '0.13, 0.155, 0.19');
+    {position: [0, 2.65, 10.6], lookAt: [0, 1.17, 0]});
 
 // Glass: a tumbler, a bottle, a cut stone, a frosted block and a milky ball, lit from behind.
 const glassware = {
