@@ -87,3 +87,24 @@ test('incremental unions group in original order; an exact lattice needs no text
     line[55] = sdf.shape.sphere({radius:0.23828125,position:[0.2500001,2.75,-1.75]});
     assert.ok(sdf.compile({geometry:sdf.union(...line)}).textures.pmRecords);
 });
+
+test('thousands of strokes do not consume the JS call stack, including through a custom warp', () => {
+    const warp = sdf.define({type:'transform', name:'inspectBounds', params:{},
+        glsl:'vec4 inspectBounds(vec3 p, SDFBounds b) { return vec4(p, 1.0); }'});
+    const ball = sdf.shape.sphere({radius:1});
+    let chain = ball;
+    for (let i=0; i<10000; ++i) chain = i%2 ? sdf.subtract(chain,ball) : sdf.union(chain,ball);
+    const code = sdf.compile({geometry:warp(chain,{})}).map;
+    assert.match(code.slice(0,220),/SDFBounds\(true, 1.0, false, 0.0\)/);
+    assert.equal(code.match(/opSubtract\(/g).length,5000);
+    assert.equal(code.match(/opUnion\(/g).length,5000);
+});
+
+test('a three-dimensional cloud fits a smaller grid instead of exhausting the setup budget', () => {
+    const cloud = Array.from({length:2048},(_,i)=>sdf.shape.sphere({
+        radius:0.17, position:[i%16,Math.floor(i/16)%16,Math.floor(i/256)], matID:[1,i,0]
+    }));
+    const compiled = sdf.compile({geometry:sdf.union(...cloud)});
+    const [x,y,z] = compiled.textures.pmRecords.data;
+    assert.ok(x*y*z>0 && x*y*z*cloud.length<=15000000);
+});

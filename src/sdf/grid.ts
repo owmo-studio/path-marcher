@@ -42,10 +42,19 @@ export function makeGrid(rows: Row[], smooth: boolean, scene?: Bounds) {
     const extent = max.map((v,i) => v - min[i]), longest = Math.max(...extent);
     if (longest > 256 || longest < 0.001 || min.some(x => Math.abs(x) > 256)) return;
     const n = rows.length;
-    const side = Math.min(smooth ? 16 : 48, Math.max(16, Math.ceil(Math.sqrt(n)*1.5)), Math.floor(Math.sqrt(10000000/n)));
-    const dim = extent.map(x => Math.max(1, Math.ceil(side*x/longest)));
+    if (Math.min(...extent) < 0.0001) return;
+    // A thin panel and a three-dimensional cloud can have the same number
+    // of instances but a very different number of cells. Fit all three axes
+    // to the work budget before giving up on a large, well-separated cloud.
+    const dimensions = (side: number) => extent.map(x => Math.max(1, Math.ceil(side*x/longest)));
+    const budget = Math.min(50000, Math.floor(15000000/n));
+    let side = Math.min(smooth ? 16 : 48, Math.max(16, Math.ceil(Math.sqrt(n)*1.5)));
+    let dim = dimensions(side);
+    while (dim[0]*dim[1]*dim[2] > budget) {
+        if (--side < 2) return;
+        dim = dimensions(side);
+    }
     const count = dim[0]*dim[1]*dim[2];
-    if (count*n > 15000000 || count > 50000 || Math.min(...extent) < 0.0001) return;
     const scale = dim.map((v,i) => v/extent[i]);
     const margin = 0.5*Math.hypot(...scale.map(x => 1/x)) + 0.002;
     const lower = new Float64Array(n);

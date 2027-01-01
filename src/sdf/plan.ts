@@ -9,6 +9,8 @@ import {makeGrid, type Row} from './grid.js';
 // Small expressions are cheaper as ordinary GLSL. Larger runs share a
 // float32 loop, even with pruning off: the two modes use identical GLSL.
 const minimumRun = 48;
+const maxVariants = 8;
+const typeKey = (leaf: Leaf) => (leaf.definition ? 'user:' : '') + leaf.name;
 const textureWidth = 1024;
 const capacity = textureWidth * 2048;
 
@@ -38,10 +40,10 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         const types = new Map<string, Leaf>();
         for (const {leaf} of rows) {
             if (leaf.definition) register(leaf.definition);
-            types.set((leaf.definition ? 'user:' : '') + leaf.name, leaf);
+            types.set(typeKey(leaf), leaf);
         }
         const variants = [...types.values()];
-        if (variants.length > 4) return;
+        if (variants.length > maxVariants) return;
         const mixed = variants.length > 1;
         const extra = Number(mixed && smooth);
         const stride = Math.ceil(Math.max(...variants.map(v => v.values.flat().length + 4 + extra))/4);
@@ -119,9 +121,10 @@ export function plans(textures: SceneTextures | undefined, register: (definition
     function union(items: SDF[], start: number, active: boolean) {
         if (items.length - start < minimumRun) return;
         const rows: Row[] = [];
+        const types = new Set<string>();
         for (let i = start; i < items.length; ++i) {
             const leaf = candidate(items[i]);
-            if (!leaf) break;
+            if (!leaf || types.add(typeKey(leaf)).size > maxVariants) break;
             rows.push({leaf, width: 0});
         }
         if (rows.length < minimumRun) return;
@@ -129,19 +132,29 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         if (name) return {name, length: rows.length};
     }
 
+    const noPrefix = new WeakSet<SDF>();
     function smoothUnion(root: SDF, active: boolean) {
+        if (noPrefix.has(root)) return;
+        const visited: SDF[] = [];
         let current = root;
         const rows: Row[] = [];
         for (;;) {
             const n = node(current);
             if (n.kind !== 'binary' || n.op !== 'union' || n.material !== 'surface' || !n.width) break;
+            visited.push(current);
             const leaf = candidate(n.b);
-            if (!leaf) return;
+            if (!leaf) {
+                visited.forEach(v => noPrefix.add(v));
+                return;
+            }
             rows.push({leaf, width: n.width});
             current = n.a;
         }
         const first = candidate(current);
-        if (!first || rows.length+1 < minimumRun) return;
+        if (!first || rows.length+1 < minimumRun) {
+            visited.forEach(v => noPrefix.add(v));
+            return;
+        }
         rows.push({leaf:first, width:0});
         return batch(rows.reverse(), active, false, true);
     }
