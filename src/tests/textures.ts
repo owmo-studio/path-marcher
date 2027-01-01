@@ -7,7 +7,7 @@ import {loadTextures, type SceneTexture, type SceneTextures, type TextureFormat}
 import {readMaterialSamples} from './read-material-samples';
 
 const SPHERE = 'SDF map(vec3 p) { return SDF(length(p) - 1.0, vec3(0)); }';
-const CHANNELS: Record<TextureFormat, number> = {r8: 1, rg8: 2, rgba8: 4, r16f: 1, rg16f: 2, rgba16f: 4};
+const CHANNELS: Record<TextureFormat, number> = {r8: 1, rg8: 2, rgba8: 4, r16f: 1, rg16f: 2, rgba16f: 4, rgba32f: 4};
 
 function draw(gl: WebGL2RenderingContext, scene: Partial<Scene>, main: string) {
     const {vert, pass} = makeShaders(scene);
@@ -33,7 +33,8 @@ function testFormats(gl: WebGL2RenderingContext) {
     const width = 3, height = 5;
     for (const format of Object.keys(CHANNELS) as TextureFormat[]) {
         for (const depth of [undefined, 2]) {
-            const channels = CHANNELS[format], half = format.endsWith('16f');
+            if (depth && format === 'rgba32f') continue;
+            const channels = CHANNELS[format], half = format.endsWith('f');
             const count = width * height * (depth ?? 1);
             // Multiples of 1/8 are exact as half floats.
             const values = Array.from({length: count * channels}, (_, i) => half ? i / 8 - 3 : (i * 37 + 11) % 256);

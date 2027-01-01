@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as sdf from '@owmo/path-marcher/sdf';
+
+const balls = Array.from({length: 120}, (_,i) => sdf.shape.sphere({
+    position: [i%12, Math.floor(i/12), 0], radius: 0.35 + (i%7)/121, matID: [i, 0.1, 0.2]
+}));
+const pile = sdf.union(...balls);
+
+test('local overrides inherit the nearest setting; packed data is separate from artist textures', () => {
+    const textures = {pmRecords: {data:new Uint8Array(4), width:1,height:1,format:'rgba8'}};
+    const geometry = sdf.disableMapOptimization(sdf.union(pile, sdf.enableMapOptimization(pile)));
+    for (const optimizeMap of [true, false]) {
+        let rows;
+        const scene = sdf.compile({geometry, optimizeMap, textures, onOptimizationReport:r => { rows = r; }});
+        assert.deepEqual(rows.map(r=>r.method), ['Direct','Spatial grid']);
+        assert.deepEqual(Object.keys(textures), ['pmRecords']);
+        assert.equal(scene.textures.pmRecords, textures.pmRecords);
+        assert.equal(scene.textures.pmRecords1.format, 'rgba32f');
+        assert.match(scene.map, /texelFetch\(pmRecords1,/);
+        assert.ok(!('onOptimizationReport' in scene));
+    }
+});
+
+test('grid cell lists preserve source order, ties and winners for hard and smooth fields', () => {
+    for (const smooth of [false, true]) {
+        const geometry = smooth ? balls.reduce((a,b) => sdf.smoothUnion(a,b,0.375)) : pile;
+        const auto = sdf.compile({geometry}), full = sdf.compile({geometry,optimizeMap:false});
+        assert.equal(auto.map, full.map);
+        const t = auto.textures.pmRecords.data;
+        assert.deepEqual(t.slice(12,12+8*balls.length), full.textures.pmRecords.data.slice(12,12+8*balls.length));
+        assert.equal(t[16+8], Math.fround(0.35+1/121));
+        const [nx,ny,nz,cells,x,y,z,ids,sx,sy,sz] = t;
+        assert.ok(nx*ny*nz>0);
+        const all = balls.map((_,i)=>i);
+        for(let c=0;c<nx*ny*nz;c++) {
+            const [start,count] = t.subarray(4*(cells+c));
+            const kept = Array.from(t.subarray(ids*4+start,ids*4+start+count));
+            assert.ok(kept.every((v,i)=>!i || kept[i-1]<v));
+            for(const edge of [0,0.5,1]) {
+                const px=x+(c%nx+edge)/sx, py=y+(Math.floor(c/nx)%ny+edge)/sy, pz=z+(Math.floor(c/(nx*ny))+edge)/sz;
+                function sample(list) {
+                    let dist=Infinity, mat=0;
+                    for(const i of list) {
+                        const u=12+i*8;
+                        const b=Math.hypot(px-t[u],py-t[u+1],pz-t[u+2])-t[u+4];
+                        const width=t[u+3];
+                        if (!width || Math.abs(b-dist)>=width) {
+                            if (b<=dist) {dist=b;mat=t[u+5];}
+                        } else {
+                            const h=.5+.5*(b-dist)/width;
+                            dist=b*(1-h)+dist*h-width*h*(1-h);
+                            mat=t[u+5]*(1-h)+mat*h;
+                        }
+                    }
+                    return [dist, mat];
+                }
+                assert.deepEqual(sample(kept),sample(all));
+            }
+        }
+    }
+});
+
+test('custom fields without bounds stay direct; outer-only runs verify the candidate distance', () => {
+    const build = bounds => {
+        const pod = sdf.define({name:'pod',glsl:'SDF pod(vec3 p, PodParams a){return SDF(length(p)-a.r,vec3(2));}',
+            params:{r:'float'}, bounds});
+        return sdf.compile({geometry:sdf.union(...balls.map((_,i)=>pod({position:[i,0,0],r:.1})))});
+    };
+    assert.equal(build().textures, undefined);
+    const {map,textures} = build(a => ({outerRadius:a.r}));
+    const t=textures.pmRecords.data;
+    assert.equal(t[t[3]*4+3], 1);
+    assert.match(map,/a.dist <= span.z/);
+    assert.match(map,/useGrid && !inGlass/);
+});

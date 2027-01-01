@@ -4,12 +4,13 @@ import {rejectUnknownNames, settingNames} from './old-names.js';
 /** The draw pass keeps its beauty image on unit 0 and the Sobol table on unit 1. Its other images come next, then the scene. */
 export const FIRST_FREE_UNIT = 2;
 
-export type TextureFormat = 'r8' | 'rg8' | 'rgba8' | 'r16f' | 'rg16f' | 'rgba16f';
+export type TextureFormat = 'r8' | 'rg8' | 'rgba8' | 'r16f' | 'rg16f' | 'rgba16f' | 'rgba32f';
 
 /** Data that scene code reads with texture(name, place), where place runs from 0 to 1 along each side. */
 export interface SceneTexture {
     /**
      * The values, row by row from the bottom and then layer by layer. 8-bit formats take a Uint8Array.
+     * rgba32f requires nearest filtering and a 2D Float32Array.
      * 16-bit formats take a Float32Array, or a Uint16Array of half floats. A 2D rgba8 texture also takes an
      * ImageBitmap, whose first row counts as the bottom one, so create it with `imageOrientation: 'flipY'`.
      */
@@ -31,12 +32,13 @@ export interface SceneTexture {
 
 export type SceneTextures = Record<string, SceneTexture>;
 
-const FORMATS: Record<TextureFormat, {channels: number; internal: 'R8' | 'RG8' | 'RGBA8' | 'R16F' | 'RG16F' | 'RGBA16F'; layout: 'RED' | 'RG' | 'RGBA'; half: boolean}> = {
+const FORMATS: Record<TextureFormat, {channels: number; internal: 'R8' | 'RG8' | 'RGBA8' | 'R16F' | 'RG16F' | 'RGBA16F' | 'RGBA32F'; layout: 'RED' | 'RG' | 'RGBA'; half: boolean}> = {
     r8: {channels: 1, internal: 'R8', layout: 'RED', half: false},
     rg8: {channels: 2, internal: 'RG8', layout: 'RG', half: false},
     rgba8: {channels: 4, internal: 'RGBA8', layout: 'RGBA', half: false},
     r16f: {channels: 1, internal: 'R16F', layout: 'RED', half: true},
     rg16f: {channels: 2, internal: 'RG16F', layout: 'RG', half: true},
+    rgba32f: {channels: 4, internal: 'RGBA32F', layout: 'RGBA', half: false},
     rgba16f: {channels: 4, internal: 'RGBA16F', layout: 'RGBA', half: true},
 };
 
@@ -62,6 +64,8 @@ function resolve(gl: WebGL2RenderingContext, name: string, texture: SceneTexture
     if (!format || !Object.prototype.hasOwnProperty.call(FORMATS, format)) {
         throw fail(`format must be one of ${Object.keys(FORMATS).join(', ')}, received ${format}`);
     }
+    if (format === 'rgba32f' && (!(data instanceof Float32Array) || filter !== 'nearest' || depth !== undefined))
+        throw fail('rgba32f requires a 2D Float32Array and nearest filtering');
     if (filter !== 'linear' && filter !== 'nearest') throw fail(`filter must be 'linear' or 'nearest', received ${filter}`);
     if (wrap !== 'clamp' && wrap !== 'repeat') throw fail(`wrap must be 'clamp' or 'repeat', received ${wrap}`);
     if (srgb && format !== 'rgba8') throw fail(`srgb needs the rgba8 format, received ${format}`);
@@ -79,7 +83,7 @@ function resolve(gl: WebGL2RenderingContext, name: string, texture: SceneTexture
         if (format !== 'rgba8' || depth !== undefined) throw fail('an ImageBitmap can only fill a 2D rgba8 texture');
         if (width !== data.width || height !== data.height) throw fail(`the ImageBitmap is ${data.width} × ${data.height}, not ${width} × ${height}`);
     } else {
-        const fits = half ? data instanceof Float32Array || data instanceof Uint16Array : data instanceof Uint8Array || data instanceof Uint8ClampedArray;
+        const fits = format === 'rgba32f' || (half ? data instanceof Float32Array || data instanceof Uint16Array : data instanceof Uint8Array || data instanceof Uint8ClampedArray);
         if (!fits) throw fail(`${format} data must be a ${half ? 'Float32Array, or a Uint16Array of half floats' : 'Uint8Array'}`);
         const expected = width! * height! * (depth ?? 1) * channels;
         if (data.length !== expected) {
@@ -90,7 +94,7 @@ function resolve(gl: WebGL2RenderingContext, name: string, texture: SceneTexture
         data, width: width!, height: height!, depth,
         internal: srgb ? gl.SRGB8_ALPHA8 : gl[internal],
         layout: gl[layout],
-        type: !half ? gl.UNSIGNED_BYTE : data instanceof Float32Array ? gl.FLOAT : gl.HALF_FLOAT,
+        type: format === 'rgba32f' ? gl.FLOAT : !half ? gl.UNSIGNED_BYTE : data instanceof Float32Array ? gl.FLOAT : gl.HALF_FLOAT,
         filter: filter === 'linear' ? gl.LINEAR : gl.NEAREST,
         wrap: wrap === 'clamp' ? gl.CLAMP_TO_EDGE : gl.REPEAT,
     };

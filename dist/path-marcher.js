@@ -2403,6 +2403,7 @@ const q1 = 2, oe = {
   rgba8: { channels: 4, internal: "RGBA8", layout: "RGBA", half: !1 },
   r16f: { channels: 1, internal: "R16F", layout: "RED", half: !0 },
   rg16f: { channels: 2, internal: "RG16F", layout: "RG", half: !0 },
+  rgba32f: { channels: 4, internal: "RGBA32F", layout: "RGBA", half: !1 },
   rgba16f: { channels: 4, internal: "RGBA16F", layout: "RGBA", half: !0 }
 }, Xe = (e) => typeof ImageBitmap < "u" && e instanceof ImageBitmap;
 function Se(e = {}) {
@@ -2419,6 +2420,8 @@ function q3(e, n, t) {
   const { data: i, depth: o, filter: r = "linear", wrap: h = "clamp", srgb: s = !1 } = t, u = Xe(i), { format: l = u ? "rgba8" : void 0, width: f = u ? i.width : void 0, height: d = u ? i.height : void 0 } = t;
   if (!l || !Object.prototype.hasOwnProperty.call(oe, l))
     throw a(`format must be one of ${Object.keys(oe).join(", ")}, received ${l}`);
+  if (l === "rgba32f" && (!(i instanceof Float32Array) || r !== "nearest" || o !== void 0))
+    throw a("rgba32f requires a 2D Float32Array and nearest filtering");
   if (r !== "linear" && r !== "nearest") throw a(`filter must be 'linear' or 'nearest', received ${r}`);
   if (h !== "clamp" && h !== "repeat") throw a(`wrap must be 'clamp' or 'repeat', received ${h}`);
   if (s && l !== "rgba8") throw a(`srgb needs the rgba8 format, received ${l}`);
@@ -2431,7 +2434,7 @@ function q3(e, n, t) {
     if (l !== "rgba8" || o !== void 0) throw a("an ImageBitmap can only fill a 2D rgba8 texture");
     if (f !== i.width || d !== i.height) throw a(`the ImageBitmap is ${i.width} × ${i.height}, not ${f} × ${d}`);
   } else {
-    if (!(_ ? i instanceof Float32Array || i instanceof Uint16Array : i instanceof Uint8Array || i instanceof Uint8ClampedArray)) throw a(`${l} data must be a ${_ ? "Float32Array, or a Uint16Array of half floats" : "Uint8Array"}`);
+    if (!(l === "rgba32f" || (_ ? i instanceof Float32Array || i instanceof Uint16Array : i instanceof Uint8Array || i instanceof Uint8ClampedArray))) throw a(`${l} data must be a ${_ ? "Float32Array, or a Uint16Array of half floats" : "Uint8Array"}`);
     const y = f * d * (o ?? 1) * v;
     if (i.length !== y)
       throw a(`${[f, d, ...o === void 0 ? [] : [o]].join(" × ")} texels of ${l} need ${y} values, received ${i.length}`);
@@ -2443,7 +2446,7 @@ function q3(e, n, t) {
     depth: o,
     internal: s ? e.SRGB8_ALPHA8 : e[p],
     layout: e[b],
-    type: _ ? i instanceof Float32Array ? e.FLOAT : e.HALF_FLOAT : e.UNSIGNED_BYTE,
+    type: l === "rgba32f" ? e.FLOAT : _ ? i instanceof Float32Array ? e.FLOAT : e.HALF_FLOAT : e.UNSIGNED_BYTE,
     filter: r === "linear" ? e.LINEAR : e.NEAREST,
     wrap: h === "clamp" ? e.CLAMP_TO_EDGE : e.REPEAT
   };

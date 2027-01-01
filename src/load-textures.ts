@@ -1,6 +1,6 @@
 import type {SceneTexture, TextureFormat} from './path-marcher.js';
 
-const BYTES_PER_TEXEL: Record<TextureFormat, number> = {r8: 1, rg8: 2, rgba8: 4, r16f: 2, rg16f: 4, rgba16f: 8};
+const BYTES_PER_TEXEL: Record<TextureFormat, number> = {r8: 1, rg8: 2, rgba8: 4, r16f: 2, rg16f: 4, rgba16f: 8, rgba32f: 16};
 
 /** Everything about a scene texture except its data. PNG and HDR files need no size or format. */
 export type TextureSettings = Omit<SceneTexture, 'data'>;
@@ -154,5 +154,6 @@ export async function loadTexture(url: string | URL, settings: TextureSettings =
         const hint = half && bytes.length === 2 * expected ? '. It may hold 32-bit floats, which need converting to 16-bit' : '';
         throw fail(`${size} texels of ${format} take ${expected} bytes, but the file has ${bytes.length}${hint}`);
     }
+    if (format === 'rgba32f') return {filter:'nearest', ...settings, data: new Float32Array(bytes.buffer)};
     return {...settings, data: half ? new Uint16Array(bytes.buffer) : bytes};
 }

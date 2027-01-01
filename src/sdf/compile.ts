@@ -1,4 +1,5 @@
 import type {Scene} from '../ts/scene.js';
+import {plans} from './plan.js';
 import {node, type Definition, type SDF, type Value} from './geometry.js';
 import {boundsOf} from './bounds.js';
 import {call, field, literal, number, rotatePoint} from './glsl.js';
@@ -30,6 +31,7 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
         if (struct) structs.add(struct);
         sources.set(name, source);
     }
+    const planner = plans(scene.textures, register, report);
     function fn(root: SDF, name: string, enabled: boolean) {
         const lines: string[] = [];
         function save(expr: string, type = 'SDF') {
@@ -51,14 +53,25 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
                     return save(field(n, q, args(n.values, q, active)));
                 }
                 case 'union': {
-                    const a = emit(n.items[0], p, active);
-                    for (const item of n.items.slice(1)) {
-                        const b = emit(item, p, active);
-                        lines.push(a + ' = opUnion(' + a + ', ' + b + ');');
+                    let a = '';
+                    for (let i = 0; i < n.items.length;) {
+                        const run = planner.union(n.items, i, active);
+                        if (run) {
+                            a = save(run.name + '(' + p + (a ? ', ' + a : '') + ')');
+                            i += run.length;
+                        } else {
+                            const b = emit(n.items[i++], p, active);
+                            if (a) lines.push(a + ' = opUnion(' + a + ', ' + b + ');');
+                            else a = b;
+                        }
                     }
                     return a;
                 }
                 case 'binary': {
+                    if (n.op === 'union' && n.width) {
+                        const run = planner.smoothUnion(geo, active);
+                        if (run) return save(run + '(' + p + ')');
+                    }
                     const a = emit(n.a, p, active), b = emit(n.b, p, active);
                     const op = operators[n.op] + (n.width ? 'Smooth' : '');
                     const v = save(op + '(' + a + ', ' + b + (n.width ? ', ' + number(n.width) : '') + ')');
@@ -104,6 +117,14 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
         sources.set(name, 'SDF ' + name + '(vec3 p) {\n    ' + lines.join('\n    ') + '\n}');
     }
     fn(geometry, 'map', optimizeMap);
+    const textures = planner.finish();
+    if (textures) scene.textures = textures;
+    if (!report.length) {
+        const root = node(geometry);
+        report.push({geometry: root.kind === 'leaf' ? root.name : root.kind,
+            instances: root.kind === 'union' ? root.items.length : 1, method: 'Direct',
+            reason: optimizeMap ? 'No large compatible bounded run' : 'Disabled'});
+    }
     onOptimizationReport?.(report);
     return {...scene, map: [...sources.values()].join('\n')};
 }

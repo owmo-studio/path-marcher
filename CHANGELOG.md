@@ -4,6 +4,11 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** automatic map optimisation for large bounded unions and smooth union chains. Use
+  `optimizeMap: false` to compare with exhaustive evaluation, `sdf.enableMapOptimization` or
+  `sdf.disableMapOptimization` for local overrides, and `onOptimizationReport` for decisions.
+  Large runs use a nearest-filtered 2D `rgba32f` texture in both modes to preserve single precision.
+
 - **Added** optional scene composition: import `* as sdf` from `@owmo/path-marcher/sdf` and pass
   `sdf.compile({geometry, getMaterial, ...})` as the scene. Shapes, custom fields, Boolean operations,
   material overrides, transforms, mirrors and repetitions compile to a normal map. Handwritten maps
