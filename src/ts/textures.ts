@@ -94,7 +94,7 @@ function resolve(gl: WebGL2RenderingContext, name: string, texture: SceneTexture
         data, width: width!, height: height!, depth,
         internal: srgb ? gl.SRGB8_ALPHA8 : gl[internal],
         layout: gl[layout],
-        type: format === 'rgba32f' ? gl.FLOAT : !half ? gl.UNSIGNED_BYTE : data instanceof Float32Array ? gl.FLOAT : gl.HALF_FLOAT,
+        type: data instanceof Float32Array ? gl.FLOAT : half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
         filter: filter === 'linear' ? gl.LINEAR : gl.NEAREST,
         wrap: wrap === 'clamp' ? gl.CLAMP_TO_EDGE : gl.REPEAT,
     };

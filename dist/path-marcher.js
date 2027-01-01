@@ -2456,7 +2456,7 @@ function q3(e, n, t) {
     depth: o,
     internal: s ? e.SRGB8_ALPHA8 : e[p],
     layout: e[b],
-    type: l === "rgba32f" ? e.FLOAT : _ ? i instanceof Float32Array ? e.FLOAT : e.HALF_FLOAT : e.UNSIGNED_BYTE,
+    type: i instanceof Float32Array ? e.FLOAT : _ ? e.HALF_FLOAT : e.UNSIGNED_BYTE,
     filter: r === "linear" ? e.LINEAR : e.NEAREST,
     wrap: h === "clamp" ? e.CLAMP_TO_EDGE : e.REPEAT
   };
