@@ -1,6 +1,7 @@
 // The wide picture at the top of each page.
 import {backdrop, ballShape, softboxes} from './ball.js';
 import {studies} from './studies.js';
+import {tricks} from './tricks.js';
 import {FRESH, row, SOFTEN, SPREAD, WIDE} from './tools.js';
 
 const study = title => studies.flatMap(({list}) => list).find(item => item.title === title).code;
@@ -130,11 +131,10 @@ Material getMaterial(Hit hit) {
     camera: {position: [0, 2.5, 11], lookAt: [0, 1.22, 0], focalLength: 51, sensorHeight: 24, fStop: 0},
 };
 
-// Materials: five shader balls.
-const lineup = ['Glossy plastic', 'Gold', 'Marble', 'Aged copper', 'Bottle glass'].map(study);
-const balls = {
+// Materials and Surfaces share the same studio and use the shaders from their examples.
+const ballRow = (lineup, camera, floor) => ({
     map: `${ballShape}${backdrop}
-SDF map(vec3 p) {${row({count: 5, spacing: 2.5, gap: 0.14})}
+SDF map(vec3 p) {${row({count: lineup.length, spacing: 2.5, gap: 0.14})}
     return opUnion(SDF(backdrop(p), vec3(0.0)), SDF(min(shaderBall(q), max(edge, length(p.xz) - 7.0)), vec3(1.0, cell, 0.0)));
 }`,
     getMaterial: `${once(lineup)}
@@ -150,7 +150,7 @@ ${lineup.map((code, i) => `        if (ball == ${i}) mat = ${nameOf(code)}(hit);
         return mat;
     }
     spread = true;
-    mat.albedo = vec3(0.5, 0.49, 0.475);
+    mat.albedo = vec3(${floor});
     mat.ior = 1.0;
     mat.roughness = 0.9;
     return mat;
@@ -161,8 +161,12 @@ ${lineup.map((code, i) => `        if (ball == ${i}) mat = ${nameOf(code)}(hit);
         {type: 'rect', position: [7.4, 2.8, -0.2], lookAt: [0, 1.4, 0], width: 1.1, height: 4, rounded: 0.3, feather: 0.2, emission: [17, 17.6, 19]},
         {type: 'rect', position: [0, 6.4, -1], lookAt: [0, 0.5, -0.6], width: 11, height: 1.6, rounded: 0.3, feather: 0.3, emission: [4.4, 4.5, 4.8]},
     ],
-    camera: {position: [0, 2.7, 13], lookAt: [0, 1.4, 0], focalLength: 50, sensorHeight: 24, fStop: 0},
-};
+    camera: {...camera, focalLength: 50, sensorHeight: 24, fStop: 0},
+});
+const balls = ballRow(['Glossy plastic', 'Gold', 'Marble', 'Aged copper', 'Bottle glass'].map(study),
+    {position: [0, 2.7, 13], lookAt: [0, 1.4, 0]}, '0.5, 0.49, 0.475');
+const surfaces = ballRow(['trick-wet', 'trick-brush', 'trick-film', 'trick-etched'].map(name => tricks[name].code),
+    {position: [0, 2.65, 10.5], lookAt: [0, 1.22, 0]}, '0.13, 0.155, 0.19');
 
 // Glass: a tumbler, a bottle, a cut stone, a frosted block and a milky ball, lit from behind.
 const glassware = {
@@ -363,6 +367,9 @@ export const images = {
     'home-hero': hero(courtyard, 'A terracotta courtyard. Sun falls through a row of arches, across a glass sphere, a gold sphere on a column and a blue cube.', {samples: 4096}),
     'shapes-hero': hero(shapes, 'Seven shapes on plinths: a sphere, a soft cube, a blend of three spheres, a carved cube, a twisted bar, a ring and a rippled sphere.'),
     'materials-hero': hero(balls, 'Five shader balls in glossy red plastic, gold, marble, aged copper and green glass.'),
+    // Let the etched glass keep sampling after the rest of the studio is clean.
+    'surfaces-hero': hero(surfaces, 'Four shader balls side by side: wet clay, brushed brass, an iridescent oil film and etched glass.',
+        {samples: 8192, options: {minSamples: 256, noiseThreshold: 1}}),
     'glass-hero': hero(glassware, 'A green bottle, a drink in a tumbler, a cut gem, a frosted blue block and a milky sphere, lit from behind.'),
     'light-hero': hero(neon, 'A steel shader ball in a dark room, between a pink neon triangle, a blue tube and an orange tube.'),
     'fog-hero': hero(sunrise, 'A ring of standing stones at sunrise, with beams of light through low fog.'),
