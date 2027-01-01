@@ -60,11 +60,17 @@ code { font: .875em/1.5 var(--mono); }
 .code button { flex: none; margin: .6875rem .6875rem .6875rem 0; min-height: 2rem; padding: 0 .625rem; border: 0; border-radius: 4px; background: #3d3d3d; color: #f1efe9; font: 500 .8125rem/1 var(--sans); cursor: pointer; }
 .code button:hover { background: #555; }
 .code button:focus-visible { outline-color: #fff; }
+section > details { margin-top: 1.5rem; max-width: 52rem; }
+details > summary { cursor: pointer; }
+details[open] > summary { margin-bottom: 1rem; }
 
 /* A picture with a slider that moves through finished renders. */
+.render-plan { display: grid; align-content: center; justify-items: center; gap: .75rem; aspect-ratio: 3 / 2; padding: 1.25rem; background: var(--paper); border: 1px dashed var(--outline); font-size: .9375rem; color: var(--graphite); text-align: center; }
+.render-plan > span { max-width: 24rem; }
+.wide .render-plan { aspect-ratio: 2.1; }
 .dial { margin: 0; }
 .dial img { background: var(--mist); aspect-ratio: 3 / 2; object-fit: cover; }
-.controls { display: grid; grid-template-columns: auto minmax(0, 1fr) 4rem; align-items: center; gap: 1rem; padding: .75rem 0 0; }
+.controls { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(4rem, max-content); align-items: center; gap: 1rem; padding: .75rem 0 0; }
 .controls label { font: .875rem/1.2 var(--mono); }
 .controls output { font: .875rem/1.2 var(--mono); text-align: right; }
 input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 2.75rem; margin: 0; background: none; cursor: pointer; }

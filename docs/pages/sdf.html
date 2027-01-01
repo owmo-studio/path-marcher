@@ -1,0 +1,79 @@
+<!--
+title: Introduction
+description: Build signed distance fields in JavaScript instead of writing map by hand. Reuse shapes, generate variations and let the compiler skip work.
+script: sdf.js
+-->
+<header>
+    <h1>SDF Library</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Build a shape once, use it hundreds of times and combine the results into a single sculpture. The SDF Library turns your JavaScript geometry into the GLSL function <code>map</code>.</p>
+    <hero name="sdf-hero">
+</header>
+
+<section id="choice">
+    <h2>Two ways to build a scene</h2>
+    <p>Path Marcher asks <code>map</code> for a <a href="how-it-works.html#distance">signed distance</a> and a material ID at a point. An SDF is the function that describes a shape by giving that distance.</p>
+    <p>If a few lines of GLSL describe the whole scene, write <a href="shapes.html"><code>map</code> by hand</a>. You can use all the built-in GLSL functions without importing the SDF Library.</p>
+    <p>If you’re generating hundreds of different parts, it can be easier to build them in JavaScript. Use loops, split the work across files and keep your own GLSL for the shapes that need it. The compiler can also spot shapes it doesn’t have to evaluate at every step.</p>
+    <p>Both approaches use the same renderer. Either way, <a href="materials.html"><code>getMaterial</code></a> decides what the surface looks like.</p>
+</section>
+
+<section id="first">
+    <h2>Replace map</h2>
+    <p>Start with the <a href="first-scene.html#complete">complete code from Your first scene</a>. Keep the camera, lights, sky and materials. These are the two declarations to replace:</p>
+    <helper name="sdf-before">
+    <h3>With the SDF Library</h3>
+    <p>Add this import beside <code>createRenderer</code>. It comes with the same package.</p>
+    <js>import * as sdf from '@owmo/path-marcher/sdf';</js>
+    <p>Build the shapes and pass the combined <code>geometry</code> to <code>sdf.compile</code> instead of supplying <code>map</code>. Put the <code>scene</code> declaration after the other scene settings, as before.</p>
+    <scene-code name="sdf-first">
+    <p>The floor’s material ID defaults to <code>[0, 0, 0]</code>. The sphere and box keep their old IDs, so the same <code>getMaterial</code> gives them the same finishes.</p>
+    <div class="pair">
+        <figure><shot-only name="first-light"><figcaption>Handwritten <code>map</code></figcaption></figure>
+        <figure><shot-only name="sdf-first"><figcaption>Compiled geometry</figcaption></figure>
+    </div>
+    <p><code>sdf.compile</code> returns an ordinary scene. It supplies the GLSL and, if needed, a texture holding shape data. Pass the whole result to the renderer:</p>
+    <js>
+const renderer = createRenderer(canvas, {scene, maxSamples: 256});
+await renderer.render();
+</js>
+</section>
+
+<demo name="sdf-knot" title="From one sphere to a knot">
+        <p>The loop places spheres along a curve. Every fifth one gets a different material ID. Move the slider to bring the spheres closer together until they overlap.</p>
+        <p><code>sdf.union(...pieces)</code> turns the list into one piece of geometry. You can pass that to <code>sdf.compile</code>, cut a hole in it or make it part of a larger shape.</p>
+        <p>From here on, the examples show just the geometry. The pictures use studio lighting and <a href="sdf-composition.html#finishes">a different material function</a>: brass for ID 2 and teal ceramic for ID 3.</p>
+</demo>
+
+<section id="optimization">
+    <h2>What can the compiler skip?</h2>
+    <p>At each <a href="how-it-works.html#march">marching step</a>, the union of these spheres needs the smallest signed distance. With 250 spheres, checking every one at every step can take most of the render time.</p>
+    <p>For large groups of shapes, the compiler can divide space into cells. Each cell gets a list of shapes that could be nearest anywhere in it. It’s fine for a sphere to cross a cell boundary. It can be on more than one list.</p>
+    <p>Move the point in this 2D example. Orange circles are tested, and the dark outline marks the nearest one. Turn off the grid and compare the result.</p>
+    <figure class="drawing" id="candidates">
+        <svg viewBox="0 0 960 400" role="img" aria-label="A field of circles. The point’s cell selects a short list of circles to check, without changing which one is nearest."></svg>
+        <div class="controls"><label for="point-x">position</label><input id="point-x" type="range" min="0" max="959" value="370"><output for="point-x"></output></div>
+        <div class="bar"><label class="check"><input type="checkbox" checked> Use the grid</label><p class="status" aria-live="polite"></p></div>
+    </figure>
+    <p>This is automatic. You don’t have to describe the cells, give groups names or tell the compiler which materials are glass. Where it can’t safely shorten the list, it evaluates the shapes directly.</p>
+</section>
+
+<section id="next">
+    <h2>Where to go next</h2>
+    <p>Use <a href="sdf-composition.html">Composition</a> to cut, transform and repeat geometry. Write your own shapes, operations and distortions in <a href="sdf-custom.html">Custom Definitions</a>. For the complete set of calls and options, see the <a href="sdf-api.html">SDF API</a>.</p>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Long unions of well-separated shapes usually have the most to gain. A small scene or a dense cluster can be cheaper to check directly. Compare the time to render the whole image at the same settings, not just the number of shapes skipped. See <a href="speed.html#map">Optimizing map</a>.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The scene still shows the default sphere</strong></td><td>Pass the scene returned by <code>sdf.compile</code> to <code>createRenderer</code>. The renderer doesn’t build geometry itself.</td></tr>
+            <tr><td><strong>The compiler rejects map</strong></td><td>Remove <code>map</code> from the object you pass to <code>sdf.compile</code>. Put handwritten parts in <a href="sdf-custom.html#sdf-stone-demo">custom shapes</a>.</td></tr>
+            <tr><td><strong>All surfaces are grey</strong></td><td>Material IDs are labels, not colors. Supply <code>getMaterial</code> and check which component of <code>hit.matID</code> it reads.</td></tr>
+        </tbody>
+    </table></div>
+</section>

@@ -28,7 +28,11 @@ export const FRAME = {width: 1080, height: 720};
  */
 export const dial = ({values, start, setting, code, scene, alt, options, ...size}) => ({
     values, start, setting, code, alt,
-    images: values.map(value => ({scene: scene(code(value), value), alt: `${alt} ${setting} ${value}.`, ...FRAME, ...size, options: options?.(code(value), value)})),
+    images: values.map(value => ({
+        scene: scene(code(value), value),
+        alt: typeof alt === 'function' ? alt(value) : `${alt} ${setting} ${value}.`,
+        ...FRAME, ...size, options: options?.(code(value), value),
+    })),
 });
 
 /** A single picture with its code. */

@@ -19,6 +19,7 @@ import {fileURLToPath} from 'node:url';
 import {demos, images} from '../docs/scenes/index.js';
 import {film} from '../docs/scenes/film.js';
 import {setups} from '../docs/scenes/lighting.js';
+import {sdfExamples} from '../docs/scenes/sdf.js';
 import {engineProgram, firstProgram} from '../docs/scenes/start.js';
 import {studies} from '../docs/scenes/studies.js';
 import {knotMap} from '../docs/scenes/textures.js';
@@ -32,11 +33,12 @@ const repository = 'https://github.com/owmo-studio/path-marcher';
 const sections = [
     ['Start', ['how-it-works', 'first-scene']],
     ['Build a scene', ['shapes', 'materials', 'tricks', 'textures', 'glass', 'light', 'fog']],
+    ['SDF Library', ['sdf', 'sdf-composition', 'sdf-custom']],
     ['Cameras', ['camera', 'stereo']],
     ['Render', ['tonemapping', 'passes', 'clean-images', 'regions', 'speed']],
     ['Printing', ['prints', 'lenticular']],
     ['Gallery', ['studies', 'setups']],
-    ['Reference', ['units', 'settings', 'glsl-helpers']],
+    ['Reference', ['units', 'settings', 'sdf-api', 'glsl-helpers']],
     ['Adapters', ['engine']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
@@ -49,9 +51,18 @@ const code = (html, tag = '') => `<div class="code"${tag}><pre>${html}</pre></di
 const plain = html => (html ?? '').replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const trim = text => text.replace(/^\n+|\s+$/g, '');
 
-function picture(name, {lazy = true} = {}) {
+// Review the text and slider code before spending time on renders. Rebuilding with the
+// images present automatically replaces the plans, including the cards on the home page.
+const missing = new Set();
+function ready(name) {
+    const file = `assets/img/${name}.webp`;
+    if (!fs.existsSync(docs + file)) missing.add(file);
+    return !missing.has(file);
+}
+function picture(name, {lazy = true, planned = false} = {}) {
     const image = images[name];
     if (!image) throw Error(`No picture called ${name}`);
+    if (planned || !ready(name)) return `<span class="render-plan"><span class="label">Planned render</span><span>${escape(image.alt)}</span></span>`;
     return `<img src="assets/img/${name}.webp" alt="${quote(image.alt)}" width="${image.width}" height="${image.height}"${lazy ? ' loading="lazy"' : ''}>`;
 }
 
@@ -72,17 +83,18 @@ function demo(name) {
     if (entry.image) return {code: entry.code && code(highlight(entry.code)), picture: `<figure>${picture(name)}</figure>`};
     const {values, start, setting} = entry;
     const {before, after, parts} = varying(values.map(entry.code));
-    const frames = values.map((value, i) => ({value: String(value), code: parts[i], src: `assets/img/${name}-${i}.webp`, alt: entry.images[i].alt}));
+    const planned = values.map((_, i) => ready(`${name}-${i}`)).includes(false);
+    const frames = values.map((value, i) => ({value: String(value), code: parts[i], src: planned ? undefined : `assets/img/${name}-${i}.webp`, alt: entry.images[i].alt}));
     return {
         code: parts[start] && code(`${highlight(before)}<b>${escape(parts[start])}</b>${highlight(after)}`, ` data-for="${name}"`),
         picture: `<figure class="dial" id="${name}" data-frames="${quote(JSON.stringify(frames))}">
-        ${picture(`${name}-${start}`)}
+        ${picture(`${name}-${start}`, {planned})}
         <div class="controls"><label for="d-${name}">${setting}</label><input id="d-${name}" type="range" min="0" max="${values.length - 1}" value="${start}" aria-valuetext="${values[start]}"><output for="d-${name}">${values[start]}</output></div>
     </figure>`,
     };
 }
 
-const helpers = {film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
+const helpers = {...sdfExamples, film: film.trim(), 'first-program': firstProgram.trim(), 'engine-program': engineProgram.trim(), 'knot-map': knotMap};
 
 const groupId = group => 'group-' + group.toLowerCase().replace(/\W+/g, '-');
 
@@ -184,10 +196,9 @@ ${home ? '' : `\n<nav class="turn" aria-label="Previous and next page">${turn('P
 }
 
 // Pictures that a page asks for but nobody has rendered yet.
-const missing = new Set();
 for (const name of order) {
     const html = fs.readFileSync(`${docs}${name}.html`, 'utf8').replaceAll('&quot;', '"');
     for (const [, file] of html.matchAll(/(assets\/img\/[\w-]+\.webp)/g)) if (!fs.existsSync(docs + file)) missing.add(file);
 }
 console.log(`Built ${order.length} pages.`);
-if (missing.size) console.log(`${missing.size} pictures are missing. Run npm run docs:render: ${[...missing].slice(0, 8).join(', ')}${missing.size > 8 ? ' …' : ''}`);
+if (missing.size) console.log(`${missing.size} pictures still to render: ${[...missing].slice(0, 8).join(', ')}${missing.size > 8 ? ' …' : ''}`);

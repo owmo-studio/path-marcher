@@ -9,6 +9,7 @@ import {images as setups} from './lighting.js';
 import {materials} from './materials.js';
 import {passes} from './passes.js';
 import {photo} from './photos.js';
+import {sdfDemos} from './sdf.js';
 import {shapes} from './shapes.js';
 import {start} from './start.js';
 import {stereo} from './stereo.js';
@@ -28,7 +29,7 @@ const speed = {
 };
 
 /** Sliders and single pictures with code, by name. */
-export const demos = {...start, ...shapes, ...materials, ...textures, ...glass, ...light, ...photo, ...fog, ...camera, ...stereo, ...tricks, ...passes, ...clean, ...speed};
+export const demos = {...start, ...shapes, ...materials, ...textures, ...glass, ...light, ...photo, ...fog, ...camera, ...stereo, ...tricks, ...passes, ...clean, ...speed, ...sdfDemos};
 
 /** Every picture: {scene, width, height, alt, samples?, exact?, options?, show?}. `exact` pictures always use their own
  * `samples`. `show` turns the render's passes into the picture. A slider's pictures end in -0, -1, -2 … */

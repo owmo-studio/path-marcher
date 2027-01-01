@@ -1,0 +1,298 @@
+<!doctype html>
+<!-- Built from docs/pages/sdf-custom.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Custom Definitions · Path Marcher</title>
+    <meta name="description" content="Bring your own GLSL into a composed scene. Make a reusable shape, operate on other shapes, warp coordinates and give the compiler optional bounds.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html" aria-current="page">Custom Definitions</a></li>
+        </ul>
+        <p class="label">Cameras</p>
+        <ul>
+            <li><a href="camera.html">Camera</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="units.html">Units</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="glsl-helpers.html">GLSL Library</a></li>
+        </ul>
+        <p class="label">Adapters</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Custom definitions</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Write the part that makes a shape yours in GLSL. Use JavaScript to place it, vary it and combine it with the rest of the scene.</p>
+    <figure class="wide"><span class="render-plan"><span class="label">Planned render</span><span>Twelve rows of teal and brass beads in waves of changing sizes.</span></span></figure>
+    <p class="jump"><a href="#sdf-stone-demo">One shape</a> <a href="#parameters">Parameters</a> <a href="#instances">Many copies</a> <a href="#operations">Operations</a> <a href="#transforms">Transforms</a> <a href="#bounds">Bounds</a></p>
+</header>
+
+<section>
+    <h2>What do you need to change?</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><a href="#sdf-stone-demo">Shape</a></td><td>Measure a distance at a point and give the surface a material ID.</td></tr>
+            <tr><td><a href="#operations">Operation</a></td><td>Use the distances and IDs of other shapes at that point.</td></tr>
+            <tr><td><a href="#transforms">Transform</a></td><td>Change the point <em>before</em> measuring the shape there.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All three return geometry you can use anywhere a <a href="sdf-composition.html">built-in shape</a> would work. These examples use the same <a href="sdf-composition.html#finishes">material IDs</a> as Composition. Import the library as <code>sdf</code>.</p>
+    <div class="code"><pre>import * as sdf from '@owmo/path-marcher/sdf';</pre></div>
+</section>
+
+<section class="split" id="sdf-stone-demo">
+    <div>
+        <h2>One custom shape</h2>
+        <p>Start with a sphere of radius 1. Drill straight through it along Y by removing the part where <code>length(p.xz)</code> is less than 0.3.</p>
+        <p>With <code>sdf.shape.custom</code>, the name must match the GLSL function. It receives a point in the shape’s local coordinates and returns an <code>SDF</code>: distance and material ID.</p>
+        <p>That’s the entire definition. You can already call <code>sdf.translate(stone, [2, 0, 0])</code> or use <code>stone</code> as a cutter.</p>
+    </div>
+    <div>
+    <figure><span class="render-plan"><span class="label">Planned render</span><span>A polished teal bead with a cylindrical hole drilled down through its center.</span></span></figure>
+    <div class="code"><pre>const stone = sdf.shape.custom({
+    name: 'drilledStone',
+    glsl: `SDF drilledStone(vec3 p) {
+        float sphere = length(p) - 1.0;
+        float hole = length(p.xz) - 0.3;
+        return SDF(max(sphere, -hole), vec3(3.0, 0.0, 0.0));
+    }`,
+});</pre></div>
+    </div>
+</section>
+
+<section id="parameters">
+    <h2>Make the shape reusable</h2>
+    <p>Suppose every bead needs its own radius, hole and finish. Instead of building shader strings in a loop, describe the parameters once. <code>sdf.define</code> returns a JavaScript function you can call for each bead.</p>
+    <div class="code"><pre>const bead = sdf.define({
+    name: 'bead',
+    params: {radius: 'float', hole: 'float', matID: 'vec3'},
+    glsl: `SDF bead(vec3 p, BeadParams a) {
+        float sphere = length(p) - a.radius;
+        float hole = length(p.xz) - a.hole;
+        return SDF(max(sphere, -hole), a.matID);
+    }`,
+    bounds: a =&gt; ({outerRadius: a.radius}),
+});</pre></div>
+    <p>The compiler turns <code>params</code> into a GLSL struct named <code>BeadParams</code>. You don’t write that struct. The three values arrive as <code>a.radius</code>, <code>a.hole</code> and <code>a.matID</code>.</p>
+    <p>The last line, <code>bounds</code>, is optional. Here <code>max</code> can only increase the sphere’s distance, so its radius still gives a safe outer bound. <a href="#bounds">How do you know what to supply?</a></p>
+</section>
+
+<section class="split" id="sdf-hole-demo">
+    <div>
+        <h2>Change a parameter</h2>
+        <p>Keep the outer radius at 1 and change only the hole. The value is a radius, so a hole of 0.4 is 0.8 units across.</p>
+        <p>The library handles <code>position</code> and <code>rotation</code> for you. The other parameters, including the material ID in this example, are yours to define.</p>
+    </div>
+    <div>
+    <figure class="dial" id="sdf-hole" data-frames="[{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;alt&quot;:&quot;A brass bead seen from above, with a central hole of radius 0.1.&quot;},{&quot;value&quot;:&quot;0.25&quot;,&quot;code&quot;:&quot;0.25&quot;,&quot;alt&quot;:&quot;A brass bead seen from above, with a central hole of radius 0.25.&quot;},{&quot;value&quot;:&quot;0.4&quot;,&quot;code&quot;:&quot;0.4&quot;,&quot;alt&quot;:&quot;A brass bead seen from above, with a central hole of radius 0.4.&quot;},{&quot;value&quot;:&quot;0.55&quot;,&quot;code&quot;:&quot;0.55&quot;,&quot;alt&quot;:&quot;A brass bead seen from above, with a central hole of radius 0.55.&quot;},{&quot;value&quot;:&quot;0.7&quot;,&quot;code&quot;:&quot;0.7&quot;,&quot;alt&quot;:&quot;A brass bead seen from above, with a central hole of radius 0.7.&quot;}]">
+        <span class="render-plan"><span class="label">Planned render</span><span>A brass bead seen from above, with a central hole of radius 0.4.</span></span>
+        <div class="controls"><label for="d-sdf-hole">hole</label><input id="d-sdf-hole" type="range" min="0" max="4" value="2" aria-valuetext="0.4"><output for="d-sdf-hole">0.4</output></div>
+    </figure>
+    <div class="code" data-for="sdf-hole"><pre>const geometry = bead({radius: 1, hole: <b>0.4</b>, matID: [2, 0, 0]});</pre></div>
+    </div>
+</section>
+
+<section id="instances">
+    <h2>Make 240 different beads</h2>
+    <p>Here’s the arrangement at the top of the page. A cosine varies the radius across twelve rows. Every sixth diagonal is brass. Drilling removes the lowest point of the sphere, so use the height of the bottom rim to rest each bead on the floor.</p>
+    <div class="code"><pre>const beads = [];
+for (let i = 0; i &lt; 240; i++) {
+    const x = i % 20;
+    const z = Math.floor(i / 20);
+    const radius = 0.18 + 0.06 * Math.cos(x * 0.5 + z * 0.7);
+    const hole = radius * 0.4;
+    const y = Math.sqrt(radius ** 2 - hole ** 2);
+    beads.push(bead({
+        radius, hole,
+        matID: (x + z) % 6 === 0 ? [2, 0, 0] : [3, 0, 0],
+        position: [(x - 9.5) * 0.5, y, (z - 5.5) * 0.5],
+    }));
+}
+const geometry = sdf.union(...beads);</pre></div>
+    <p>Each call to <code>bead</code> describes a new instance. The GLSL function appears once in the compiled scene. There’s no need to manage an array of shader parameters or assign the instances to a group.</p>
+</section>
+
+<section id="operations">
+    <h2>Use another shape’s distance</h2>
+    <p>A thin shell is the region close to a surface, on either side of it. Take the absolute distance and subtract half the desired thickness. Keep the original material ID.</p>
+    <div class="code"><pre>const shell = sdf.define({
+    name: 'shell',
+    params: {shape: 'SDF', thickness: 'float'},
+    glsl: `SDF shell(vec3 p, ShellParams a) {
+        float d = abs(a.shape.dist) - 0.5 * a.thickness;
+        return SDF(d, a.shape.matID);
+    }`,
+});</pre></div>
+    <p>On the JavaScript side, pass geometry as <code>shape</code>. In GLSL, <code>a.shape</code> is the result of evaluating it at <code>p</code>, not a function. You can give an operation any number of named <code>'SDF'</code> parameters, one for each input.</p>
+</section>
+
+<section class="split" id="sdf-section-demo">
+    <div>
+        <h2>Look inside</h2>
+        <p>Wrap a sphere in the shell, then cut it in half with a plane. Increasing the thickness moves both surfaces: the outside grows and the inside shrinks.</p>
+        <p>For a sphere, the wall is exactly as thick as the value you supply. For a field that only estimates distance, the thickness can vary.</p>
+    </div>
+    <div>
+    <figure class="dial" id="sdf-section" data-frames="[{&quot;value&quot;:&quot;0.04&quot;,&quot;code&quot;:&quot;0.04&quot;,&quot;alt&quot;:&quot;A teal sphere cut in half to show a wall 0.04 units thick.&quot;},{&quot;value&quot;:&quot;0.1&quot;,&quot;code&quot;:&quot;0.1&quot;,&quot;alt&quot;:&quot;A teal sphere cut in half to show a wall 0.1 units thick.&quot;},{&quot;value&quot;:&quot;0.2&quot;,&quot;code&quot;:&quot;0.2&quot;,&quot;alt&quot;:&quot;A teal sphere cut in half to show a wall 0.2 units thick.&quot;},{&quot;value&quot;:&quot;0.35&quot;,&quot;code&quot;:&quot;0.35&quot;,&quot;alt&quot;:&quot;A teal sphere cut in half to show a wall 0.35 units thick.&quot;}]">
+        <span class="render-plan"><span class="label">Planned render</span><span>A teal sphere cut in half to show a wall 0.1 units thick.</span></span>
+        <div class="controls"><label for="d-sdf-section">thickness</label><input id="d-sdf-section" type="range" min="0" max="3" value="1" aria-valuetext="0.1"><output for="d-sdf-section">0.1</output></div>
+    </figure>
+    <div class="code" data-for="sdf-section"><pre>const ball = sdf.shape.sphere({radius: 1, matID: [3, 0, 0]});
+const hollow = shell({shape: ball, thickness: <b>0.1</b>});
+const half = sdf.shape.plane({rotation: [Math.PI / 2, 0, 0]});
+const geometry = sdf.intersect(hollow, half, {material: 'a'});</pre></div>
+    </div>
+</section>
+
+<section id="transforms">
+    <h2>Change the point first</h2>
+    <p>To twist a column, you need to know its distance at a different point. A transform rotates the point in XZ by an angle that changes with height. The compiler then evaluates the column at the new point.</p>
+    <div class="code"><pre>const twist = sdf.define({
+    type: 'transform',
+    name: 'twist',
+    params: {amount: 'float'},
+    glsl: `vec4 twist(vec3 p, TwistParams a, SDFBounds b) {
+        float r = length(p.xz);
+        if (b.hasOuterRadius) r = min(r, b.outerRadius);
+        p.xz = rotate(p.xz, p.y * a.amount);
+        return vec4(p, 1.0 / (1.0 + abs(a.amount) * r));
+    }`,
+});</pre></div>
+    <p>The first three components of the returned <code>vec4</code> give the new point. The fourth multiplies the distance. A twist stretches space, so taking the original distance as a step could jump right through the column.</p>
+    <p>For this twist, the extra stretch grows with the twist rate and distance from the Y axis. That’s why the step is divided by <code>1 + abs(amount) * r</code>. A known outer radius limits how far from the axis the shape can reach. If none is known, the calculation still works without that shortcut.</p>
+    <p><strong>The correction depends on the transform.</strong> Don’t copy this multiplier into an unrelated bend. It must be positive and small enough that the step won’t pass a surface.</p>
+</section>
+
+<section class="split" id="sdf-warp-demo">
+    <div>
+        <h2>Twist an entire object</h2>
+        <p><code>amount</code> is the twist in radians per unit of height. At zero the column is straight. Positive and negative values twist in opposite directions.</p>
+        <p>The first argument could just as easily be an entire sculpture. The transform gets the bounds of that input automatically when the compiler knows them.</p>
+    </div>
+    <div>
+    <figure class="dial" id="sdf-warp" data-frames="[{&quot;value&quot;:&quot;0&quot;,&quot;code&quot;:&quot;0&quot;,&quot;alt&quot;:&quot;A straight brass column with a rectangular cross section.&quot;},{&quot;value&quot;:&quot;0.3&quot;,&quot;code&quot;:&quot;0.3&quot;,&quot;alt&quot;:&quot;A brass column twisted by 0.3 radians per unit of height.&quot;},{&quot;value&quot;:&quot;0.6&quot;,&quot;code&quot;:&quot;0.6&quot;,&quot;alt&quot;:&quot;A brass column twisted by 0.6 radians per unit of height.&quot;},{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;1&quot;,&quot;alt&quot;:&quot;A brass column twisted by 1 radians per unit of height.&quot;},{&quot;value&quot;:&quot;1.4&quot;,&quot;code&quot;:&quot;1.4&quot;,&quot;alt&quot;:&quot;A brass column twisted by 1.4 radians per unit of height.&quot;}]">
+        <span class="render-plan"><span class="label">Planned render</span><span>A brass column twisted by 0.6 radians per unit of height.</span></span>
+        <div class="controls"><label for="d-sdf-warp">amount</label><input id="d-sdf-warp" type="range" min="0" max="4" value="2" aria-valuetext="0.6"><output for="d-sdf-warp">0.6</output></div>
+    </figure>
+    <div class="code" data-for="sdf-warp"><pre>const column = sdf.shape.box({halfSize: [0.65, 1.4, 0.38], matID: [2, 0, 0]});
+const geometry = twist(column, {amount: <b>0.6</b>});</pre></div>
+    </div>
+</section>
+
+<section id="bounds">
+    <h2>When to supply bounds</h2>
+    <p>Leave them out if you’re unsure. Built-in shapes supply their own bounds where possible. For a custom field, the compiler can’t work out a safe radius by reading arbitrary GLSL.</p>
+    <p>Imagine two spheres centered on the shape’s local origin. The <strong>outer radius</strong> gives a lower limit on the distance. An optional <strong>inner radius</strong> gives an upper limit. Together they can prove that a distant shape can’t beat a nearby one, without evaluating either shape in full.</p>
+    <div class="pair">
+        <figure class="drawing">
+            <svg viewBox="0 0 360 260" role="img" aria-label="A vertical section through a bead. The outer circle touches the widest points. A hole runs through the origin, so there is no inner circle.">
+                <path class="solid" d="M150 34.606 A100 100 0 0 0 150 225.394 Z M210 34.606 A100 100 0 0 1 210 225.394 Z"/>
+                <circle cx="180" cy="130" r="100" fill="none" stroke="#e07904" stroke-width="2" stroke-dasharray="6 4"/>
+                <path d="M180 130h100" stroke="#e07904" stroke-width="2"/>
+                <circle cx="180" cy="130" r="3.5" fill="#262626"/>
+            </svg>
+            <figcaption>Drilled bead. The outer radius (orange) is unchanged. The center is in the hole, so omit <code>innerRadius</code>.</figcaption>
+        </figure>
+        <figure class="drawing">
+            <svg viewBox="0 0 360 260" role="img" aria-label="A solid stone with an irregular surface lies between a larger orange circle and a smaller green circle. Both circles share the stone’s origin.">
+                <path class="solid" d="M180 30 Q199 32 223 55 T266 98 Q255 114 273 133 Q268 158 244 179 Q229 214 196 211 Q175 242 145 216 Q124 197 105 189 Q82 172 97 147 Q73 125 102 100 Q98 70 136 58 Q155 52 180 30Z"/>
+                <circle cx="180" cy="130" r="100" fill="none" stroke="#e07904" stroke-width="2" stroke-dasharray="6 4"/>
+                <circle cx="180" cy="130" r="75" fill="none" stroke="#102211" stroke-width="2" stroke-dasharray="6 4"/>
+                <path d="M180 130V30" stroke="#e07904" stroke-width="2"/>
+                <path d="M180 130h75" stroke="#102211" stroke-width="2"/>
+                <circle cx="180" cy="130" r="3.5" fill="#262626"/>
+            </svg>
+            <figcaption>Solid stone. The inner radius (green) must allow for the deepest dent, not just the average surface.</figcaption>
+        </figure>
+    </div>
+    <h3>Check the distance, not just the silhouette</h3>
+    <p>The limits have to hold at <em>every</em> local point, including inside the shape and far away. For an outer radius R, the distance must never be less than <code>length(p) - R</code>. For an inner radius r, it must never be greater than <code>length(p) - r</code>.</p>
+    <p>For example, if the returned field is <code>length(p) - 1.0 + dent</code> and <code>dent</code> is always between −0.12 and 0.12, these bounds work:</p>
+    <div class="code"><pre>const bounds = {outerRadius: 1.12, innerRadius: 0.88};</pre></div>
+    <p>By contrast, multiplying a sphere’s distance by 0.5 leaves its surface unchanged but halves the distance even far away. No finite outer radius can give the required lower limit there.</p>
+    <p><strong>Wrong bounds can silently change the image.</strong> A radius that’s too small on the outside or too large on the inside can hide a surface. If only the outer bound is certain, supply just that. Even <code>innerRadius: 0</code> would be wrong for the bead: its distance at the center is positive, not zero or less.</p>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Keep a custom field independent of how often it runs. An optimized union may skip a call or repeat it. A function that changes a global variable used by another shape can give a different result. If you need those side effects, <a href="sdf-api.html#optimization">disable map optimization around the affected group</a>.</p>
+    <p>Bounds make some groups eligible for optimization. They don’t guarantee a speedup. Measure the full render before adding more work to a distance function.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Unknown parameter type in GLSL</strong></td><td>Check the spelling and case. For <code>name: 'myShape'</code>, the generated type is <code>MyShapeParams</code>. Don’t declare it yourself.</td></tr>
+            <tr><td><strong>Two definitions conflict</strong></td><td>Give different functions different names. Reuse the function returned by <code>sdf.define</code> for variations of the same shape.</td></tr>
+            <tr><td><strong>Surfaces disappear</strong></td><td>Remove custom bounds and check the result. For an open repeat, give it a finite range while testing.</td></tr>
+            <tr><td><strong>A warped shape has holes</strong></td><td>Check the distance multiplier before changing the renderer’s <a href="speed.html">step size</a>. The correction belongs to the transform.</td></tr>
+        </tbody>
+    </table></div>
+    <p>See the <a href="sdf-api.html#define">definition signatures</a> and the <a href="glsl-helpers.html">GLSL Library</a> for the available functions.</p>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="sdf-composition.html"><span class="label">Previous</span>Composition</a>
+    <a class="next" href="camera.html"><span class="label">Next</span>Camera</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>
