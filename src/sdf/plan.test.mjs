@@ -108,3 +108,22 @@ test('a three-dimensional cloud fits a smaller grid instead of exhausting the se
     const [x,y,z] = compiled.textures.pmRecords.data;
     assert.ok(x*y*z>0 && x*y*z*cloud.length<=15000000);
 });
+
+test('a full index cannot displace another group’s original records', () => {
+    const batch = Array.from({length:512}, (_,i) => sdf.shape.sphere({
+        position:[i%16, Math.floor(i/16)%16, Math.floor(i/256)], radius:0.35 + i*0.00001
+    }));
+    const group = sdf.union(...batch);
+    // Six of these grids alone just fit. The last 10,240 records need
+    // some of that space even though they are never indexed.
+    const geometry = sdf.union(...Array.from({length:6}, (_,i) => sdf.translate(group,[0,i*8,0])),
+        sdf.disableMapOptimization(sdf.union(...Array(20).fill(batch).flat())));
+    let rows;
+    const auto = sdf.compile({geometry, onOptimizationReport:r => { rows = r; }});
+    const direct = sdf.compile({geometry, optimizeMap:false});
+    assert.equal(auto.map, direct.map);
+    assert.ok(auto.textures.pmRecords.height <= 2048);
+    assert.ok(rows.some(r=>r.method === 'Spatial grid'));
+    assert.equal(rows.at(-1).instances, 10240);
+    assert.equal(rows.at(-1).reason, 'Disabled');
+});

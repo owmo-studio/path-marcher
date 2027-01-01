@@ -23,8 +23,8 @@ export function plans(textures: SceneTextures | undefined, register: (definition
     let texture = 'pmRecords';
     for (let i = 1; textures && texture in textures; i++) texture = 'pmRecords' + i;
     const data: number[] = [];
-    const pending: {header: number; stride: number; grid: NonNullable<ReturnType<typeof makeGrid>>}[] = [];
-    let gridSize = 0, serial = 0;
+    const pending: {header: number; stride: number; rows: Row[]; smooth: boolean; decision: OptimizationRow}[] = [];
+    let serial = 0;
     const count = () => data.length / 4;
     const fetch = 'vec4 pmRead(int i) { return texelFetch(' + texture + ', ivec2(i % 1024, i / 1024), 0); }';
 
@@ -47,7 +47,7 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         const mixed = variants.length > 1;
         const extra = Number(mixed && smooth);
         const stride = Math.ceil(Math.max(...variants.map(v => v.values.flat().length + 4 + extra))/4);
-        if (count() + gridSize + 3 + stride*rows.length > capacity) return;
+        if (count() + 3 + stride*rows.length > capacity) return;
         register({name:'pmRead', source:fetch, fields:[]});
         const header = count();
         data.push(0,0,0,0, 0,0,0,0, 0,0,0,0);
@@ -58,17 +58,11 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             while (data.length < end) data.push(0);
             if (extra) data[end-1] = tag;
         }
-        const grid = active ? makeGrid(rows, smooth, scene) : undefined;
-        const space = grid ? grid.cells.length/4 + grid.indices.length*stride : 0;
-        const indexed = !!grid && count() + gridSize + space <= capacity;
-        if (indexed) {
-            gridSize += space;
-            pending.push({header, stride, grid});
-        }
         ++serial;
-        report.push({geometry: (smooth ? 'smooth union' : 'union') + ' #' + serial + ': ' + variants.map(v => v.name).join(', '),
-            instances: rows.length, method: indexed ? 'Spatial grid' : 'Direct',
-            reason: !active ? 'Disabled' : indexed ? 'Ordered candidates; exhaustive outside the grid' : 'Insufficient separation or index budget'});
+        const decision = {geometry: (smooth ? 'smooth union' : 'union') + ' #' + serial + ': ' + variants.map(v => v.name).join(', '),
+            instances: rows.length, method: 'Direct', reason: active ? 'Insufficient separation or index budget' : 'Disabled'};
+        report.push(decision);
+        if (active) pending.push({header, stride, rows, smooth, decision});
 
         function evaluate(v: Leaf) {
             let j = 0;
@@ -161,14 +155,30 @@ export function plans(textures: SceneTextures | undefined, register: (definition
 
     function finish(): SceneTextures | undefined {
         if (!data.length) return textures;
-        // Contiguous candidate records avoid a dependent texture fetch
-        // per shape. The full records come first so their addresses (and
-        // the shader) stay identical when pruning is disabled.
-        const height = Math.ceil((count()+gridSize)/textureWidth);
+        // Reserve every full run before assigning space to the indexes.
+        // Otherwise an early grid can force later runs into inline code
+        // and change shader arithmetic when optimisation is toggled.
+        let size = count();
+        const indexes = [];
+        for (const {header, stride, rows, smooth, decision} of pending) {
+            const grid = makeGrid(rows, smooth, scene);
+            if (!grid) continue;
+            const space = grid.cells.length/4 + grid.indices.length*stride;
+            if (size + space > capacity) {
+                decision.reason = 'Index would exceed texture capacity';
+                continue;
+            }
+            size += space;
+            indexes.push({header, stride, grid});
+            decision.method = 'Spatial grid';
+            decision.reason = 'Ordered candidates; exhaustive outside the grid';
+        }
+        // Contiguous candidates avoid a dependent texture fetch per shape.
+        const height = Math.ceil(size/textureWidth);
         const pixels = new Float32Array(textureWidth*height*4);
         pixels.set(data);
         let start = count();
-        for (const {header, stride, grid: {dim,min,scale,cells,indices}} of pending) {
+        for (const {header, stride, grid: {dim,min,scale,cells,indices}} of indexes) {
             pixels.set([...dim, start, ...min, start+cells.length/4, ...scale, 0], header*4);
             pixels.set(cells, start*4);
             start += cells.length/4;
