@@ -4,6 +4,11 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Breaking:** use `imageUV()` in place of `placeInImage()`. Coordinates still cover the full picture
+  from the lower left. Replace `pow2(x)` with `x * x`, and `dot2(v)` or `lenSQ(v)` with `dot(v, v)`.
+  Supply `fOpUnionStairs` and `opUnionStairs` in artwork that needs a stepped union; the former
+  [definitions and credits](https://github.com/owmo-studio/genart-orthomaps/issues/16) belong with the artwork.
+
 - **Added** automatic map optimisation for large bounded unions and smooth union chains. Use
   `optimizeMap: false` to compare with exhaustive evaluation, `sdf.enableMapOptimization` or
   `sdf.disableMapOptimization` for local overrides, and `onOptimizationReport` for decisions.

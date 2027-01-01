@@ -24,7 +24,10 @@ import lib_noise from '../glsl/library/noise.glsl';
 import random from '../glsl/render/random.glsl';
 import vectors from '../glsl/render/vectors.glsl';
 import camera from '../glsl/render/camera.glsl';
-import sdf from '../glsl/render/sdf.glsl';
+import sdf from '../sdf/geometry.glsl';
+import sdfShapes from '../sdf/shapes.glsl';
+import sdfOperations from '../sdf/operations.glsl';
+import sdfTransforms from '../sdf/transforms.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
 import dispersion from '../glsl/render/dispersion.glsl';
 import lobes from '../glsl/render/bsdf-lobes.glsl';
@@ -41,7 +44,10 @@ import rayMarch from '../glsl/render/ray-march.glsl';
 import splitLight from '../glsl/render/split-light.glsl';
 import pathTrace from '../glsl/render/path-trace.glsl';
 import render from '../glsl/render/render.glsl';
-import utils from '../glsl/render/utils.glsl';
+import math from '../glsl/library/math.glsl';
+import color from '../glsl/library/color.glsl';
+import panorama from '../glsl/library/environment.glsl';
+import image from '../glsl/library/image.glsl';
 
 // BSDF
 import diffuse from '../glsl/render/bsdf-diffuse.glsl';
@@ -64,6 +70,7 @@ import defaultDisplay from '../glsl/passes/default-display.glsl';
 // substitute geometry or instrument one module while using the same assembler.
 const {map, getMaterial, environment} = resolveScene();
 const modules = {
+    math, sdfShapes, sdfOperations, sdfTransforms,
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, skyLight, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
     map, getMaterial, nextCellWall: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', sceneDefines: '', display, displayTransform: defaultDisplay,
@@ -85,7 +92,7 @@ interface ShaderOptions extends Bounces, RayMarching {
 
 export type ShaderDefines = Record<string, boolean | number | string>;
 
-/** A vertex shader has no pixel, so utils.glsl leaves out what depends on it. */
+/** A vertex shader has no pixel, so image.glsl leaves out what depends on it. */
 const inVertexShader = (defines: ShaderDefines): ShaderDefines => ({...defines, VERTEX_SHADER: true});
 
 function defineLines(defines: ShaderDefines = {}) {
@@ -174,7 +181,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
     bodies.sceneDefines += settings;
     // Shapes touch without air only where the scene joins them. Other scenes keep the simpler union.
     const keepsPieces = (options.touchingGlass ?? true) && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
-    const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
+    const parts: [string, string][] = [['uniforms', uniforms], ['color', color], ['panorama', panorama], ['image', image]];
     if (options.library) parts.push(['library', options.library]);
     if (options.textures) parts.push(['textures', options.textures]);
     parts.push([options.name ?? 'shader', source]);
@@ -214,7 +221,7 @@ export interface Shaders {
 export interface Display {
     /**
      * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance after exposure, alpha is the accumulated
-     * facing ratio. Here and in postShader, placeInImage() is the place of the pixel in the whole picture, from 0 to 1, also when
+     * facing ratio. Here and in postShader, imageUV() is the place of the pixel in the whole picture, from 0 to 1, also when
      * the canvas shows one `region` of it. Default: Reinhard.
      */
     displayTransform?: string;

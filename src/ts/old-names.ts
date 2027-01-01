@@ -56,6 +56,12 @@ export function rejectUnknownNames(settings: object | undefined, known: string[]
 }
 
 const OLD_GLSL: OldNames = {
+    placeInImage: 'placeInImage() is now imageUV()',
+    pow2: 'Use x * x instead of pow2(x)',
+    dot2: 'Use dot(v, v) instead of dot2(v)',
+    lenSQ: 'Use dot(v, v) instead of lenSQ(v)',
+    fOpUnionStairs: 'Supply the stepped union in your own shader library',
+    opUnionStairs: 'Supply the stepped union with your map',
     specularTint: 'specularTint is now specularColor',
     absorptionCoefficient: 'absorptionCoefficient is now absorption. transmissionColor sets the tint, which albedo used to do',
     newMaterial: 'newMaterial() takes no material ID',
@@ -67,8 +73,8 @@ const OLD_GLSL: OldNames = {
     MAX_DIST: 'MAX_DIST is now MAX_DISTANCE',
     roughnessX: 'A Material has no roughnessX. roughness and anisotropy set it',
     roughnessY: 'A Material has no roughnessY. roughness and anisotropy set it',
-    uRegionCorner: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
-    uFullSize: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
+    uRegionCorner: 'imageUV() gives the place in the picture, without uRegionCorner and uFullSize',
+    uFullSize: 'imageUV() gives the place in the picture, without uRegionCorner and uFullSize',
 };
 
 /** What to use now for each old name that a compile log complains about. */

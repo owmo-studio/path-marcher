@@ -14,10 +14,11 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
     <div class="scroll"><table>
         <tbody>
             <tr><td><code>sdSphere(p, radius)</code></td><td>A sphere.</td></tr>
+            <tr><td><code>sdTorus(p, radius, tube)</code></td><td>A ring in XZ, with the given tube radius.</td></tr>
             <tr><td><code>sdBox(p, halfSize)</code></td><td>A box. <code>halfSize</code> is the distance from the center to each side.</td></tr>
             <tr><td><code>sdCappedCylinder(p, halfHeight, radius)</code></td><td>An upright cylinder.</td></tr>
             <tr><td><code>sdPlane(p, normal, height)</code></td><td>An infinite plane. For a floor at height 0, use <code>p.y</code>.</td></tr>
-            <tr><td><code>udQuad(a, b, c, d, p, thickness)</code></td><td>A flat sheet between four corners. It needs a thickness above 0, because rays pass through a sheet without one.</td></tr>
+            <tr><td><code>udQuad(a, b, c, d, p, halfThickness)</code></td><td>A flat sheet between four corners. It extends a positive half thickness to each side, because rays pass through a sheet without one.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -29,11 +30,10 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
         <tbody>
             <tr><td><code>opUnion(a, b)</code></td><td>Union: the volume of both shapes. Where they overlap, <code>b</code> replaces <code>a</code>, which <a href="glass.html#glass-touch-demo">shows through glass</a>.</td></tr>
             <tr><td><code>opUnionSmooth(a, b, blend)</code></td><td>Union with a rounded seam.</td></tr>
-            <tr><td><code>opUnionStairs(a, b, size, steps, blend)</code></td><td>Union with a stepped seam.</td></tr>
             <tr><td><code>opIntersection(a, b)</code></td><td>Intersection: the volume where both shapes overlap.</td></tr>
             <tr><td><code>opIntersectionSmooth(a, b, blend)</code></td><td>Intersection with a rounded edge.</td></tr>
+            <tr><td><code>opSubtract(a, b)</code>, <code>opSubtractSmooth(a, b, blend)</code></td><td>Cut b from a, keeping the cutter material on the cut.</td></tr>
             <tr><td><code>max(a, -b)</code></td><td>Subtraction: removes <code>b</code> from <code>a</code>. For plain distances.</td></tr>
-            <tr><td><code>fOpUnionStairs(a, b, size, steps)</code></td><td>Union with a stepped seam, for plain distances.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -85,7 +85,6 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
         <tbody>
             <tr><td><code>snoise(p)</code></td><td>Simplex noise from -1 to 1. Multiply <code>p</code> for finer detail.</td></tr>
             <tr><td><code>vmax(v)</code>, <code>vmin(v)</code></td><td>The largest or smallest component of a vector.</td></tr>
-            <tr><td><code>pow2(x)</code>, <code>dot2(v)</code>, <code>lenSQ(v)</code></td><td>Squares, and squared lengths.</td></tr>
             <tr><td><code>luma(color)</code></td><td>The perceived brightness of a linear color.</td></tr>
             <tr><td><code>PI</code>, <code>TAU</code>, <code>RECIPROCAL_PI</code></td><td>Constants. <code>EPSILON</code>, <code>MAX_DISTANCE</code> and <code>MAX_STEPS</code> hold the renderer’s limits.</td></tr>
         </tbody>
@@ -138,7 +137,7 @@ const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
     <div class="scroll"><table>
         <thead><tr><th scope="col">Functions</th><th scope="col">Source</th></tr></thead>
         <tbody>
-            <tr><td><code>pMod2</code>, <code>pModMirror2</code>, <code>fOpUnionStairs</code>, <code>vmax</code>, <code>vmin</code></td><td><a href="https://mercury.sexy/hg_sdf/">hg_sdf</a> by Mercury. <code>opUnionStairs</code> is based on <code>fOpUnionStairs</code>.</td></tr>
+            <tr><td><code>pMod2</code>, <code>pModMirror2</code>, <code>vmax</code>, <code>vmin</code></td><td><a href="https://mercury.sexy/hg_sdf/">hg_sdf</a> by Mercury. <code>opUnionStairs</code> is based on <code>fOpUnionStairs</code>.</td></tr>
             <tr><td><code>sdSphere</code>, <code>sdBox</code>, <code>sdCappedCylinder</code>, <code>sdPlane</code>, <code>udQuad</code></td><td><a href="https://iquilezles.org/articles/distfunctions/">Distance functions</a> by Inigo Quilez.</td></tr>
             <tr><td><code>opUnionSmooth</code>, <code>opIntersectionSmooth</code></td><td>Based on the <a href="https://iquilezles.org/articles/smin/">smooth minimum</a> by Inigo Quilez.</td></tr>
             <tr><td><code>snoise</code></td><td><a href="https://github.com/stegu/webgl-noise">webgl-noise</a> by Ian McEwan, Ashima Arts and Stefan Gustavson.</td></tr>

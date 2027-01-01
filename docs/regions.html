@@ -184,10 +184,10 @@ const file = await createStereoFile(canvas, stereo, 'region-2');</pre></div>
 
 <section id="region-effects">
     <h2>Display effects</h2>
-    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
+    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>imageUV()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
     <div class="code"><pre>vec3 displayTransform(vec4 hdr) {
     vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));
-    return color * (1.0 - 0.5 * length(placeInImage() - 0.5));
+    return color * (1.0 - 0.5 * length(imageUV() - 0.5));
 }</pre></div>
     <p>Effects that read neighboring pixels, such as a glow, can’t see past the edge of a region and leave a seam. Apply them to the joined image.</p>
 </section>

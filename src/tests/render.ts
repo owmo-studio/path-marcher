@@ -198,7 +198,7 @@ async function testOldNames(canvas: HTMLCanvasElement) {
         [material('m.albedo = m.matID;'), /Use hit.matID/],
         [{scene: {getMaterial: 'Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) { return newMaterial(); }'}}, /needs the form Material getMaterial\(Hit hit\)/],
         [{scene: {nextCellWall: 'float nextCutFace(vec3 p, vec3 d) { return 1.0; }'}}, /nextCutFace is now nextCellWall/],
-        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3((gl_FragCoord.xy + uRegionCorner) / uFullSize, 0.0); }'}, /placeInImage\(\)/],
+        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3((gl_FragCoord.xy + uRegionCorner) / uFullSize, 0.0); }'}, /imageUV\(\)/],
     ];
     for (const [options, pattern] of cases) await expectError(() => createRenderer(canvas, options).dispose(), pattern);
     return cases.length;
