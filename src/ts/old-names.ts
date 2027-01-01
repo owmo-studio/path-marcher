@@ -9,7 +9,10 @@ export const OLD_RENDERER: OldNames = {
     printView: 'is gone. stereo renders all views at once',
     samplesPerDraw: 'is gone, because noiseThreshold saves more time. Leave it out',
 };
-export const OLD_SCENE: OldNames = {surfaceMaterial: 'is now getMaterial', nextCutFace: 'is now nextCellWall, and so is its GLSL function'};
+export const OLD_SCENE: OldNames = {
+    touchingGlass: 'was renamed and inverted: omit it for contact tracing or set disableContactTracing: true to opt out',
+    surfaceMaterial: 'is now getMaterial', nextCutFace: 'is now nextCellWall, and so is its GLSL function',
+};
 export const OLD_MARCHING: OldNames = {cutFaceReach: 'is now cellWallReach'};
 export const OLD_PRINT: OldNames = {width: 'is now printWidth', height: 'is now printHeight'};
 export const OLD_LIGHT: OldNames = {radiance: 'is now emission'};

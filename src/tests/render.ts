@@ -180,6 +180,8 @@ async function testCanvas(gl: WebGL2RenderingContext) {
 async function testOldNames(canvas: HTMLCanvasElement) {
     const material = (line: string) => ({scene: {getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); ${line} return m; }`}});
     const cases: [object, RegExp][] = [
+        [{scene: {touchingGlass: false}}, /scene.touchingGlass.*disableContactTracing/],
+        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3(placeInImage(), 0.0); }'}, /is now imageUV/],
         [{samples: 8}, /^samples is now maxSamples/],
         [{bounceLimits: {rouletteDepth: 2}}, /bounceLimits.rouletteDepth is now minBounces/],
         [{marchLimits: {}}, /^marchLimits is now rayMarching/],

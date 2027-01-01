@@ -84,8 +84,8 @@ interface ShaderOptions extends Bounces, RayMarching {
     textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
-    /** Whether glass shows what touches it. */
-    touchingGlass?: boolean;
+    /** Disable tracing of material contacts through glass. */
+    disableContactTracing?: boolean;
     /** Preprocessor macros defined right after #version. */
     defines?: ShaderDefines;
 }
@@ -180,7 +180,7 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
     const settings = settingDefines(sceneCode);
     bodies.sceneDefines += settings;
     // Shapes touch without air only where the scene joins them. Other scenes keep the simpler union.
-    const keepsPieces = (options.touchingGlass ?? true) && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
+    const keepsPieces = !options.disableContactTracing && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
     const parts: [string, string][] = [['uniforms', uniforms], ['color', color], ['panorama', panorama], ['image', image]];
     if (options.library) parts.push(['library', options.library]);
     if (options.textures) parts.push(['textures', options.textures]);
@@ -250,9 +250,9 @@ export function makeShaders(
     sky?: SkyLight | SunLight[],
     blockSize?: number,
 ): Shaders {
-    const {map, touchingGlass, getMaterial, environment, bounds, nextCellWall, surfaceNormal = '', aovs, textures} = resolveScene(scene);
+    const {map, disableContactTracing, getMaterial, environment, bounds, nextCellWall, surfaceNormal = '', aovs, textures} = resolveScene(scene);
     const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
-        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images), ...blockSize && {DRAWS_BLOCKS: true}}, name: 'draw', textures: declareTextures(textures),
+        ...limits, library, disableContactTracing, defines: {...defines, ...imageDefines(images), ...blockSize && {DRAWS_BLOCKS: true}}, name: 'draw', textures: declareTextures(textures),
         modules: {
             map, getMaterial, environment, nextCellWall: nextCellWall ? `#define SCENE_HAS_CELL_WALLS\n${nextCellWall}` : '', sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},

@@ -4,6 +4,10 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Breaking:** omit `scene.touchingGlass: true` (contact tracing stays on by default). Replace
+  `touchingGlass: false` with `disableContactTracing: true`. Without tracing, transmission across
+  touching or overlapping surfaces can lose material transitions. This setting does not control map optimisation.
+
 - **Breaking:** use `imageUV()` in place of `placeInImage()`. Coordinates still cover the full picture
   from the lower left. Replace `pow2(x)` with `x * x`, and `dot2(v)` or `lenSQ(v)` with `dot(v, v)`.
   Supply `fOpUnionStairs` and `opUnionStairs` in artwork that needs a stepped union; the former

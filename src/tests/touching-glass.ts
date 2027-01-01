@@ -86,9 +86,9 @@ async function testEvenLight(gl: WebGL2RenderingContext) {
         light.forEach((value, c) => expectNear(`Light on ${label}, channel ${c},`, value, 1, 0.01));
         found.push(light[1].toFixed(3));
     }
-    const [without] = mean(await render(gl, {...scenes['a block in the floor'], touchingGlass: false}));
-    if (!(without < 0.95)) throw Error(`Without touchingGlass, the block should be dark. Its light is ${without}`);
-    return `Light on eight scenes that should come out at 1: ${found.join(', ')} (without touchingGlass, the first is ${without.toFixed(3)}).`;
+    const [without] = mean(await render(gl, {...scenes['a block in the floor'], disableContactTracing: true}));
+    if (!(without < 0.95)) throw Error(`Without contact tracing, the block should be dark. Its light is ${without}`);
+    return `Light on eight scenes that should come out at 1: ${found.join(', ')} (without contact tracing, the first is ${without.toFixed(3)}).`;
 }
 
 /** Share of light that gets through surfaces with these reflectances, one behind another. */
@@ -202,7 +202,7 @@ async function testHollow(gl: WebGL2RenderingContext) {
             return opUnion(scene, SDF(sdBox(p - vec3(0.0, 0.5, 9.0), vec3(0.4)), vec3(3)));
         }`,
     });
-    const on = (await render(gl, scene)).beauty!, off = (await render(gl, {...scene, touchingGlass: false})).beauty!;
+    const on = (await render(gl, scene)).beauty!, off = (await render(gl, {...scene, disableContactTracing: true})).beauty!;
     on.forEach((value, i) => expectNear(`Light on hollow shapes at value ${i}`, value, off[i], 1e-6));
 }
 
@@ -212,7 +212,7 @@ function testWhereUsed() {
     const glass = join([['p.y', WHITE], [box(0.5), CLEAR]]);
     const cases: [string, Partial<Scene>, boolean][] = [
         ['glass', glass, true],
-        ['touchingGlass: false', {...glass, touchingGlass: false}, false],
+        ['disableContactTracing: true', {...glass, disableContactTracing: true}, false],
         ['no glass', join([['p.y', WHITE], [box(0.5), WHITE]]), false],
         ['no opUnion()', {...glass, map: 'SDF map(vec3 p) { return SDF(min(p.y, length(p) - 1.0), vec3(0)); /* opUnion */ }'}, false],
     ];
