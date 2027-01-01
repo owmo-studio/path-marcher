@@ -4,6 +4,12 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Added** optional scene composition: import `* as sdf` from `@owmo/path-marcher/sdf` and pass
+  `sdf.compile({geometry, getMaterial, ...})` as the scene. Shapes, custom fields, Boolean operations,
+  material overrides, transforms, mirrors and repetitions compile to a normal map. Handwritten maps
+  need no builder. The SDF library adds `sdTorus`, `opSubtract`, `opSubtractSmooth` and `SDFBounds`;
+  rename local definitions with the same signatures.
+
 - **Added** `exposure` in stops. `1` doubles the light before `displayTransform`, `-1` halves it, and the default of `0`
   keeps the same picture. The noise check includes exposure. Debug views and the light in render passes stay unscaled.
   Use `renderer.present(beauty, {exposure: 1})` to try another exposure without rendering again.

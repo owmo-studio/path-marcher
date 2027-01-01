@@ -2,6 +2,13 @@
 #ifndef PATH_MARCHER_SDF
 #define PATH_MARCHER_SDF
 
+struct SDFBounds {
+    bool hasOuterRadius;
+    float outerRadius;
+    bool hasInnerRadius;
+    float innerRadius;
+};
+
 #ifdef KEEPS_PIECES
 // Light inside glass has to notice when it reaches another shape without any air between. A plain union loses
 // that, because its distance stays negative from one shape into the next. So opUnion() numbers what it joins.
@@ -32,6 +39,10 @@ float sdPlane(vec3 p, vec3 n, float h) { return dot(p, n) + h; }
 float sdPlane(vec3 p, vec4 v) { return sdPlane(p, v.xyz, v.w); }
 
 float sdSphere(vec3 p, float s) { return length(p) - s; }
+
+float sdTorus(vec3 p, float radius, float tube) {
+    return length(vec2(length(p.xz) - radius, p.y)) - tube;
+}
 
 float sdBox(vec3 p, vec3 b) {
     vec3 q = abs(p) - b;
@@ -174,6 +185,16 @@ SDF opIntersectionSmooth(SDF a, SDF b, float k) {
     float dist = mix(b.dist, a.dist, h) + k * h * (1.0 - h);
     vec3 mat = mix(b.matID, a.matID, h);
     return SDF(dist, mat);
+}
+
+SDF opSubtract(SDF a, SDF b) {
+    b.dist = -b.dist;
+    return opIntersection(a, b);
+}
+
+SDF opSubtractSmooth(SDF a, SDF b, float k) {
+    b.dist = -b.dist;
+    return opIntersectionSmooth(a, b, k);
 }
 
 #endif
