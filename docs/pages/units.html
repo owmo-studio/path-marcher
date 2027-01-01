@@ -1,0 +1,80 @@
+<!--
+title: Units
+description: Coordinate axes, scene scale, camera units, angles, signed distances, light directions, colors and image coordinates in Path Marcher.
+-->
+<header>
+    <h1>Units</h1>
+    <p class="lead" style="margin-top:1.25rem">A quick reference for Path Marcher’s coordinates, units, angles and colors. By default, one unit along any axis represents one meter.</p>
+    <p class="jump"><a href="#scene">Scene</a> <a href="#camera">Camera</a> <a href="#angles">Angles</a> <a href="#colors">Light and color</a> <a href="#image">Image coordinates</a></p>
+</header>
+
+<section class="units" id="scene">
+    <h2>Scene</h2>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Item</th><th scope="col">Unit or value</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+            <tr id="axes"><td><a href="first-scene.html#first-map-demo">Axes</a></td><td>Right-handed, Y-up</td><td>In the default view, +X points right, +Y up and −Z forward.</td></tr>
+            <tr id="origin"><td><a href="shapes.html#shape-first-demo">Origin</a></td><td><code>[0, 0, 0]</code></td><td>Where the three axes meet.</td></tr>
+            <tr><td><a href="glsl-helpers.html#shapes">XZ plane</a></td><td><code>y = 0</code></td><td>The horizontal plane through the origin.</td></tr>
+            <tr id="scene-scale"><td><a href="camera.html#camera-unit-demo">Scene unit</a></td><td>1 meter by default</td><td>Set <code>camera.sceneUnit</code> to <code>0.01</code> for centimeters.</td></tr>
+            <tr id="signed-distances"><td><a href="how-it-works.html#distance">Signed distance</a></td><td>Scene units</td><td>Positive outside a shape, zero on its surface and negative inside.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section class="units" id="camera">
+    <h2>Camera</h2>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Item</th><th scope="col">Unit</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+            <tr><td><a href="settings.html#camera"><code>position</code></a></td><td>Scene units</td><td>Where the camera sits.</td></tr>
+            <tr><td><a href="camera.html#base"><code>lookAt</code></a></td><td>Scene units</td><td>The point at the center of the view.</td></tr>
+            <tr><td><a href="camera.html#camera-focus-demo"><code>focusAt</code></a></td><td>Scene units</td><td>The point in focus, which defaults to <code>lookAt</code>.</td></tr>
+            <tr><td><a href="camera.html#ortho"><code>orthoScale</code></a></td><td>Scene units</td><td>The height of the orthographic view.</td></tr>
+            <tr><td><a href="camera.html#camera-unit-demo"><code>sceneUnit</code></a></td><td>Meters per unit</td><td>Sets the scale for depth of field without resizing shapes.</td></tr>
+            <tr><td><a href="camera.html#camera-focal-demo"><code>focalLength</code></a></td><td>Millimeters</td><td>A longer focal length gives a narrower view.</td></tr>
+            <tr><td><a href="camera.html#camera-focal-demo"><code>sensorHeight</code></a></td><td>Millimeters</td><td>The height of the sensor, 24 for a full-frame camera.</td></tr>
+            <tr><td><a href="camera.html#camera-fstop-demo"><code>fStop</code></a></td><td>Unitless</td><td>Controls the lens opening (0 keeps everything sharp).</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section class="units" id="angles">
+    <h2>Angles</h2>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Item</th><th scope="col">Unit</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+            <tr><td><a href="light.html#light-sun-demo"><code>angle</code></a></td><td>Degrees</td><td>The sun’s apparent diameter.</td></tr>
+            <tr><td><a href="light.html#light-spread-demo"><code>spread</code></a></td><td>Degrees</td><td>The full width of a light beam.</td></tr>
+            <tr><td><a href="stereo.html#quilt"><code>viewCone</code></a></td><td>Degrees</td><td>The angle from the first view of a quilt to the last.</td></tr>
+            <tr><td><a href="lenticular.html#sheet"><code>viewingAngle</code></a></td><td>Degrees</td><td>How far a lenticular sheet can turn before the views repeat.</td></tr>
+            <tr><td><a href="glsl-helpers.html#turning">GLSL rotations</a></td><td>Radians</td><td>A quarter turn is <code>PI / 2.0</code>, or 90° in JavaScript settings.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section class="units" id="colors">
+    <h2>Light and color</h2>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Item</th><th scope="col">Format or value</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+            <tr id="sun"><td><a href="light.html#light-sun-demo">Sun direction</a></td><td>Vector</td><td>Points toward the sun, so <code>[0, 1, 0]</code> puts it overhead.</td></tr>
+            <tr><td><a href="materials.html#real-colors"><code>albedo</code></a></td><td>Linear RGB</td><td>The surface color, or the color of reflections on metal.</td></tr>
+            <tr><td><a href="materials.html#material-emission-demo"><code>emission</code></a></td><td>Linear RGB (HDR)</td><td>Lights and glowing surfaces can emit values above 1.</td></tr>
+            <tr id="textures"><td><a href="textures.html">Color PNGs</a></td><td><code>srgb: true</code></td><td>Converts sRGB colors to linear RGB.</td></tr>
+            <tr><td><a href="textures.html#texture-mask-demo">Masks and heights</a></td><td><code>srgb: false</code></td><td>Keeps the stored values without color conversion.</td></tr>
+            <tr><td><a href="tonemapping.html">Default display</a></td><td>sRGB</td><td>Compresses the HDR range for the screen.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section class="units" id="image">
+    <h2>Image coordinates</h2>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Item</th><th scope="col">Unit or range</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+            <tr><td><a href="regions.html#divide">Region position</a></td><td>Pixels</td><td>From the bottom left, <code>x</code> counts right and <code>y</code> counts up.</td></tr>
+            <tr><td><a href="regions.html#region-effects"><code>placeInImage()</code></a></td><td>0 to 1</td><td>Position in the full image, from bottom left to top right.</td></tr>
+        </tbody>
+    </table></div>
+</section>

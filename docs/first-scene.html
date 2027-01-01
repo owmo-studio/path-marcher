@@ -56,6 +56,7 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
+            <li><a href="units.html">Units</a></li>
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
@@ -107,6 +108,7 @@ await renderer.render();</pre></div>
     <div>
         <h2>Add shapes and a camera</h2>
         <p>Path Marcher uses a right-handed, Y-up coordinate system. The default camera looks along −Z, with +X to the right and +Y up.</p>
+        <p>By default, one scene unit represents one meter. The camera uses this <a href="camera.html#camera-unit-demo">scene scale</a> to calculate depth of field.</p>
         <p><code>map</code> defines the shapes. Each one has a material ID, which identifies it when materials are assigned. See <a href="shapes.html">Shapes</a>.</p>
         <p>Add this code above <code>const scene</code>, then change the scene to <code>{map, camera}</code>.</p>
     </div>
