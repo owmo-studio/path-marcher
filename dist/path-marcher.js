@@ -6429,8 +6429,11 @@ float vmax(vec4 v) { return max(max(v.x, v.y), max(v.z, v.w)); }
 float vmin(vec2 v) { return min(v.x, v.y); }
 float vmin(vec3 v) { return min(min(v.x, v.y), v.z); }
 float vmin(vec4 v) { return min(min(v.x, v.y), min(v.z, v.w)); }`, Yn = "float luma(vec3 color) { return dot(color, vec3(0.299, 0.587, 0.114)); }", qn = `vec2 panoramaPlace(vec3 direction) {
-    float around = direction.x == 0.0 && direction.z == 0.0 ? 0.0 : atan(direction.x, -direction.z);
-    return vec2(around / TAU, atan(direction.y, length(direction.xz)) / PI) + 0.5;
+    
+    float around = direction.z == 0.0 ? 0.25 * sign(direction.x) : atan(direction.x, -direction.z) / TAU;
+    float horizontal = length(direction.xz);
+    float up = horizontal == 0.0 ? 0.5 * sign(direction.y) : atan(direction.y, horizontal) / PI;
+    return vec2(around, up) + 0.5;
 }
 
 vec3 readPanorama(in highp sampler2D photo, vec3 direction) {

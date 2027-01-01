@@ -130,6 +130,9 @@ function testPanorama(gl: WebGL2RenderingContext) {
     const places: [string, number[], number[]][] = [
         ['ahead', [0, 0, -1], mean(pixel(3, 1), pixel(4, 1), pixel(3, 2), pixel(4, 2))],
         ['right', [1, 0, 0], mean(pixel(5, 1), pixel(6, 1), pixel(5, 2), pixel(6, 2))],
+        ['left', [-1, 0, 0], mean(pixel(1, 1), pixel(2, 1), pixel(1, 2), pixel(2, 2))],
+        ['above right', [1, 1, 0], mean(pixel(5, 2), pixel(6, 2), pixel(5, 3), pixel(6, 3))],
+        ['below left', [-1, -1, 0], mean(pixel(1, 0), pixel(2, 0), pixel(1, 1), pixel(2, 1))],
         ['behind', [0, 0, 1], mean(pixel(7, 1), pixel(0, 1), pixel(7, 2), pixel(0, 2))],
         // Only the top row counts there. The angle around is taken as straight ahead.
         ['up', [0, 1, 0], mean(pixel(3, 3), pixel(4, 3))],

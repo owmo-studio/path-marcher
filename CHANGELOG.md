@@ -4,6 +4,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Fixed** panorama directions on the sideways axis. On affected GPUs, rays with `z == 0`
+  could sample the opposite side of the photo. No scene changes are needed.
+
 - **Breaking:** omit `scene.touchingGlass: true` (contact tracing stays on by default). Replace
   `touchingGlass: false` with `disableContactTracing: true`. Without tracing, transmission across
   touching or overlapping surfaces can lose material transitions. This setting does not control map optimisation.

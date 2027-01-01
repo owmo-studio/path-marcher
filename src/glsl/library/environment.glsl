@@ -1,7 +1,10 @@
 // Where a direction is in a 360° photo, from 0 to 1 across and up. Straight up and down have no angle around.
 vec2 panoramaPlace(vec3 direction) {
-    float around = direction.x == 0.0 && direction.z == 0.0 ? 0.0 : atan(direction.x, -direction.z);
-    return vec2(around / TAU, atan(direction.y, length(direction.xz)) / PI) + 0.5;
+    // Avoid atan(y, ±0): on Metal the sign of -0 can swap left and right.
+    float around = direction.z == 0.0 ? 0.25 * sign(direction.x) : atan(direction.x, -direction.z) / TAU;
+    float horizontal = length(direction.xz);
+    float up = horizontal == 0.0 ? 0.5 * sign(direction.y) : atan(direction.y, horizontal) / PI;
+    return vec2(around, up) + 0.5;
 }
 
 // The light in a 360° photo from one direction. The middle of the photo is toward -z, straight ahead of a camera
