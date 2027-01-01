@@ -4,13 +4,13 @@ description: Coordinate axes, scene scale, camera units, angles, signed distance
 -->
 <header>
     <h1>Conventions</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">Path Marcher uses a right-handed, Y-up coordinate system. One scene unit represents one meter by default.</p>
+    <p class="lead" style="margin:1.25rem 0 2rem">A quick reference for Path Marcher’s coordinates, units, angles and colors. By default, one unit along any axis represents one meter.</p>
 </header>
 
 <div class="scroll"><table>
     <thead><tr><th scope="col">Topic</th><th scope="col">Convention</th></tr></thead>
     <tbody>
-        <tr id="axes"><td><a href="first-scene.html#first-map-demo">Axes</a></td><td>In the default view, +X points right, +Y points up and −Z points into the scene.</td></tr>
+        <tr id="axes"><td><a href="first-scene.html#first-map-demo">Axes</a></td><td>Path Marcher uses a right-handed, Y-up coordinate system. In the default view, +X points right, +Y points up and −Z points into the scene.</td></tr>
         <tr id="origin"><td><a href="shapes.html#shape-first-demo">Origin</a></td><td>The origin is <code>[0, 0, 0]</code>. The XZ plane is horizontal at <code>y = 0</code>.</td></tr>
         <tr id="scene-scale"><td><a href="camera.html#camera-unit-demo">Scene scale</a></td><td><code>camera.sceneUnit</code> sets the number of meters per scene unit. Use <code>0.01</code> for centimeters. This changes depth of field without resizing the shapes.</td></tr>
         <tr id="camera"><td><a href="settings.html#camera">Camera</a></td><td><code>position</code>, <code>lookAt</code> and <code>focusAt</code> are points in scene units. <code>focalLength</code> and <code>sensorHeight</code> are in millimeters.</td></tr>
