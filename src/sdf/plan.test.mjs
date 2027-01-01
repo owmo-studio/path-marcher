@@ -7,6 +7,28 @@ const balls = Array.from({length: 120}, (_,i) => sdf.shape.sphere({
 }));
 const pile = sdf.union(...balls);
 
+test('only compatible runs get an index; nearby unbounded artwork is still evaluated', () => {
+    const terrain = sdf.shape.custom({name:'terrain', glsl:'SDF terrain(vec3 p) {return SDF(p.y,vec3(0));}'});
+    const geometry = sdf.union(...balls, terrain, ...balls.slice().reverse());
+    let rows;
+    const auto = sdf.compile({geometry, onOptimizationReport:r => { rows = r; }});
+    const off = sdf.compile({geometry, optimizeMap:false});
+    assert.deepEqual(rows.map(r => [r.instances, r.method]), [[120,'Spatial grid'], [120,'Spatial grid']]);
+    assert.equal(auto.map, off.map);
+    assert.match(auto.map, /pmRun0\(p\)[^]*terrain\(p\)[^]*pmRun1\(p, /);
+    // A dense cluster or a large coordinate offset must not force the other
+    // run off the grid, or get silently dropped when the index is declined.
+    for (const [spacing, offset] of [[0.001,0], [1,380]]) {
+        const cluster = sdf.union(...balls.map((_,i) => sdf.shape.sphere({
+            position:[offset + i%12*spacing, Math.floor(i/12)*spacing, 0], radius:0.3, matID:[i,0,0]
+        })));
+        const grouped = sdf.union(pile, cluster);
+        const scene = sdf.compile({geometry:grouped, onOptimizationReport:r => { rows = r; }});
+        assert.deepEqual(rows.map(r => [r.instances, r.method]), [[120,'Spatial grid'], [120,'Direct']]);
+        assert.equal(scene.map, sdf.compile({geometry:grouped, optimizeMap:false}).map);
+    }
+});
+
 test('local overrides inherit the nearest setting; packed data is separate from artist textures', () => {
     const textures = {pmRecords: {data:new Uint8Array(4), width:1,height:1,format:'rgba8'}};
     const geometry = sdf.disableMapOptimization(sdf.union(pile, sdf.enableMapOptimization(pile)));

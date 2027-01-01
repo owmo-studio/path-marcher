@@ -34,13 +34,16 @@ function testFormats(gl: WebGL2RenderingContext) {
     for (const format of Object.keys(CHANNELS) as TextureFormat[]) {
         for (const depth of [undefined, 2]) {
             if (depth && format === 'rgba32f') continue;
-            const channels = CHANNELS[format], half = format.endsWith('f');
+            const channels = CHANNELS[format], floating = format.endsWith('f');
             const count = width * height * (depth ?? 1);
-            // Multiples of 1/8 are exact as half floats.
-            const values = Array.from({length: count * channels}, (_, i) => half ? i / 8 - 3 : (i * 37 + 11) % 256);
+            // Include low bits that would disappear if an SDF table were uploaded as half floats.
+            const values = Array.from({length: count * channels}, (_, i) => {
+                if (format === 'rgba32f') return 1 + i / 1048576;
+                return floating ? i / 8 - 3 : (i * 37 + 11) % 256;
+            });
             const at = `texture(data, ${depth ? 'q / vec3(3.0, 5.0, 2.0)' : 'q.xy / vec2(3.0, 5.0)'})`;
             const pixels = draw(gl, {
-                textures: {data: {data: half ? new Float32Array(values) : new Uint8Array(values), width, height, depth, format, filter: 'nearest'}},
+                textures: {data: {data: floating ? new Float32Array(values) : new Uint8Array(values), width, height, depth, format, filter: 'nearest'}},
                 map: `SDF map(vec3 q) { vec4 v = ${at}; return SDF(v.w, v.xyz); }`,
                 getMaterial: `Material getMaterial(Hit hit) {
                     vec3 q = hit.point;
@@ -68,8 +71,8 @@ function testFormats(gl: WebGL2RenderingContext) {
             for (let i = 0; i < pixels.length / 4; i++) {
                 const texel = i % gl.drawingBufferWidth % count;
                 const expected = [0, 0, 0, 1];
-                for (let c = 0; c < channels; c++) expected[c] = values[texel * channels + c] / (half ? 1 : 255);
-                expectNear(`${format}, ${depth ? '3D' : '2D'}, texel ${texel}`, pixels.subarray(i * 4, i * 4 + 4), expected, 1e-6);
+                for (let c = 0; c < channels; c++) expected[c] = values[texel * channels + c] / (floating ? 1 : 255);
+                expectNear(`${format}, ${depth ? '3D' : '2D'}, texel ${texel}`, pixels.subarray(i * 4, i * 4 + 4), expected, floating ? 0 : 1e-6);
             }
         }
     }
@@ -211,6 +214,8 @@ function testErrors(gl: WebGL2RenderingContext) {
     const good: SceneTexture = {data: new Uint8Array(4), width: 2, height: 2, format: 'r8'};
     const most = gl.getParameter(gl.MAX_TEXTURE_SIZE), units = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS);
     const wrong = (paint: object) => ({paint: {...good, ...paint}}) as SceneTextures;
+    const records = {format: 'rgba32f', data: new Float32Array(16), filter: 'nearest'};
+    const requiresRecords = /textures\.paint: rgba32f requires a 2D Float32Array and nearest filtering/;
     const cases: [SceneTextures, RegExp][] = [
         [{'my paint': good}, /textures: "my paint" is not a valid GLSL name/],
         [{gl_paint: good}, /"gl_paint" is not a valid/],
@@ -225,6 +230,9 @@ function testErrors(gl: WebGL2RenderingContext) {
         [wrong({format: 'rg8'}), /textures\.paint: 2 × 2 texels of rg8 need 8 values, received 4/],
         [wrong({data: new Float32Array(4)}), /textures\.paint: r8 data must be a Uint8Array/],
         [wrong({format: 'r16f'}), /textures\.paint: r16f data must be a Float32Array/],
+        [wrong({...records, filter: 'linear'}), requiresRecords],
+        [wrong({...records, depth: 1}), requiresRecords],
+        [wrong({...records, data: new Uint16Array(16)}), requiresRecords],
         [wrong({filter: 'cubic'}), /textures\.paint: filter must be/],
         [wrong({wrap: 'mirror'}), /textures\.paint: wrap must be/],
         [wrong({srgb: true}), /textures\.paint: srgb needs the rgba8 format/],
@@ -258,5 +266,5 @@ export async function testTextures(gl: WebGL2RenderingContext) {
     testBackground(gl);
     testStoredNormals(gl);
     const rejected = testErrors(gl);
-    return `Six formats came back in 2D and 3D through every scene function; filter, wrap, sRGB and bitmaps work; a sun in a texture was found; a 360° photo reads the right way round and can hide from the camera; stored angles match; ${rejected} mistakes were named.`;
+    return `Six formats came back in 2D and 3D and rgba32f in 2D through every scene function; filter, wrap, sRGB and bitmaps work; a sun in a texture was found; a 360° photo reads the right way round and can hide from the camera; stored angles match; ${rejected} mistakes were named.`;
 }
