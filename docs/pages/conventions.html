@@ -1,0 +1,24 @@
+<!--
+title: Conventions
+description: Coordinate axes, scene scale, camera units, angles, signed distances, light directions, colors and image coordinates in Path Marcher.
+-->
+<header>
+    <h1>Conventions</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Path Marcher uses a right-handed, Y-up coordinate system. One scene unit represents one meter by default.</p>
+</header>
+
+<div class="scroll"><table>
+    <thead><tr><th scope="col">Topic</th><th scope="col">Convention</th></tr></thead>
+    <tbody>
+        <tr id="axes"><td><a href="first-scene.html#first-map-demo">Axes</a></td><td>In the default view, +X points right, +Y points up and −Z points into the scene.</td></tr>
+        <tr id="origin"><td><a href="shapes.html#shape-first-demo">Origin</a></td><td>The origin is <code>[0, 0, 0]</code>. The XZ plane is horizontal at <code>y = 0</code>.</td></tr>
+        <tr id="scene-scale"><td><a href="camera.html#camera-unit-demo">Scene scale</a></td><td><code>camera.sceneUnit</code> sets the number of meters per scene unit. Use <code>0.01</code> for centimeters. This changes depth of field without resizing the shapes.</td></tr>
+        <tr id="camera"><td><a href="settings.html#camera">Camera</a></td><td><code>position</code>, <code>lookAt</code> and <code>focusAt</code> are points in scene units. <code>focalLength</code> and <code>sensorHeight</code> are in millimeters.</td></tr>
+        <tr id="angles"><td><a href="glsl-helpers.html#turning">Angles</a></td><td>Light and stereo settings in JavaScript use degrees. GLSL rotation functions use radians. A quarter turn is <code>PI / 2.0</code>.</td></tr>
+        <tr id="signed-distances"><td><a href="how-it-works.html#distance">Signed distances</a></td><td>Distance is positive outside a shape, zero on its surface and negative inside.</td></tr>
+        <tr id="sun"><td><a href="light.html#light-sun-demo">Sun direction</a></td><td><code>direction</code> points from the scene toward the sun. For a sun directly overhead, use <code>[0, 1, 0]</code>.</td></tr>
+        <tr id="colors"><td><a href="tonemapping.html">Colors</a></td><td>Materials and lights use linear RGB. HDR light values can exceed 1. The default display transform compresses this range and converts the result to sRGB.</td></tr>
+        <tr id="textures"><td><a href="textures.html">Textures</a></td><td>Use <code>srgb: true</code> to convert an sRGB color texture to linear RGB. Leave it off for masks and height maps.</td></tr>
+        <tr id="image"><td><a href="regions.html#divide">Image coordinates</a></td><td>Region positions count pixels from the bottom left, with X increasing to the right and Y upward. In display shaders, <a href="regions.html#region-effects"><code>placeInImage()</code></a> uses the same origin and runs from 0 to 1 across the full image.</td></tr>
+    </tbody>
+</table></div>
