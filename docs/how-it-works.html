@@ -5,11 +5,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>How it works · Path Marcher</title>
-    <meta name="description" content="Signed distance functions, ray marching and path tracing, explained with interactive diagrams.">
+    <meta name="description" content="How Path Marcher turns shapes described in code into an image, with interactive diagrams of signed distance, ray marching and path tracing.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
-    <script src="assets/how.js" defer></script>
+    <script src="assets/how.js?v=bf346de87e80" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -70,41 +70,51 @@
 <main>
 <header>
     <h1>How it works</h1>
-    <p class="lead" style="margin-top:1.25rem">Path Marcher combines three techniques. Signed distance functions define the shapes, ray marching finds where a ray hits them, and path tracing simulates the light.</p>
+    <p class="lead" style="margin-top:1.25rem">Path Marcher turns a 3D scene you describe in code into an image. It runs in your browser, using WebGL 2 to simulate light on your graphics processor (GPU).</p>
 </header>
 
+<section class="split">
+    <div>
+        <h2>Why distance fields?</h2>
+        <p>For shader artwork, it’s often simpler to describe a surface with a formula than to build a mesh of polygons. A signed distance field tells you how far any point is from that surface and which side it’s on.</p>
+        <p>The geometry has no fixed resolution. The same formula gives you a smooth curve in a thumbnail or a close-up for a large print.</p>
+        <p>The yellow shape is the overlap of a cube and a sphere with three cylinders cut out. Change one radius and all three holes grow or shrink together.</p>
+        <p>The trade-off is render time. The GPU has to evaluate those formulas many times for each pixel.</p>
+    </div>
+    <figure><img src="assets/img/shape-cut-3.webp" alt="A yellow cube with curved corners and three round holes that meet at its center." width="1080" height="720" loading="lazy"></figure>
+</section>
+
 <section>
-    <h2>Signed distance functions</h2>
-    <p>Path Marcher doesn’t use meshes. Each shape is a signed distance function (SDF), which returns the distance from any point to the nearest surface. The distance is positive outside the shape, 0 on the surface and negative inside. Click anywhere in the diagram to see the distance at that point.</p>
+    <h2>Define the shapes</h2>
+    <p>Start with a sphere, a box and the ground. Each has a <strong>signed distance function</strong> (SDF). For the sphere, take the distance from any point to its center and subtract its radius. The result is positive outside, negative inside and zero on the surface.</p>
+    <p>To <a href="shapes.html">combine the shapes</a>, keep the smallest of the three values at each point. Wherever the result is zero, there’s a surface. That’s all the geometry the renderer needs.</p>
+    <p>Click between the shapes, then inside one of them. The circle shows the distance to the nearest surface.</p>
     <figure class="drawing" id="distance">
         <svg viewBox="0 0 960 400" role="img" aria-label="A sphere and a box standing on the ground. A circle around the chosen point reaches to the nearest surface."></svg>
         <div class="bar"><p class="status" aria-live="polite"></p></div>
     </figure>
-    <p>A scene defines its shapes in a function called <code>map</code>. It returns the distance to the nearest surface and the material ID of that surface.</p>
-    <div class="code"><pre>SDF map(vec3 p) {
-    SDF ground = SDF(p.y, vec3(0.0));
-    SDF sphere = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
-    return opUnion(ground, sphere);   <i>// the nearer of the two</i>
-}</pre></div>
 </section>
 
 <section>
-    <h2>Ray marching</h2>
-    <p>The renderer sends rays from the camera through each pixel. <code>map</code> gives the distance from the ray’s position to the nearest surface, so the ray can advance that far without passing through anything. This repeats until the ray reaches a surface or leaves the scene. Click in the diagram to aim the ray, or move the slider.</p>
+    <h2>Find the first surface</h2>
+    <p>Now pick a pixel. The camera sends a ray through it into the scene. The circle from the first diagram shows how far the ray can safely travel through empty space.</p>
+    <p>The ray advances by the radius of that circle, measures again and repeats until it reaches a surface or escapes into the sky. This is <strong>ray marching</strong>.</p>
+    <p>Click in the diagram or move the slider to aim the ray. Compare the number of steps when you aim at the center of the sphere and when you just graze its edge.</p>
     <figure class="drawing" id="march">
         <svg viewBox="0 0 960 400" role="img" aria-label="A ray leaves the camera and moves toward the shapes in steps. Each step is as long as the distance to the nearest surface."></svg>
         <div class="controls"><label for="aim">angle</label><input id="aim" type="range" min="-30" max="30" step="0.25"><output></output></div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p>A ray that passes close to a surface takes many short steps. Edges and shallow viewing angles therefore take longer to render.</p>
+    <p>Near a surface the steps get shorter. That’s why a ray that skims past the sphere can take longer to trace than one that hits it head-on.</p>
 </section>
 
 <section>
-    <h2>Path tracing</h2>
-    <p>At each surface, the ray continues in a random direction that depends on the material. The path collects the light it reaches, and ends when it leaves the scene, has lost most of its light or reaches the bounce limit.</p>
-    <p>In this diagram, every path starts from the same pixel and hits the same point on the ground. From there, each one bounces in a different random direction. Paths that hit the light source are orange, and all others are grey.</p>
+    <h2>Trace the light</h2>
+    <p>Suppose the ray hits the ground. How much light travels from that spot to the camera? Most light leaving a lamp misses the camera, so <strong>path tracing</strong> follows possible routes backwards, from the camera toward the light.</p>
+    <p>The material determines how the ray bounces. A polished surface reflects light in a narrow range of directions. The matte ground scatters it in many directions. The renderer picks one at random and marches again to find the next surface.</p>
+    <p>Choose <strong>Send 20</strong>. Every path hits the same point on the ground, then takes a different route. With light sampling off, all paths are solid. Orange paths hit the lamp. Grey paths miss it.</p>
     <figure class="drawing" id="paths">
-        <svg viewBox="0 0 960 400" role="img" aria-label="Paths leave the camera, hit the ground and bounce in different directions. The ones that hit the light source are orange. With light sampling, dotted lines connect each bounce to the light."></svg>
+        <svg viewBox="0 0 960 400" role="img" aria-label="Solid lines trace paths from the camera to the ground and beyond. Orange paths hit the lamp, grey paths miss it. With light sampling on, dotted grey lines show the alternative routes."></svg>
         <div class="bar">
             <button class="button main" type="button" data-send="1">Send a path</button>
             <button class="button" type="button" data-send="20">Send 20</button>
@@ -113,16 +123,38 @@
         </div>
         <p class="status" aria-live="polite"></p>
     </figure>
-    <p>Few random paths hit a small light. With a limited number of paths, some pixels receive too much light and others none, which appears as noise.</p>
+    <p>A path can pick up light from a lamp, a glowing surface or the sky. It ends when it leaves the scene, contributes too little light to continue or reaches the bounce limit.</p>
     <h3>Light sampling</h3>
-    <p>Light sampling reduces this noise. At every surface a path hits, the renderer also tests whether a point on the light is visible from there. If nothing blocks it, the path receives light from it directly.</p>
-    <p>Turn on <strong>Sample the light at every bounce</strong> to see the difference. The paths stay the same, and a dotted line shows each test that reached the light. Nearly all of the paths now receive light, so the image needs far fewer samples.</p>
-    <p>The renderer samples the light sources listed in <code>lights</code>, one at each bounce. A shape with <code>emission</code> isn’t sampled, so its light is only found by random paths. See <a href="light.html#light-glow">Lights and emissive shapes</a>.</p>
+    <p>Few random paths hit a small lamp, even when it lights the whole floor. Rather than wait for a lucky bounce, the renderer can also test whether a point on the lamp is visible from the surface. If nothing blocks the way, the lamp contributes light directly.</p>
+    <p>Turn on <strong>Sample the light at every bounce</strong> and compare the count. In this scene, the lamp is visible from the first bounce, so every path receives light.</p>
+    <p>The diagram shows one solid orange route per path. Paths that already hit the lamp stay the same. For the others, the solid line connects to the lamp from the last bounce that could see it. The dotted grey line shows where the random bounce went instead.</p>
+    <p>Path Marcher samples one light source per bounce. A glowing shape contributes light only when a path reaches it. See <a href="light.html#light-glow">Lights and emissive shapes</a>.</p>
 </section>
 
-<section>
-    <h2>Samples</h2>
-    <p>Each path is one sample. The color of a pixel is the average of its samples, so noise decreases as the sample count increases. <a href="clean-images.html">Noise</a> shows the difference and explains how many samples an image needs.</p>
+<section class="split" id="samples-demo">
+    <div>
+        <h2>Average the samples</h2>
+        <p>Each path gives one estimate of the light reaching the camera through a pixel. This is a sample. The renderer averages the samples to get the pixel’s color.</p>
+        <p>With only a few samples, neighboring pixels can differ by chance. This grain is called <a href="clean-images.html">noise</a>. Move the slider to see it fade as the sample count increases.</p>
+        <p>By default, Path Marcher spends more time on the parts of the image that still look grainy.</p>
+        <p>The result can contain a wider range of brightness than a screen can show. <a href="tonemapping.html">Tonemapping</a> brings that range down to fit the screen.</p>
+    </div>
+    <div>
+    <figure class="dial" id="samples" data-frames="[{&quot;value&quot;:&quot;1&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-0.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 1.&quot;},{&quot;value&quot;:&quot;4&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-1.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 4.&quot;},{&quot;value&quot;:&quot;16&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-2.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 16.&quot;},{&quot;value&quot;:&quot;64&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-3.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 64.&quot;},{&quot;value&quot;:&quot;256&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-4.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 256.&quot;},{&quot;value&quot;:&quot;1024&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-5.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 1024.&quot;},{&quot;value&quot;:&quot;4096&quot;,&quot;code&quot;:&quot;&quot;,&quot;src&quot;:&quot;assets/img/samples-6.webp&quot;,&quot;alt&quot;:&quot;A shader ball in a warm room, rendered with maxSamples 4096.&quot;}]">
+        <img src="assets/img/samples-0.webp" alt="A shader ball in a warm room, rendered with maxSamples 1." width="1080" height="720" loading="lazy">
+        <div class="controls"><label for="d-samples">maxSamples</label><input id="d-samples" type="range" min="0" max="6" value="0" aria-valuetext="1"><output for="d-samples">1</output></div>
+    </figure>
+    </div>
+</section>
+
+<section class="split">
+    <div>
+        <h2>Where the reflection comes from</h2>
+        <p>You can see the blue box twice, but the scene only defines it once.</p>
+        <p>For a pixel on the box, the camera ray hits it directly. For a pixel in the reflection, the ray hits the gold sphere first, then bounces toward the box. The renderer uses the same distance field both times.</p>
+        <p>In <a href="first-scene.html">Your first scene</a>, you’ll build this scene, light it and save the image.</p>
+    </div>
+    <figure><img src="assets/img/first-light.webp" alt="A blue box beside a gold sphere. The right side of the sphere reflects the box." width="1080" height="720" loading="lazy"></figure>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
