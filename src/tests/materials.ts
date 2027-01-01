@@ -1,3 +1,4 @@
+import {testSdfComposition} from './sdf-composition.js';
 import {testUnitSphere} from './unit-sphere';
 import {testSmoothNoise} from './smooth-noise';
 import {testCameraRegistration} from './camera-registration';
@@ -175,6 +176,7 @@ async function testMaterials() {
             ['rough-metal', () => testRoughMetal(gl)],
             ['rough-plastic', () => testRoughPlastic(gl)],
             ['rough-glass', () => testRoughGlass(gl)],
+            ['sdf-composition', () => testSdfComposition(gl)],
             ['touching-glass', () => testTouchingGlass(gl)],
             ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
