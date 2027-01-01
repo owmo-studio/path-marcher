@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@owmo/engine · Path Marcher</title>
-    <meta name="description" content="How to render a Path Marcher scene with @owmo/engine, export the image, and use seeds and frames.">
+    <meta name="description" content="Connect Path Marcher to @owmo/engine, set up a scene, control renders with URL parameters and export images, passes, regions and lenticular prints.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
     <script src="assets/site.js" defer></script>
@@ -60,34 +60,22 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html" aria-current="page">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
 <main>
 <header>
     <h1>@owmo/engine</h1>
-    <p class="lead" style="margin-top:1.25rem"><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> is a browser engine for still images and interactive media. This page uses it to build the scene from <a href="first-scene.html">Your first scene</a>.</p>
+    <p class="lead" style="margin-top:1.25rem"><a href="https://github.com/owmo-studio/engine">@owmo/engine</a> is a browser engine for still images and interactive media. Use Path Marcher’s <code>attachToEngine</code> adapter to render the example from <a href="first-scene.html">Your first scene</a> and export it as a PNG.</p>
+    <p class="jump"><a href="#setup">Setup</a> <a href="#settings">Settings</a> <a href="#scene">Scene</a> <a href="#export">Export</a> <a href="#code">Complete code</a> <a href="#seeds">Seeds</a> <a href="#frames">Frames</a> <a href="#url-parameters">URL parameters</a> <a href="#passes">Passes</a> <a href="#regions">Regions</a> <a href="#lenticular">Lenticulars</a></p>
 </header>
 
-<section>
-    <h2>What each part does</h2>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><strong>@owmo/engine</strong></td><td>Creates the canvas, runs the render, exports the image, and provides seeds and random numbers.</td></tr>
-            <tr><td><strong>Path Marcher</strong></td><td>Renders the scene to the canvas and counts the samples.</td></tr>
-            <tr><td><strong><code>attachToEngine</code></strong></td><td>Connects the two. It is part of Path Marcher.</td></tr>
-        </tbody>
-    </table></div>
-    <p>Path Marcher can also be used without an engine, as in Your first scene.</p>
-</section>
-
-<section>
+<section id="setup">
     <h2>Set up the project</h2>
-    <p>Create a folder, then install both packages and Vite, a development server.</p>
+    <p>Create a folder, then install Path Marcher, @owmo/engine 1.x and Vite, a development server.</p>
     <div class="code"><pre>mkdir my-scene &amp;&amp; cd my-scene
 npm init -y
 npm install vite @owmo/engine git+https://github.com/owmo-studio/path-marcher.git</pre></div>
@@ -113,9 +101,9 @@ await engine.run();</pre></div>
     <div class="code"><pre>npx vite</pre></div>
 </section>
 
-<section>
+<section id="settings">
     <h2>Engine settings</h2>
-    <p>Path Marcher requires the first two settings. The others give the image an exact size.</p>
+    <p>Pass these settings to <code>engine.init</code>. Path Marcher requires the first two. The others set the image size and keep the result on screen.</p>
     <div class="scroll"><table>
         <thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
         <tbody>
@@ -127,10 +115,10 @@ await engine.run();</pre></div>
         </tbody>
     </table></div>
     <p>The third argument of <code>attachToEngine</code> takes the same <a href="settings.html#renderer">renderer settings</a> as <code>createRenderer</code>, except <code>scene</code>.</p>
-    <p>The engine stops a render while its tab is hidden, and goes on when the tab is shown again. To let it finish in the background, add <code>runWhenHidden: true</code> to the engine’s settings. That needs version 1.3.1 of the engine or later.</p>
+    <p>The engine pauses the render while its tab is hidden. To let it finish in the background, set <a href="#page"><code>runWhenHidden: true</code></a> in <code>engine.init</code> (engine 1.3.1 or later).</p>
 </section>
 
-<section class="split">
+<section class="split" id="scene">
     <div>
         <h2>Add the scene</h2>
         <p><code>createScene</code> returns the scene, and the engine calls it once when the render starts. The parts are the same as in Your first scene: <a href="first-scene.html#first-map-demo">shapes and a camera</a>, <a href="first-scene.html#first-material-demo">materials</a> and <a href="first-scene.html#first-light-demo">lights</a>.</p>
@@ -144,7 +132,7 @@ await engine.run();</pre></div>
     <figure><img src="assets/img/first-light.webp" alt="The same scene lit by a warm rect light and a dim evening sky." width="1080" height="720" loading="lazy"></figure>
 </section>
 
-<section>
+<section id="export">
     <h2>Export the image</h2>
     <p>The engine calls <code>engine.export</code> when the render is complete. It does nothing by default. This version downloads the image as a PNG file. Add it before <code>engine.run()</code>.</p>
     <div class="code"><pre>engine.export = async () =&gt; {
@@ -155,7 +143,7 @@ await engine.run();</pre></div>
 };</pre></div>
 </section>
 
-<section>
+<section id="code">
     <h2>Complete code</h2>
     <p>This is <code>main.js</code> with all of the steps above.</p>
     <div class="code"><pre>import {Engine} from '@owmo/engine';
@@ -242,17 +230,90 @@ attachToEngine(engine, createScene, {defines});</pre></div>
     <p>Then use the names in <code>map</code>:</p>
     <div class="code"><pre>vec3 center = vec3(BOX_X, BOX_HEIGHT, 0.5);
 SDF box = SDF(sdBox(p - center, vec3(0.6, BOX_HEIGHT, 0.6)), vec3(2.0));</pre></div>
-    <p>The engine picks a random seed unless you set one, either with <code>seed</code> in <code>engine.init</code> or in the <a href="url-parameters.html">URL</a>:</p>
+    <p>The engine picks a random seed unless you set <code>seed</code> in <code>engine.init</code> or in the <a href="#url-parameters">URL</a>:</p>
     <div class="code"><pre>http://localhost:5173/?config={"seed":"002"}</pre></div>
 </section>
 
 <section id="frames">
     <h2>Animation frames</h2>
-    <p>Each render is one frame. <code>frame</code> selects it, in <code>engine.init</code> or in the <a href="url-parameters.html#image">URL</a>. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
+    <p>Each render is one frame. Set <code>frame</code> in <code>engine.init</code> or in the <a href="#image">URL</a>. Convert it to seconds, and use <code>TIME</code> in the GLSL code:</p>
     <div class="code"><pre>const {frame, framerate} = engine.config;
 const defines = {TIME: `float(${frame / framerate})`};</pre></div>
     <div class="code"><pre>http://localhost:5173/?config={"frame":12}</pre></div>
     <p>The default <code>framerate</code> is 30 frames per second.</p>
+</section>
+
+<section id="url-parameters">
+    <h2>URL parameters</h2>
+    <p id="config">To change the seed, frame or image size without editing the scene, pass the engine settings as JSON in the <code>config</code> URL parameter:</p>
+    <div class="code"><pre>http://localhost:5173/?config={"seed":"002"}
+http://localhost:5173/?config={"seed":"002","frame":12}
+http://localhost:5173/?config={"width":2160,"height":1440}</pre></div>
+    <p>Use double quotes for names and text, but not for numbers, <code>true</code> or <code>false</code>. An unknown setting or invalid value stops the page with an error that names it.</p>
+    <p>Settings in the URL override those in <code>engine.init</code>. The <a href="#image">image</a> and <a href="#page">page</a> tables show the defaults when you leave a setting out of both. For Path Marcher settings such as <code>maxSamples</code>, use <a href="#own">your own parameters</a> instead.</p>
+
+    <h3 id="image">Image settings</h3>
+    <div class="code"><pre>http://localhost:5173/?config={"seed":"002","frame":48,"framerate":24,"width":3000,"height":2000}</pre></div>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it accepts and does</th></tr></thead>
+        <tbody>
+            <tr><td><code>seed</code></td><td>Random</td><td>Text or a number. The seed for the engine’s <code>Random</code>. <code>"002"</code> and <code>2</code> are different seeds. See <a href="#seeds">Seeds</a>.</td></tr>
+            <tr><td><code>frame</code></td><td>0</td><td>A whole number. The frame of an animation to render. See <a href="#frames">Animation frames</a>.</td></tr>
+            <tr><td><code>framerate</code></td><td>30</td><td>A number above 0. Frames per second, for converting <code>frame</code> to seconds.</td></tr>
+            <tr><td><code>width</code>, <code>height</code></td><td>The window</td><td>Numbers above 0. The size of the image, with <code>fitMode</code> set to <code>"exact"</code>.</td></tr>
+            <tr><td><code>devicePixelRatio</code></td><td>The screen’s</td><td>A number above 0. Multiplies the width and height. With 1, they are the size of the image in pixels.</td></tr>
+            <tr><td><code>fitMode</code></td><td><code>"fill"</code></td><td><code>"exact"</code> uses <code>width</code> and <code>height</code>, <code>"aspect"</code> fits <code>aspectRatio</code> into the window, and <code>"fill"</code> fills the window.</td></tr>
+            <tr><td><code>aspectRatio</code></td><td>The window’s</td><td>A number above 0. Width divided by height, such as 1.5. Only for <code>"aspect"</code>.</td></tr>
+            <tr><td><code>canvasPadding</code></td><td>0</td><td>0 to 0.5. Makes the canvas smaller by this fraction of its shorter side, which leaves an empty border. Not for <code>"exact"</code>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>With <a href="#regions"><code>region</code></a> or <a href="settings.html#stereo"><code>stereo</code></a>, Path Marcher sets the canvas size itself. See the <a href="#lenticular">lenticular print example</a>.</p>
+
+    <h3 id="page">Page settings</h3>
+    <div class="code"><pre>http://localhost:5173/?config={"runWhenHidden":true,"keepCanvasOnDestroy":true}</pre></div>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it accepts and does</th></tr></thead>
+        <tbody>
+            <tr><td><code>runWhenHidden</code></td><td>false</td><td><code>true</code> keeps rendering in a hidden tab (engine 1.3.1 or later).</td></tr>
+            <tr><td><code>keepCanvasOnDestroy</code></td><td>false</td><td><code>true</code> leaves the finished image on the page.</td></tr>
+            <tr><td><code>canToggleFullscreen</code></td><td>true</td><td><code>false</code> turns off <code>engine.toggleFullscreen()</code>.</td></tr>
+            <tr><td><code>css</code></td><td>None</td><td>Text. CSS for the page, such as <code>"body{background:white}"</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3 id="not-useful">Settings to leave out of the URL</h3>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+            <tr><td><code>samples</code></td><td>It has to be <code>Infinity</code>, which JSON can’t contain, so set it in <code>engine.init</code>. Any number in the URL stops the render with an error. To limit the samples, <a href="#own">pass on <code>maxSamples</code></a>.</td></tr>
+            <tr><td><code>renderMethod</code></td><td>Set it to <code>"offline"</code> in <code>engine.init</code>, as in the <a href="#setup">setup example</a>.</td></tr>
+            <tr><td><code>fixedRate</code>, <code>maxFixedSteps</code></td><td>They are for simulations that run in steps.</td></tr>
+            <tr><td><code>debounceResizeMs</code></td><td>It is for interactive work that follows the size of the window.</td></tr>
+            <tr><td><code>canvas</code></td><td>The URL can’t contain a canvas.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3 id="own">Your own parameters</h3>
+    <div class="code"><pre>http://localhost:5173/?maxSamples=64
+http://localhost:5173/?maxSamples=64&amp;config={"seed":"002"}</pre></div>
+    <p>Path Marcher doesn’t read the URL itself. For quick previews, read <code>maxSamples</code> separately from <code>config</code> and pass it to the adapter. Use <code>&amp;</code> to separate parameters and convert the value from text to a number.</p>
+    <div class="code"><pre>const url = new URLSearchParams(location.search);
+const maxSamples = Number(url.get('maxSamples') ?? 1024);   <i>// 1,024 without the parameter</i>
+attachToEngine(engine, createScene, {maxSamples});</pre></div>
+    <p>It works without the engine too. Pass <code>maxSamples</code> to <code>createRenderer</code> instead.</p>
+    <p>To pass several <a href="settings.html#renderer">renderer settings</a> together, use a separate JSON parameter instead:</p>
+    <div class="code"><pre>http://localhost:5173/?renderer={"maxSamples":64,"noiseThreshold":2,"debugView":"normals"}</pre></div>
+    <div class="code"><pre>const url = new URLSearchParams(location.search);
+const settings = JSON.parse(url.get('renderer') ?? '{}');
+attachToEngine(engine, createScene, settings);</pre></div>
+    <p>You can also <a href="regions.html#region-url">choose a region in the URL</a> to render part of a large image.</p>
+
+    <h3 id="encoding">Special characters</h3>
+    <div class="code"><pre>const url = new URL('http://localhost:5173/');
+url.searchParams.set('config', JSON.stringify({seed: '#1', css: 'body{background:white}'}));
+console.log(url.href);</pre></div>
+    <p>Browsers accept the addresses on this page as they are. Some characters have a meaning of their own in a URL, such as <code>#</code>, <code>&amp;</code>, <code>+</code> and <code>%</code>. If a value contains one, let the code above write the address.</p>
+    <p>In a terminal, put the address in single quotes. For a render queue, give each job its own address.</p>
 </section>
 
 <section id="passes">
@@ -267,9 +328,45 @@ engine.export = async () =&gt; {
     <p>To <a href="passes.html#during">export during the render</a>, add <code>exportEvery</code> and <code>onExport</code> to the same settings. Pressing Escape cancels the render without another export.</p>
 </section>
 
+<section id="regions">
+    <h2>Regions</h2>
+    <p>Use <a href="regions.html#divide"><code>listRegions</code></a> to divide a large image. Give the engine the size of one region and pass the region itself to <code>attachToEngine</code>. This renders the lower right quarter:</p>
+    <div class="code"><pre>import {listRegions} from '@owmo/path-marcher';
+
+const region = listRegions({width: 16000, height: 16000}, 2, 2)[1];
+await engine.init({
+    renderMethod: 'offline', samples: Infinity, seed: '002',
+    fitMode: 'exact', width: region.width, height: region.height, devicePixelRatio: 1,
+});
+attachToEngine(engine, createScene, {region});</pre></div>
+    <p>Two things have to be the same for every region:</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>The seed</strong></td><td>If your scene uses <a href="#seeds">random numbers</a>, set the same seed in <code>engine.init</code> or the <a href="#url-parameters">URL</a>. Otherwise each region gets a different seed.</td></tr>
+            <tr><td><strong>The composition</strong></td><td>The engine’s <code>resolution</code> is the size of the region. If the scene depends on the size or proportions of the whole image, use <code>region.fullWidth</code> and <code>region.fullHeight</code> instead.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="lenticular">
+    <h2>Lenticular prints</h2>
+    <p>Start with the <a href="lenticular.html#render"><code>stereo</code> settings for your print</a>. Use <code>stereoSize</code> to set the engine’s canvas size in pixels. Pass the same settings to the adapter and to <code>createStereoFile</code> so the PNG keeps the print size in inches.</p>
+    <div class="code"><pre>import {createStereoFile, stereoSize} from '@owmo/path-marcher';
+import {downloadFile} from '@owmo/path-marcher/save-passes';
+
+await engine.init({
+    renderMethod: 'offline', samples: Infinity,
+    fitMode: 'exact', ...stereoSize(stereo), devicePixelRatio: 1,
+});
+attachToEngine(engine, createScene, {stereo});
+
+engine.export = async () =&gt; {
+    downloadFile(await createStereoFile(engine.canvas, stereo), 'print.png');
+};</pre></div>
+</section>
+
 <nav class="turn" aria-label="Previous and next page">
     <a class="previous" href="glsl-helpers.html"><span class="label">Previous</span>GLSL</a>
-    <a class="next" href="url-parameters.html"><span class="label">Next</span>URL parameters</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

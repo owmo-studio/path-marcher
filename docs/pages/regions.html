@@ -63,11 +63,12 @@ const region = {
     fullWidth: 16000, fullHeight: 16000, // the size of the whole image
 };
 </js>
+    <p id="region-engine">See how to <a href="engine.html#regions">render a region with @owmo/engine</a>.</p>
 </section>
 
 <section id="region-url">
     <h2>Choose the region in the URL</h2>
-    <p>With a <a href="url-parameters.html#own">URL parameter</a>, the same page can render any region or the whole image:</p>
+    <p>With a <a href="engine.html#own">URL parameter</a>, the same page can render any region or the whole image:</p>
     <js>
 const image = {width: 16000, height: 16000};
 const number = new URLSearchParams(location.search).get('region');
@@ -138,23 +139,4 @@ vec3 displayTransform(vec4 hdr) {
 }
 </glsl>
     <p>Effects that read neighboring pixels, such as a glow, can’t see past the edge of a region and leave a seam. Apply them to the joined image.</p>
-</section>
-
-<section id="region-engine">
-    <h2>With @owmo/engine</h2>
-    <p>Give the engine the size of the region, and pass the region to <code>attachToEngine</code>:</p>
-    <js>
-await engine.init({
-    renderMethod: 'offline', samples: Infinity, seed: '002',
-    fitMode: 'exact', width: region.width, height: region.height, devicePixelRatio: 1,
-});
-attachToEngine(engine, createScene, {region});
-</js>
-    <p>Two things have to be the same for every region:</p>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><strong>The seed</strong></td><td>Set it in <code>engine.init</code> or in the <a href="engine.html#seeds">URL</a>. Otherwise the engine picks a new one for each region, and each shows a different artwork.</td></tr>
-            <tr><td><strong>The composition</strong></td><td>The engine’s <code>resolution</code> is the size of the region. If the scene depends on the size or the proportions of the image, use the size of the whole image instead.</td></tr>
-        </tbody>
-    </table></div>
 </section>
