@@ -38,7 +38,7 @@ The site in `docs/` is plain HTML, and nothing in it goes into the package.
 | `node scripts/draw-pitch-tests.mjs` | Draws the pitch test pages for Lenticulars. |
 
 Each page needs a card with a render on `docs/pages/index.html`, in the order of the menu,
-except the pages under Engine.
+except the pages under Adapters.
 
 To add an image, add a scene to a file in `docs/scenes/` and place it on a page with `<shot name="…">`, or
 `<demo name="…" title="…">` for one with a slider and code. Rendering all images takes most of a day on a
@@ -114,12 +114,10 @@ stops in the empty space around the shapes.
 through cloudy glass after 1,024 scatters. Only large, nearly white objects reach that, and they come out
 slightly darker.
 
-**With `@owmo/engine`.** `attachToEngine` from `@owmo/path-marcher/attach-to-engine` connects the renderer to
-version 1.x of [`@owmo/engine`](https://github.com/owmo-studio/engine). Start the engine with
-`renderMethod: 'offline'` and `samples: Infinity`, and give `maxSamples` to `attachToEngine`. The engine has a loop of its
-own and reads the passes in `engine.export` after the render, so the adapter uses `step()` instead of `render()`. It asks the
-engine to export once the last tile is ready. The engine stops in a hidden tab unless it runs with `runWhenHidden: true`
-(1.3.1 or later). Its ticks then follow each other without a pause, so the adapter waits for the GPU after each step there.
+**With `@owmo/engine`.** See the [adapter guide](https://owmo-studio.github.io/path-marcher/engine.html) for setup
+and examples. The engine has its own loop and reads passes in `engine.export`, so `attachToEngine` uses `step()`
+instead of `render()`. It asks the engine to export once the last tile is ready. With `runWhenHidden: true`, the
+engine ticks without a pause in a hidden tab, so the adapter waits for the GPU after each step there.
 
 **Old names.** Settings and GLSL that were renamed give an error with the new name (`src/ts/old-names.ts`). Add an entry
 there when a name changes, because a setting that nobody reads would do nothing, without a word.

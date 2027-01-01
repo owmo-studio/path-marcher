@@ -13,6 +13,7 @@
 //   <helper name="film">                      a whole helper or file from docs/scenes
 //   <studies>, <setups>                       the shader balls and the lighting setups
 //   <study-groups>                            links to the groups of shader balls
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {demos, images} from '../docs/scenes/index.js';
@@ -36,7 +37,7 @@ const sections = [
     ['Printing', ['prints', 'lenticular']],
     ['Gallery', ['studies', 'setups']],
     ['Reference', ['units', 'settings', 'glsl-helpers']],
-    ['Engine', ['engine', 'url-parameters']],
+    ['Adapters', ['engine']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
 
@@ -141,6 +142,12 @@ const menu = here => sections.map(([title, names]) => `<p class="label">${title}
 ${names.map(name => `            <li><a href="${name}.html"${name === here ? ' aria-current="page"' : ''}>${pages[name].title}</a></li>`).join('\n')}
         </ul>`).join('\n        ');
 
+// Give a changed diagram script a new URL even when the docs version hasn't changed.
+function pageScript(file) {
+    const hash = createHash('sha256').update(fs.readFileSync(`${docs}assets/${file}`)).digest('hex').slice(0, 12);
+    return `\n    <script src="assets/${file}?v=${hash}" defer></script>`;
+}
+
 for (const [i, name] of order.entries()) {
     const {title, description, script, body} = pages[name];
     const home = name === 'index';
@@ -154,7 +161,7 @@ for (const [i, name] of order.entries()) {
     <meta name="description" content="${quote(description)}">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
-    <script src="assets/site.js" defer></script>${script ? `\n    <script src="assets/${script}" defer></script>` : ''}
+    <script src="assets/site.js" defer></script>${script ? pageScript(script) : ''}
 </head>
 <body>
 <div class="shell">

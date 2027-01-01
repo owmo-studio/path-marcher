@@ -60,10 +60,9 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -73,7 +72,7 @@
     <p class="lead" style="margin-top:1.25rem">A lenticular is a print that shows depth through a sheet of tiny lenses. The <a href="stereo.html">stereo camera</a> renders the finished, interlaced image at once. Its settings describe the print, the lens sheet and where it is seen from.</p>
 </header>
 
-<section>
+<section id="render">
     <h2>Render a print</h2>
     <div class="code"><pre>import {createRenderer, createStereoFile} from '@owmo/path-marcher';
 
@@ -97,6 +96,7 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
         <figure><img src="assets/img/lenticular-detail.webp" alt="The white ball up close. Its outline is a row of vertical strips, each a little longer or shorter than the next." loading="lazy" width="1000" height="667"><figcaption>1.4 inches of it, with about 14 views under each lens</figcaption></figure>
     </div>
     <p><a href="settings.html#stereo">Settings</a> lists the whole config.</p>
+    <p>See how to <a href="engine.html#lenticular">render and export a print with @owmo/engine</a>.</p>
 </section>
 
 <section id="sheet">
@@ -153,22 +153,6 @@ const file = await createStereoFile(canvas, stereo, 'print');   <i>// a PNG that
         </tbody>
     </table></div>
     <p>At 0, the first and the last viewpoint are a sixth of the distance to the paper apart. <a href="https://parallaxprinting.squarespace.com/lenticular-3d-guide">Parallax Printing</a> suggests a sixth to a fifth, which is 0 to 0.2. <a href="https://www.vicgi.com/lenticular-interlacing-algorithm.html">ViCGI</a> suggests a fifteenth, which is -0.6.</p>
-</section>
-
-<section>
-    <h2>With @owmo/engine</h2>
-    <p>Give the engine the size, and <a href="engine.html"><code>attachToEngine</code></a> the config.</p>
-    <div class="code"><pre>await engine.init({
-    renderMethod: 'offline', samples: Infinity,
-    fitMode: 'exact', ...stereoSize(stereo), devicePixelRatio: 1,
-});
-attachToEngine(engine, createScene, {stereo});
-
-<i>// stereoSize and createStereoFile come from '@owmo/path-marcher',</i>
-<i>// and downloadFile from '@owmo/path-marcher/save-passes'.</i>
-engine.export = async () =&gt; {
-    downloadFile(await createStereoFile(engine.canvas, stereo), 'print.png');
-};</pre></div>
 </section>
 
 <section>

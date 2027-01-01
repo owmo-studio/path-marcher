@@ -143,7 +143,7 @@ td:first-child { white-space: nowrap; }
 .units { margin-top: 2.5rem; }
 @media (min-width: 34.01rem) { .units th:nth-child(-n+2) { width: 10rem; } }
 
-.jump { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: 1.5rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width: none; margin-top: 1.5rem; }
 .jump a { padding: .4rem 0; }
 
 /* Home */
