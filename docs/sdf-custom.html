@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Custom Definitions · Path Marcher</title>
+    <title>Definitions · Path Marcher</title>
     <meta name="description" content="Bring your own GLSL into a composed scene. Make a reusable shape, operate on other shapes, warp coordinates and give the compiler optional bounds.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -35,7 +35,7 @@
         <ul>
             <li><a href="sdf.html">Introduction</a></li>
             <li><a href="sdf-composition.html">Composition</a></li>
-            <li><a href="sdf-custom.html" aria-current="page">Custom Definitions</a></li>
+            <li><a href="sdf-custom.html" aria-current="page">Definitions</a></li>
         </ul>
         <p class="label">Cameras</p>
         <ul>
@@ -62,10 +62,10 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="units.html">Units</a></li>
-            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
             <li><a href="sdf-api.html">SDF API</a></li>
-            <li><a href="glsl-helpers.html">GLSL Library</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
         <p class="label">Adapters</p>
         <ul>
@@ -75,7 +75,7 @@
 </nav>
 <main>
 <header>
-    <h1>Custom definitions</h1>
+    <h1>Definitions</h1>
     <p class="lead" style="margin:1.25rem 0 2rem">Write the part that makes a shape yours in GLSL. Use JavaScript to place it, vary it and combine it with the rest of the scene.</p>
     <figure class="wide"><span class="render-plan"><span class="label">Planned render</span><span>Twelve rows of teal and brass beads in waves of changing sizes.</span></span></figure>
     <p class="jump"><a href="#sdf-stone-demo">One shape</a> <a href="#parameters">Parameters</a> <a href="#instances">Many copies</a> <a href="#operations">Operations</a> <a href="#transforms">Transforms</a> <a href="#bounds">Bounds</a></p>
@@ -283,7 +283,7 @@ const geometry = twist(column, {amount: <b>0.6</b>});</pre></div>
             <tr><td><strong>A warped shape has holes</strong></td><td>Check the distance multiplier before changing the renderer’s <a href="speed.html">step size</a>. The correction belongs to the transform.</td></tr>
         </tbody>
     </table></div>
-    <p>See the <a href="sdf-api.html#define">definition signatures</a> and the <a href="glsl-helpers.html">GLSL Library</a> for the available functions.</p>
+    <p>See the <a href="sdf-api.html#define">definition signatures</a> and the <a href="glsl-helpers.html">GLSL reference</a> for the available functions.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

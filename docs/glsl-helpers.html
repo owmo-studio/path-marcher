@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GLSL Library · Path Marcher</title>
+    <title>GLSL · Path Marcher</title>
     <meta name="description" content="Built-in GLSL functions and constants for handwritten scenes and custom SDF definitions. Shapes, operations, rotations, repetition, panoramas, image coordinates and noise.">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="assets/site.css">
@@ -35,7 +35,7 @@
         <ul>
             <li><a href="sdf.html">Introduction</a></li>
             <li><a href="sdf-composition.html">Composition</a></li>
-            <li><a href="sdf-custom.html">Custom Definitions</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
         </ul>
         <p class="label">Cameras</p>
         <ul>
@@ -62,10 +62,10 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="units.html">Units</a></li>
-            <li><a href="settings.html">Settings</a></li>
+            <li><a href="glsl-helpers.html" aria-current="page">GLSL</a></li>
             <li><a href="sdf-api.html">SDF API</a></li>
-            <li><a href="glsl-helpers.html" aria-current="page">GLSL Library</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
         <p class="label">Adapters</p>
         <ul>
@@ -75,7 +75,7 @@
 </nav>
 <main>
 <header>
-    <h1>GLSL Library</h1>
+    <h1>GLSL</h1>
     <p class="lead" style="margin-top:1.25rem">Use these functions directly in a handwritten scene or a <a href="sdf-custom.html">custom SDF definition</a>. No JavaScript import is needed.</p>
     <p class="jump"><a href="#fields">Distance and material</a> <a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#image">Image coordinates</a> <a href="#noise">Noise and math</a> <a href="#shared">Shared functions</a></p>
 </header>
@@ -88,7 +88,7 @@
     SDF ball = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
     return opUnion(floor, ball);
 }</pre></div>
-    <p>Use <code>newMaterial()</code> to get the default <a href="settings.html#materials">Material</a>. The renderer supplies a <a href="settings.html#hit">Hit</a> at a surface. For <code>SDFBounds</code>, the extra argument to a custom coordinate transform, see <a href="sdf-api.html#define">Custom definitions</a>.</p>
+    <p>Use <code>newMaterial()</code> to get the default <a href="settings.html#materials">Material</a>. The renderer supplies a <a href="settings.html#hit">Hit</a> at a surface. For <code>SDFBounds</code>, the extra argument to a custom coordinate transform, see <a href="sdf-api.html#define">Definitions</a>.</p>
 </section>
 
 <section id="shapes">
@@ -214,8 +214,8 @@ const renderer = createRenderer(canvas, {scene, glslLibrary: palette});</pre></d
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="sdf-api.html"><span class="label">Previous</span>SDF API</a>
-    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
+    <a class="previous" href="setups.html"><span class="label">Previous</span>Lighting setups</a>
+    <a class="next" href="sdf-api.html"><span class="label">Next</span>SDF API</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

@@ -38,7 +38,7 @@ const sections = [
     ['Render', ['tonemapping', 'passes', 'clean-images', 'regions', 'speed']],
     ['Printing', ['prints', 'lenticular']],
     ['Gallery', ['studies', 'setups']],
-    ['Reference', ['units', 'settings', 'sdf-api', 'glsl-helpers']],
+    ['Reference', ['glsl-helpers', 'sdf-api', 'settings', 'units']],
     ['Adapters', ['engine']],
 ];
 const order = ['index', ...sections.flatMap(([, names]) => names)];
