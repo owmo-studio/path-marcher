@@ -161,7 +161,6 @@ td:first-child { white-space: nowrap; }
 .slices, .quarters, .sheet { display: grid; position: relative; }
 .slices img { grid-area: 1 / 1; }
 .slices { --slices: 2; }
-.slices.three { --slices: 3; }
 .slices.four { --slices: 4; }
 .slices img:nth-child(2) { clip-path: inset(0 0 0 calc(100% / var(--slices))); }
 .slices img:nth-child(3) { clip-path: inset(0 0 0 calc(200% / var(--slices))); }
