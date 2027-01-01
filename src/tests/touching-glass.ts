@@ -191,7 +191,8 @@ async function testCheckerboard(gl: WebGL2RenderingContext) {
 }
 
 // Only light inside glass sees where one shape takes the place of another. Two shapes that are hollowed out together
-// would get a wall between them otherwise.
+// would get a wall between them otherwise. Keep glass in the shader but behind the opaque floor: a box just
+// behind the camera still catches secondary rays, whose glass exit normals can differ between the two shaders.
 async function testHollow(gl: WebGL2RenderingContext) {
     const scene = join([['p.y', WHITE], ['0.0', 'mat.albedo = vec3(0.1, 0.2, 0.7);'], ['0.0', 'mat.albedo = vec3(0.7, 0.2, 0.1);'], ['0.0', CLEAR]], {
         map: `SDF map(vec3 p) {
@@ -199,16 +200,20 @@ async function testHollow(gl: WebGL2RenderingContext) {
             SDF scene = opUnion(SDF(sdSphere(q, 0.6), vec3(1)), SDF(sdSphere(q - vec3(0.7, 0.0, 0.0), 0.5), vec3(2)));
             scene.dist = max(abs(scene.dist) - 0.05, q.z - 0.3);
             scene = opUnion(scene, SDF(p.y, vec3(0)));
-            return opUnion(scene, SDF(sdBox(p - vec3(0.0, 0.5, 9.0), vec3(0.4)), vec3(3)));
+            return opUnion(scene, SDF(sdBox(p - vec3(0.0, -4.0, 9.0), vec3(0.4)), vec3(3)));
         }`,
     });
+    if (!usesContactTracing(scene)) throw Error('The hollow-shape comparison needs contact tracing');
     const on = (await render(gl, scene)).beauty!, off = (await render(gl, {...scene, disableContactTracing: true})).beauty!;
     on.forEach((value, i) => expectNear(`Light on hollow shapes at value ${i}`, value, off[i], 1e-6));
 }
 
+function usesContactTracing(scene: Partial<Scene>) {
+    return makeShaders(scene).pass.draw.includes('#define KEEPS_PIECES');
+}
+
 // Scenes that can't have glass touching anything keep the simpler union.
 function testWhereUsed() {
-    const uses = (scene: Partial<Scene>) => makeShaders(scene).pass.draw.includes('#define KEEPS_PIECES');
     const glass = join([['p.y', WHITE], [box(0.5), CLEAR]]);
     const cases: [string, Partial<Scene>, boolean][] = [
         ['glass', glass, true],
@@ -216,7 +221,7 @@ function testWhereUsed() {
         ['no glass', join([['p.y', WHITE], [box(0.5), WHITE]]), false],
         ['no opUnion()', {...glass, map: 'SDF map(vec3 p) { return SDF(min(p.y, length(p) - 1.0), vec3(0)); /* opUnion */ }'}, false],
     ];
-    for (const [label, scene, expected] of cases) if (uses(scene) !== expected) throw Error(`A scene with ${label} ${expected ? 'lost track of' : 'keeps track of'} what touches`);
+    for (const [label, scene, expected] of cases) if (usesContactTracing(scene) !== expected) throw Error(`A scene with ${label} ${expected ? 'lost track of' : 'keeps track of'} what touches`);
 }
 
 /** Glass that touches a floor, a drink or other glass. */
