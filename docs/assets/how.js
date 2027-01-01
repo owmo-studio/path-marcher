@@ -31,12 +31,22 @@ function drawScene(figure, lamp) {
     return {root, marks, status: figure.querySelector('.status')};
 }
 const eye = () => svg('path', {d: `M${EYE.x - 34} ${EYE.y - 15}h24v30h-24zM${EYE.x - 10} ${EYE.y - 5}l14-9v28l-14-9z`, fill: '#262626', stroke: 'none'});
-/** Call `choose` with the place in the drawing that was clicked or tapped. */
-function onClick(root, choose) {
+/** Pick a point on press and follow it until the pointer is released or cancelled. */
+function onPoint(root, choose) {
     root.style.cursor = 'crosshair';
-    root.addEventListener('click', event => {
+    root.style.touchAction = 'pinch-zoom';
+    const update = event => {
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(root.getScreenCTM().inverse());
         choose(Math.min(960, Math.max(0, point.x)), Math.min(400, Math.max(0, point.y)));
+    };
+    root.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        root.setPointerCapture(event.pointerId);
+        update(event);
+    });
+    root.addEventListener('pointermove', event => {
+        if (event.isPrimary && (event.buttons & 1) && root.hasPointerCapture(event.pointerId)) update(event);
     });
 }
 
@@ -53,7 +63,7 @@ function onClick(root, choose) {
             ? `${(d / UNIT).toFixed(2)}: inside ${name}, so the distance is negative`
             : `${(d / UNIT).toFixed(2)} to ${name}`;
     };
-    onClick(root, ask);
+    onPoint(root, ask);
     ask(300, 170);
 }
 
@@ -79,7 +89,7 @@ function onClick(root, choose) {
         status.textContent = hit ? `${steps} steps, then the ray hits ${hit}` : `${steps} steps, then the ray leaves the scene and returns the sky color`;
     };
     input.addEventListener('input', () => march(+input.value));
-    onClick(root, (x, y) => {
+    onPoint(root, (x, y) => {
         input.value = Math.atan2(EYE.y - y, Math.max(1, x - EYE.x)) * 180 / Math.PI;
         march(+input.value);
     });
@@ -99,8 +109,7 @@ function onClick(root, choose) {
         t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
-    // Points on the light have their own numbers, so the paths are the same with and without light sampling.
-    let random = numbers(3), randomOnLight = numbers(4), sent = 0, found = 0;
+    let random, randomOnLight, sent, found;
     const land = (x, y, dx, dy) => {
         for (let k = 0; k < 400 && x > -60 && x < 1020 && y > -60; k++) {
             const {name, d} = nearest(x, y, world);
@@ -114,32 +123,59 @@ function onClick(root, choose) {
         const length = Math.hypot(nx, ny) || 1;
         return [nx / length, ny / length];
     };
-    const reset = () => { random = numbers(3); sent = found = 0; marks.replaceChildren(eye()); status.textContent = 'No paths yet'; };
+    const reset = () => {
+        // In the opening six, the first path hits the lamp and the third and fourth hit the sphere.
+        random = numbers(11817);
+        // Sampling the lamp must not change the sequence of bounces.
+        randomOnLight = numbers(4);
+        sent = found = 0;
+        marks.replaceChildren(eye());
+        status.textContent = 'No paths yet';
+    };
     function send() {
         const aim = Math.atan2(GROUND - EYE.y, 260 - EYE.x);
-        let x = EYE.x, y = EYE.y, dx = Math.cos(aim), dy = Math.sin(aim), d = `M${x} ${y}`, lit = false;
-        const checks = [];
+        let x = EYE.x, y = EYE.y, dx = Math.cos(aim), dy = Math.sin(aim);
+        const points = [`${x} ${y}`];
+        let lastLit = 0, toLamp = '';
         for (let bounce = 0; bounce < 5; bounce++) {
             const spot = land(x, y, dx, dy);
-            d += `L${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`;
-            if (spot.name === 'lamp') { lit = true; break; }
+            const point = `${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`;
+            points.push(point);
+            if (spot.name === 'lamp') {
+                // This path already reached the lamp. Draw it exactly as it was without sampling.
+                lastLit = points.length - 1;
+                toLamp = '';
+                break;
+            }
             if (!spot.name) break;
             const [nx, ny] = normal(spot.x, spot.y);
             x = spot.x + nx * 1.5; y = spot.y + ny * 1.5;
             if (check.checked) {
                 const tx = LAMP.x + LAMP.w * (2 * randomOnLight() - 1), ty = LAMP.y + LAMP.h, length = Math.hypot(tx - x, ty - y);
-                if (land(x, y, (tx - x) / length, (ty - y) / length).name === 'lamp') checks.push(`M${x.toFixed(1)} ${y.toFixed(1)}L${tx.toFixed(1)} ${ty}`);
+                if (land(x, y, (tx - x) / length, (ty - y) / length).name === 'lamp') {
+                    // Show one connection per path, keeping as many of its original bounces as possible.
+                    lastLit = points.length - 1;
+                    toLamp = `L${tx.toFixed(1)} ${ty}`;
+                }
             }
             // Bounce off a matte surface: more often straight out than along it.
             const s = 2 * random() - 1, c = Math.sqrt(1 - s * s);
             dx = nx * c - ny * s; dy = ny * c + nx * s;
         }
-        const reached = lit || checks.length > 0;
         sent++;
-        if (reached) found++;
-        const path = svg('path', {d, stroke: lit ? '#e07904' : '#262626', 'stroke-opacity': lit ? 1 : .3, 'stroke-width': lit ? 2.25 : 1.25});
-        marks.prepend(path);
-        if (checks.length) marks.append(svg('path', {d: checks.join(''), stroke: '#e07904', 'stroke-width': 1.25, 'stroke-dasharray': '1 5'}));
+        if (lastLit) found++;
+        // Without a direct connection to the lamp, the entire ray is solid, even on a miss.
+        const solidEnd = lastLit || points.length - 1;
+        if (solidEnd < points.length - 1) {
+            const d = 'M' + points.slice(solidEnd).join('L');
+            const alternative = svg('path', {d, stroke: '#262626', 'stroke-opacity': .5, 'stroke-width': 1.75, 'stroke-dasharray': '0 6'});
+            marks.prepend(alternative);
+            if (!still.matches) alternative.animate([{opacity: 0}, {opacity: 1}], {duration: 350});
+        }
+        const d = 'M' + points.slice(0, solidEnd + 1).join('L') + toLamp;
+        const path = svg('path', {d, stroke: lastLit ? '#e07904' : '#262626', 'stroke-opacity': lastLit ? 1 : .3, 'stroke-width': lastLit ? 2.25 : 1.25});
+        if (lastLit) marks.insertBefore(path, marks.lastChild);
+        else marks.prepend(path);
         if (!still.matches) {
             const length = path.getTotalLength();
             path.animate([{strokeDasharray: length, strokeDashoffset: length}, {strokeDasharray: length, strokeDashoffset: 0}], {duration: Math.min(900, length * .8), easing: 'ease-out'});

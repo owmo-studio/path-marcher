@@ -5,11 +5,15 @@ description: A WebGL 2 path tracer that uses ray marching to render scenes built
 <header class="hero">
     <hero name="home-hero">
     <h1>Path Marcher</h1>
-    <div>
-        <p class="lead">A WebGL 2 path tracer that uses ray marching to render scenes built from signed distance functions.</p>
-        <div class="actions"><a class="button main" href="first-scene.html">Your first scene</a><a class="button" href="how-it-works.html">How it works</a></div>
-    </div>
+    <p class="lead">A WebGL 2 path tracer that uses ray marching to render scenes built from signed distance functions.</p>
 </header>
+
+<section>
+    <h2>Install</h2>
+    <p>Path Marcher runs in browsers that support WebGL 2 and floating-point color buffers. Install it with npm.</p>
+    <sh>npm install git+https://github.com/owmo-studio/path-marcher.git{tag}</sh>
+    <div class="actions"><a class="button main" href="first-scene.html">Your first scene</a><a class="button" href="how-it-works.html">How it works</a></div>
+</section>
 
 <section>
     <h2>Start</h2>
@@ -85,10 +89,4 @@ description: A WebGL 2 path tracer that uses ray marching to render scenes built
         <a class="card" href="settings.html"><span class="slices four"><img src="assets/img/fog-density-0.webp" alt="Two rows of columns in four slices, each with denser fog than the one before." loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-2.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-3.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-5.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Settings</h3><p>The settings for each part of a scene, and their defaults.</p></a>
         <a class="card" href="glsl-helpers.html"><img src="assets/img/shape-ripple-4.webp" alt="A sphere with a surface pushed in and out by noise." loading="lazy" width="1080" height="720"><h3>GLSL</h3><p>Functions for shapes, repetition, rotation and noise.</p></a>
     </div>
-</section>
-
-<section>
-    <h2>Install</h2>
-    <p>Path Marcher runs in browsers that support WebGL 2 and floating-point color buffers. Install it with npm.</p>
-    <sh>npm install git+https://github.com/owmo-studio/path-marcher.git{tag}</sh>
 </section>

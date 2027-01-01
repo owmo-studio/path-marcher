@@ -60,10 +60,9 @@
             <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -71,11 +70,15 @@
 <header class="hero">
     <figure class="wide"><img src="assets/img/home-hero.webp" alt="A terracotta courtyard. Sun falls through a row of arches, across a glass sphere, a gold sphere on a column and a blue cube." width="1800" height="860"></figure>
     <h1>Path Marcher</h1>
-    <div>
-        <p class="lead">A WebGL 2 path tracer that uses ray marching to render scenes built from signed distance functions.</p>
-        <div class="actions"><a class="button main" href="first-scene.html">Your first scene</a><a class="button" href="how-it-works.html">How it works</a></div>
-    </div>
+    <p class="lead">A WebGL 2 path tracer that uses ray marching to render scenes built from signed distance functions.</p>
 </header>
+
+<section>
+    <h2>Install</h2>
+    <p>Path Marcher runs in browsers that support WebGL 2 and floating-point color buffers. Install it with npm.</p>
+    <div class="code"><pre>npm install git+https://github.com/owmo-studio/path-marcher.git</pre></div>
+    <div class="actions"><a class="button main" href="first-scene.html">Your first scene</a><a class="button" href="how-it-works.html">How it works</a></div>
+</section>
 
 <section>
     <h2>Start</h2>
@@ -151,12 +154,6 @@
         <a class="card" href="settings.html"><span class="slices four"><img src="assets/img/fog-density-0.webp" alt="Two rows of columns in four slices, each with denser fog than the one before." loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-2.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-3.webp" alt="" loading="lazy" width="1080" height="720"><img src="assets/img/fog-density-5.webp" alt="" loading="lazy" width="1080" height="720"></span><h3>Settings</h3><p>The settings for each part of a scene, and their defaults.</p></a>
         <a class="card" href="glsl-helpers.html"><img src="assets/img/shape-ripple-4.webp" alt="A sphere with a surface pushed in and out by noise." loading="lazy" width="1080" height="720"><h3>GLSL</h3><p>Functions for shapes, repetition, rotation and noise.</p></a>
     </div>
-</section>
-
-<section>
-    <h2>Install</h2>
-    <p>Path Marcher runs in browsers that support WebGL 2 and floating-point color buffers. Install it with npm.</p>
-    <div class="code"><pre>npm install git+https://github.com/owmo-studio/path-marcher.git</pre></div>
 </section>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

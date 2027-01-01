@@ -82,7 +82,7 @@ input[type=range]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border: 0
 
 figure { margin: 0; }
 section > figure, section > .code, section > .scroll, header > figure { margin-top: 1.5rem; }
-section > .code, section > .scroll { max-width: 52rem; }
+section > .code, section > .scroll, .jump { max-width: 52rem; }
 section > * + p { margin-top: 1.5rem; }
 section h3 { margin: 2.25rem 0 .5rem; }
 .pair + .pair { margin-top: 1.5rem; }
