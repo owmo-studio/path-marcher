@@ -4,6 +4,10 @@ import { type PassPlan } from './render-passes.js';
 import { type RayMarching } from './ray-marching.js';
 import { type FullScene, type Scene } from './scene.js';
 declare const modules: {
+    math: string;
+    sdfShapes: string;
+    sdfOperations: string;
+    sdfTransforms: string;
     render: string;
     random: string;
     noise: string;
@@ -51,8 +55,8 @@ interface ShaderOptions extends Bounces, RayMarching {
     textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
-    /** Whether glass shows what touches it. */
-    touchingGlass?: boolean;
+    /** Disable tracing of material contacts through glass. */
+    disableContactTracing?: boolean;
     /** Preprocessor macros defined right after #version. */
     defines?: ShaderDefines;
 }
@@ -82,7 +86,7 @@ export interface Shaders {
 export interface Display {
     /**
      * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance after exposure, alpha is the accumulated
-     * facing ratio. Here and in postShader, placeInImage() is the place of the pixel in the whole picture, from 0 to 1, also when
+     * facing ratio. Here and in postShader, imageUV() is the place of the pixel in the whole picture, from 0 to 1, also when
      * the canvas shows one `region` of it. Default: Reinhard.
      */
     displayTransform?: string;

@@ -26,7 +26,12 @@ description: What determines render time, and how to reduce it.
 
 <section id="map">
     <h2>Optimizing map</h2>
-    <p>Every shape in <code>map</code> adds time to every step. These changes make the most difference:</p>
+    <p>Each step costs as much as the work <code>map</code> does at that point. Two renders with the same step count can take very different amounts of time.</p>
+    <h3>Compiled geometry</h3>
+    <p>The <a href="sdf.html#optimization">SDF Library</a> can skip distant shapes in long unions, including some smooth unions. This is on by default. A spatial grid keeps a shorter list of candidates for each part of the scene. Where that doesn’t help, the compiler can evaluate the list directly.</p>
+    <p>To compare, compile the same geometry with <code>optimizeMap: false</code>. Keep the camera, resolution, sampling and hardware the same. Time the whole image, including setup, and check the result. The <a href="sdf-api.html#report">optimization report</a> tells you which groups used the grid.</p>
+    <h3>Handwritten map</h3>
+    <p>When you write <code>map</code> yourself, you decide which shapes to evaluate. The compiler doesn’t rewrite your GLSL.</p>
     <div class="scroll"><table>
         <tbody>
             <tr><td><strong>Repeat shapes</strong></td><td>A <code>pMod2</code> grid of one shape costs about the same as a single shape.</td></tr>
@@ -55,12 +60,12 @@ float rock(vec3 p) {
 
 <section id="touching-glass">
     <h2>Touching glass</h2>
-    <p>Glass shows <a href="glass.html#glass-touch-demo">the shapes that touch it</a>, such as the table it stands on or a drink inside it. Checking for them takes time in every scene with glass. If nothing touches it, set <code>touchingGlass</code> to <code>false</code>.</p>
+    <p>Glass shows <a href="glass.html#glass-touch-demo">the shapes that touch it</a>, such as the table it stands on or a drink inside it. Tracing these contacts through a union costs time. If nothing touches or overlaps the glass, you can set <code>disableContactTracing</code> to <code>true</code>. This setting is independent of map optimization.</p>
     <scene-code name="glass-touch-off">
     <p>The image stays the same and renders about 1.1 to 1.3 times as fast. If something does touch the glass, that part looks dark or disappears:</p>
     <div class="pair">
-        <figure><shot-only name="glass-touch"><figcaption><code>true</code>, the default</figcaption></figure>
-        <figure><shot-only name="glass-touch-off"><figcaption><code>false</code></figcaption></figure>
+        <figure><shot-only name="glass-touch"><figcaption>Contact tracing on (default)</figcaption></figure>
+        <figure><shot-only name="glass-touch-off"><figcaption><code>disableContactTracing: true</code></figcaption></figure>
     </div>
 </section>
 

@@ -1,46 +1,65 @@
 <!--
 title: GLSL
-description: Built-in GLSL functions for shapes, combining, repetition, rotation, photos and noise, shared functions and debug views.
+description: Built-in GLSL functions and constants for handwritten scenes and custom SDF definitions. Shapes, operations, rotations, repetition, panoramas, image coordinates and noise.
 -->
 <header>
     <h1>GLSL</h1>
-    <p class="lead" style="margin-top:1.25rem">Built-in functions that are available in <code>map</code>, <code>getMaterial</code> and <code>environment</code> without an import.</p>
-    <p class="jump"><a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#noise">Noise and math</a> <a href="#shared">Shared functions</a> <a href="#debug">Debug views</a></p>
+    <p class="lead" style="margin-top:1.25rem">Use these functions directly in a handwritten scene or a <a href="sdf-custom.html">custom SDF definition</a>. No JavaScript import is needed.</p>
+    <p class="jump"><a href="#fields">Distance and material</a> <a href="#shapes">Shapes</a> <a href="#joining">Combining</a> <a href="#repeating">Repetition</a> <a href="#turning">Rotation</a> <a href="#sky">Environment</a> <a href="#image">Image coordinates</a> <a href="#noise">Noise and math</a> <a href="#shared">Shared functions</a></p>
 </header>
+
+<section id="fields">
+    <h2>Distance and material</h2>
+    <p>A GLSL <code>SDF</code> is a measurement at one point. Its <code>dist</code> is a signed <code>float</code>, and its <code>matID</code> is a <code>vec3</code> passed on to <a href="settings.html#hit"><code>getMaterial</code></a>. In contrast, <a href="sdf-api.html">geometry in JavaScript</a> describes how to make those measurements.</p>
+    <glsl>
+SDF map(vec3 p) {
+    SDF floor = SDF(p.y, vec3(0.0));
+    SDF ball = SDF(sdSphere(p - vec3(0.0, 1.0, 0.0), 1.0), vec3(1.0));
+    return opUnion(floor, ball);
+}
+</glsl>
+    <p>Use <code>newMaterial()</code> to get the default <a href="settings.html#materials">Material</a>. The renderer supplies a <a href="settings.html#hit">Hit</a> at a surface. For <code>SDFBounds</code>, the extra argument to a custom coordinate transform, see <a href="sdf-api.html#define">Definitions</a>.</p>
+</section>
 
 <section id="shapes">
     <h2>Shapes</h2>
-    <p>Each function returns a distance. <code>p</code> is the position to measure from. In <code>map</code>, combine the distance with a material ID: <code>SDF(distance, materialID)</code>.</p>
+    <p>Each function returns a <code>float</code>. Pass the local point <code>p</code> as a <code>vec3</code>. To position a shape, subtract its center from the point before calling the function. See <a href="shapes.html">Shapes</a> for examples.</p>
     <div class="scroll"><table>
         <tbody>
             <tr><td><code>sdSphere(p, radius)</code></td><td>A sphere.</td></tr>
+            <tr><td><code>sdTorus(p, radius, tube)</code></td><td>A ring in XZ, with the given tube radius.</td></tr>
             <tr><td><code>sdBox(p, halfSize)</code></td><td>A box. <code>halfSize</code> is the distance from the center to each side.</td></tr>
             <tr><td><code>sdCappedCylinder(p, halfHeight, radius)</code></td><td>An upright cylinder.</td></tr>
-            <tr><td><code>sdPlane(p, normal, height)</code></td><td>An infinite plane. For a floor at height 0, use <code>p.y</code>.</td></tr>
-            <tr><td><code>udQuad(a, b, c, d, p, thickness)</code></td><td>A flat sheet between four corners. It needs a thickness above 0, because rays pass through a sheet without one.</td></tr>
+            <tr><td><code>sdPlane(p, normal, h)</code></td><td><code>dot(p, normal) + h</code>. Use a unit normal. With an upward normal, <code>h = -2.0</code> places the plane at <code>y = 2</code>.</td></tr>
+            <tr><td><code>sdPlane(p, plane)</code></td><td>The same plane packed as <code>vec4(normal, h)</code>.</td></tr>
+            <tr><td><code>udQuad(a, b, c, d, p)</code></td><td>Unsigned distance to four coplanar <code>vec3</code> corners in convex perimeter order. There’s no negative interior.</td></tr>
+            <tr><td><code>udQuad(a, b, c, d, p, halfThickness)</code></td><td>Subtracts a positive half thickness to make a solid with rounded edges. The sheet extends that far on both sides.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <section id="joining">
     <h2>Combining</h2>
-    <p>Functions that start with <code>op</code> take <code>SDF</code> values and keep the material ID of the resulting surface. The smooth versions interpolate the ID.</p>
+    <p>The six Boolean functions take two <code>SDF</code> values and return an <code>SDF</code>. The surface that sets the distance supplies the ID. The smooth functions take a positive blend width and interpolate the IDs.</p>
     <div class="scroll"><table>
         <tbody>
             <tr><td><code>opUnion(a, b)</code></td><td>Union: the volume of both shapes. Where they overlap, <code>b</code> replaces <code>a</code>, which <a href="glass.html#glass-touch-demo">shows through glass</a>.</td></tr>
             <tr><td><code>opUnionSmooth(a, b, blend)</code></td><td>Union with a rounded seam.</td></tr>
-            <tr><td><code>opUnionStairs(a, b, size, steps, blend)</code></td><td>Union with a stepped seam.</td></tr>
             <tr><td><code>opIntersection(a, b)</code></td><td>Intersection: the volume where both shapes overlap.</td></tr>
             <tr><td><code>opIntersectionSmooth(a, b, blend)</code></td><td>Intersection with a rounded edge.</td></tr>
-            <tr><td><code>max(a, -b)</code></td><td>Subtraction: removes <code>b</code> from <code>a</code>. For plain distances.</td></tr>
-            <tr><td><code>fOpUnionStairs(a, b, size, steps)</code></td><td>Union with a stepped seam, for plain distances.</td></tr>
+            <tr><td><code>opSubtract(a, b)</code></td><td>Cut B from A, keeping the cutter’s material on the cut.</td></tr>
+            <tr><td><code>opSubtractSmooth(a, b, blend)</code></td><td>The same cut with a rounded edge.</td></tr>
         </tbody>
     </table></div>
+    <p>To keep A’s finish, change the result’s ID. This is the GLSL equivalent of <a href="sdf-api.html#materials"><code>{material: 'a'}</code></a>.</p>
+    <glsl>SDF cut = opSubtract(a, b);
+cut.matID = a.matID;</glsl>
+    <p>For plain distances, use <code>min(a, b)</code>, <code>max(a, b)</code> and <code>max(a, -b)</code> for union, intersection and subtraction. These don’t carry material IDs or track contacts inside glass.</p>
 </section>
 
 <section id="repeating">
     <h2>Repetition</h2>
-    <p>Both functions modify the position that is passed in and return the cell number.</p>
+    <p>Both functions change a writable <code>vec2</code> in place and return the cell indices as a <code>vec2</code>. Pass positive cell sizes. Save a copy of the original point if you need it later.</p>
     <glsl>vec2 cell = pMod2(p.xz, vec2(1.5));   // a grid, 1.5 units apart</glsl>
     <div class="scroll"><table>
         <tbody>
@@ -48,7 +67,8 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
             <tr><td><code>pModMirror2(p.xz, size)</code></td><td>Alternate cells are mirrored, so the edges of neighboring cells match.</td></tr>
         </tbody>
     </table></div>
-    <p>To vary each copy, turn its cell number into a random value from 0 to 1. This function returns the same values on every computer. The common <code>fract(sin(…))</code> does not, so the same artwork can look different on another GPU.</p>
+    <p>These functions fold the point into one cell. Geometry reaching across a wall can be cut off. For whole copies, see <a href="sdf-api.html#repeat"><code>sdf.repeat</code></a>. For simple symmetry across <code>x = 0</code>, use <code>p.x = abs(p.x)</code> to mirror the positive half.</p>
+    <p>To vary the copies, turn each cell number into a value from 0 to 1. Add this function yourself. It uses integer arithmetic to avoid the differences between GPUs that can occur with <code>fract(sin(…))</code>.</p>
     <glsl>float random(vec2 cell) {
     uvec2 q = uvec2(ivec2(cell)) * uvec2(1597334673u, 3812015801u);
     uint n = (q.x ^ q.y) * 1597334673u;
@@ -62,8 +82,9 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
     <div class="scroll"><table>
         <tbody>
             <tr><td><code>rotate(p.xz, angle)</code></td><td>Rotates two of the three coordinates. <code>p.xz = rotate(p.xz, 0.5)</code> rotates a shape around the vertical axis.</td></tr>
-            <tr><td><code>opRotate(p, axis, angle)</code></td><td>Rotates around any axis.</td></tr>
-            <tr><td><code>rotateX(angle)</code>, <code>rotateY</code>, <code>rotateZ</code>, <code>rotmat(axis, angle)</code></td><td>Return rotation matrices, which can be combined and reused.</td></tr>
+            <tr><td><code>opRotate(p, axis, angle)</code></td><td>Returns a rotated <code>vec3</code> around a nonzero axis. Assign the result to use it.</td></tr>
+            <tr><td><code>rotateX(angle)</code>, <code>rotateY(angle)</code>, <code>rotateZ(angle)</code></td><td>Return <code>mat3</code> matrices for the principal axes. For example, <code>p = rotateX(angle) * p;</code></td></tr>
+            <tr><td><code>rotmat(axis, angle)</code></td><td>Returns a <code>mat3</code> for a nonzero <code>vec3</code> axis. <code>opRotate</code> uses <code>p * rotmat(axis, angle)</code>.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -73,21 +94,28 @@ description: Built-in GLSL functions for shapes, combining, repetition, rotation
     <p>For use in <code>environment</code>. See <a href="light.html#photo-place-demo">Light from a photo</a>.</p>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><code>readPanorama(photo, direction)</code></td><td>The color of a 360° photo in one direction. <code>photo</code> is the name of a texture that is twice as wide as it is high. Its middle is toward <code>-z</code>.</td></tr>
+            <tr><td><code>panoramaPlace(direction)</code></td><td>Returns the <code>vec2</code> coordinates of a direction in a 360° photo. The middle faces −Z and the top faces +Y.</td></tr>
+            <tr><td><code>readPanorama(photo, direction)</code></td><td>Returns the linear RGB color from a <code>sampler2D</code> twice as wide as it is high. Blends neighboring pixels across the horizontal seam.</td></tr>
             <tr><td><code>isCameraRay</code></td><td><code>true</code> for what the camera sees directly, and <code>false</code> for reflections and light.</td></tr>
         </tbody>
     </table></div>
+</section>
+
+<section id="image">
+    <h2>Image coordinates</h2>
+    <p>In <code>displayTransform</code> and <code>postShader</code>, <code>imageUV()</code> returns a <code>vec2</code> from 0 to 1 across and up the whole image, starting at the lower left. It stays in the same space when you render <a href="regions.html#region-effects">in regions</a>.</p>
+    <glsl>float distanceFromCenter = length(imageUV() - vec2(0.5));</glsl>
 </section>
 
 <section id="noise">
     <h2>Noise and math</h2>
     <div class="scroll"><table>
         <tbody>
-            <tr><td><code>snoise(p)</code></td><td>Simplex noise from -1 to 1. Multiply <code>p</code> for finer detail.</td></tr>
-            <tr><td><code>vmax(v)</code>, <code>vmin(v)</code></td><td>The largest or smallest component of a vector.</td></tr>
-            <tr><td><code>pow2(x)</code>, <code>dot2(v)</code>, <code>lenSQ(v)</code></td><td>Squares, and squared lengths.</td></tr>
+            <tr><td><code>snoise(p)</code></td><td>Simplex noise at a <code>vec3</code> point, returning a float around −1 to 1. Multiply <code>p</code> for finer detail.</td></tr>
+            <tr><td><code>vmax(v)</code>, <code>vmin(v)</code></td><td>The largest or smallest component of a <code>vec2</code>, <code>vec3</code> or <code>vec4</code>.</td></tr>
             <tr><td><code>luma(color)</code></td><td>The perceived brightness of a linear color.</td></tr>
-            <tr><td><code>PI</code>, <code>TAU</code>, <code>RECIPROCAL_PI</code></td><td>Constants. <code>EPSILON</code>, <code>MAX_DISTANCE</code> and <code>MAX_STEPS</code> hold the renderer’s limits.</td></tr>
+            <tr><td><code>PI</code>, <code>TAU</code>, <code>RECIPROCAL_PI</code></td><td>π, 2π and 1/π.</td></tr>
+            <tr><td><code>EPSILON</code>, <code>MAX_DISTANCE</code>, <code>MAX_STEPS</code></td><td>Base tolerance, maximum ray distance and maximum step count.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -102,32 +130,17 @@ vec3 palette(float t) {
 }`;
 const renderer = createRenderer(canvas, {scene, glslLibrary: palette});
 </js>
-    <p>The library is compiled before the rest of the code, so it can’t use <code>Material</code>, <code>Hit</code> or <code>snoise</code>. Define complete materials in <code>getMaterial</code>.</p>
+    <p><code>glslLibrary</code> comes after the math constants and color functions, but before scene textures, <code>SDF</code>, shape functions, <code>Material</code>, <code>Hit</code> and <code>snoise</code>. Put code that needs those in the relevant scene function or <a href="sdf-custom.html">custom definition</a> instead.</p>
 </section>
 
 <section>
-    <h2>Animation</h2>
-    <p>Each render is a single still image. For an animation, create a new renderer for each frame and pass the time as a constant:</p>
+    <h2>Shader constants</h2>
+    <p>Use <code>defines</code> on the renderer to supply constants such as the time for a <a href="sdf-api.html#frames">single frame</a>. Create a new renderer when the value changes.</p>
     <js>createRenderer(canvas, {scene, defines: {TIME: 1.25}});</js>
 </section>
 
 <section id="debug">
-    <h2>Debug views</h2>
-    <p>Debug views replace the image with other information about the scene. One sample is enough for most of them.</p>
-    <js>createRenderer(canvas, {scene, maxSamples: 1, debugView: 'normals'});</js>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><code>'normals'</code></td><td>The direction each surface faces. Useful for finding holes and uneven surfaces.</td></tr>
-            <tr><td><code>'matIDs'</code></td><td>Material IDs as colors.</td></tr>
-            <tr><td><code>'steps'</code></td><td>The number of steps. White is 400 or more. See <a href="speed.html">Performance</a>.</td></tr>
-            <tr><td><code>'facing'</code></td><td>The value of <code>facingTotal</code>.</td></tr>
-            <tr><td><code>'exhausted'</code></td><td>Rays that reached the step limit, in pink.</td></tr>
-            <tr><td><code>'tiles'</code></td><td>The edges of the tiles that the renderer draws one after another.</td></tr>
-        </tbody>
-    </table></div>
-</section>
-
-<section>
-    <h2>Compile errors</h2>
+    <h2>Troubleshooting</h2>
+    <p>For a shader that compiles but looks wrong, use <a href="settings.html#debug">debug views</a> to inspect material IDs, normals and step counts.</p>
     <p>GLSL errors appear in the browser’s console. Each error names the part of the scene and the line, such as <code>map:3</code>. Two common causes are an integer where GLSL requires a decimal number (<code>1</code> instead of <code>1.0</code>) and a missing semicolon on the previous line.</p>
 </section>

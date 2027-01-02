@@ -1,4 +1,4 @@
-// Settings and GLSL that had another name or place up to version 0.6, and what to use now.
+// Settings and GLSL that had another name or place in earlier versions, and what to use now.
 type OldNames = Record<string, string>;
 
 export const OLD_RENDERER: OldNames = {
@@ -9,7 +9,10 @@ export const OLD_RENDERER: OldNames = {
     printView: 'is gone. stereo renders all views at once',
     samplesPerDraw: 'is gone, because noiseThreshold saves more time. Leave it out',
 };
-export const OLD_SCENE: OldNames = {surfaceMaterial: 'is now getMaterial', nextCutFace: 'is now nextCellWall, and so is its GLSL function'};
+export const OLD_SCENE: OldNames = {
+    touchingGlass: 'was renamed and inverted: omit it for contact tracing or set disableContactTracing: true to opt out',
+    surfaceMaterial: 'is now getMaterial', nextCutFace: 'is now nextCellWall, and so is its GLSL function',
+};
 export const OLD_MARCHING: OldNames = {cutFaceReach: 'is now cellWallReach'};
 export const OLD_PRINT: OldNames = {width: 'is now printWidth', height: 'is now printHeight'};
 export const OLD_LIGHT: OldNames = {radiance: 'is now emission'};
@@ -56,6 +59,12 @@ export function rejectUnknownNames(settings: object | undefined, known: string[]
 }
 
 const OLD_GLSL: OldNames = {
+    placeInImage: 'placeInImage() is now imageUV()',
+    pow2: 'Use x * x instead of pow2(x)',
+    dot2: 'Use dot(v, v) instead of dot2(v)',
+    lenSQ: 'Use dot(v, v) instead of lenSQ(v)',
+    fOpUnionStairs: 'Supply the stepped union in your own shader library',
+    opUnionStairs: 'Supply the stepped union with your map',
     specularTint: 'specularTint is now specularColor',
     absorptionCoefficient: 'absorptionCoefficient is now absorption. transmissionColor sets the tint, which albedo used to do',
     newMaterial: 'newMaterial() takes no material ID',
@@ -67,8 +76,8 @@ const OLD_GLSL: OldNames = {
     MAX_DIST: 'MAX_DIST is now MAX_DISTANCE',
     roughnessX: 'A Material has no roughnessX. roughness and anisotropy set it',
     roughnessY: 'A Material has no roughnessY. roughness and anisotropy set it',
-    uRegionCorner: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
-    uFullSize: 'placeInImage() gives the place in the picture, without uRegionCorner and uFullSize',
+    uRegionCorner: 'imageUV() gives the place in the picture, without uRegionCorner and uFullSize',
+    uFullSize: 'imageUV() gives the place in the picture, without uRegionCorner and uFullSize',
 };
 
 /** What to use now for each old name that a compile log complains about. */

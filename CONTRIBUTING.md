@@ -12,6 +12,7 @@ Run `npm ci` first.
 | `npm run dev` | Opens the test suite in your browser, on your GPU. Add `?case=unit-sphere` for one test. |
 | `npm run test:browser` | Runs every test in headless Chromium with software WebGL, as CI does. |
 | `npm run build` | Builds `dist/`. |
+| `npm run test:sdf` | Checks the built SDF package and its cell lists on the CPU. Build first. |
 
 Commit `dist/` along with source changes, because installs from Git use it as it is. CI checks that it's
 current. `/tests/lifecycle.html` checks teardown, cancellation and recovery on one WebGL context.

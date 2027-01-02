@@ -12,14 +12,19 @@ for (const dial of document.querySelectorAll('.dial')) {
     const value = document.querySelector(`[data-for="${dial.id}"] b`);
     const show = () => {
         const frame = frames[input.value];
-        image.src = frame.src;
-        image.alt = frame.alt;
+        if (image) {
+            image.src = frame.src;
+            image.alt = frame.alt;
+        } else {
+            dial.querySelector('.render-plan span:last-child').textContent = frame.alt;
+        }
         output.textContent = frame.value;
         input.setAttribute('aria-valuetext', frame.value);
         if (value) value.textContent = frame.code;
     };
     input.addEventListener('input', show);
     show(); // Browsers keep a slider's place when a page reloads.
+    if (!image) continue;
     // Load the other frames once the slider is close, so moving it never flashes.
     new IntersectionObserver((entries, observer) => {
         if (!entries.some(entry => entry.isIntersecting)) return;

@@ -60,7 +60,7 @@ mat.absorption = 3.0;                                // a stronger green
         <p>Glass shows what touches it, such as the table it stands on, a drink inside it or an object set in it. Join the shapes with <code>opUnion</code>, which keeps track of where one ends and the next starts.</p>
         <p>Where two shapes overlap, the second one replaces the first. A drink can therefore reach a little into its glass, and an object can sit in a block without cutting a hole for it.</p>
         <p>Shapes with the same material ID count as one piece, with no boundary between them. Shapes joined with <code>opUnionSmooth</code> do too, so glass can melt into other glass, but not into something solid.</p>
-        <p>This is on by default and costs some render time. If nothing in a scene touches glass, <a href="speed.html#touching-glass">turn it off</a> with <code>touchingGlass: false</code>.</p>
+        <p>This is on by default and costs some render time. If nothing in a scene touches glass, <a href="speed.html#touching-glass">turn it off</a> with <code>disableContactTracing: true</code>.</p>
 </demo>
 
 <section>

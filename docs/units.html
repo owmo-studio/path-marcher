@@ -31,6 +31,12 @@
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
         <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
@@ -56,9 +62,10 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="units.html" aria-current="page">Units</a></li>
-            <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html" aria-current="page">Units</a></li>
         </ul>
         <p class="label">Adapters</p>
         <ul>
@@ -113,7 +120,8 @@
             <tr><td><a href="light.html#light-spread-demo"><code>spread</code></a></td><td>Degrees</td><td>The full width of a light beam.</td></tr>
             <tr><td><a href="stereo.html#quilt"><code>viewCone</code></a></td><td>Degrees</td><td>The angle from the first view of a quilt to the last.</td></tr>
             <tr><td><a href="lenticular.html#sheet"><code>viewingAngle</code></a></td><td>Degrees</td><td>How far a lenticular sheet can turn before the views repeat.</td></tr>
-            <tr><td><a href="glsl-helpers.html#turning">GLSL rotations</a></td><td>Radians</td><td>A quarter turn is <code>PI / 2.0</code>, or 90° in JavaScript settings.</td></tr>
+            <tr><td><a href="glsl-helpers.html#turning">GLSL rotations</a></td><td>Radians</td><td>A quarter turn is <code>PI / 2.0</code>.</td></tr>
+            <tr><td><a href="sdf-api.html#transforms">SDF Library rotations</a></td><td>Radians</td><td>A quarter turn about Y is <code>[0, Math.PI / 2, 0]</code>.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -139,14 +147,14 @@
         <thead><tr><th scope="col">Item</th><th scope="col">Unit or range</th><th scope="col">Description</th></tr></thead>
         <tbody>
             <tr><td><a href="regions.html#divide">Region position</a></td><td>Pixels</td><td>From the bottom left, <code>x</code> counts right and <code>y</code> counts up.</td></tr>
-            <tr><td><a href="regions.html#region-effects"><code>placeInImage()</code></a></td><td>0 to 1</td><td>Position in the full image, from bottom left to top right.</td></tr>
+            <tr><td><a href="regions.html#region-effects"><code>imageUV()</code></a></td><td>0 to 1</td><td>Position in the full image, from bottom left to top right.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="setups.html"><span class="label">Previous</span>Lighting setups</a>
-    <a class="next" href="settings.html"><span class="label">Next</span>Settings</a>
+    <a class="previous" href="settings.html"><span class="label">Previous</span>Settings</a>
+    <a class="next" href="engine.html"><span class="label">Next</span>@owmo/engine</a>
 </nav>
 
 <footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>

@@ -48,7 +48,8 @@ description: Coordinate axes, scene scale, camera units, angles, signed distance
             <tr><td><a href="light.html#light-spread-demo"><code>spread</code></a></td><td>Degrees</td><td>The full width of a light beam.</td></tr>
             <tr><td><a href="stereo.html#quilt"><code>viewCone</code></a></td><td>Degrees</td><td>The angle from the first view of a quilt to the last.</td></tr>
             <tr><td><a href="lenticular.html#sheet"><code>viewingAngle</code></a></td><td>Degrees</td><td>How far a lenticular sheet can turn before the views repeat.</td></tr>
-            <tr><td><a href="glsl-helpers.html#turning">GLSL rotations</a></td><td>Radians</td><td>A quarter turn is <code>PI / 2.0</code>, or 90° in JavaScript settings.</td></tr>
+            <tr><td><a href="glsl-helpers.html#turning">GLSL rotations</a></td><td>Radians</td><td>A quarter turn is <code>PI / 2.0</code>.</td></tr>
+            <tr><td><a href="sdf-api.html#transforms">SDF Library rotations</a></td><td>Radians</td><td>A quarter turn about Y is <code>[0, Math.PI / 2, 0]</code>.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -74,7 +75,7 @@ description: Coordinate axes, scene scale, camera units, angles, signed distance
         <thead><tr><th scope="col">Item</th><th scope="col">Unit or range</th><th scope="col">Description</th></tr></thead>
         <tbody>
             <tr><td><a href="regions.html#divide">Region position</a></td><td>Pixels</td><td>From the bottom left, <code>x</code> counts right and <code>y</code> counts up.</td></tr>
-            <tr><td><a href="regions.html#region-effects"><code>placeInImage()</code></a></td><td>0 to 1</td><td>Position in the full image, from bottom left to top right.</td></tr>
+            <tr><td><a href="regions.html#region-effects"><code>imageUV()</code></a></td><td>0 to 1</td><td>Position in the full image, from bottom left to top right.</td></tr>
         </tbody>
     </table></div>
 </section>

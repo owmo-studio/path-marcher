@@ -1,0 +1,128 @@
+<!--
+title: Definitions
+description: Bring your own GLSL into a composed scene. Make a reusable shape, operate on other shapes, warp coordinates and give the compiler optional bounds.
+-->
+<header>
+    <h1>Definitions</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Write the part that makes a shape yours in GLSL. Use JavaScript to place it, vary it and combine it with the rest of the scene.</p>
+    <hero name="sdf-strands">
+    <p class="jump"><a href="#sdf-stone-demo">One shape</a> <a href="#parameters">Parameters</a> <a href="#instances">Many copies</a> <a href="#operations">Operations</a> <a href="#transforms">Transforms</a> <a href="#bounds">Bounds</a></p>
+</header>
+
+<section>
+    <h2>What do you need to change?</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><a href="#sdf-stone-demo">Shape</a></td><td>Measure a distance at a point and give the surface a material ID.</td></tr>
+            <tr><td><a href="#operations">Operation</a></td><td>Use the distances and IDs of other shapes at that point.</td></tr>
+            <tr><td><a href="#transforms">Transform</a></td><td>Change the point <em>before</em> measuring the shape there.</td></tr>
+        </tbody>
+    </table></div>
+    <p>All three return geometry you can use anywhere a <a href="sdf-composition.html">built-in shape</a> would work. These examples use the same <a href="sdf-composition.html#finishes">material IDs</a> as Composition. Import the library as <code>sdf</code>.</p>
+    <js>import * as sdf from '@owmo/path-marcher/sdf';</js>
+</section>
+
+<demo name="sdf-stone" title="One custom shape">
+        <p>Start with a sphere of radius 1. Drill straight through it along Y by removing the part where <code>length(p.xz)</code> is less than 0.3.</p>
+        <p>With <code>sdf.shape.custom</code>, the name must match the GLSL function. It receives a point in the shape’s local coordinates and returns an <code>SDF</code>: distance and material ID.</p>
+        <p>That’s the entire definition. You can already call <code>sdf.translate(stone, [2, 0, 0])</code> or use <code>stone</code> as a cutter.</p>
+</demo>
+
+<section id="parameters">
+    <h2>Make the shape reusable</h2>
+    <p>Suppose every bead needs its own radius, hole and finish. Instead of building shader strings in a loop, describe the parameters once. <code>sdf.define</code> returns a JavaScript function you can call for each bead.</p>
+    <helper name="sdf-bead">
+    <p>The compiler turns <code>params</code> into a GLSL struct named <code>BeadParams</code>. You don’t write that struct. The three values arrive as <code>a.radius</code>, <code>a.hole</code> and <code>a.matID</code>.</p>
+    <p>The last line, <code>bounds</code>, is optional. Here <code>max</code> can only increase the sphere’s distance, so its radius still gives a safe outer bound. <a href="#bounds">How do you know what to supply?</a></p>
+</section>
+
+<demo name="sdf-hole" title="Change a parameter">
+        <p>Keep the outer radius at 1 and change only the hole. The value is a radius, so a hole of 0.4 is 0.8 units across.</p>
+        <p>The library handles <code>position</code> and <code>rotation</code> for you. The other parameters, including the material ID in this example, are yours to define.</p>
+</demo>
+
+<section id="instances">
+    <h2>Make 240 different beads</h2>
+    <p>Here’s the arrangement at the top of the page. A cosine varies the radius across twelve rows. Every sixth diagonal is brass. Drilling removes the lowest point of the sphere, so use the height of the bottom rim to rest each bead on the floor.</p>
+    <scene-code name="sdf-strands">
+    <p>Each call to <code>bead</code> describes a new instance. The GLSL function appears once in the compiled scene. There’s no need to manage an array of shader parameters or assign the instances to a group.</p>
+</section>
+
+<section id="operations">
+    <h2>Use another shape’s distance</h2>
+    <p>A thin shell is the region close to a surface, on either side of it. Take the absolute distance and subtract half the desired thickness. Keep the original material ID.</p>
+    <helper name="sdf-shell">
+    <p>On the JavaScript side, pass geometry as <code>shape</code>. In GLSL, <code>a.shape</code> is the result of evaluating it at <code>p</code>, not a function. You can give an operation any number of named <code>'SDF'</code> parameters, one for each input.</p>
+</section>
+
+<demo name="sdf-section" title="Look inside">
+        <p>Wrap a sphere in the shell, then cut it in half with a plane. Increasing the thickness moves both surfaces: the outside grows and the inside shrinks.</p>
+        <p>For a sphere, the wall is exactly as thick as the value you supply. For a field that only estimates distance, the thickness can vary.</p>
+</demo>
+
+<section id="transforms">
+    <h2>Change the point first</h2>
+    <p>To twist a column, you need to know its distance at a different point. A transform rotates the point in XZ by an angle that changes with height. The compiler then evaluates the column at the new point.</p>
+    <helper name="sdf-twist">
+    <p>The first three components of the returned <code>vec4</code> give the new point. The fourth multiplies the distance. A twist stretches space, so taking the original distance as a step could jump right through the column.</p>
+    <p>For this twist, the extra stretch grows with the twist rate and distance from the Y axis. That’s why the step is divided by <code>1 + abs(amount) * r</code>. A known outer radius limits how far from the axis the shape can reach. If none is known, the calculation still works without that shortcut.</p>
+    <p><strong>The correction depends on the transform.</strong> Don’t copy this multiplier into an unrelated bend. It must be positive and small enough that the step won’t pass a surface.</p>
+</section>
+
+<demo name="sdf-warp" title="Twist an entire object">
+        <p><code>amount</code> is the twist in radians per unit of height. At zero the column is straight. Positive and negative values twist in opposite directions.</p>
+        <p>The first argument could just as easily be an entire sculpture. The transform gets the bounds of that input automatically when the compiler knows them.</p>
+</demo>
+
+<section id="bounds">
+    <h2>When to supply bounds</h2>
+    <p>Leave them out if you’re unsure. Built-in shapes supply their own bounds where possible. For a custom field, the compiler can’t work out a safe radius by reading arbitrary GLSL.</p>
+    <p>Imagine two spheres centered on the shape’s local origin. The <strong>outer radius</strong> gives a lower limit on the distance. An optional <strong>inner radius</strong> gives an upper limit. Together they can prove that a distant shape can’t beat a nearby one, without evaluating either shape in full.</p>
+    <div class="pair">
+        <figure class="drawing">
+            <svg viewBox="0 0 360 260" role="img" aria-label="A vertical section through a bead. The outer circle touches the widest points. A hole runs through the origin, so there is no inner circle.">
+                <path class="solid" d="M150 34.606 A100 100 0 0 0 150 225.394 Z M210 34.606 A100 100 0 0 1 210 225.394 Z"/>
+                <circle cx="180" cy="130" r="100" fill="none" stroke="#e07904" stroke-width="2" stroke-dasharray="6 4"/>
+                <path d="M180 130h100" stroke="#e07904" stroke-width="2"/>
+                <circle cx="180" cy="130" r="3.5" fill="#262626"/>
+            </svg>
+            <figcaption>Drilled bead. The outer radius (orange) is unchanged. The center is in the hole, so omit <code>innerRadius</code>.</figcaption>
+        </figure>
+        <figure class="drawing">
+            <svg viewBox="0 0 360 260" role="img" aria-label="A solid stone with an irregular surface lies between a larger orange circle and a smaller green circle. Both circles share the stone’s origin.">
+                <path class="solid" d="M180 30 Q199 32 223 55 T266 98 Q255 114 273 133 Q268 158 244 179 Q229 214 196 211 Q175 242 145 216 Q124 197 105 189 Q82 172 97 147 Q73 125 102 100 Q98 70 136 58 Q155 52 180 30Z"/>
+                <circle cx="180" cy="130" r="100" fill="none" stroke="#e07904" stroke-width="2" stroke-dasharray="6 4"/>
+                <circle cx="180" cy="130" r="75" fill="none" stroke="#102211" stroke-width="2" stroke-dasharray="6 4"/>
+                <path d="M180 130V30" stroke="#e07904" stroke-width="2"/>
+                <path d="M180 130h75" stroke="#102211" stroke-width="2"/>
+                <circle cx="180" cy="130" r="3.5" fill="#262626"/>
+            </svg>
+            <figcaption>Solid stone. The inner radius (green) must allow for the deepest dent, not just the average surface.</figcaption>
+        </figure>
+    </div>
+    <h3>Check the distance, not just the silhouette</h3>
+    <p>The limits have to hold at <em>every</em> local point, including inside the shape and far away. For an outer radius R, the distance must never be less than <code>length(p) - R</code>. For an inner radius r, it must never be greater than <code>length(p) - r</code>.</p>
+    <p>For example, if the returned field is <code>length(p) - 1.0 + dent</code> and <code>dent</code> is always between −0.12 and 0.12, these bounds work:</p>
+    <js>const bounds = {outerRadius: 1.12, innerRadius: 0.88};</js>
+    <p>By contrast, multiplying a sphere’s distance by 0.5 leaves its surface unchanged but halves the distance even far away. No finite outer radius can give the required lower limit there.</p>
+    <p><strong>Wrong bounds can silently change the image.</strong> A radius that’s too small on the outside or too large on the inside can hide a surface. If only the outer bound is certain, supply just that. Even <code>innerRadius: 0</code> would be wrong for the bead: its distance at the center is positive, not zero or less.</p>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>Keep a custom field independent of how often it runs. An optimized union may skip a call or repeat it. A function that changes a global variable used by another shape can give a different result. If you need those side effects, <a href="sdf-api.html#optimization">disable map optimization around the affected group</a>.</p>
+    <p>Bounds make some groups eligible for optimization. They don’t guarantee a speedup. Measure the full render before adding more work to a distance function.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>Unknown parameter type in GLSL</strong></td><td>Check the spelling and case. For <code>name: 'myShape'</code>, the generated type is <code>MyShapeParams</code>. Don’t declare it yourself.</td></tr>
+            <tr><td><strong>Two definitions conflict</strong></td><td>Give different functions different names. Reuse the function returned by <code>sdf.define</code> for variations of the same shape.</td></tr>
+            <tr><td><strong>Surfaces disappear</strong></td><td>Remove custom bounds and check the result. For an open repeat, give it a finite range while testing.</td></tr>
+            <tr><td><strong>A warped shape has holes</strong></td><td>Check the distance multiplier before changing the renderer’s <a href="speed.html">step size</a>. The correction belongs to the transform.</td></tr>
+        </tbody>
+    </table></div>
+    <p>See the <a href="sdf-api.html#define">definition signatures</a> and the <a href="glsl-helpers.html">GLSL reference</a> for the available functions.</p>
+</section>

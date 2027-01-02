@@ -7,8 +7,8 @@ Copyright (C) 2011 by Ashima Arts (Simplex noise)
 
 Copyright (C) 2011-2016 by Stefan Gustavson (Classic noise and others)
 
-The domain repetition and stair union helpers in `src/glsl/render/sdf.glsl`, and
-`vmax` and `vmin` in `src/glsl/render/utils.glsl`, derive from
+The domain repetition helpers in `src/sdf/transforms.glsl`, and
+`vmax` and `vmin` in `src/glsl/library/math.glsl`, derive from
 [hg_sdf](https://mercury.sexy/hg_sdf/), used under its MIT option.
 
 Copyright (c) 2011-2021 Mercury Demogroup
@@ -35,8 +35,8 @@ SOFTWARE.
 
 ## Distance functions
 
-`sdSphere`, `sdBox`, `sdCappedCylinder`, `sdPlane` and `udQuad` in
-`src/glsl/render/sdf.glsl` follow the
+`sdSphere`, `sdTorus`, `sdBox`, `sdCappedCylinder`, `sdPlane` and `udQuad` in
+`src/sdf/shapes.glsl` follow the
 [distance functions](https://iquilezles.org/articles/distfunctions/) published by
 Inigo Quilez. `opUnionSmooth` and `opIntersectionSmooth` use his polynomial
 [smooth minimum](https://iquilezles.org/articles/smin/).

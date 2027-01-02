@@ -4,6 +4,32 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Fixed** panorama directions on the sideways axis. On affected GPUs, rays with `z == 0`
+  could sample the opposite side of the photo. No scene changes are needed.
+
+- **Breaking:** omit `scene.touchingGlass: true` (contact tracing stays on by default). Replace
+  `touchingGlass: false` with `disableContactTracing: true`. Without tracing, transmission across
+  touching or overlapping surfaces can lose material transitions. This setting does not control map optimisation.
+
+- **Breaking:** use `imageUV()` in place of `placeInImage()`. Coordinates still cover the full picture
+  from the lower left. Replace `pow2(x)` with `x * x`, and `dot2(v)` or `lenSQ(v)` with `dot(v, v)`.
+  Supply `fOpUnionStairs` and `opUnionStairs` in artwork that needs a stepped union; the former
+  [definitions and credits](https://github.com/owmo-studio/genart-orthomaps/issues/16) belong with the artwork.
+
+- **Added** automatic map optimisation for large bounded unions and smooth union chains. Use
+  `optimizeMap: false` to compare with exhaustive evaluation, `sdf.enableMapOptimization` or
+  `sdf.disableMapOptimization` for local overrides, and `onOptimizationReport` for decisions.
+  Large runs use a nearest-filtered 2D `rgba32f` texture in both modes to preserve single precision.
+  Hard unions can skip an entire indexed group of built-in shapes when its enclosing box
+  cannot beat the current surface. Packed smooth unions copy the winning distance and
+  material exactly outside the blend, avoiding small rounding differences when pruning.
+
+- **Added** optional scene composition: import `* as sdf` from `@owmo/path-marcher/sdf` and pass
+  `sdf.compile({geometry, getMaterial, ...})` as the scene. Shapes, custom fields, Boolean operations,
+  material overrides, transforms, mirrors and repetitions compile to a normal map. Handwritten maps
+  need no builder. The SDF library adds `sdTorus`, `opSubtract`, `opSubtractSmooth` and `SDFBounds`;
+  rename local definitions with the same signatures.
+
 - **Added** `exposure` in stops. `1` doubles the light before `displayTransform`, `-1` halves it, and the default of `0`
   keeps the same picture. The noise check includes exposure. Debug views and the light in render passes stay unscaled.
   Use `renderer.present(beauty, {exposure: 1})` to try another exposure without rendering again.

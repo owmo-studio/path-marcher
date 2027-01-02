@@ -23,6 +23,10 @@
             "types": "./dist/path-marcher.d.ts",
             "import": "./dist/path-marcher.js"
         },
+        "./sdf": {
+            "types": "./dist/sdf.d.ts",
+            "import": "./dist/sdf.js"
+        },
         "./attach-to-engine": {
             "types": "./dist/attach-to-engine.d.ts",
             "import": "./dist/attach-to-engine.js"
@@ -41,6 +45,7 @@
         "dev": "vite --open /tests/materials.html",
         "docs:build": "node scripts/build-docs.mjs",
         "docs:render": "node scripts/render-docs.mjs",
+        "test:sdf": "node --test src/sdf/*.test.mjs",
         "test:browser": "node scripts/browser-tests.mjs"
     },
     "devDependencies": {

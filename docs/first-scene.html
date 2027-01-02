@@ -31,6 +31,12 @@
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
         <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
@@ -56,9 +62,10 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="units.html">Units</a></li>
-            <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
         <p class="label">Adapters</p>
         <ul>
@@ -188,7 +195,7 @@ const lights = [
     <p>The images on the other pages use an ACES display curve, which has more contrast than the default. The code is on the <a href="tonemapping.html">Tonemapping</a> page.</p>
 </section>
 
-<section>
+<section id="complete">
     <h2>Complete code</h2>
     <p>This is <code>main.js</code> with all of the steps above.</p>
     <div class="code"><pre>import {createRenderer} from '@owmo/path-marcher';
