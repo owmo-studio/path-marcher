@@ -1,5 +1,7 @@
 # Path Marcher
 
+Development workflow: Software — Standard
+
 The core takes a dedicated WebGL 2 context and plain scene, camera, and render settings. Keep host adapters in separate entry points. Each host owns its scene generation, input handling, and display settings.
 
 ## Rendering invariants
