@@ -295,7 +295,8 @@ const comparison = sdf.compile({
 <section>
     <h2>Performance</h2>
     <p>The compiler looks for long sequences of compatible, bounded shapes in hard unions or ordered smooth unions with the default material rule. Several kinds of shape can share a list. A cut, an individually rotated shape or an unknown bound can break a sequence without affecting the rest of the scene.</p>
-    <p>The grid preserves order and falls back to the full list outside its cells. Inside glass, when tracing material contacts, the full order matters even for shapes that can’t win the nearest-distance test. Those queries bypass the grid. The compiler doesn’t need to interpret your <code>getMaterial</code>.</p>
+    <p>In a hard union, the compiler can skip an entire indexed group of built-in shapes when its enclosing box is farther away than a surface already checked. Otherwise the grid preserves order and falls back to the full list outside its cells.</p>
+    <p>Inside glass, when tracing material contacts, the full order matters even for shapes that can’t win the nearest-distance test. Those queries bypass the grid. The group shortcut is also omitted from shaders that track contacts. The compiler doesn’t need to interpret your <code>getMaterial</code>.</p>
     <p>A direct evaluation can be the best choice, especially for small groups, dense overlaps and regular arrays. Compare <a href="speed.html#map">whole-image times</a> before changing the artwork.</p>
 </section>
 

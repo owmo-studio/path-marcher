@@ -47,6 +47,7 @@ await renderer.render();
 <section id="optimization">
     <h2>What can the compiler skip?</h2>
     <p>At each <a href="how-it-works.html#march">marching step</a>, the union of these spheres needs the smallest signed distance. With 250 spheres, checking every one at every step can take most of the render time.</p>
+    <p>Imagine the knot sitting on a floor. The compiler can fit a box around all the spheres. If the floor is already closer than the box, it can skip the entire knot. You don’t need to supply the box.</p>
     <p>For large groups of shapes, the compiler can divide space into cells. Each cell gets a list of shapes that could be nearest anywhere in it. It’s fine for a sphere to cross a cell boundary. It can be on more than one list.</p>
     <p>Move the point in this 2D example. Orange circles are tested, and the dark outline marks the nearest one. Turn off the grid and compare the result.</p>
     <figure class="drawing" id="candidates">

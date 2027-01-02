@@ -3,7 +3,7 @@ import type {Bounds} from '../ts/bounds.js';
 import type {SceneTextures} from '../ts/textures.js';
 import type {OptimizationRow} from './compile.js';
 import {isGeometry, node, type Definition, type Leaf, type SDF} from './geometry.js';
-import {field} from './glsl.js';
+import {field, literal} from './glsl.js';
 import {makeGrid, type Row} from './grid.js';
 
 // Small expressions are cheaper as ordinary GLSL. Larger runs share a
@@ -19,23 +19,43 @@ function candidate(geometry: SDF) {
     if (n.kind === 'leaf' && n.radii && !n.rotation.some(Boolean) && !n.values.some(isGeometry)) return n;
 }
 
+// Unlike the grid (which can truncate outliers), this box must contain
+// every outer sphere. Its signed distance is a lower bound on the whole
+// hard union. Never elide a call to user code with possible side effects.
+function enclosingBox(rows: Row[]) {
+    const min = [Infinity, Infinity, Infinity], max = min.map(() => -Infinity);
+    for (const {leaf} of rows) {
+        if (leaf.definition) return;
+        const r = leaf.radii!.outerRadius;
+        for (let i = 0; i < 3; ++i) {
+            min[i] = Math.min(min[i], leaf.position[i] - r);
+            max[i] = Math.max(max[i], leaf.position[i] + r);
+        }
+    }
+    // Pad for rounding the center and extents to shader floats.
+    const center = min.map((v,i) => (v + max[i])/2);
+    const half = min.map((v,i) => (max[i] - v)/2 + 1e-5 * Math.max(1, Math.abs(v), Math.abs(max[i])));
+    if (![...center, ...half].every(x => Number.isFinite(Math.fround(x)))) return;
+    return 'sdBox(p - ' + literal(center) + ', ' + literal(half) + ')';
+}
+
 export function plans(textures: SceneTextures | undefined, register: (definition: Definition) => void, report: OptimizationRow[], scene?: Bounds) {
     let texture = 'pmRecords';
     for (let i = 1; textures && texture in textures; i++) texture = 'pmRecords' + i;
     const data: number[] = [];
-    const pending: {header: number; stride: number; rows: Row[]; smooth: boolean; decision: OptimizationRow}[] = [];
+    const pending: {header: number; stride: number; rows: Row[]; smooth: boolean; guarded: boolean; decision: OptimizationRow}[] = [];
     let serial = 0;
     const count = () => data.length / 4;
     const fetch = 'vec4 pmRead(int i) { return texelFetch(' + texture + ', ivec2(i % 1024, i / 1024), 0); }';
 
-    function batch(rows: Row[], active: boolean, prior: boolean, smooth: boolean) {
+    function batch(rows: Row[], active: boolean, prior: boolean, smooth: boolean, nested = false) {
         const name = 'pmRun' + serial;
         const regular = !smooth && lattice(rows, name, prior);
         if (regular) {
             register({name, source: regular, fields: []});
             report.push({geometry: 'union #' + ++serial + ': ' + rows[0].leaf.name,
                 instances: rows.length, method: 'Direct', reason: 'Regular array; no data texture needed'});
-            return name;
+            return {name, takesPrevious: prior};
         }
         const types = new Map<string, Leaf>();
         for (const {leaf} of rows) {
@@ -62,7 +82,9 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         const decision = {geometry: (smooth ? 'smooth union' : 'union') + ' #' + serial + ': ' + variants.map(v => v.name).join(', '),
             instances: rows.length, method: 'Direct', reason: active ? 'Insufficient separation or index budget' : 'Disabled'};
         report.push(decision);
-        if (active) pending.push({header, stride, rows, smooth, decision});
+        const box = !smooth && (prior || nested) ? enclosingBox(rows) : undefined;
+        const takesPrevious = prior || !!box;
+        if (active) pending.push({header, stride, rows, smooth, guarded: !!box, decision});
 
         function evaluate(v: Leaf) {
             let j = 0;
@@ -79,8 +101,16 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         // A skipped operand can be a glass boundary even when it cannot
         // win a minimum. Keep the original sequence on all interior reads.
         const retry = !smooth && rows.some(r => r.leaf.radii!.innerRadius === undefined);
-        const source = `SDF ${name}(vec3 p${prior ? ', SDF previous' : ''}) {
-    vec4 dims = pmRead(${header});
+        // Zero grid dimensions also turn off the box test: both modes use
+        // the same shader. Keep ties, near ties and all contact numbering.
+        // A nested group compares against the prefix but does not fold it
+        // into the group: the caller still performs the original union.
+        const source = `SDF ${name}(vec3 p${takesPrevious ? ', SDF previous' : ''}) {
+    vec4 dims = pmRead(${header});${box ? `
+#ifndef KEEPS_PIECES
+    float lower = ${box};
+    if (dims.x > 0.0 && lower > previous.dist + 0.001 + 1e-5 * abs(lower)) return previous;
+#endif` : ''}
     vec4 low = pmRead(${header+1});
     vec3 cell = floor((p - low.xyz) * pmRead(${header+2}).xyz);
     bool useGrid = all(greaterThanEqual(cell, vec3(0))) && all(lessThan(cell, dims.xyz));
@@ -109,10 +139,10 @@ export function plans(textures: SceneTextures | undefined, register: (definition
     return a;
 }`;
         register({name, source, fields: []});
-        return name;
+        return {name, takesPrevious};
     }
 
-    function union(items: SDF[], start: number, active: boolean) {
+    function union(items: SDF[], start: number, active: boolean, nested: boolean) {
         if (items.length - start < minimumRun) return;
         const rows: Row[] = [];
         const types = new Set<string>();
@@ -122,8 +152,8 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             rows.push({leaf, width: 0});
         }
         if (rows.length < minimumRun) return;
-        const name = batch(rows, active, start > 0, false);
-        if (name) return {name, length: rows.length};
+        const run = batch(rows, active, start > 0, false, nested && rows.length === items.length);
+        if (run) return {...run, length: rows.length};
     }
 
     const noPrefix = new WeakSet<SDF>();
@@ -150,7 +180,7 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             return;
         }
         rows.push({leaf:first, width:0});
-        return batch(rows.reverse(), active, false, true);
+        return batch(rows.reverse(), active, false, true)?.name;
     }
 
     function finish(): SceneTextures | undefined {
@@ -160,7 +190,7 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         // and change shader arithmetic when optimisation is toggled.
         let size = count();
         const indexes = [];
-        for (const {header, stride, rows, smooth, decision} of pending) {
+        for (const {header, stride, rows, smooth, guarded, decision} of pending) {
             const grid = makeGrid(rows, smooth, scene);
             if (!grid) continue;
             const space = grid.cells.length/4 + grid.indices.length*stride;
@@ -171,7 +201,8 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             size += space;
             indexes.push({header, stride, grid});
             decision.method = 'Spatial grid';
-            decision.reason = 'Ordered candidates; exhaustive outside the grid';
+            decision.reason = guarded ? 'Ordered candidates; enclosing box can reject the whole group'
+                : 'Ordered candidates; exhaustive outside the grid';
         }
         // Contiguous candidates avoid a dependent texture fetch per shape.
         const height = Math.ceil(size/textureWidth);

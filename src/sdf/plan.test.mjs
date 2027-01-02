@@ -7,6 +7,35 @@ const balls = Array.from({length: 120}, (_,i) => sdf.shape.sphere({
 }));
 const pile = sdf.union(...balls);
 
+test('a hard union compares its winner to a whole run, without flattening nested groups', () => {
+    const floor = sdf.shape.plane();
+    const guard = /#ifndef KEEPS_PIECES\s+float lower = sdBox\([^]*?dims.x > 0\.0 && lower > previous\.dist[^]*?return previous;\s+#endif/;
+    for (const geometry of [sdf.union(floor, pile), sdf.union(floor, ...balls), sdf.union(floor, pile, {material:'a'})]) {
+        const full = sdf.compile({geometry, optimizeMap:false});
+        const auto = sdf.compile({geometry});
+        assert.equal(full.map, auto.map);
+        assert.match(auto.map, guard);
+        assert.ok(auto.textures.pmRecords.data[0] > 0);
+        assert.equal(full.textures.pmRecords.data[0], 0);
+    }
+    const local = child => sdf.union(floor, child);
+    const enabled = sdf.compile({geometry:local(sdf.enableMapOptimization(pile)), optimizeMap:false});
+    const disabled = sdf.compile({geometry:local(sdf.disableMapOptimization(pile))});
+    assert.equal(enabled.map, disabled.map);
+    assert.match(enabled.map, /pmRun0\(p, pmValue0\)[^]*opUnion\(pmValue0, pmValue1\)/);
+    assert.ok(enabled.textures.pmRecords.data[0] > 0);
+    assert.equal(disabled.textures.pmRecords.data[0], 0);
+
+    const custom = sdf.shape.custom({name:'track', bounds:{outerRadius:1},
+        glsl:'SDF track(vec3 p) {return SDF(length(p)-1.0,vec3(0));}'});
+    for (const geometry of [
+        pile, sdf.subtract(floor, pile), sdf.intersect(floor, pile), sdf.smoothUnion(floor, pile, 0.5),
+        sdf.union(floor, pile, {material:'b'}), local(sdf.withMaterial(pile, [9,0,0])),
+        local(sdf.scale(pile, 2)), local(sdf.union(...balls, custom)), local(sdf.union(...balls, floor)),
+        local(sdf.subtract(pile, floor))
+    ]) assert.doesNotMatch(sdf.compile({geometry}).map, guard);
+});
+
 test('only compatible runs get an index; nearby unbounded artwork is still evaluated', () => {
     const terrain = sdf.shape.custom({name:'terrain', glsl:'SDF terrain(vec3 p) {return SDF(p.y,vec3(0));}'});
     const geometry = sdf.union(...balls, terrain, ...balls.slice().reverse());

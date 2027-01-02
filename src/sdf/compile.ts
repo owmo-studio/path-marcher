@@ -48,7 +48,7 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
         // Iterative left fold: an artwork may add thousands of strokes to
         // a sculpture. Never flatten right operands; their grouping affects
         // blends, cutter materials and the order of contacts inside glass.
-        function fold(geo: SDF, p: string, active: boolean) {
+        function fold(geo: SDF, p: string, active: boolean, previous: string) {
             const pending: (SDF[] | Extract<Node, {kind:'binary'}>)[] = [];
             let a = '';
             for (;;) {
@@ -83,18 +83,22 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
             for (const n of pending.reverse()) {
                 if (Array.isArray(n)) {
                     for (let i = a ? 1 : 0; i < n.length;) {
-                        const run = planner.union(n, i, active);
+                        // Only a complete right operand can stand in for a
+                        // losing group. A partial result might be cut or blended.
+                        const nested = !!previous && pending.length === 1 && i === 0;
+                        const run = planner.union(n, i, active, nested);
                         if (run) {
-                            a = save(run.name + '(' + p + (a ? ', ' + a : '') + ')');
+                            a = save(run.name + '(' + p + (run.takesPrevious ? ', ' + (a || previous) : '') + ')');
                             i += run.length;
                         } else {
-                            const b = emit(n[i++], p, active);
+                            const b = emit(n[i++], p, active, a);
                             if (a) lines.push(a + ' = opUnion(' + a + ', ' + b + ');');
                             else a = b;
                         }
                     }
                 } else {
-                    const b = emit(n.b, p, active);
+                    const compare = n.op === 'union' && !n.width && n.material !== 'b';
+                    const b = emit(n.b, p, active, compare ? a : '');
                     const op = operators[n.op] + (n.width ? 'Smooth' : '');
                     const v = save(op + '(' + a + ', ' + b + (n.width ? ', ' + number(n.width) : '') + ')');
                     if (n.material !== 'surface') {
@@ -106,12 +110,15 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
             }
             return a;
         }
-        function emit(geo: SDF, p: string, active: boolean): string {
+        function emit(geo: SDF, p: string, active: boolean, previous = ''): string {
             // Walk into local space first. Apply any distance corrections
             // and material overrides in reverse order on the way back out.
             const after: string[] = [];
             let n = node(geo);
             while ('child' in n && n.kind !== 'mirror' && n.kind !== 'repeat') {
+                // A transform changes the comparison space, and a material
+                // override must never be applied to the previous winner.
+                if (n.kind !== 'optimization') previous = '';
                 switch (n.kind) {
                     case 'optimization': active = n.enabled; break;
                     case 'material': after.push('.matID = ' + literal(n.id)); break;
@@ -145,7 +152,7 @@ export function compile({geometry, optimizeMap = true, onOptimizationReport, ...
                     value = save(field(n, q, args(n.values, q, active)));
                     break;
                 }
-                case 'union': case 'binary': value = fold(geo, p, active); break;
+                case 'union': case 'binary': value = fold(geo, p, active, previous); break;
                 case 'mirror': case 'repeat': {
                     const child = 'pmChild' + seq++, pattern = 'pmPattern' + seq++;
                     fn(n.child, child, active);

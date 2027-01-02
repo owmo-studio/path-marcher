@@ -6,19 +6,21 @@ const glass = 'Material getMaterial(Hit hit) { Material m = newMaterial(); m.tra
 
 // Probe the compiled field directly. Display pixels cannot detect a missing
 // operand deep inside glass or the wrong material on a coplanar tie.
-function probe(gl: WebGL2RenderingContext, geometry: sdf.SDF, point: string, {optimizeMap, inside = false}: {
-    optimizeMap?: boolean; inside?: boolean;
+function probe(gl: WebGL2RenderingContext, geometry: sdf.SDF, point: string, {optimizeMap, inside = false, opaque = false, countReads = false}: {
+    optimizeMap?: boolean; inside?: boolean; opaque?: boolean; countReads?: boolean;
 } = {}) {
-    const scene = sdf.compile({geometry, optimizeMap, getMaterial: glass, onOptimizationReport(rows) {
+    const scene = sdf.compile({geometry, optimizeMap, getMaterial: opaque ? undefined : glass, onOptimizationReport(rows) {
         if (optimizeMap !== undefined && (rows.length !== 1 || (rows[0].method === 'Spatial grid') !== optimizeMap))
             throw Error(`Unexpected plan for optimizeMap=${optimizeMap}: ${JSON.stringify(rows)}`);
     }});
+    if (countReads) scene.map = 'int reads = 0;\n' + scene.map.replace('pmRead(int i) {', 'pmRead(int i) { ++reads;');
     const {vert, pass} = makeShaders(scene);
     const shader = pass.draw.replace('void main()', 'void originalMain()') + `
     void main() {
         vec3 p = ${point};
         SDF s = ${inside ? 'pieceAt(p, true)' : 'map(p)'};
         out_rgba = vec4(${inside ? 's.matID.xy, float(s.piece)' : 's.matID'}, s.dist);
+        ${countReads ? 'out_rgba.z = float(reads);' : ''}
     }`;
     return readMaterialSamples(gl, vert.quad, shader, 1, scene.textures);
 }
@@ -29,6 +31,30 @@ export function testSdfComposition(gl: WebGL2RenderingContext) {
         if (expected.some((v,i) => !(Math.abs(values[i]-v) < 0.00001)))
             throw Error(`At ${point}, expected ${expected}, got ${values.slice(0,4)}`);
     }
+    // A floor outside the grid wins without visiting any sphere. At an
+    // exact tie, the sphere on the right still owns the material.
+    const floor = sdf.shape.plane({matID:[1,0,0]});
+    const balls = Array.from({length:64}, (_,i) => sdf.shape.sphere({
+        position:[i%8, 0.5 + Math.floor(i/8), 0], radius:0.25, matID:[2,i,0]
+    }));
+    const points = 'vec3(gl_FragCoord.x - 0.5, gl_FragCoord.y * 0.25, 0)';
+    for (const geometry of [sdf.union(floor, sdf.union(...balls)), sdf.union(floor, ...balls)]) {
+        const far = 'vec3(100.0, 0.0, 0.0)';
+        const reads = (optimizeMap: boolean) => probe(gl, geometry, far, {opaque:true, countReads:true, optimizeMap})[2];
+        if (reads(true) !== 1 || reads(false) < balls.length) throw Error('Expected only the grid header for a distant group');
+        for (const mode of [{opaque:true}, {inside:true}]) {
+            const full = probe(gl, geometry, points, {...mode, optimizeMap:false});
+            const auto = probe(gl, geometry, points, {...mode, optimizeMap:true});
+            if (auto[0] !== 2 || auto[3] !== 0.125 || !auto.some((v,i) => i%4 === 0 && v === 1))
+                throw Error('Expected a sphere on the tie and floor beyond the group');
+            if (full.some((v,i) => v !== auto[i])) throw Error('A group check changed distance, material or contact');
+        }
+    }
+    // The grid may crop the reach of an outlier. The enclosing box must not.
+    const large = sdf.shape.sphere({position:[0,0,0], radius:6, matID:[3,0,0]});
+    const outlier = sdf.union(floor, sdf.union(...balls, large));
+    const hit = probe(gl, outlier, 'vec3(0,0,5)', {opaque:true, optimizeMap:true});
+    if (hit[0] !== 3 || hit[3] !== -1) throw Error('Missed a sphere extending beyond the grid');
     const bar = sdf.shape.box({halfSize: [1,0.25,0.5], position: [2,0,0], rotation: [0,0,Math.PI/2], matID: [3,2,1]});
     expect(sdf.scale(bar, 2, {pivot:[2,0,0]}), 'vec3(2, 1, 0)', [3,2,1,-0.5]);
 

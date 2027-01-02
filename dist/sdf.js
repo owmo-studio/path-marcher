@@ -1,41 +1,41 @@
-const rt = /* @__PURE__ */ new WeakMap(), lt = (t) => rt.has(t);
-function A(t) {
-  const n = rt.get(t);
+const ot = /* @__PURE__ */ new WeakMap(), lt = (t) => ot.has(t);
+function C(t) {
+  const n = ot.get(t);
   if (!n) throw Error("Expected SDF geometry");
   return n;
 }
-function N(t) {
-  "child" in t && A(t.child);
+function B(t) {
+  "child" in t && C(t.child);
   const n = Object.freeze({});
-  return rt.set(n, t), n;
+  return ot.set(n, t), n;
 }
-const Z = [0, 0, 0];
-function z(t, n, e = !1) {
+const Y = [0, 0, 0];
+function P(t, n, e = !1) {
   if (!Number.isFinite(t) || !Number.isFinite(Math.fround(t)) || e && Math.fround(t) <= 0)
     throw Error(n + ": expected a finite " + (e ? "positive " : "") + "float");
   return Math.fround(t);
 }
-function ot(t, n, e) {
+function at(t, n, e) {
   if (!Array.isArray(t) || t.length !== e) throw Error(n + ": expected vec" + e);
-  return Array.from(t, (i) => z(i, n));
+  return Array.from(t, (i) => P(i, n));
 }
-const G = (t, n) => ot(t, n, 3);
-function L(t, { position: n = Z, rotation: e = Z }, i, o, a) {
-  return N({
+const N = (t, n) => at(t, n, 3);
+function T(t, { position: n = Y, rotation: e = Y }, i, s, r) {
+  return B({
     kind: "leaf",
     name: t,
     values: i,
-    radii: o,
-    definition: a,
-    position: G(n, "position"),
-    rotation: G(e, "rotation")
+    radii: s,
+    definition: r,
+    position: N(n, "position"),
+    rotation: N(e, "rotation")
   });
 }
 function ht(t) {
   if (!t) return;
-  const n = z(t.outerRadius, "outerRadius", !0);
+  const n = P(t.outerRadius, "outerRadius", !0);
   if (t.innerRadius === void 0) return { outerRadius: n };
-  const e = z(t.innerRadius, "innerRadius");
+  const e = P(t.innerRadius, "innerRadius");
   if (e < 0 || e > n) throw Error("innerRadius must be between 0 and outerRadius");
   return { outerRadius: n, innerRadius: e };
 }
@@ -47,389 +47,408 @@ function pt(t, n, e) {
   if (st(t), typeof n != "string" || !n.trim()) throw Error(t + ": missing glsl");
   const i = Object.entries(e);
   if (!i.length) return { name: t, fields: i, source: n };
-  for (const [m, g] of i)
-    if (st(m), ["position", "rotation"].includes(m) || !["float", "vec2", "vec3", "vec4", "SDF"].includes(g))
-      throw Error(t + ": invalid parameter " + m);
-  const o = t[0].toUpperCase() + t.slice(1) + "Params", a = "struct " + o + " { " + i.map(([m, g]) => g + " " + m + ";").join(" ") + ` };
+  for (const [u, f] of i)
+    if (st(u), ["position", "rotation"].includes(u) || !["float", "vec2", "vec3", "vec4", "SDF"].includes(f))
+      throw Error(t + ": invalid parameter " + u);
+  const s = t[0].toUpperCase() + t.slice(1) + "Params", r = "struct " + s + " { " + i.map(([u, f]) => f + " " + u + ";").join(" ") + ` };
 ` + n;
-  return { name: t, fields: i, source: a, struct: o };
+  return { name: t, fields: i, source: r, struct: s };
 }
 function At(t) {
-  const { name: n, glsl: e, params: i, type: o = "sdf" } = t, a = pt(n, e, i);
-  function m(b) {
-    return a.fields.map(([v, x]) => {
-      const D = n + "." + v, u = b[v];
-      return x === "SDF" ? (A(u), u) : x === "float" ? z(u, D) : ot(u, D, Number(x[3]));
+  const { name: n, glsl: e, params: i, type: s = "sdf" } = t, r = pt(n, e, i);
+  function u(g) {
+    return r.fields.map(([y, k]) => {
+      const z = n + "." + y, c = g[y];
+      return k === "SDF" ? (C(c), c) : k === "float" ? P(c, z) : at(c, z, Number(k[3]));
     });
   }
-  if (o === "transform") return (b, v) => N({ kind: "warp", child: b, definition: a, values: m(v) });
-  if (o !== "sdf") throw Error("Unknown definition type: " + o);
-  const { bounds: g } = t;
-  return (b) => {
-    const v = m(b), x = typeof g == "function" ? g(b) : g;
-    return L(n, b, v, ht(x), a);
+  if (s === "transform") return (g, y) => B({ kind: "warp", child: g, definition: r, values: u(y) });
+  if (s !== "sdf") throw Error("Unknown definition type: " + s);
+  const { bounds: f } = t;
+  return (g) => {
+    const y = u(g), k = typeof f == "function" ? f(g) : f;
+    return T(n, g, y, ht(k), r);
   };
 }
-const B = ({ matID: t = Z }) => G(t, "matID");
+const Z = ({ matID: t = Y }) => N(t, "matID");
 function vt(t) {
-  const n = z(t.radius, "radius", !0);
-  return L("sphere", t, [n, B(t)], { outerRadius: n, innerRadius: n });
-}
-function kt(t) {
-  const n = G(t.halfSize, "halfSize");
-  if (Math.min(...n) <= 0) throw Error("halfSize must be positive");
-  return L("box", t, [n, B(t)], { outerRadius: Math.hypot(...n), innerRadius: Math.min(...n) });
+  const n = P(t.radius, "radius", !0);
+  return T("sphere", t, [n, Z(t)], { outerRadius: n, innerRadius: n });
 }
 function xt(t) {
-  const n = z(t.radius, "radius", !0), e = z(t.halfHeight, "halfHeight", !0);
-  return L("cylinder", t, [e, n, B(t)], { outerRadius: Math.hypot(n, e), innerRadius: Math.min(n, e) });
+  const n = N(t.halfSize, "halfSize");
+  if (Math.min(...n) <= 0) throw Error("halfSize must be positive");
+  return T("box", t, [n, Z(t)], { outerRadius: Math.hypot(...n), innerRadius: Math.min(...n) });
+}
+function kt(t) {
+  const n = P(t.radius, "radius", !0), e = P(t.halfHeight, "halfHeight", !0);
+  return T("cylinder", t, [e, n, Z(t)], { outerRadius: Math.hypot(n, e), innerRadius: Math.min(n, e) });
 }
 function Mt(t) {
-  const n = z(t.radius, "radius", !0), e = z(t.tube, "tube", !0);
-  return L("torus", t, [n, e, B(t)], { outerRadius: n + e });
+  const n = P(t.radius, "radius", !0), e = P(t.tube, "tube", !0);
+  return T("torus", t, [n, e, Z(t)], { outerRadius: n + e });
 }
 function wt(t = {}) {
-  return L("plane", t, [B(t)]);
+  return T("plane", t, [Z(t)]);
 }
 function $t(t) {
-  const n = z(t.halfThickness, "halfThickness", !0), e = Array.from(t.vertices, (a) => ot(a, "vertices", 2));
+  const n = P(t.halfThickness, "halfThickness", !0), e = Array.from(t.vertices, (r) => at(r, "vertices", 2));
   if (e.length !== 4) throw Error("quad requires four vertices");
-  const i = e.map(([a, m], g) => {
-    const [b, v] = e[(g + 1) % 4], [x, D] = e[(g + 2) % 4];
-    return Math.sign((b - a) * (D - m) - (v - m) * (x - a));
+  const i = e.map(([r, u], f) => {
+    const [g, y] = e[(f + 1) % 4], [k, z] = e[(f + 2) % 4];
+    return Math.sign((g - r) * (z - u) - (y - u) * (k - r));
   });
-  if (!i[0] || i.some((a) => a !== i[0])) throw Error("quad requires convex perimeter order");
-  const o = Math.max(...e.map((a) => Math.hypot(...a))) + n;
-  return L("quad", t, [...e, n, B(t)], { outerRadius: o });
+  if (!i[0] || i.some((r) => r !== i[0])) throw Error("quad requires convex perimeter order");
+  const s = Math.max(...e.map((r) => Math.hypot(...r))) + n;
+  return T("quad", t, [...e, n, Z(t)], { outerRadius: s });
 }
 function Rt(t) {
-  return L(t.name, t, [], ht(t.bounds), pt(t.name, t.glsl, {}));
+  return T(t.name, t, [], ht(t.bounds), pt(t.name, t.glsl, {}));
 }
 const qt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  box: kt,
+  box: xt,
   custom: Rt,
-  cylinder: xt,
+  cylinder: kt,
   plane: wt,
   quad: $t,
   sphere: vt,
   torus: Mt
 }, Symbol.toStringTag, { value: "Module" }));
-function Pt(t, n) {
-  return N({ kind: "translate", child: t, by: G(n, "translation") });
+function Ut(t, n) {
+  return B({ kind: "translate", child: t, by: N(n, "translation") });
 }
-function Ut(t, n, { pivot: e = Z } = {}) {
-  return N({ kind: "rotate", child: t, angles: G(n, "rotation"), pivot: G(e, "pivot") });
+function _t(t, n, { pivot: e = Y } = {}) {
+  return B({ kind: "rotate", child: t, angles: N(n, "rotation"), pivot: N(e, "pivot") });
 }
-function _t(t, n, { pivot: e = Z } = {}) {
-  return N({ kind: "scale", child: t, factor: z(n, "scale", !0), pivot: G(e, "pivot") });
+function Gt(t, n, { pivot: e = Y } = {}) {
+  return B({ kind: "scale", child: t, factor: P(n, "scale", !0), pivot: N(e, "pivot") });
 }
 function mt({ axis: t, offset: n }) {
   if (typeof t == "string") {
     if (!["x", "y", "z"].includes(t)) throw Error("Unknown axis");
-    const a = [0, 0, 0];
-    return a["xyz".indexOf(t)] = 1, { normal: a, offset: z(n ?? 0, "offset") };
+    const r = [0, 0, 0];
+    return r["xyz".indexOf(t)] = 1, { normal: r, offset: P(n ?? 0, "offset") };
   }
   if (n !== void 0) throw Error("Use axis.point instead of offset with a custom plane");
-  const e = G(t.normal, "normal"), i = Math.hypot(...e);
+  const e = N(t.normal, "normal"), i = Math.hypot(...e);
   if (!i) throw Error("Expected nonzero plane normal");
-  const o = e.map((a) => a / i);
-  return { normal: o, offset: z(G(t.point, "point").reduce((a, m, g) => a + m * o[g], 0), "point") };
-}
-function Gt(t, n) {
-  const { keep: e = "positive", clip: i = !1, spacing: o = 0 } = n;
-  if (z(o, "spacing") < 0) throw Error("Negative mirror spacing");
-  if (e !== "positive" && e !== "negative") throw Error("Unknown side to keep");
-  return N({ kind: "mirror", child: t, ...mt(n), clip: i, spacing: o, side: i && e === "negative" ? -1 : 1 });
+  const s = e.map((r) => r / i);
+  return { normal: s, offset: P(N(t.point, "point").reduce((r, u, f) => r + u * s[f], 0), "point") };
 }
 function Nt(t, n) {
-  const { range: e = [-1 / 0, 1 / 0], mirror: i = !1, clip: o = !1 } = n, a = (m) => Number.isInteger(m) && Math.abs(m) < 2 ** 24;
-  if (e.length !== 2 || !(a(e[0]) || e[0] === -1 / 0) || !(a(e[1]) || e[1] === 1 / 0) || e[0] > e[1])
+  const { keep: e = "positive", clip: i = !1, spacing: s = 0 } = n;
+  if (P(s, "spacing") < 0) throw Error("Negative mirror spacing");
+  if (e !== "positive" && e !== "negative") throw Error("Unknown side to keep");
+  return B({ kind: "mirror", child: t, ...mt(n), clip: i, spacing: s, side: i && e === "negative" ? -1 : 1 });
+}
+function Bt(t, n) {
+  const { range: e = [-1 / 0, 1 / 0], mirror: i = !1, clip: s = !1 } = n, r = (u) => Number.isInteger(u) && Math.abs(u) < 2 ** 24;
+  if (e.length !== 2 || !(r(e[0]) || e[0] === -1 / 0) || !(r(e[1]) || e[1] === 1 / 0) || e[0] > e[1])
     throw Error("Invalid repeat range: expected ordered cell indices");
-  return N({
+  return B({
     kind: "repeat",
     child: t,
     ...mt(n),
     mirror: i,
-    clip: o,
+    clip: s,
     range: [...e],
-    spacing: z(n.spacing, "spacing", !0)
+    spacing: P(n.spacing, "spacing", !0)
   });
 }
-function W(t, n, e, { material: i = "surface" } = {}, o) {
-  if (A(n), A(e), Array.isArray(i)) i = G(i, "material");
+function Q(t, n, e, { material: i = "surface" } = {}, s) {
+  if (C(n), C(e), Array.isArray(i)) i = N(i, "material");
   else if (!["surface", "a", "b"].includes(i)) throw Error("Expected material: surface, a, b or vec3");
-  return N({ kind: "binary", op: t, a: n, b: e, material: i, width: o });
+  return B({ kind: "binary", op: t, a: n, b: e, material: i, width: s });
 }
-function Tt(...t) {
+function Kt(...t) {
   if (!t.length) throw Error("Empty union");
   const n = t[t.length - 1];
   if (t.length === 3 && !lt(n))
-    return W("union", t[0], t[1], n);
+    return Q("union", t[0], t[1], n);
   const e = t;
-  return e.forEach(A), e.length === 1 ? e[0] : N({ kind: "union", items: e });
+  return e.forEach(C), e.length === 1 ? e[0] : B({ kind: "union", items: e });
 }
-const Kt = (t, n, e) => W("subtract", t, n, e), Lt = (t, n, e) => W("intersect", t, n, e), Ot = (t, n, e, i) => W("union", t, n, i, z(e, "width", !0)), Bt = (t, n, e, i) => W("subtract", t, n, i, z(e, "width", !0)), Wt = (t, n, e, i) => W("intersect", t, n, i, z(e, "width", !0)), Ht = (t, n) => N({ kind: "material", child: t, id: G(n, "matID") }), Vt = (t) => N({ kind: "optimization", child: t, enabled: !0 }), Zt = (t) => N({ kind: "optimization", child: t, enabled: !1 });
-function q(t) {
+const Ot = (t, n, e) => Q("subtract", t, n, e), Tt = (t, n, e) => Q("intersect", t, n, e), Lt = (t, n, e, i) => Q("union", t, n, i, P(e, "width", !0)), Wt = (t, n, e, i) => Q("subtract", t, n, i, P(e, "width", !0)), Ht = (t, n, e, i) => Q("intersect", t, n, i, P(e, "width", !0)), Vt = (t, n) => B({ kind: "material", child: t, id: N(n, "matID") }), Zt = (t) => B({ kind: "optimization", child: t, enabled: !0 }), Qt = (t) => B({ kind: "optimization", child: t, enabled: !1 });
+function _(t) {
   const n = String(Math.fround(t));
   return /[e.]/i.test(n) ? n : n + ".0";
 }
-const P = (t) => typeof t == "number" ? q(t) : "vec" + t.length + "(" + t.map(q).join(", ") + ")";
+const q = (t) => typeof t == "number" ? _(t) : "vec" + t.length + "(" + t.map(_).join(", ") + ")";
 function ct(t, n) {
-  return [..."XYZ"].map((e, i) => n[i] ? "rotate" + e + "(" + q(n[i]) + ") * " : "").join("") + t;
+  return [..."XYZ"].map((e, i) => n[i] ? "rotate" + e + "(" + _(n[i]) + ") * " : "").join("") + t;
 }
 function gt(t, n, e, i) {
-  const o = t.struct ? ", " + t.struct + "(" + e.join(", ") + ")" : "";
-  return t.name + "(" + n + o + (i ? ", " + i : "") + ")";
+  const s = t.struct ? ", " + t.struct + "(" + e.join(", ") + ")" : "";
+  return t.name + "(" + n + s + (i ? ", " + i : "") + ")";
 }
-function J(t, n, e) {
+function et(t, n, e) {
   if (t.definition) return gt(t.definition, n, e);
-  const [i, o, a, m, g] = e, b = e[e.length - 1];
-  let v;
+  const [i, s, r, u, f] = e, g = e[e.length - 1];
+  let y;
   switch (t.name) {
     case "sphere":
-      v = "sdSphere(" + n + ", " + i + ")";
+      y = "sdSphere(" + n + ", " + i + ")";
       break;
     case "box":
-      v = "sdBox(" + n + ", " + i + ")";
+      y = "sdBox(" + n + ", " + i + ")";
       break;
     case "cylinder":
-      v = "sdCappedCylinder(" + n + ", " + i + ", " + o + ")";
+      y = "sdCappedCylinder(" + n + ", " + i + ", " + s + ")";
       break;
     case "torus":
-      v = "sdTorus(" + n + ", " + i + ", " + o + ")";
+      y = "sdTorus(" + n + ", " + i + ", " + s + ")";
       break;
     case "plane":
-      v = "(" + n + ").y";
+      y = "(" + n + ").y";
       break;
     case "quad":
-      v = "udQuad(" + [i, o, a, m].map((x) => "vec3(" + x + ", 0.0)").join(", ") + ", " + n + ", " + g + ")";
+      y = "udQuad(" + [i, s, r, u].map((k) => "vec3(" + k + ", 0.0)").join(", ") + ", " + n + ", " + f + ")";
       break;
     default:
       throw Error("Unknown shape: " + t.name);
   }
-  return "SDF(" + v + ", " + b + ")";
+  return "SDF(" + y + ", " + g + ")";
 }
 function Et(t, n, e) {
   const i = t[0].leaf;
   if (i.definition) return;
-  const o = i.values.map((u) => P(u));
-  if (t.some(({ leaf: u }) => u.definition || u.name !== i.name || u.values.some((w, k) => P(w) !== o[k]))) return;
-  const a = i.position, m = (u) => t[u].leaf.position.map((w, k) => w - a[k]), g = m(1), b = (u) => Math.fround(u) === u;
-  if (!g.every(b)) return;
-  const v = t.findIndex(({ leaf: u }, w) => u.position.some((k, h) => k !== a[h] + w * g[h])), x = v < 0 ? t.length : v, D = v < 0 ? [0, 0, 0] : m(v);
-  if (!(x < 2 || t.length % x || !D.every(b))) {
-    for (let u = 0; u < t.length; ++u)
-      for (let w = 0; w < 3; ++w) {
-        const k = u % x * g[w], h = Math.floor(u / x) * D[w];
-        if (!b(k) || !b(h) || !b(a[w] + k) || a[w] + k + h !== t[u].leaf.position[w]) return;
+  const s = i.values.map((c) => q(c));
+  if (t.some(({ leaf: c }) => c.definition || c.name !== i.name || c.values.some((M, v) => q(M) !== s[v]))) return;
+  const r = i.position, u = (c) => t[c].leaf.position.map((M, v) => M - r[v]), f = u(1), g = (c) => Math.fround(c) === c;
+  if (!f.every(g)) return;
+  const y = t.findIndex(({ leaf: c }, M) => c.position.some((v, p) => v !== r[p] + M * f[p])), k = y < 0 ? t.length : y, z = y < 0 ? [0, 0, 0] : u(y);
+  if (!(k < 2 || t.length % k || !z.every(g))) {
+    for (let c = 0; c < t.length; ++c)
+      for (let M = 0; M < 3; ++M) {
+        const v = c % k * f[M], p = Math.floor(c / k) * z[M];
+        if (!g(v) || !g(p) || !g(r[M] + v) || r[M] + v + p !== t[c].leaf.position[M]) return;
       }
     return `SDF ${n}(vec3 p${e ? ", SDF a" : ""}) {
-    ${e ? "" : "SDF a = " + J(i, "(p - " + P(a) + ")", o) + ";"}
+    ${e ? "" : "SDF a = " + et(i, "(p - " + q(r) + ")", s) + ";"}
     for (int i = ${e ? 0 : 1}; i < ${t.length}; ++i) {
-        vec3 center = ${P(a)} + float(i % ${x}) * ${P(g)}
-            + float(i / ${x}) * ${P(D)};
-        a = opUnion(a, ${J(i, "(p - center)", o)});
+        vec3 center = ${q(r)} + float(i % ${k}) * ${q(f)}
+            + float(i / ${k}) * ${q(z)};
+        a = opUnion(a, ${et(i, "(p - center)", s)});
     }
     return a;
 }`;
   }
 }
 function St(t, n, e) {
-  var p, d;
-  const i = [1 / 0, 1 / 0, 1 / 0], o = i.map(() => -1 / 0), m = t.map((s) => s.leaf.radii.outerRadius).sort((s, f) => s - f)[Math.floor(t.length / 2)] * 2;
-  for (const { leaf: { position: s, radii: f } } of t) {
-    if (!f) return;
-    const r = Math.min(m, f.outerRadius);
-    for (let c = 0; c < 3; ++c)
-      i[c] = Math.min(i[c], s[c] - r), o[c] = Math.max(o[c], s[c] + r);
+  var x, l;
+  const i = [1 / 0, 1 / 0, 1 / 0], s = i.map(() => -1 / 0), u = t.map((a) => a.leaf.radii.outerRadius).sort((a, m) => a - m)[Math.floor(t.length / 2)] * 2;
+  for (const { leaf: { position: a, radii: m } } of t) {
+    if (!m) return;
+    const E = Math.min(u, m.outerRadius);
+    for (let o = 0; o < 3; ++o)
+      i[o] = Math.min(i[o], a[o] - E), s[o] = Math.max(s[o], a[o] + E);
   }
-  const g = Math.max(...o.map((s, f) => s - i[f]));
-  for (let s = 0; s < 3; ++s) {
-    const f = Math.min(g * 0.25, 1.5 * (o[s] - i[s])), r = ((p = e == null ? void 0 : e.min) == null ? void 0 : p[s]) ?? -1 / 0, c = ((d = e == null ? void 0 : e.max) == null ? void 0 : d[s]) ?? 1 / 0;
-    i[s] -= Math.min(f, Math.max(0, i[s] - r) + g * 5e-3), o[s] += Math.min(f, Math.max(0, c - o[s]) + g * 5e-3);
+  const f = Math.max(...s.map((a, m) => a - i[m]));
+  for (let a = 0; a < 3; ++a) {
+    const m = Math.min(f * 0.25, 1.5 * (s[a] - i[a])), E = ((x = e == null ? void 0 : e.min) == null ? void 0 : x[a]) ?? -1 / 0, o = ((l = e == null ? void 0 : e.max) == null ? void 0 : l[a]) ?? 1 / 0;
+    i[a] -= Math.min(m, Math.max(0, i[a] - E) + f * 5e-3), s[a] += Math.min(m, Math.max(0, o - s[a]) + f * 5e-3);
   }
-  const b = o.map((s, f) => s - i[f]), v = Math.max(...b);
-  if (v > 256 || v < 1e-3 || i.some((s) => Math.abs(s) > 256)) return;
-  const x = t.length;
-  if (Math.min(...b) < 1e-4) return;
-  const D = (s) => b.map((f) => Math.max(1, Math.ceil(s * f / v))), u = Math.min(5e4, Math.floor(15e6 / x));
-  let w = Math.min(n ? 16 : 48, Math.max(16, Math.ceil(Math.sqrt(x) * 1.5))), k = D(w);
-  for (; k[0] * k[1] * k[2] > u; ) {
-    if (--w < 2) return;
-    k = D(w);
+  const g = s.map((a, m) => a - i[m]), y = Math.max(...g);
+  if (y > 256 || y < 1e-3 || i.some((a) => Math.abs(a) > 256)) return;
+  const k = t.length;
+  if (Math.min(...g) < 1e-4) return;
+  const z = (a) => g.map((m) => Math.max(1, Math.ceil(a * m / y))), c = Math.min(5e4, Math.floor(15e6 / k));
+  let M = Math.min(n ? 16 : 48, Math.max(16, Math.ceil(Math.sqrt(k) * 1.5))), v = z(M);
+  for (; v[0] * v[1] * v[2] > c; ) {
+    if (--M < 2) return;
+    v = z(M);
   }
-  const h = k[0] * k[1] * k[2], R = k.map((s, f) => s / b[f]), F = 0.5 * Math.hypot(...R.map((s) => 1 / s)) + 2e-3, M = new Float64Array(x), $ = [], S = [];
-  for (let s = 0; s < h; ++s) {
-    const f = S.length, r = i[0] + (s % k[0] + 0.5) / R[0], c = i[1] + (Math.floor(s / k[0]) % k[1] + 0.5) / R[1], l = i[2] + (Math.floor(s / (k[0] * k[1])) + 0.5) / R[2];
-    let y = 1 / 0, I = 1 / 0, U = 1 / 0;
-    for (let C = 0; C < x; ++C) {
-      const { leaf: { position: V, radii: E }, width: j } = t[C], K = r - V[0], O = c - V[1], T = l - V[2], tt = Math.sqrt(K * K + O * O + T * T);
-      M[C] = tt - E.outerRadius - F;
-      const at = E.innerRadius === void 0 ? 1 / 0 : tt + F - E.innerRadius;
+  const p = v[0] * v[1] * v[2], S = v.map((a, m) => a / g[m]), F = 0.5 * Math.hypot(...S.map((a) => 1 / a)) + 2e-3, w = new Float64Array(k), $ = [], R = [];
+  for (let a = 0; a < p; ++a) {
+    const m = R.length, E = i[0] + (a % v[0] + 0.5) / S[0], o = i[1] + (Math.floor(a / v[0]) % v[1] + 0.5) / S[1], h = i[2] + (Math.floor(a / (v[0] * v[1])) + 0.5) / S[2];
+    let d = 1 / 0, b = 1 / 0, I = 1 / 0;
+    for (let A = 0; A < k; ++A) {
+      const { leaf: { position: X, radii: V }, width: L } = t[A], J = E - X[0], D = o - X[1], U = h - X[2], O = Math.sqrt(J * J + D * D + U * U);
+      w[A] = O - V.outerRadius - F;
+      const W = V.innerRadius === void 0 ? 1 / 0 : O + F - V.innerRadius;
       if (n) {
-        if (M[C] > I + j) continue;
-        at < y - j && (S.length = f), S.push(C);
-        const nt = Math.max(0, j - Math.abs(y - M[C]));
-        y = Math.min(y, M[C]) - (nt ? nt * nt / (4 * j) : 0);
+        if (w[A] > b + L) continue;
+        W < d - L && (R.length = m), R.push(A);
+        const K = Math.max(0, L - Math.abs(d - w[A]));
+        d = Math.min(d, w[A]) - (K ? K * K / (4 * L) : 0);
       }
-      U = Math.min(U, tt + F + E.outerRadius), I = Math.min(I, at);
+      I = Math.min(I, O + F + V.outerRadius), b = Math.min(b, W);
     }
-    const H = !n && U < I, Q = H ? Math.fround(U) : I;
+    const j = !n && I < b, H = j ? Math.fround(I) : b;
     if (!n)
-      for (let C = 0; C < x; ++C) M[C] <= Q && S.push(C);
-    if (S.length > 6e5 || S.length === f) return;
-    $.push(f, S.length - f, H ? Q : 0, Number(H));
+      for (let A = 0; A < k; ++A) w[A] <= H && R.push(A);
+    if (R.length > 6e5 || R.length === m) return;
+    $.push(m, R.length - m, j ? H : 0, Number(j));
   }
-  if (!(S.length > h * x * 0.55))
-    return { min: i, scale: R, dim: k, cells: $, indices: S };
+  if (!(R.length > p * k * 0.55))
+    return { min: i, scale: S, dim: v, cells: $, indices: R };
 }
-const et = 48, ut = 8, dt = (t) => (t.definition ? "user:" : "") + t.name, Y = 1024, ft = Y * 2048;
-function it(t) {
-  const n = A(t);
+const it = 48, ut = 8, dt = (t) => (t.definition ? "user:" : "") + t.name, nt = 1024, ft = nt * 2048;
+function rt(t) {
+  const n = C(t);
   if (n.kind === "leaf" && n.radii && !n.rotation.some(Boolean) && !n.values.some(lt)) return n;
 }
-function It(t, n, e, i) {
-  let o = "pmRecords";
-  for (let h = 1; t && o in t; h++) o = "pmRecords" + h;
-  const a = [], m = [];
-  let g = 0;
-  const b = () => a.length / 4, v = "vec4 pmRead(int i) { return texelFetch(" + o + ", ivec2(i % 1024, i / 1024), 0); }";
-  function x(h, R, F, M) {
-    const $ = "pmRun" + g, S = !M && Et(h, $, F);
-    if (S)
-      return n({ name: $, source: S, fields: [] }), e.push({
-        geometry: "union #" + ++g + ": " + h[0].leaf.name,
-        instances: h.length,
+function It(t) {
+  const n = [1 / 0, 1 / 0, 1 / 0], e = n.map(() => -1 / 0);
+  for (const { leaf: r } of t) {
+    if (r.definition) return;
+    const u = r.radii.outerRadius;
+    for (let f = 0; f < 3; ++f)
+      n[f] = Math.min(n[f], r.position[f] - u), e[f] = Math.max(e[f], r.position[f] + u);
+  }
+  const i = n.map((r, u) => (r + e[u]) / 2), s = n.map((r, u) => (e[u] - r) / 2 + 1e-5 * Math.max(1, Math.abs(r), Math.abs(e[u])));
+  if ([...i, ...s].every((r) => Number.isFinite(Math.fround(r))))
+    return "sdBox(p - " + q(i) + ", " + q(s) + ")";
+}
+function Dt(t, n, e, i) {
+  let s = "pmRecords";
+  for (let p = 1; t && s in t; p++) s = "pmRecords" + p;
+  const r = [], u = [];
+  let f = 0;
+  const g = () => r.length / 4, y = "vec4 pmRead(int i) { return texelFetch(" + s + ", ivec2(i % 1024, i / 1024), 0); }";
+  function k(p, S, F, w, $ = !1) {
+    const R = "pmRun" + f, x = !w && Et(p, R, F);
+    if (x)
+      return n({ name: R, source: x, fields: [] }), e.push({
+        geometry: "union #" + ++f + ": " + p[0].leaf.name,
+        instances: p.length,
         method: "Direct",
         reason: "Regular array; no data texture needed"
-      }), $;
-    const p = /* @__PURE__ */ new Map();
-    for (const { leaf: E } of h)
-      E.definition && n(E.definition), p.set(dt(E), E);
-    const d = [...p.values()];
-    if (d.length > ut) return;
-    const s = d.length > 1, f = Number(s && M), r = Math.ceil(Math.max(...d.map((E) => E.values.flat().length + 4 + f)) / 4);
-    if (b() + 3 + r * h.length > ft) return;
-    n({ name: "pmRead", source: v, fields: [] });
-    const c = b();
-    a.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    for (const { leaf: E, width: j } of h) {
-      const K = d.findIndex((T) => T.name === E.name && !!T.definition == !!E.definition), O = a.length + r * 4;
-      for (a.push(...E.position, M ? j : K, ...E.values.flat()); a.length < O; ) a.push(0);
-      f && (a[O - 1] = K);
+      }), { name: R, takesPrevious: F };
+    const l = /* @__PURE__ */ new Map();
+    for (const { leaf: D } of p)
+      D.definition && n(D.definition), l.set(dt(D), D);
+    const a = [...l.values()];
+    if (a.length > ut) return;
+    const m = a.length > 1, E = Number(m && w), o = Math.ceil(Math.max(...a.map((D) => D.values.flat().length + 4 + E)) / 4);
+    if (g() + 3 + o * p.length > ft) return;
+    n({ name: "pmRead", source: y, fields: [] });
+    const h = g();
+    r.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    for (const { leaf: D, width: U } of p) {
+      const O = a.findIndex((K) => K.name === D.name && !!K.definition == !!D.definition), W = r.length + o * 4;
+      for (r.push(...D.position, w ? U : O, ...D.values.flat()); r.length < W; ) r.push(0);
+      E && (r[W - 1] = O);
     }
-    ++g;
-    const l = {
-      geometry: (M ? "smooth union" : "union") + " #" + g + ": " + d.map((E) => E.name).join(", "),
-      instances: h.length,
+    ++f;
+    const d = {
+      geometry: (w ? "smooth union" : "union") + " #" + f + ": " + a.map((D) => D.name).join(", "),
+      instances: p.length,
       method: "Direct",
-      reason: R ? "Insufficient separation or index budget" : "Disabled"
+      reason: S ? "Insufficient separation or index budget" : "Disabled"
     };
-    e.push(l), R && m.push({ header: c, stride: r, rows: h, smooth: M, decision: l });
-    function y(E) {
-      let j = 0;
-      const K = () => "v" + Math.floor(j / 4) + "." + "xyzw"[j++ % 4], O = E.values.map((T) => Array.isArray(T) ? "vec" + T.length + "(" + T.map(K).join(",") + ")" : K());
-      return J(E, "(p - pos.xyz)", O);
+    e.push(d);
+    const b = !w && (F || $) ? It(p) : void 0, I = F || !!b;
+    S && u.push({ header: h, stride: o, rows: p, smooth: w, guarded: !!b, decision: d });
+    function j(D) {
+      let U = 0;
+      const O = () => "v" + Math.floor(U / 4) + "." + "xyzw"[U++ % 4], W = D.values.map((K) => Array.isArray(K) ? "vec" + K.length + "(" + K.map(O).join(",") + ")" : O());
+      return et(D, "(p - pos.xyz)", W);
     }
-    const I = Array.from({ length: r - 1 }, (E, j) => "vec4 v" + j + " = pmRead(base + " + (j + 1) + ");"), U = M ? "int(v" + (r - 2) + ".w)" : "int(pos.w)", H = d.map((E, j) => (j ? "else " : "") + (j === d.length - 1 ? "" : "if (kind == " + j + ") ") + "b = " + y(E) + ";").join(`
-            `), Q = M ? "opUnionSmooth(a, b, pos.w)" : "opUnion(a, b)", C = !M && h.some((E) => E.leaf.radii.innerRadius === void 0), V = `SDF ${$}(vec3 p${F ? ", SDF previous" : ""}) {
-    vec4 dims = pmRead(${c});
-    vec4 low = pmRead(${c + 1});
-    vec3 cell = floor((p - low.xyz) * pmRead(${c + 2}).xyz);
+    const H = Array.from({ length: o - 1 }, (D, U) => "vec4 v" + U + " = pmRead(base + " + (U + 1) + ");"), A = w ? "int(v" + (o - 2) + ".w)" : "int(pos.w)", X = a.map((D, U) => (U ? "else " : "") + (U === a.length - 1 ? "" : "if (kind == " + U + ") ") + "b = " + j(D) + ";").join(`
+            `), V = w ? "opUnionSmooth(a, b, pos.w)" : "opUnion(a, b)", L = !w && p.some((D) => D.leaf.radii.innerRadius === void 0), J = `SDF ${R}(vec3 p${I ? ", SDF previous" : ""}) {
+    vec4 dims = pmRead(${h});${b ? `
+#ifndef KEEPS_PIECES
+    float lower = ${b};
+    if (dims.x > 0.0 && lower > previous.dist + 0.001 + 1e-5 * abs(lower)) return previous;
+#endif` : ""}
+    vec4 low = pmRead(${h + 1});
+    vec3 cell = floor((p - low.xyz) * pmRead(${h + 2}).xyz);
     bool useGrid = all(greaterThanEqual(cell, vec3(0))) && all(lessThan(cell, dims.xyz));
 #ifdef KEEPS_PIECES
     useGrid = useGrid && !inGlass;
 #endif
-    vec4 span = vec4(0, ${h.length}, 0, 0);
+    vec4 span = vec4(0, ${p.length}, 0, 0);
     if (useGrid) span = pmRead(int(dims.w + cell.x + dims.x * (cell.y + dims.y * cell.z)));
-    int start = useGrid ? int(low.w) + int(span.x) * ${r} : ${c + 3};
+    int start = useGrid ? int(low.w) + int(span.x) * ${o} : ${h + 3};
     SDF a;
-    ${C ? "for (int attempt = 0; attempt < 2; ++attempt)" : ""} {
+    ${L ? "for (int attempt = 0; attempt < 2; ++attempt)" : ""} {
         a = ${F ? "previous" : "SDF(0.0, vec3(0.0))"};
         for (int i = 0; i < int(span.y); ++i) {
-            int base = start + i * ${r};
+            int base = start + i * ${o};
             vec4 pos = pmRead(base);
-            ${I.join(`
+            ${H.join(`
             `)}
-            ${s ? "int kind = " + U + ";" : ""}
+            ${m ? "int kind = " + A + ";" : ""}
             SDF b;
-            ${H}
-            ${F ? "" : "if (i == 0) a = b; else "}a = ${Q};
+            ${X}
+            ${F ? "" : "if (i == 0) a = b; else "}a = ${V};
         }
-        ${C ? `if (span.w == 0.0 || a.dist <= span.z) break;
-        start = ${c + 3};
-        span = vec4(0, ${h.length}, 0, 0);` : ""}
+        ${L ? `if (span.w == 0.0 || a.dist <= span.z) break;
+        start = ${h + 3};
+        span = vec4(0, ${p.length}, 0, 0);` : ""}
     }
     return a;
 }`;
-    return n({ name: $, source: V, fields: [] }), $;
+    return n({ name: R, source: J, fields: [] }), { name: R, takesPrevious: I };
   }
-  function D(h, R, F) {
-    if (h.length - R < et) return;
-    const M = [], $ = /* @__PURE__ */ new Set();
-    for (let p = R; p < h.length; ++p) {
-      const d = it(h[p]);
-      if (!d || $.add(dt(d)).size > ut) break;
-      M.push({ leaf: d, width: 0 });
+  function z(p, S, F, w) {
+    if (p.length - S < it) return;
+    const $ = [], R = /* @__PURE__ */ new Set();
+    for (let l = S; l < p.length; ++l) {
+      const a = rt(p[l]);
+      if (!a || R.add(dt(a)).size > ut) break;
+      $.push({ leaf: a, width: 0 });
     }
-    if (M.length < et) return;
-    const S = x(M, F, R > 0, !1);
-    if (S) return { name: S, length: M.length };
+    if ($.length < it) return;
+    const x = k($, F, S > 0, !1, w && $.length === p.length);
+    if (x) return { ...x, length: $.length };
   }
-  const u = /* @__PURE__ */ new WeakSet();
-  function w(h, R) {
-    if (u.has(h)) return;
+  const c = /* @__PURE__ */ new WeakSet();
+  function M(p, S) {
+    var x;
+    if (c.has(p)) return;
     const F = [];
-    let M = h;
+    let w = p;
     const $ = [];
     for (; ; ) {
-      const p = A(M);
-      if (p.kind !== "binary" || p.op !== "union" || p.material !== "surface" || !p.width) break;
-      F.push(M);
-      const d = it(p.b);
-      if (!d) {
-        F.forEach((s) => u.add(s));
+      const l = C(w);
+      if (l.kind !== "binary" || l.op !== "union" || l.material !== "surface" || !l.width) break;
+      F.push(w);
+      const a = rt(l.b);
+      if (!a) {
+        F.forEach((m) => c.add(m));
         return;
       }
-      $.push({ leaf: d, width: p.width }), M = p.a;
+      $.push({ leaf: a, width: l.width }), w = l.a;
     }
-    const S = it(M);
-    if (!S || $.length + 1 < et) {
-      F.forEach((p) => u.add(p));
+    const R = rt(w);
+    if (!R || $.length + 1 < it) {
+      F.forEach((l) => c.add(l));
       return;
     }
-    return $.push({ leaf: S, width: 0 }), x($.reverse(), R, !1, !0);
+    return $.push({ leaf: R, width: 0 }), (x = k($.reverse(), S, !1, !0)) == null ? void 0 : x.name;
   }
-  function k() {
-    if (!a.length) return t;
-    let h = b();
-    const R = [];
-    for (const { header: S, stride: p, rows: d, smooth: s, decision: f } of m) {
-      const r = St(d, s, i);
-      if (!r) continue;
-      const c = r.cells.length / 4 + r.indices.length * p;
-      if (h + c > ft) {
-        f.reason = "Index would exceed texture capacity";
+  function v() {
+    if (!r.length) return t;
+    let p = g();
+    const S = [];
+    for (const { header: R, stride: x, rows: l, smooth: a, guarded: m, decision: E } of u) {
+      const o = St(l, a, i);
+      if (!o) continue;
+      const h = o.cells.length / 4 + o.indices.length * x;
+      if (p + h > ft) {
+        E.reason = "Index would exceed texture capacity";
         continue;
       }
-      h += c, R.push({ header: S, stride: p, grid: r }), f.method = "Spatial grid", f.reason = "Ordered candidates; exhaustive outside the grid";
+      p += h, S.push({ header: R, stride: x, grid: o }), E.method = "Spatial grid", E.reason = m ? "Ordered candidates; enclosing box can reject the whole group" : "Ordered candidates; exhaustive outside the grid";
     }
-    const F = Math.ceil(h / Y), M = new Float32Array(Y * F * 4);
-    M.set(a);
-    let $ = b();
-    for (const { header: S, stride: p, grid: { dim: d, min: s, scale: f, cells: r, indices: c } } of R) {
-      M.set([...d, $, ...s, $ + r.length / 4, ...f, 0], S * 4), M.set(r, $ * 4), $ += r.length / 4;
-      for (const l of c) {
-        const y = (S + 3 + l * p) * 4;
-        M.copyWithin($ * 4, y, y + p * 4), $ += p;
+    const F = Math.ceil(p / nt), w = new Float32Array(nt * F * 4);
+    w.set(r);
+    let $ = g();
+    for (const { header: R, stride: x, grid: { dim: l, min: a, scale: m, cells: E, indices: o } } of S) {
+      w.set([...l, $, ...a, $ + E.length / 4, ...m, 0], R * 4), w.set(E, $ * 4), $ += E.length / 4;
+      for (const h of o) {
+        const d = (R + 3 + h * x) * 4;
+        w.copyWithin($ * 4, d, d + x * 4), $ += x;
       }
     }
-    return { ...t, [o]: { width: Y, height: F, format: "rgba32f", filter: "nearest", data: M } };
+    return { ...t, [s]: { width: nt, height: F, format: "rgba32f", filter: "nearest", data: w } };
   }
-  return { union: D, smoothUnion: w, finish: k };
+  return { union: z, smoothUnion: M, finish: v };
 }
-function X(t, n) {
+function tt(t, n) {
   if (!t) return;
   const { outerRadius: e, innerRadius: i } = t;
   return {
@@ -437,36 +456,36 @@ function X(t, n) {
     innerRadius: i !== void 0 && i >= n ? i - n : void 0
   };
 }
-const _ = /* @__PURE__ */ new WeakMap();
+const G = /* @__PURE__ */ new WeakMap();
 function bt(t) {
   const n = [t];
   for (; n.length; ) {
     const e = n[n.length - 1];
-    if (_.has(e)) {
+    if (G.has(e)) {
       n.pop();
       continue;
     }
-    const i = A(e), o = i.kind === "union" ? i.items : i.kind === "binary" ? [i.a, i.b] : i.kind === "leaf" || i.kind === "warp" ? [] : [i.child], a = n.length;
-    for (const m of o) _.has(m) || n.push(m);
-    n.length === a && (_.set(e, Dt(e)), n.pop());
+    const i = C(e), s = i.kind === "union" ? i.items : i.kind === "binary" ? [i.a, i.b] : i.kind === "leaf" || i.kind === "warp" ? [] : [i.child], r = n.length;
+    for (const u of s) G.has(u) || n.push(u);
+    n.length === r && (G.set(e, Ft(e)), n.pop());
   }
-  return _.get(t);
+  return G.get(t);
 }
-function Dt(t) {
-  const n = A(t);
+function Ft(t) {
+  const n = C(t);
   switch (n.kind) {
     case "leaf":
-      return X(n.radii, Math.hypot(...n.position));
+      return tt(n.radii, Math.hypot(...n.position));
     case "material":
     case "optimization":
-      return _.get(n.child);
+      return G.get(n.child);
     case "translate":
-      return X(_.get(n.child), Math.hypot(...n.by));
+      return tt(G.get(n.child), Math.hypot(...n.by));
     case "rotate":
-      return X(_.get(n.child), 2 * Math.hypot(...n.pivot));
+      return tt(G.get(n.child), 2 * Math.hypot(...n.pivot));
     case "scale": {
-      const e = _.get(n.child);
-      return e && X(
+      const e = G.get(n.child);
+      return e && tt(
         {
           outerRadius: e.outerRadius * n.factor,
           innerRadius: e.innerRadius === void 0 ? void 0 : e.innerRadius * n.factor
@@ -476,27 +495,27 @@ function Dt(t) {
     }
     case "union": {
       let e = 0, i = -1;
-      for (const o of n.items) {
-        const a = _.get(o);
-        if (!a) return;
-        e = Math.max(e, a.outerRadius), i = Math.max(i, a.innerRadius ?? -1);
+      for (const s of n.items) {
+        const r = G.get(s);
+        if (!r) return;
+        e = Math.max(e, r.outerRadius), i = Math.max(i, r.innerRadius ?? -1);
       }
       return { outerRadius: e, innerRadius: i < 0 ? void 0 : i };
     }
     case "binary": {
-      const e = _.get(n.a);
+      const e = G.get(n.a);
       if (n.op !== "union") return e && { outerRadius: e.outerRadius };
-      const i = _.get(n.b);
+      const i = G.get(n.b);
       if (!e || !i) return;
-      const o = Math.max(e.innerRadius ?? -1, i.innerRadius ?? -1);
+      const s = Math.max(e.innerRadius ?? -1, i.innerRadius ?? -1);
       return {
         outerRadius: Math.max(e.outerRadius, i.outerRadius) + (n.width ?? 0) / 4,
-        innerRadius: o < 0 ? void 0 : o
+        innerRadius: s < 0 ? void 0 : s
       };
     }
     case "mirror":
     case "repeat": {
-      const e = _.get(n.child);
+      const e = G.get(n.child);
       if (!e) return;
       const i = n.kind === "mirror" ? 0.5 * n.spacing : n.spacing * Math.max(...n.range.map(Math.abs));
       if (Number.isFinite(i)) return { outerRadius: e.outerRadius + i + 2 * Math.abs(n.offset) };
@@ -505,68 +524,68 @@ function Dt(t) {
 }
 function yt(t, n) {
   var i;
-  const e = A(t);
-  return (e.kind === "repeat" || e.kind === "mirror") && e.normal.every((o, a) => !o || !n[a]) ? yt(e.child, n) : (i = bt(t)) == null ? void 0 : i.outerRadius;
+  const e = C(t);
+  return (e.kind === "repeat" || e.kind === "mirror") && e.normal.every((s, r) => !s || !n[r]) ? yt(e.child, n) : (i = bt(t)) == null ? void 0 : i.outerRadius;
 }
-function Ft(t, n) {
-  const e = "vec3 axis = " + P(t.normal) + `;
-    float d = dot(p, axis) - ` + q(t.offset) + ";", i = q(t.spacing / 2);
+function zt(t, n) {
+  const e = "vec3 axis = " + q(t.normal) + `;
+    float d = dot(p, axis) - ` + _(t.offset) + ";", i = _(t.spacing / 2);
   if (t.kind === "mirror")
     return t.clip ? `${e}
     float side = abs(d) - ${i};
-    SDF a = ${n}(p + axis * (${q(t.side)} * side - d));
+    SDF a = ${n}(p + axis * (${_(t.side)} * side - d));
     ${t.spacing ? "a.dist = max(a.dist, -side);" : ""}
     return a;` : `${e}
     SDF a = ${n}(p - axis * ${i});
     SDF b = ${n}(p - axis * (2.0 * d + ${i}));
     return opUnion(a, b);`;
-  const [o, a] = t.range, m = q(t.spacing), g = Number.isFinite(o), b = Number.isFinite(a), v = (u) => `float shift = ${m} * float(${u});
+  const [s, r] = t.range, u = _(t.spacing), f = Number.isFinite(s), g = Number.isFinite(r), y = (c) => `float shift = ${u} * float(${c});
         vec3 q = p - axis * shift;
-        ${t.mirror ? "if ((" + u + " & 1) != 0) q -= axis * (2.0 * (d - shift));" : ""}
+        ${t.mirror ? "if ((" + c + " & 1) != 0) q -= axis * (2.0 * (d - shift));" : ""}
         SDF b = ${n}(q);
         ${t.clip ? "b.dist = max(b.dist, abs(d - shift) - " + i + ");" : ""}`;
-  let x = `int lo = ${o}, hi = ${a};`;
-  const D = !g || !b;
-  if (D) {
-    const u = t.clip ? t.spacing / 2 : yt(t.child, t.normal);
-    if (u === void 0) throw Error("Open repeat needs a bounded field, clip: true or a finite range");
-    const w = u + (t.clip ? 0 : Math.abs(t.offset));
-    x = `
+  let k = `int lo = ${s}, hi = ${r};`;
+  const z = !f || !g;
+  if (z) {
+    const c = t.clip ? t.spacing / 2 : yt(t.child, t.normal);
+    if (c === void 0) throw Error("Open repeat needs a bounded field, clip: true or a finite range");
+    const M = c + (t.clip ? 0 : Math.abs(t.offset));
+    k = `
 #ifdef KEEPS_PIECES
     int group = ++pieceCount;
 #endif
-    int nearCell = int(floor(d / ${m} + 0.5));
-    ${g ? "nearCell = max(nearCell, " + o + ");" : ""}
-    ${b ? "nearCell = min(nearCell, " + a + ");" : ""}
+    int nearCell = int(floor(d / ${u} + 0.5));
+    ${f ? "nearCell = max(nearCell, " + s + ");" : ""}
+    ${g ? "nearCell = min(nearCell, " + r + ");" : ""}
     float reach;
     {
-        ${v("nearCell")}
+        ${y("nearCell")}
         float limit = b.dist;
 #ifdef KEEPS_PIECES
         // Inside a solid a non-winning operand can still introduce a contact.
         // The deepest possible negative reading is -extent.
-        if (inGlass) limit = max(limit, ${q(w)});
+        if (inGlass) limit = max(limit, ${_(M)});
 #endif
-        reach = max(0.0, limit + ${q(w)}) + 0.0001;
+        reach = max(0.0, limit + ${_(M)}) + 0.0001;
     }
-    int lo = int(floor((d - reach) / ${m}));
-    int hi = int(ceil((d + reach) / ${m}));
-    ${g ? "lo = max(lo, " + o + ");" : ""}
-    ${b ? "hi = min(hi, " + a + ");" : ""}`;
+    int lo = int(floor((d - reach) / ${u}));
+    int hi = int(ceil((d + reach) / ${u}));
+    ${f ? "lo = max(lo, " + s + ");" : ""}
+    ${g ? "hi = min(hi, " + r + ");" : ""}`;
   }
   return `${e}
-    ${x}
+    ${k}
     SDF a = SDF(0.0, vec3(0.0));
     for (int i = lo; i <= hi; ++i) {
-        ${D ? zt : ""}
-        ${v("i")}
-        ${D ? Ct : ""}
+        ${z ? Pt : ""}
+        ${y("i")}
+        ${z ? Ct : ""}
         if (i == lo) a = b;
         else a = opUnion(a, b);
     }
     return a;`;
 }
-const zt = `
+const Pt = `
 #ifdef KEEPS_PIECES
         pieceCount = group;
 #endif`, Ct = `
@@ -575,165 +594,165 @@ const zt = `
         b.piece = int(key | 0x80000000u);
         pieceCount = group;
 #endif`, jt = { union: "opUnion", subtract: "opSubtract", intersect: "opIntersection" };
-function Qt({ geometry: t, optimizeMap: n = !0, onOptimizationReport: e, ...i }) {
+function Xt({ geometry: t, optimizeMap: n = !0, onOptimizationReport: e, ...i }) {
   if ("map" in i) throw Error("sdf.compile takes geometry instead of map");
-  const o = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), m = [];
-  let g = 0;
-  function b({ name: u, source: w, struct: k }) {
-    if (o.get(u) !== w) {
-      if (o.has(u) || u === "map" || k && a.has(k))
-        throw Error("Conflicting GLSL definition: " + u);
-      k && a.add(k), o.set(u, w);
+  const s = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Set(), u = [];
+  let f = 0;
+  function g({ name: c, source: M, struct: v }) {
+    if (s.get(c) !== M) {
+      if (s.has(c) || c === "map" || v && r.has(v))
+        throw Error("Conflicting GLSL definition: " + c);
+      v && r.add(v), s.set(c, M);
     }
   }
-  const v = It(i.textures, b, m, i.bounds);
-  function x(u, w, k) {
-    const h = [];
-    function R(p, d = "SDF") {
-      const s = "pmValue" + g++;
-      return h.push(d + " " + s + " = " + p + ";"), s;
+  const y = Dt(i.textures, g, u, i.bounds);
+  function k(c, M, v) {
+    const p = [];
+    function S(x, l = "SDF") {
+      const a = "pmValue" + f++;
+      return p.push(l + " " + a + " = " + x + ";"), a;
     }
-    function F(p, d, s) {
-      return p.map((f) => typeof f == "number" || Array.isArray(f) ? P(f) : $(f, d, s));
+    function F(x, l, a) {
+      return x.map((m) => typeof m == "number" || Array.isArray(m) ? q(m) : $(m, l, a));
     }
-    function M(p, d, s) {
-      const f = [];
-      let r = "";
+    function w(x, l, a, m) {
+      const E = [];
+      let o = "";
       for (; ; ) {
-        const c = A(p);
-        if (c.kind === "binary") {
-          if (c.op === "union" && c.width) {
-            const l = v.smoothUnion(p, s);
-            if (l) {
-              r = R(l + "(" + d + ")");
+        const h = C(x);
+        if (h.kind === "binary") {
+          if (h.op === "union" && h.width) {
+            const d = y.smoothUnion(x, a);
+            if (d) {
+              o = S(d + "(" + l + ")");
               break;
             }
           }
-          f.push(c), p = c.a;
-        } else if (c.kind === "union") {
-          const l = [];
-          let y = c, I = A(y.items[0]);
+          E.push(h), x = h.a;
+        } else if (h.kind === "union") {
+          const d = [];
+          let b = h, I = C(b.items[0]);
           for (; I.kind === "union"; ) {
-            for (let U = y.items.length - 1; U > 0; --U) l.push(y.items[U]);
-            y = I, I = A(y.items[0]);
+            for (let j = b.items.length - 1; j > 0; --j) d.push(b.items[j]);
+            b = I, I = C(b.items[0]);
           }
-          if (f.push(l.length ? y.items.concat(l.reverse()) : y.items), I.kind !== "binary") break;
-          p = y.items[0];
+          if (E.push(d.length ? b.items.concat(d.reverse()) : b.items), I.kind !== "binary") break;
+          x = b.items[0];
         } else {
-          r = $(p, d, s);
+          o = $(x, l, a);
           break;
         }
       }
-      for (const c of f.reverse())
-        if (Array.isArray(c))
-          for (let l = r ? 1 : 0; l < c.length; ) {
-            const y = v.union(c, l, s);
-            if (y)
-              r = R(y.name + "(" + d + (r ? ", " + r : "") + ")"), l += y.length;
+      for (const h of E.reverse())
+        if (Array.isArray(h))
+          for (let d = o ? 1 : 0; d < h.length; ) {
+            const b = !!m && E.length === 1 && d === 0, I = y.union(h, d, a, b);
+            if (I)
+              o = S(I.name + "(" + l + (I.takesPrevious ? ", " + (o || m) : "") + ")"), d += I.length;
             else {
-              const I = $(c[l++], d, s);
-              r ? h.push(r + " = opUnion(" + r + ", " + I + ");") : r = I;
+              const j = $(h[d++], l, a, o);
+              o ? p.push(o + " = opUnion(" + o + ", " + j + ");") : o = j;
             }
           }
         else {
-          const l = $(c.b, d, s), y = jt[c.op] + (c.width ? "Smooth" : ""), I = R(y + "(" + r + ", " + l + (c.width ? ", " + q(c.width) : "") + ")");
-          if (c.material !== "surface") {
-            const U = Array.isArray(c.material) ? P(c.material) : (c.material === "a" ? r : l) + ".matID";
-            h.push(I + ".matID = " + U + ";");
+          const d = h.op === "union" && !h.width && h.material !== "b", b = $(h.b, l, a, d ? o : ""), I = jt[h.op] + (h.width ? "Smooth" : ""), j = S(I + "(" + o + ", " + b + (h.width ? ", " + _(h.width) : "") + ")");
+          if (h.material !== "surface") {
+            const H = Array.isArray(h.material) ? q(h.material) : (h.material === "a" ? o : b) + ".matID";
+            p.push(j + ".matID = " + H + ";");
           }
-          r = I;
+          o = j;
         }
-      return r;
+      return o;
     }
-    function $(p, d, s) {
-      const f = [];
-      let r = A(p);
-      for (; "child" in r && r.kind !== "mirror" && r.kind !== "repeat"; ) {
-        switch (r.kind) {
+    function $(x, l, a, m = "") {
+      const E = [];
+      let o = C(x);
+      for (; "child" in o && o.kind !== "mirror" && o.kind !== "repeat"; ) {
+        switch (o.kind !== "optimization" && (m = ""), o.kind) {
           case "optimization":
-            s = r.enabled;
+            a = o.enabled;
             break;
           case "material":
-            f.push(".matID = " + P(r.id));
+            E.push(".matID = " + q(o.id));
             break;
           case "translate":
-            d = R(d + " - " + P(r.by), "vec3");
+            l = S(l + " - " + q(o.by), "vec3");
             break;
           case "rotate":
           case "scale": {
-            const l = P(r.pivot), y = "(" + d + " - " + l + ")", I = r.kind === "rotate" ? ct(y, r.angles) : y + " / " + q(r.factor);
-            d = R(l + " + " + I, "vec3"), r.kind === "scale" && f.push(".dist *= " + q(r.factor));
+            const d = q(o.pivot), b = "(" + l + " - " + d + ")", I = o.kind === "rotate" ? ct(b, o.angles) : b + " / " + _(o.factor);
+            l = S(d + " + " + I, "vec3"), o.kind === "scale" && E.push(".dist *= " + _(o.factor));
             break;
           }
           case "warp": {
-            b(r.definition);
-            const l = bt(r.child), y = "SDFBounds(" + [!!l, q((l == null ? void 0 : l.outerRadius) ?? 0), (l == null ? void 0 : l.innerRadius) !== void 0, q((l == null ? void 0 : l.innerRadius) ?? 0)].join(", ") + ")", I = R(gt(r.definition, d, F(r.values, d, s), y), "vec4");
-            d = I + ".xyz", f.push(".dist *= " + I + ".w");
+            g(o.definition);
+            const d = bt(o.child), b = "SDFBounds(" + [!!d, _((d == null ? void 0 : d.outerRadius) ?? 0), (d == null ? void 0 : d.innerRadius) !== void 0, _((d == null ? void 0 : d.innerRadius) ?? 0)].join(", ") + ")", I = S(gt(o.definition, l, F(o.values, l, a), b), "vec4");
+            l = I + ".xyz", E.push(".dist *= " + I + ".w");
             break;
           }
         }
-        p = r.child, r = A(p);
+        x = o.child, o = C(x);
       }
-      let c;
-      switch (r.kind) {
+      let h;
+      switch (o.kind) {
         case "leaf": {
-          r.definition && b(r.definition);
-          const l = r.position.some(Boolean) ? "(" + d + " - " + P(r.position) + ")" : d, y = ct(l, r.rotation);
-          c = R(J(r, y, F(r.values, y, s)));
+          o.definition && g(o.definition);
+          const d = o.position.some(Boolean) ? "(" + l + " - " + q(o.position) + ")" : l, b = ct(d, o.rotation);
+          h = S(et(o, b, F(o.values, b, a)));
           break;
         }
         case "union":
         case "binary":
-          c = M(p, d, s);
+          h = w(x, l, a, m);
           break;
         case "mirror":
         case "repeat": {
-          const l = "pmChild" + g++, y = "pmPattern" + g++;
-          x(r.child, l, s), b({ name: y, source: "SDF " + y + `(vec3 p) {
-    ` + Ft(r, l) + `
-}` }), c = R(y + "(" + d + ")");
+          const d = "pmChild" + f++, b = "pmPattern" + f++;
+          k(o.child, d, a), g({ name: b, source: "SDF " + b + `(vec3 p) {
+    ` + zt(o, d) + `
+}` }), h = S(b + "(" + l + ")");
         }
       }
-      for (const l of f.reverse()) h.push(c + l + ";");
-      return c;
+      for (const d of E.reverse()) p.push(h + d + ";");
+      return h;
     }
-    const S = $(u, "p", k);
-    if (h.push("return " + S + ";"), o.has(w)) throw Error("Conflicting GLSL definition: " + w);
-    o.set(w, "SDF " + w + `(vec3 p) {
-    ` + h.join(`
+    const R = $(c, "p", v);
+    if (p.push("return " + R + ";"), s.has(M)) throw Error("Conflicting GLSL definition: " + M);
+    s.set(M, "SDF " + M + `(vec3 p) {
+    ` + p.join(`
     `) + `
 }`);
   }
-  x(t, "map", n);
-  const D = v.finish();
-  if (D && (i.textures = D), !m.length) {
-    const u = A(t);
-    m.push({
-      geometry: u.kind === "leaf" ? u.name : u.kind,
-      instances: u.kind === "union" ? u.items.length : 1,
+  k(t, "map", n);
+  const z = y.finish();
+  if (z && (i.textures = z), !u.length) {
+    const c = C(t);
+    u.push({
+      geometry: c.kind === "leaf" ? c.name : c.kind,
+      instances: c.kind === "union" ? c.items.length : 1,
       method: "Direct",
       reason: n ? "No large compatible bounded run" : "Disabled"
     });
   }
-  return e == null || e(m), { ...i, map: [...o.values()].join(`
+  return e == null || e(u), { ...i, map: [...s.values()].join(`
 `) };
 }
 export {
-  Qt as compile,
+  Xt as compile,
   At as define,
-  Zt as disableMapOptimization,
-  Vt as enableMapOptimization,
-  Lt as intersect,
-  Gt as mirror,
-  Nt as repeat,
-  Ut as rotate,
-  _t as scale,
+  Qt as disableMapOptimization,
+  Zt as enableMapOptimization,
+  Tt as intersect,
+  Nt as mirror,
+  Bt as repeat,
+  _t as rotate,
+  Gt as scale,
   qt as shape,
-  Wt as smoothIntersect,
-  Bt as smoothSubtract,
-  Ot as smoothUnion,
-  Kt as subtract,
-  Pt as translate,
-  Tt as union,
-  Ht as withMaterial
+  Ht as smoothIntersect,
+  Wt as smoothSubtract,
+  Lt as smoothUnion,
+  Ot as subtract,
+  Ut as translate,
+  Kt as union,
+  Vt as withMaterial
 };
