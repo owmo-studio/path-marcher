@@ -13,6 +13,9 @@ scene, a gallery of materials and lighting setups, and a reference of all settin
 npm install git+https://github.com/owmo-studio/path-marcher.git#v1.0.0
 ```
 
+We try to keep existing scenes working, but even a minor release can require edits or change the image.
+Pin each project to a release tag and check the [changelog](CHANGELOG.md) before upgrading.
+
 ## Usage
 
 ```js

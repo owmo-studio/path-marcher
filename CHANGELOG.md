@@ -4,6 +4,10 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## Unreleased
 
+- **Compatibility:** We still aim to keep existing scenes working, but no longer guarantee that every 1.x
+  release will do so. Minor releases can include breaking changes. We document what changed and how to
+  update your scene, including when the same inputs produce a different image.
+
 - **Fixed** panorama directions on the sideways axis. On affected GPUs, rays with `z == 0`
   could sample the opposite side of the photo. No scene changes are needed.
 
@@ -39,9 +43,8 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
 
 ## 1.0.0
 
-The first stable version. From here on, a scene keeps working with every 1.x version. The versions before it were first
-released as 1.0.0 to 1.6.1 and are now called 0.0.0 to 0.6.1. Their code is the same, so their `package.json` still has
-the old number.
+The first stable version. The versions before it were first released as 1.0.0 to 1.6.1 and are now called
+0.0.0 to 0.6.1. Their code is the same, so their `package.json` still has the old number.
 
 Clearer names and defaults that need no setup, so existing scenes have to change. Every old name gives an error that says what to
 use now. With the old defaults set in a scene, its pictures stay the same.
