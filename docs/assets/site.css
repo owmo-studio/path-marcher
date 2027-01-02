@@ -60,11 +60,17 @@ code { font: .875em/1.5 var(--mono); }
 .code button { flex: none; margin: .6875rem .6875rem .6875rem 0; min-height: 2rem; padding: 0 .625rem; border: 0; border-radius: 4px; background: #3d3d3d; color: #f1efe9; font: 500 .8125rem/1 var(--sans); cursor: pointer; }
 .code button:hover { background: #555; }
 .code button:focus-visible { outline-color: #fff; }
+section > details { margin-top: 1.5rem; max-width: 52rem; }
+details > summary { cursor: pointer; }
+details[open] > summary { margin-bottom: 1rem; }
 
 /* A picture with a slider that moves through finished renders. */
+.render-plan { display: grid; align-content: center; justify-items: center; gap: .75rem; aspect-ratio: 3 / 2; padding: 1.25rem; background: var(--paper); border: 1px dashed var(--outline); font-size: .9375rem; color: var(--graphite); text-align: center; }
+.render-plan > span { max-width: 24rem; }
+.wide .render-plan { aspect-ratio: 2.1; }
 .dial { margin: 0; }
 .dial img { background: var(--mist); aspect-ratio: 3 / 2; object-fit: cover; }
-.controls { display: grid; grid-template-columns: auto minmax(0, 1fr) 4rem; align-items: center; gap: 1rem; padding: .75rem 0 0; }
+.controls { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(4rem, max-content); align-items: center; gap: 1rem; padding: .75rem 0 0; }
 .controls label { font: .875rem/1.2 var(--mono); }
 .controls output { font: .875rem/1.2 var(--mono); text-align: right; }
 input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 2.75rem; margin: 0; background: none; cursor: pointer; }
@@ -82,7 +88,7 @@ input[type=range]::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border: 0
 
 figure { margin: 0; }
 section > figure, section > .code, section > .scroll, header > figure { margin-top: 1.5rem; }
-section > .code, section > .scroll { max-width: 52rem; }
+section > .code, section > .scroll, .jump { max-width: 52rem; }
 section > * + p { margin-top: 1.5rem; }
 section h3 { margin: 2.25rem 0 .5rem; }
 .pair + .pair { margin-top: 1.5rem; }
@@ -139,6 +145,10 @@ td { padding: .625rem 1.5rem .625rem 0; vertical-align: top; border-top: 1px sol
 td:first-child { white-space: nowrap; }
 .scroll { overflow-x: auto; }
 
+/* Keep the item and unit columns aligned across the tables on the Units page. */
+.units { margin-top: 2.5rem; }
+@media (min-width: 34.01rem) { .units th:nth-child(-n+2) { width: 10rem; } }
+
 .jump { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: 1.5rem; }
 .jump a { padding: .4rem 0; }
 
@@ -157,7 +167,6 @@ td:first-child { white-space: nowrap; }
 .slices, .quarters, .sheet { display: grid; position: relative; }
 .slices img { grid-area: 1 / 1; }
 .slices { --slices: 2; }
-.slices.three { --slices: 3; }
 .slices.four { --slices: 4; }
 .slices img:nth-child(2) { clip-path: inset(0 0 0 calc(100% / var(--slices))); }
 .slices img:nth-child(3) { clip-path: inset(0 0 0 calc(200% / var(--slices))); }

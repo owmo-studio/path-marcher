@@ -31,6 +31,12 @@
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
         <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
@@ -56,13 +62,14 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -165,7 +172,7 @@ mat.dispersion = <b>1.0</b>;</pre></div>
         <p>Glass shows what touches it, such as the table it stands on, a drink inside it or an object set in it. Join the shapes with <code>opUnion</code>, which keeps track of where one ends and the next starts.</p>
         <p>Where two shapes overlap, the second one replaces the first. A drink can therefore reach a little into its glass, and an object can sit in a block without cutting a hole for it.</p>
         <p>Shapes with the same material ID count as one piece, with no boundary between them. Shapes joined with <code>opUnionSmooth</code> do too, so glass can melt into other glass, but not into something solid.</p>
-        <p>This is on by default and costs some render time. If nothing in a scene touches glass, <a href="speed.html#touching-glass">turn it off</a> with <code>touchingGlass: false</code>.</p>
+        <p>This is on by default and costs some render time. If nothing in a scene touches glass, <a href="speed.html#touching-glass">turn it off</a> with <code>disableContactTracing: true</code>.</p>
     </div>
     <div>
     <figure><img src="assets/img/glass-touch.webp" alt="A tumbler of orange drink with ice in it, and a red ball inside a glass block, on a table." width="1080" height="720" loading="lazy"></figure>

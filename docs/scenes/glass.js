@@ -102,7 +102,7 @@ export const glass = {
         scene: map => touchingScene(map),
     }),
     'glass-touch-off': still({
-        alt: 'The same tumbler and block with touchingGlass off. The drink looks clear, the ball is gone, and the bottom of the glass is dark.',
-        code: 'const scene = {map, getMaterial, touchingGlass: false};', scene: () => ({...touchingScene(touching), touchingGlass: false}),
+        alt: 'The same tumbler and block with contact tracing off. The drink looks clear, the ball is gone, and the bottom of the glass is dark.',
+        code: 'const scene = {map, getMaterial, disableContactTracing: true};', scene: () => ({...touchingScene(touching), disableContactTracing: true}),
     }),
 };

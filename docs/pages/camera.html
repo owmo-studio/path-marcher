@@ -4,8 +4,7 @@ description: The base camera that all others are built from: focal length, depth
 -->
 <header>
     <h1>Camera</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">This is the base camera, and all other cameras are built from it. It uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
-    <hero name="camera-hero">
+    <p class="lead" style="margin-top:1.25rem">This is the base camera, and all other cameras are built from it. It uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
 </header>
 
 <section id="base">
@@ -78,7 +77,7 @@ createRenderer(canvas, {scene: {map, camera}, stereo: {layout: 'side-by-side'}})
             <tr><td><strong>There is no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
             <tr><td><strong>Everything is blurry</strong></td><td>The camera focuses on empty space. Place <code>focusAt</code> on the surface that should be sharp.</td></tr>
             <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
-            <tr><td><strong>The image is too bright or too dark</strong></td><td>The camera has no exposure setting. Change the lights, or the <a href="tonemapping.html#camera-exposure-demo">exposure</a> of the finished image.</td></tr>
+            <tr><td><strong>The image is too bright or too dark</strong></td><td>Set <a href="tonemapping.html#camera-exposure-demo"><code>exposure</code></a> on the renderer, not in <code>camera</code>. <code>fStop</code> changes only the depth of field.</td></tr>
             <tr><td><strong>Shapes near the edge of the frame look stretched</strong></td><td>Low focal lengths have this effect. Move the camera back and use a higher <code>focalLength</code>.</td></tr>
         </tbody>
     </table></div>

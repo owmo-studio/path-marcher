@@ -31,6 +31,12 @@
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
         <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
@@ -56,13 +62,14 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -124,11 +131,12 @@ await createRenderer(canvas, {scene, region}).render();</pre></div>
     width: 1200, height: 800,            <i>// its size</i>
     fullWidth: 16000, fullHeight: 16000, <i>// the size of the whole image</i>
 };</pre></div>
+    <p id="region-engine">See how to <a href="engine.html#regions">render a region with @owmo/engine</a>.</p>
 </section>
 
 <section id="region-url">
     <h2>Choose the region in the URL</h2>
-    <p>With a <a href="url-parameters.html#own">URL parameter</a>, the same page can render any region or the whole image:</p>
+    <p>With a <a href="engine.html#own">URL parameter</a>, the same page can render any region or the whole image:</p>
     <div class="code"><pre>const image = {width: 16000, height: 16000};
 const number = new URLSearchParams(location.search).get('region');
 const region = number ? listRegions(image, 2, 2)[number - 1] : undefined;
@@ -183,29 +191,12 @@ const file = await createStereoFile(canvas, stereo, 'region-2');</pre></div>
 
 <section id="region-effects">
     <h2>Display effects</h2>
-    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>placeInImage()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
+    <p>In <a href="tonemapping.html"><code>displayTransform</code></a> and <code>postShader</code>, <code>gl_FragCoord</code> is the position on the canvas. For effects that depend on the position in the image, such as a vignette, use <code>imageUV()</code>. It goes from 0 to 1, starting at the lower left corner, and also works without regions.</p>
     <div class="code"><pre>vec3 displayTransform(vec4 hdr) {
     vec3 color = displayLinearToSRGB(hdr.rgb / (1.0 + hdr.rgb));
-    return color * (1.0 - 0.5 * length(placeInImage() - 0.5));
+    return color * (1.0 - 0.5 * length(imageUV() - 0.5));
 }</pre></div>
     <p>Effects that read neighboring pixels, such as a glow, can’t see past the edge of a region and leave a seam. Apply them to the joined image.</p>
-</section>
-
-<section id="region-engine">
-    <h2>With @owmo/engine</h2>
-    <p>Give the engine the size of the region, and pass the region to <code>attachToEngine</code>:</p>
-    <div class="code"><pre>await engine.init({
-    renderMethod: 'offline', samples: Infinity, seed: '002',
-    fitMode: 'exact', width: region.width, height: region.height, devicePixelRatio: 1,
-});
-attachToEngine(engine, createScene, {region});</pre></div>
-    <p>Two things have to be the same for every region:</p>
-    <div class="scroll"><table>
-        <tbody>
-            <tr><td><strong>The seed</strong></td><td>Set it in <code>engine.init</code> or in the <a href="engine.html#seeds">URL</a>. Otherwise the engine picks a new one for each region, and each shows a different artwork.</td></tr>
-            <tr><td><strong>The composition</strong></td><td>The engine’s <code>resolution</code> is the size of the region. If the scene depends on the size or the proportions of the image, use the size of the whole image instead.</td></tr>
-        </tbody>
-    </table></div>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

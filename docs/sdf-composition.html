@@ -1,0 +1,267 @@
+<!doctype html>
+<!-- Built from docs/pages/sdf-composition.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Composition · Path Marcher</title>
+    <meta name="description" content="Cut an arch from a block, choose the finish on the cut, mirror the details and repeat the arch to build a colonnade.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html" aria-current="page">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
+        <p class="label">Cameras</p>
+        <ul>
+            <li><a href="camera.html">Camera</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
+        </ul>
+        <p class="label">Adapters</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>Composition</h1>
+    <p class="lead" style="margin:1.25rem 0 2rem">Every shape, cut and transform returns geometry. Anything you can do to a single block, you can also do to a whole arch or a row of arches.</p>
+    <figure class="wide"><span class="render-plan"><span class="label">Planned render</span><span>A row of five marble arches with paired brass diamonds, seen at an angle.</span></span></figure>
+    <p class="jump"><a href="#shapes">Shapes</a> <a href="#sdf-boolean-demo">Operations</a> <a href="#sdf-cut-demo">Materials</a> <a href="#arch">The arch</a> <a href="#transforms">Transforms</a> <a href="#mirror">Mirror</a> <a href="#repeat">Repeat</a></p>
+</header>
+
+<section id="shapes">
+    <h2>Start with two shapes</h2>
+    <p>Place a brass sphere so it sticks out of a marble block. The names <code>marble</code> and <code>brass</code> stand for the IDs that <a href="sdf.html#first"><code>getMaterial</code> reads</a>. A box with a half size of 1 is two units across.</p>
+    <div class="code"><pre>import * as sdf from '@owmo/path-marcher/sdf';</pre></div>
+    <div class="code"><pre>const marble = [1, 0, 0];
+const brass = [2, 0, 0];
+const block = sdf.shape.box({halfSize: [1, 1, 1], matID: marble});
+const ball = sdf.shape.sphere({
+    position: [0.4, 0.55, 0.8], radius: 0.85, matID: brass,
+});</pre></div>
+    <p>The block is centered on the origin. For a shape with both <code>rotation</code> and <code>position</code>, the rotation happens around its own origin first, then it moves into place. Y points up. See all six <a href="sdf-api.html#shapes">built-in shapes</a>.</p>
+    <details id="finishes">
+        <summary>Show the material function used in these examples</summary>
+        <p>The first component of the ID selects the floor (0), marble (1), brass (2) or teal ceramic (3). Between 1 and 2 it mixes marble and brass.</p>
+        <div class="code"><pre>const getMaterial = `
+Material getMaterial(Hit hit) {
+    Material mat = newMaterial();
+    float id = hit.matID.x;
+    if (id &lt; 0.5) {
+        mat.albedo = vec3(0.105, 0.115, 0.13);
+        mat.roughness = 0.85;
+    } else if (id &gt; 2.5) {
+        mat.albedo = vec3(0.025, 0.25, 0.28);
+        mat.roughness = 0.28;
+    } else {
+        float vein = abs(snoise(hit.point * 2.0) + 0.12 * snoise(hit.point * 9.0));
+        vec3 stone = vec3(0.79, 0.74, 0.67) * (0.7 + 0.3 * smoothstep(0.0, 0.09, vein));
+        mat.metallic = id - 1.0;
+        mat.albedo = mix(stone, vec3(0.91, 0.55, 0.16), mat.metallic);
+        mat.roughness = 0.32;
+    }
+    return mat;
+}`;</pre></div>
+    </details>
+</section>
+
+<section class="split" id="sdf-boolean-demo">
+    <div>
+        <h2>Join, cut or keep the overlap</h2>
+        <p><code>union</code> keeps both volumes. <code>subtract</code> cuts the second out of the first. <code>intersect</code> keeps only the part shared by both.</p>
+        <p>Try each one with a hard edge and a smooth edge. The third argument on the smooth versions controls the width of the transition in scene units. It must be greater than zero.</p>
+        <p>Order matters. Cutting the marble out of the brass gives a different shape, and changing the order of smooth joins can change the seams.</p>
+    </div>
+    <div>
+    <figure class="dial" id="sdf-boolean" data-frames="[{&quot;value&quot;:&quot;union&quot;,&quot;code&quot;:&quot;sdf.union(block, ball&quot;,&quot;alt&quot;:&quot;A brass sphere protrudes from a marble block.&quot;},{&quot;value&quot;:&quot;smoothUnion&quot;,&quot;code&quot;:&quot;sdf.smoothUnion(block, ball, 0.35&quot;,&quot;alt&quot;:&quot;A rounded seam blends the protruding brass sphere into the block.&quot;},{&quot;value&quot;:&quot;subtract&quot;,&quot;code&quot;:&quot;sdf.subtract(block, ball&quot;,&quot;alt&quot;:&quot;A brass-lined hollow cut from a marble block.&quot;},{&quot;value&quot;:&quot;smoothSubtract&quot;,&quot;code&quot;:&quot;sdf.smoothSubtract(block, ball, 0.35&quot;,&quot;alt&quot;:&quot;A brass-lined hollow with a rounded lip that blends into marble.&quot;},{&quot;value&quot;:&quot;intersect&quot;,&quot;code&quot;:&quot;sdf.intersect(block, ball&quot;,&quot;alt&quot;:&quot;Only the overlap remains, with brass on the curve and marble on the flat faces.&quot;},{&quot;value&quot;:&quot;smoothIntersect&quot;,&quot;code&quot;:&quot;sdf.smoothIntersect(block, ball, 0.35&quot;,&quot;alt&quot;:&quot;The overlap with the edges between its curved and flat faces rounded off.&quot;}]">
+        <span class="render-plan"><span class="label">Planned render</span><span>A brass-lined hollow cut from a marble block.</span></span>
+        <div class="controls"><label for="d-sdf-boolean">operation</label><input id="d-sdf-boolean" type="range" min="0" max="5" value="2" aria-valuetext="subtract"><output for="d-sdf-boolean">subtract</output></div>
+    </figure>
+    <div class="code" data-for="sdf-boolean"><pre>const geometry = <b>sdf.subtract(block, ball</b>);</pre></div>
+    </div>
+</section>
+
+<section class="split" id="sdf-cut-demo">
+    <div>
+        <h2>Who owns the cut?</h2>
+        <p>Choose <code>surface</code>, the default. The outside stays marble, but the hollow left by the brass sphere is brass.</p>
+        <p>Choose <code>a</code> to keep marble everywhere, including inside the cut. Choose <code>b</code> to make the whole result brass. Only the material ID changes.</p>
+        <p>The same options work on all six operations. With <code>surface</code>, a smooth seam blends the IDs. How those values blend finishes is up to <code>getMaterial</code>.</p>
+    </div>
+    <div>
+    <figure class="dial" id="sdf-cut" data-frames="[{&quot;value&quot;:&quot;surface&quot;,&quot;code&quot;:&quot;surface&quot;,&quot;alt&quot;:&quot;The spherical cut shows brass inside the marble block.&quot;},{&quot;value&quot;:&quot;a&quot;,&quot;code&quot;:&quot;a&quot;,&quot;alt&quot;:&quot;The block and the inside of the cut are both marble.&quot;},{&quot;value&quot;:&quot;b&quot;,&quot;code&quot;:&quot;b&quot;,&quot;alt&quot;:&quot;The entire block, including the cut, is brass.&quot;}]">
+        <span class="render-plan"><span class="label">Planned render</span><span>The block and the inside of the cut are both marble.</span></span>
+        <div class="controls"><label for="d-sdf-cut">material</label><input id="d-sdf-cut" type="range" min="0" max="2" value="1" aria-valuetext="a"><output for="d-sdf-cut">a</output></div>
+    </figure>
+    <div class="code" data-for="sdf-cut"><pre>const geometry = sdf.subtract(block, ball, {material: '<b>a</b>'});</pre></div>
+    </div>
+</section>
+
+<section id="override">
+    <h2>Reuse the shape with a new finish</h2>
+    <p>Give a finished piece one material ID with <code>withMaterial</code>. The original keeps its materials, so both versions can appear in the same scene.</p>
+    <div class="code"><pre>const carved = sdf.smoothSubtract(block, ball, 0.2, {material: 'a'});
+const cast = sdf.withMaterial(carved, brass);
+const pair = sdf.union(carved, sdf.translate(cast, [2.4, 0, 0]));</pre></div>
+    <p>For <a href="glass.html#glass-touch-demo">glass touching another material</a>, keep the parts distinct. Use a hard union and separate IDs. Replacing both IDs with one removes the material boundary.</p>
+</section>
+
+<section id="arch">
+    <h2>Build an arch</h2>
+    <p>Cut a doorway through a slab. The rectangular part ends at <code>y = 0</code>. Turn a cylinder a quarter turn around X so it runs through the slab along Z. Its upper half rounds the top of the doorway.</p>
+    <div class="code"><pre>const wall = sdf.shape.box({halfSize: [1.2, 1.5, 0.32], matID: marble});
+const door = sdf.shape.box({
+    halfSize: [0.75, 0.9, 0.5], position: [0, -0.9, 0],
+});
+const crown = sdf.shape.cylinder({
+    radius: 0.75, halfHeight: 0.5, rotation: [Math.PI / 2, 0, 0],
+});
+const opening = sdf.union(door, crown);
+const arch = sdf.subtract(wall, opening, {material: 'a'});</pre></div>
+    <p>One diamond on the right pillar is enough. Rotate a thin square around its own center, place it on the front face, then mirror it across <code>x = 0</code>. The result already contains both diamonds.</p>
+    <div class="code"><pre>const stud = sdf.shape.box({
+    halfSize: [0.13, 0.13, 0.05],
+    rotation: [0, 0, Math.PI / 4],
+    position: [0.97, 0, 0.34],
+    matID: brass,
+});
+const trim = sdf.mirror(stud, {axis: 'x'});
+const decorated = sdf.union(arch, trim);</pre></div>
+    <div class="pair">
+        <figure><span class="render-plan"><span class="label">Planned render</span><span>An opening with a semicircular top cut through a slab of marble.</span></span><figcaption>Cut the opening. Keep the wall’s material.</figcaption></figure>
+        <figure><span class="render-plan"><span class="label">Planned render</span><span>The same arch with a brass diamond on each pillar.</span></span><figcaption>Join the arch and its mirrored brass trim.</figcaption></figure>
+    </div>
+</section>
+
+<section id="transforms">
+    <h2>Place the whole assembly</h2>
+    <p>Work near the origin until you’re ready to place the piece. Here the arch turns around Y, then doubles in size, then moves to the right. Its base was at −1.5 and is now at −3, so lifting it by 3 puts it on the ground.</p>
+    <div class="code"><pre>const turned = sdf.rotate(decorated, [0, Math.PI / 4, 0]);
+const large = sdf.scale(turned, 2);
+const placed = sdf.translate(large, [4, 3, 0]);</pre></div>
+    <p>Both <code>rotate</code> and <code>scale</code> use the origin of the current coordinate system, not the center of the result. Rotating <code>placed</code> again would swing it around the world origin. To turn it in place, give the center you know:</p>
+    <div class="code"><pre>const pivot = [4, 3, 0];
+const facing = sdf.rotate(placed, [0, Math.PI / 2, 0], {pivot});</pre></div>
+</section>
+
+<section id="mirror">
+    <h2>What crosses the mirror?</h2>
+    <p>The diamonds sit clear of the mirror plane. To see what changes when a shape crosses it, make an uneven brass fin. Its four vertices go around the perimeter in local XY. The point <code>[0, 0]</code> is the origin you rotate around.</p>
+    <div class="code"><pre>const fin = sdf.shape.quad({
+    vertices: [[-0.6, -1], [1, -1], [0.55, 0.45], [-0.35, 1]],
+    halfThickness: 0.06, matID: brass,
+});</pre></div>
+</section>
+
+<section class="split" id="sdf-mirror-demo">
+    <div>
+        <h2>Keep the whole fin or cut it</h2>
+        <p><strong>Whole</strong> keeps the original and adds a reflection. Overlap is allowed. <strong>Clipped</strong> keeps only the part on the positive X side and mirrors that. Add <code>keep: 'negative'</code> to use the other side.</p>
+        <p><strong>Spaced</strong> opens a gap of 0.4 by moving each half 0.2. <strong>Shifted</strong> moves the cutting plane to <code>x = 0.35</code>, changing how much of the original is kept.</p>
+    </div>
+    <div>
+    <figure class="dial" id="sdf-mirror" data-frames="[{&quot;value&quot;:&quot;source&quot;,&quot;code&quot;:&quot;fin&quot;,&quot;alt&quot;:&quot;One brass fin, taller on the left and wider at the base.&quot;},{&quot;value&quot;:&quot;whole&quot;,&quot;code&quot;:&quot;sdf.mirror(fin, {axis: 'x'})&quot;,&quot;alt&quot;:&quot;The two complete fins overlap and form two peaks.&quot;},{&quot;value&quot;:&quot;clipped&quot;,&quot;code&quot;:&quot;sdf.mirror(fin, {axis: 'x', clip: true})&quot;,&quot;alt&quot;:&quot;The mirrored right side forms a single peak at the center.&quot;},{&quot;value&quot;:&quot;spaced&quot;,&quot;code&quot;:&quot;sdf.mirror(fin, {axis: 'x', clip: true, spacing: 0.4})&quot;,&quot;alt&quot;:&quot;The two halves are separated by a gap of 0.4 units.&quot;},{&quot;value&quot;:&quot;shifted&quot;,&quot;code&quot;:&quot;sdf.mirror(fin, {axis: 'x', clip: true, spacing: 0.4, offset: 0.35})&quot;,&quot;alt&quot;:&quot;The gap moves to the right and both halves become narrower.&quot;}]">
+        <span class="render-plan"><span class="label">Planned render</span><span>The mirrored right side forms a single peak at the center.</span></span>
+        <div class="controls"><label for="d-sdf-mirror">mirror</label><input id="d-sdf-mirror" type="range" min="0" max="4" value="2" aria-valuetext="clipped"><output for="d-sdf-mirror">clipped</output></div>
+    </figure>
+    <div class="code" data-for="sdf-mirror"><pre>const geometry = <b>sdf.mirror(fin, {axis: 'x', clip: true})</b>;</pre></div>
+    </div>
+</section>
+
+<section id="repeat">
+    <h2>Repeat the arch</h2>
+    <p>Go back to <code>decorated</code>, before the transforms. The inclusive range <code>[-2, 2]</code> gives five arches, one at each of −2, −1, 0, 1 and 2. The spacing is measured from one origin to the next. This is the row at the top of the page.</p>
+    <div class="code"><pre>const row = sdf.repeat(decorated, {axis: 'x', spacing: 2.5, range: [-2, 2]});
+const geometry = sdf.translate(row, [0, 1.5, 0]);</pre></div>
+    <p><code>repeat</code> returns one piece of geometry, so a second call can repeat the entire row. Use <code>[0, 2]</code> to extend along the positive axis or <code>[-2, 0]</code> to go the other way.</p>
+    <div class="code"><pre>const courtyard = sdf.repeat(geometry, {
+    axis: 'z', spacing: 4, range: [-2, 0], mirror: true,
+});</pre></div>
+    <p>By default a copy can extend into the next cell. Use <code>clip: true</code> to cut it off at the cell walls. <code>mirror: true</code> flips alternate copies. Omitting <code>range</code> repeats in both directions without end, which needs a <a href="sdf-api.html#repeat">bounded shape or clipping</a>.</p>
+    <h3>Along a diagonal</h3>
+    <p>Both methods take one axis at a time. Instead of <code>'x'</code>, <code>'y'</code> or <code>'z'</code>, give a point on a plane and its normal. The mirror reflects across that plane. The repeat runs along the normal.</p>
+    <div class="code"><pre>const axis = {point: [0, 0, 0], normal: [1, 0, 1]};
+const reflected = sdf.mirror(stud, {axis});
+const diagonal = sdf.repeat(decorated, {axis, spacing: 4, range: [0, 3]});</pre></div>
+    <p>Once you’ve chosen the geometry you want, pass it to <a href="sdf-api.html#compile"><code>sdf.compile</code></a>. You don’t need a separate group or a compile call for each piece.</p>
+    <div class="code"><pre>const scene = sdf.compile({geometry, getMaterial, camera, lights});</pre></div>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>For different objects, pass a list to <code>sdf.union(...items)</code>. That gives the compiler a chance to <a href="sdf.html#optimization">skip distant objects</a>. Use <code>repeat</code> when you want the same geometry in each cell. A finite repeat checks every copy, so a large range can still be expensive.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><strong>A part swings out of place</strong></td><td>Rotate it before translating, or set <code>pivot</code> in the coordinates it has now. Angles are in radians.</td></tr>
+            <tr><td><strong>A cut has the wrong finish</strong></td><td>Use <code>{material: 'a'}</code> to keep the first shape’s ID. On smooth operations the options come after the width.</td></tr>
+            <tr><td><strong>An open repeat won’t compile</strong></td><td>Set a finite <code>range</code> to keep entire copies, or enable <code>clip</code> if the cell should cut them off.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="sdf.html"><span class="label">Previous</span>Introduction</a>
+    <a class="next" href="sdf-custom.html"><span class="label">Next</span>Definitions</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

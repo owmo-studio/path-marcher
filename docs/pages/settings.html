@@ -30,6 +30,7 @@ await renderer.render();
             <tr><td><code>noiseThreshold</code></td><td>1</td><td>How much noise may be left. Lower values are cleaner, and higher values are faster. 0 gives every pixel all samples. See <a href="clean-images.html#noise-threshold">Noise threshold</a>.</td></tr>
             <tr><td><code>progressive</code></td><td>true</td><td>Renders the whole image and refines it. <code>false</code> completes one tile at a time.</td></tr>
             <tr><td><code>tileSize</code></td><td>512</td><td>Width and height of a tile in pixels. Smaller tiles keep the computer more responsive.</td></tr>
+            <tr><td><code>exposure</code></td><td>0</td><td>Brightness in <a href="tonemapping.html#camera-exposure-demo">stops</a> before <code>displayTransform</code>. 1 doubles the light and −1 halves it. Takes any finite number, including fractions. Debug views ignore it.</td></tr>
             <tr><td><code>displayTransform</code></td><td>Reinhard</td><td>GLSL that converts linear light to display color. See <a href="tonemapping.html">Tonemapping</a>.</td></tr>
         </tbody>
     </table></div>
@@ -38,6 +39,7 @@ await renderer.render();
 
 <section id="scene">
     <h2>Scene</h2>
+    <p>Write <code>map</code> in GLSL as below, or let the <a href="sdf.html">SDF Library</a> generate it. <a href="sdf-api.html#compile"><code>sdf.compile</code></a> takes the same scene settings with <code>geometry</code> in place of <code>map</code>.</p>
     <js>
 const scene = {
     map: `
@@ -68,6 +70,7 @@ vec3 environment(vec3 direction) {
             <tr><td><code>environment</code></td><td>GLSL. <code>vec3 environment(vec3 direction)</code> returns the light that arrives from one direction outside the scene.</td></tr>
             <tr><td><code>camera</code></td><td><a href="#camera">Camera</a> settings.</td></tr>
             <tr><td><code>lights</code></td><td>A list of <a href="#lights">lights</a>.</td></tr>
+            <tr><td><code>samplingTargets</code></td><td>A list of <a href="#sampling-targets">shapes to aim bounces at</a>. They add no light or geometry.</td></tr>
             <tr><td><code>fog</code></td><td><a href="#fog">Fog</a> settings.</td></tr>
             <tr><td><code>textures</code></td><td><a href="#textures">Images and data</a> that the GLSL functions can read.</td></tr>
         </tbody>
@@ -174,11 +177,24 @@ const softbox = {
     <div class="scroll"><table class="settings">
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
-            <tr><td><code>emission</code></td><td>None</td><td>Color and brightness of the light’s surface. Without it, the light only marks the position of an emissive shape, so that some bounces are directed toward it.</td></tr>
+            <tr><td><code>emission</code></td><td>None</td><td>Color and brightness of the light’s surface. Required for a spot. Without it, a sun marks a bright part of the sky, and a sphere, rectangle or tube acts as a sampling target. Zero on all channels turns the light off.</td></tr>
             <tr><td><code>feather</code></td><td>0</td><td>Fades the brightness toward the edge, from 0 to 1.</td></tr>
             <tr><td><code>visible</code></td><td>false</td><td>Shows the light to the camera. It is always visible in reflections.</td></tr>
             <tr><td><code>rounded</code></td><td>0</td><td>For <code>rect</code> and <code>tube</code>. At 1, a rect light has fully rounded corners and a tube has round ends.</td></tr>
             <tr><td><code>spread</code></td><td>180</td><td>For <code>rect</code>, <code>tube</code> and <code>spot</code>. The angle in which light is emitted, in degrees. Required for <code>spot</code>.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="sampling-targets">
+    <h2>Sampling targets</h2>
+    <p>Each entry in <code>scene.samplingTargets</code> takes only the shape settings below. They work as for <a href="#lights">lights</a>. A rectangle faces <code>lookAt</code>, a point on the side that receives the light. See <a href="light.html#sampling-targets">how to place sampling targets</a>.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Type</th><th scope="col">Required settings</th></tr></thead>
+        <tbody>
+            <tr><td><code>rect</code></td><td><code>position</code>, <code>lookAt</code>, <code>width</code>, <code>height</code></td></tr>
+            <tr><td><code>sphere</code></td><td><code>position</code>, <code>radius</code></td></tr>
+            <tr><td><code>tube</code></td><td><code>from</code>, <code>to</code>, <code>radius</code></td></tr>
         </tbody>
     </table></div>
 </section>
@@ -289,7 +305,7 @@ const {beauty, albedo} = await renderer.render();
         <thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
             <tr><td><code>maxBounces</code></td><td>64</td><td>The maximum number of surface hits in a path, including the first. Raise it to 512 for closed rooms with walls lighter than about 0.9. At 0.95, 64 hits lose 4% of the light.</td></tr>
-            <tr><td><code>minBounces</code></td><td>4</td><td>The number of hits after which dim paths may end early. This saves time without changing the average brightness.</td></tr>
+            <tr><td><code>minBounces</code></td><td>4</td><td>The number of hits after which dim paths may end early. This saves time without changing the average brightness. A higher value can reduce noise from <a href="light.html#sampling-through-glass">light passing through glass</a>.</td></tr>
             <tr><td><code>rayMarching.maxSteps</code></td><td>2048</td><td>The maximum number of steps per ray.</td></tr>
             <tr><td><code>rayMarching.maxDistance</code></td><td>128</td><td>The maximum length of a ray in scene units. Beyond it, the ray returns the sky.</td></tr>
             <tr><td><code>rayMarching.stepScale</code></td><td>1</td><td>Multiplies the length of every step. Lower it if deformed shapes have holes or torn edges.</td></tr>
@@ -299,7 +315,7 @@ const {beauty, albedo} = await renderer.render();
             <tr><td><code>postShader</code></td><td>None</td><td>A complete fragment shader that runs on the finished image.</td></tr>
             <tr><td><code>glslLibrary</code></td><td>None</td><td>GLSL functions that every part of the scene can call. See <a href="glsl-helpers.html#shared">Shared functions</a>.</td></tr>
             <tr><td><code>defines</code></td><td>None</td><td>GLSL constants, such as <code>{TIME: 1.25}</code>.</td></tr>
-            <tr><td><code>debugView</code></td><td>None</td><td>Shows something about the scene instead of the image, such as <code>'normals'</code>. See <a href="glsl-helpers.html#debug">Debug views</a>.</td></tr>
+            <tr><td><code>debugView</code></td><td>None</td><td>Shows something about the scene instead of the image, such as <code>'normals'</code>. See <a href="#debug">Debug views</a>.</td></tr>
             <tr><td><code>stereo</code></td><td>None</td><td>Renders many views at once, for 3D TVs, light field displays and lenticular prints. See <a href="#stereo">Stereo settings</a>.</td></tr>
             <tr><td><code>onProgress</code></td><td>None</td><td>A function that receives <code>{done, sweeps}</code> during the render. <code>done</code> goes from 0 to 1 and is an estimate, because the noisy parts decide how long the render takes. <code>sweeps</code> is roughly how many times the renderer has gone over the whole image.</td></tr>
             <tr><td><code>passes</code></td><td>None</td><td>The <a href="passes.html">render passes</a> to keep, such as <code>['beauty', 'albedo']</code>.</td></tr>
@@ -307,6 +323,22 @@ const {beauty, albedo} = await renderer.render();
             <tr><td><code>onExport</code></td><td>None</td><td>A function that receives the passes at each export. The last export is the finished image.</td></tr>
             <tr><td><code>onTile</code></td><td>None</td><td>A function that receives the passes of each finished tile, for <a href="regions.html#region-passes">large images</a>.</td></tr>
             <tr><td><code>region</code></td><td>The whole image</td><td><code>{x, y, width, height, fullWidth, fullHeight}</code> renders one part of a <a href="regions.html">large image</a>. <code>listRegions</code> creates them.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="debug">
+    <h2>Debug views</h2>
+    <p>Debug views replace the image with other information about the scene. One sample is enough for most of them.</p>
+    <js>createRenderer(canvas, {scene, maxSamples: 1, debugView: 'normals'});</js>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>'normals'</code></td><td>The direction each surface faces. Useful for finding holes and uneven surfaces.</td></tr>
+            <tr><td><code>'matIDs'</code></td><td>Material IDs as colors.</td></tr>
+            <tr><td><code>'steps'</code></td><td>The number of steps. White is 400 or more. See <a href="speed.html">Performance</a>.</td></tr>
+            <tr><td><code>'facing'</code></td><td>The value of <code>facingTotal</code>.</td></tr>
+            <tr><td><code>'exhausted'</code></td><td>Rays that reached the step limit, in pink.</td></tr>
+            <tr><td><code>'tiles'</code></td><td>The edges of the tiles that the renderer draws one after another.</td></tr>
         </tbody>
     </table></div>
 </section>
@@ -397,7 +429,7 @@ const stereo = {
 const scene = {
     map, getMaterial, lights,
     bounds: {min: [-3, 0, -3], max: [3, 2.5, 3]},
-    touchingGlass: false,
+    disableContactTracing: true,
     aovs: {
         ball: `
 float ball(Hit hit) {
@@ -412,7 +444,7 @@ const {aovs} = await createRenderer(canvas, {scene, passes: ['ball']}).render();
         <tbody>
             <tr><td><code>bounds</code></td><td><code>{min, max}</code>, a box that contains every shape. Rays <a href="speed.html#bounds">skip the space outside it</a>. Leave out a corner, or use <code>Infinity</code> for a side, where the scene has no end.</td></tr>
             <tr><td><code>surfaceNormal</code></td><td>GLSL. <code>vec3 surfaceNormal(vec3 point)</code> returns the direction a surface faces. It smooths the <a href="textures.html#clean-highlights">normals of shapes stored as 3D textures</a>. It isn’t intended for adding bumps.</td></tr>
-            <tr><td><code>touchingGlass</code></td><td>Whether glass shows <a href="glass.html#glass-touch-demo">the shapes that touch it</a>. The default is <code>true</code>. <code>false</code> renders scenes with glass about 1.1 to 1.3 times as fast, but shapes that touch it look black or disappear.</td></tr>
+            <tr><td><code>disableContactTracing</code></td><td>Disable tracing through glass into <a href="glass.html#glass-touch-demo">the shapes that touch it</a>. The default is <code>false</code>. <code>true</code> renders scenes with glass about 1.1 to 1.3 times as fast, but shapes that touch it look black or disappear.</td></tr>
             <tr><td><code>aovs</code></td><td>GLSL functions by name, such as <code>{wall}</code>. Each one defines a <a href="passes.html">custom render pass</a>.</td></tr>
             <tr><td><code>nextCellWall</code></td><td>GLSL, for grids whose neighboring cells don’t align. <code>vec4 nextCellWall(vec3 point, vec3 direction)</code> returns the direction and distance of the next cell wall, so that rays don’t skip a cell.</td></tr>
         </tbody>

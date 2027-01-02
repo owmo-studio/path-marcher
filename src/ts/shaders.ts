@@ -1,7 +1,7 @@
 import {boundsConstants} from './bounds.js';
 import {resolveBounces, type Bounces} from './bounces.js';
 import {fogConstants} from './fog.js';
-import {lightConstants, type SkyLight} from './lights.js';
+import {lightConstants, type SkyLight, type SunLight} from './lights.js';
 import {aovCode, imageDefines, planPasses, splitImageCode, type PassPlan} from './render-passes.js';
 import {resolveRayMarching, type RayMarching} from './ray-marching.js';
 import {resolveScene, type FullScene, type Scene} from './scene.js';
@@ -24,7 +24,10 @@ import lib_noise from '../glsl/library/noise.glsl';
 import random from '../glsl/render/random.glsl';
 import vectors from '../glsl/render/vectors.glsl';
 import camera from '../glsl/render/camera.glsl';
-import sdf from '../glsl/render/sdf.glsl';
+import sdf from '../sdf/geometry.glsl';
+import sdfShapes from '../sdf/shapes.glsl';
+import sdfOperations from '../sdf/operations.glsl';
+import sdfTransforms from '../sdf/transforms.glsl';
 import bsdf from '../glsl/render/bsdf.glsl';
 import dispersion from '../glsl/render/dispersion.glsl';
 import lobes from '../glsl/render/bsdf-lobes.glsl';
@@ -41,7 +44,10 @@ import rayMarch from '../glsl/render/ray-march.glsl';
 import splitLight from '../glsl/render/split-light.glsl';
 import pathTrace from '../glsl/render/path-trace.glsl';
 import render from '../glsl/render/render.glsl';
-import utils from '../glsl/render/utils.glsl';
+import math from '../glsl/library/math.glsl';
+import color from '../glsl/library/color.glsl';
+import panorama from '../glsl/library/environment.glsl';
+import image from '../glsl/library/image.glsl';
 
 // BSDF
 import diffuse from '../glsl/render/bsdf-diffuse.glsl';
@@ -57,15 +63,17 @@ import pass_gather_slots from '../glsl/passes/gather-slots.glsl';
 import pass_noise from '../glsl/passes/noise.glsl';
 import pass_noise_blocks from '../glsl/passes/noise-blocks.glsl';
 import pass_sky_scan from '../glsl/passes/sky-scan.glsl';
+import display from '../glsl/passes/display.glsl';
 import defaultDisplay from '../glsl/passes/default-display.glsl';
 
 // Expand parent modules before the includes they introduce. Test scenes can
 // substitute geometry or instrument one module while using the same assembler.
 const {map, getMaterial, environment} = resolveScene();
 const modules = {
+    math, sdfShapes, sdfOperations, sdfTransforms,
     render, random, noise: lib_noise, vectors, camera, materials, environment, pathTrace,
     rayMarch, landing, sdf, bsdf, dispersion, lobes, glassBumps, subsurface, lights, skyLight, aim, lightConstants: '', fog, fogLight, fogConstants: '', diffuse, reflectance, normalDistribution, geometricAttenuation,
-    map, getMaterial, nextCellWall: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', sceneDefines: '', displayTransform: defaultDisplay,
+    map, getMaterial, nextCellWall: '', sceneBounds: '', surfaceNormal: '', aovs: '', splitLight, splitImages: '', sceneDefines: '', display, displayTransform: defaultDisplay,
 };
 
 interface ShaderOptions extends Bounces, RayMarching {
@@ -76,15 +84,15 @@ interface ShaderOptions extends Bounces, RayMarching {
     textures?: string;
     /** Module name for the pass source in compile errors. */
     name?: string;
-    /** Whether glass shows what touches it. */
-    touchingGlass?: boolean;
+    /** Disable tracing of material contacts through glass. */
+    disableContactTracing?: boolean;
     /** Preprocessor macros defined right after #version. */
     defines?: ShaderDefines;
 }
 
 export type ShaderDefines = Record<string, boolean | number | string>;
 
-/** A vertex shader has no pixel, so utils.glsl leaves out what depends on it. */
+/** A vertex shader has no pixel, so image.glsl leaves out what depends on it. */
 const inVertexShader = (defines: ShaderDefines): ShaderDefines => ({...defines, VERTEX_SHADER: true});
 
 function defineLines(defines: ShaderDefines = {}) {
@@ -172,8 +180,8 @@ export function assembleShader(source: string, options: ShaderOptions = {}) {
     const settings = settingDefines(sceneCode);
     bodies.sceneDefines += settings;
     // Shapes touch without air only where the scene joins them. Other scenes keep the simpler union.
-    const keepsPieces = (options.touchingGlass ?? true) && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
-    const parts: [string, string][] = [['uniforms', uniforms], ['utils', utils]];
+    const keepsPieces = !options.disableContactTracing && settings.includes('#define GLASS\n') && /\bopUnion\b/.test(withoutComments(sceneCode));
+    const parts: [string, string][] = [['uniforms', uniforms], ['color', color], ['panorama', panorama], ['image', image]];
     if (options.library) parts.push(['library', options.library]);
     if (options.textures) parts.push(['textures', options.textures]);
     parts.push([options.name ?? 'shader', source]);
@@ -212,8 +220,8 @@ export interface Shaders {
 
 export interface Display {
     /**
-     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance, alpha is the accumulated
-     * facing ratio. Here and in postShader, placeInImage() is the place of the pixel in the whole picture, from 0 to 1, also when
+     * GLSL vec3 displayTransform(vec4 hdr), which turns light into display color. RGB is linear radiance after exposure, alpha is the accumulated
+     * facing ratio. Here and in postShader, imageUV() is the place of the pixel in the whole picture, from 0 to 1, also when
      * the canvas shows one `region` of it. Default: Reinhard.
      */
     displayTransform?: string;
@@ -239,16 +247,16 @@ export function makeShaders(
     library = '',
     defines: ShaderDefines = {},
     plan: PassPlan = planPasses(),
-    sky?: SkyLight,
+    sky?: SkyLight | SunLight[],
     blockSize?: number,
 ): Shaders {
-    const {map, touchingGlass, getMaterial, environment, bounds, nextCellWall, surfaceNormal = '', aovs, textures} = resolveScene(scene);
+    const {map, disableContactTracing, getMaterial, environment, bounds, nextCellWall, surfaceNormal = '', aovs, textures} = resolveScene(scene);
     const [draw, ...moreDraws] = plan.draws.map(images => assembleShader(pass_draw, {
-        ...limits, library, touchingGlass, defines: {...defines, ...imageDefines(images), ...blockSize && {DRAWS_BLOCKS: true}}, name: 'draw', textures: declareTextures(textures),
+        ...limits, library, disableContactTracing, defines: {...defines, ...imageDefines(images), ...blockSize && {DRAWS_BLOCKS: true}}, name: 'draw', textures: declareTextures(textures),
         modules: {
             map, getMaterial, environment, nextCellWall: nextCellWall ? `#define SCENE_HAS_CELL_WALLS\n${nextCellWall}` : '', sceneBounds: boundsConstants(bounds), surfaceNormal, splitImages: splitImageCode(images),
             ...images.includes('aovs') && {aovs: aovCode(plan, aovs)},
-            lightConstants: lightConstants(scene.lights, sky), fogConstants: fogConstants(scene.fog),
+            lightConstants: lightConstants(scene.lights, scene.samplingTargets, sky), fogConstants: fogConstants(scene.fog),
         },
     }));
     return {

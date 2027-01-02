@@ -119,7 +119,7 @@ const {beauty, aovs} = await renderer.render();   // the mask is aovs.wall
 
 <section id="present">
     <h2>Display a modified image</h2>
-    <p><code>present()</code> displays a modified <code>beauty</code> pass with the same display curve as the original.</p>
+    <p><code>present()</code> displays a <code>beauty</code> pass with the original exposure and display curve. To <a href="tonemapping.html#camera-exposure-demo">try another exposure</a>, use <code>renderer.present(beauty, {exposure: 1})</code>. This replaces the exposure for that call only, without changing the pass.</p>
     <div class="pair">
         <figure><shot-only name="passes-beauty"><figcaption>As rendered</figcaption></figure>
         <figure><shot-only name="passes-changed"><figcaption>With a different wall color</figcaption></figure>
@@ -152,5 +152,5 @@ const {beauty, aovs} = await renderer.render();   // the mask is aovs.wall
             <tr><td><strong>“The name of a standard pass”</strong></td><td>Some names, such as <code>depth</code> and <code>diffuse</code>, are reserved. Use a different name for the custom pass.</td></tr>
         </tbody>
     </table></div>
-    <p>With @owmo/engine, <a href="engine.html#passes">read the passes in <code>engine.export</code></a>.</p>
+    <p>See how to <a href="engine.html#passes">read render passes with @owmo/engine</a>.</p>
 </section>

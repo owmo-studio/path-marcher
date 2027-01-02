@@ -31,6 +31,12 @@
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
         <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html">Camera</a></li>
@@ -56,13 +62,14 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
@@ -76,6 +83,8 @@
 <section class="split" id="shape-first-demo">
     <div>
         <h2>Position a shape</h2>
+        <p>Path Marcher uses a right-handed, Y-up coordinate system. In the default view, +X points right, +Y points up and −Z points into the scene. The XZ plane is horizontal.</p>
+        <p>By default, one scene unit represents one meter. If you model in centimeters, set <a href="camera.html#camera-unit-demo"><code>camera.sceneUnit</code></a> to <code>0.01</code>.</p>
         <p>Primitives are centered on the origin. To move one, subtract its position from <code>p</code>.</p>
         <p><code>sdBox</code> takes half of each dimension, so <code>vec3(0.6, 0.7, 0.6)</code> is 1.4 units tall. The second argument of <code>SDF</code> is the material ID.</p>
     </div>
@@ -245,7 +254,7 @@
             <tr><td><strong>Distant shapes look faceted</strong></td><td>Precision decreases away from the origin. Keep the scene within about 50 units of it.</td></tr>
         </tbody>
     </table></div>
-    <p>All built-in shapes and operations are listed in <a href="glsl-helpers.html">GLSL</a>.</p>
+    <p>See the <a href="glsl-helpers.html">GLSL reference</a> for all built-in shapes and operations. To assemble geometry in JavaScript instead, see the <a href="sdf.html">SDF Library</a>.</p>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">

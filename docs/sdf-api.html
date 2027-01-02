@@ -1,0 +1,317 @@
+<!doctype html>
+<!-- Built from docs/pages/sdf-api.html by npm run docs:build. Edit that file instead. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SDF API · Path Marcher</title>
+    <meta name="description" content="JavaScript reference for compiling scenes, constructing geometry, choosing material IDs, defining custom GLSL and inspecting map optimization.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="assets/site.css">
+    <script src="assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<nav class="site" aria-label="Documentation">
+    <a class="name" href="index.html">Path Marcher</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu">
+        <p class="label">Start</p>
+        <ul>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="first-scene.html">Your first scene</a></li>
+        </ul>
+        <p class="label">Build a scene</p>
+        <ul>
+            <li><a href="shapes.html">Shapes</a></li>
+            <li><a href="materials.html">Materials</a></li>
+            <li><a href="tricks.html">Surfaces</a></li>
+            <li><a href="textures.html">Textures</a></li>
+            <li><a href="glass.html">Glass</a></li>
+            <li><a href="light.html">Light</a></li>
+            <li><a href="fog.html">Fog</a></li>
+        </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
+        <p class="label">Cameras</p>
+        <ul>
+            <li><a href="camera.html">Camera</a></li>
+            <li><a href="stereo.html">Stereoscopy</a></li>
+        </ul>
+        <p class="label">Render</p>
+        <ul>
+            <li><a href="tonemapping.html">Tonemapping</a></li>
+            <li><a href="passes.html">Passes</a></li>
+            <li><a href="clean-images.html">Noise</a></li>
+            <li><a href="regions.html">Regions</a></li>
+            <li><a href="speed.html">Performance</a></li>
+        </ul>
+        <p class="label">Printing</p>
+        <ul>
+            <li><a href="prints.html">Prints</a></li>
+            <li><a href="lenticular.html">Lenticulars</a></li>
+        </ul>
+        <p class="label">Gallery</p>
+        <ul>
+            <li><a href="studies.html">Shader balls</a></li>
+            <li><a href="setups.html">Lighting setups</a></li>
+        </ul>
+        <p class="label">Reference</p>
+        <ul>
+            <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html" aria-current="page">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
+        </ul>
+        <p class="label">Adapters</p>
+        <ul>
+            <li><a href="engine.html">@owmo/engine</a></li>
+        </ul>
+    </div>
+</nav>
+<main>
+<header>
+    <h1>SDF API</h1>
+    <p class="lead" style="margin-top:1.25rem">The JavaScript functions for building geometry and compiling a scene. For a first example, see the <a href="sdf.html">SDF Library introduction</a>.</p>
+    <p class="jump"><a href="#compile">Compile</a> <a href="#shapes">Shapes</a> <a href="#operations">Operations</a> <a href="#materials">Materials</a> <a href="#transforms">Transforms</a> <a href="#axis">Axis</a> <a href="#mirror">Mirror</a> <a href="#repeat">Repeat</a> <a href="#define">Definitions</a> <a href="#bounds">Bounds</a> <a href="#optimization">Map optimization</a></p>
+</header>
+
+<section id="compile">
+    <h2>Compile a scene</h2>
+    <div class="code"><pre>import {createRenderer} from '@owmo/path-marcher';
+import * as sdf from '@owmo/path-marcher/sdf';
+
+const geometry = sdf.shape.sphere({radius: 1});
+const scene = sdf.compile({geometry});
+await createRenderer(canvas, {scene}).render();</pre></div>
+    <p><code>sdf.compile(options)</code> takes one object and returns a <a href="settings.html#scene">scene</a>. Pass any scene settings except <code>map</code>. Renderer settings such as <code>maxSamples</code> still go to <code>createRenderer</code>.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>geometry</code></td><td>Required</td><td>One geometry value (TypeScript: <code>sdf.SDF</code>), from a single shape to a complete assembly. Use <code>sdf.union(...items)</code> for a list.</td></tr>
+            <tr><td><code>optimizeMap</code></td><td><code>true</code></td><td>Allow the compiler to skip shapes that can’t affect the answer.</td></tr>
+            <tr><td><code>onOptimizationReport</code></td><td>None</td><td>Receives an array of <a href="#report">planning decisions</a> once, during compilation.</td></tr>
+        </tbody>
+    </table></div>
+    <p>The three options above don’t appear in the returned scene. The result includes the GLSL string <code>map</code> and may add a floating-point data texture alongside your own <code>textures</code>. Use the whole scene, not just its <code>map</code>.</p>
+    <p>Building geometry and compiling require no canvas or WebGL context. The renderer compiles the resulting GLSL on the GPU later. If you already have a complete handwritten <code>map</code>, pass your scene directly to the renderer.</p>
+    <h3 id="frames">One frame at a time</h3>
+    <p>JavaScript values are fixed when you build the geometry. If they change with time, build and compile the geometry again for each frame. Here <code>buildGeometry</code> is your own function. A GLSL <code>define</code> is also constant for the render, not a live uniform.</p>
+    <div class="code"><pre>async function renderFrame(time) {
+    const geometry = buildGeometry(time);
+    const scene = sdf.compile({geometry, getMaterial, camera, lights});
+    await createRenderer(canvas, {scene, defines: {TIME: time}}).render();
+}</pre></div>
+</section>
+
+<section id="shapes">
+    <h2>Shapes</h2>
+    <p>Each call returns reusable geometry. Vectors are arrays of finite numbers in X, Y, Z order. Sizes, radii, heights and thicknesses are positive, in <a href="units.html#scene">scene units</a>.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Call</th><th scope="col">Local geometry</th></tr></thead>
+        <tbody>
+            <tr><td><code>sdf.shape.sphere({radius})</code></td><td>Centered on the origin.</td></tr>
+            <tr><td><code>sdf.shape.box({halfSize})</code></td><td>Centered on the origin. <code>halfSize: [1, 2, 3]</code> makes a 2 × 4 × 6 box.</td></tr>
+            <tr><td><code>sdf.shape.cylinder({radius, halfHeight})</code></td><td>Capped cylinder along Y, extending <code>halfHeight</code> above and below the origin.</td></tr>
+            <tr><td><code>sdf.shape.torus({radius, tube})</code></td><td>Ring in XZ. <code>radius</code> goes to the center of the tube. <code>tube</code> is its cross-section radius.</td></tr>
+            <tr><td><code>sdf.shape.plane()</code></td><td>Infinite XZ plane, negative below and positive above. Accepts the same optional settings as other primitives.</td></tr>
+            <tr><td><code>sdf.shape.quad({vertices, halfThickness})</code></td><td>Four <code>[x, y]</code> corners around a convex perimeter in either direction. Local Z is zero. The sheet extends <code>halfThickness</code> on both sides, with round edges. The origin stays at <code>[0, 0]</code>.</td></tr>
+            <tr><td><code>sdf.shape.custom({name, glsl, bounds})</code></td><td>One GLSL function <code>SDF name(vec3 p)</code>. It supplies its own ID. <a href="#bounds"><code>bounds</code></a> is optional.</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Optional shape settings</h3>
+    <p>Add these to the same object as the dimensions. For <code>shape.custom</code> and functions made with <code>define</code>, only the placement settings are built in.</p>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>rotation</code></td><td><code>[0, 0, 0]</code></td><td>Angles in radians about local X, Y, then Z, around the origin before placement.</td></tr>
+            <tr><td><code>position</code></td><td><code>[0, 0, 0]</code></td><td>Where to put the local origin after rotation.</td></tr>
+            <tr><td><code>matID</code></td><td><code>[0, 0, 0]</code></td><td>Three numbers passed to <a href="settings.html#hit"><code>getMaterial</code></a> as <code>hit.matID</code>. Not an RGB color unless your shader treats it as one.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="operations">
+    <h2>Boolean operations</h2>
+    <p>Each call takes two geometries, with an optional final <a href="#materials">material option</a>. Smooth versions require a positive transition width in scene units.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Hard edge</th><th scope="col">Smooth edge</th><th scope="col">Volume kept</th></tr></thead>
+        <tbody>
+            <tr><td><code>sdf.union(a, b)</code></td><td><code>sdf.smoothUnion(a, b, width)</code></td><td>Either shape.</td></tr>
+            <tr><td><code>sdf.subtract(a, b)</code></td><td><code>sdf.smoothSubtract(a, b, width)</code></td><td>Inside A but outside B.</td></tr>
+            <tr><td><code>sdf.intersect(a, b)</code></td><td><code>sdf.smoothIntersect(a, b, width)</code></td><td>Inside both.</td></tr>
+        </tbody>
+    </table></div>
+    <p><code>sdf.union(...items)</code> also accepts any nonempty list, in order, without an options object. A single item comes back unchanged. Use <code>withMaterial</code> to set a single ID on a longer list.</p>
+    <div class="code"><pre>const cluster = sdf.union(a, b, c);
+const blended = [a, b, c].reduce((left, right) =&gt; sdf.smoothUnion(left, right, 0.2));</pre></div>
+    <p>Grouping matters. The second line blends A and B first, then C with that result. Changing the order can change the geometry and IDs.</p>
+</section>
+
+<section id="materials">
+    <h2>Material ownership</h2>
+    <div class="code"><pre>const hollow = sdf.subtract(a, b, {material: 'a'});
+const rounded = sdf.smoothSubtract(a, b, 0.15, {material: 'a'});
+const bronze = sdf.withMaterial(rounded, [4, 0, 0]);</pre></div>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Value of <code>material</code></th><th scope="col">Result</th></tr></thead>
+        <tbody>
+            <tr><td><code>'surface'</code> (default)</td><td>Use the ID of the surface that determines the distance. A cut takes B’s ID. A smooth transition interpolates IDs, not material properties.</td></tr>
+            <tr><td><code>'a'</code> or <code>'b'</code></td><td>Use the selected operand’s ID at the sample point throughout the result.</td></tr>
+            <tr><td><code>[x, y, z]</code></td><td>Use one fixed ID everywhere.</td></tr>
+        </tbody>
+    </table></div>
+    <p><code>sdf.withMaterial(geometry, matID)</code> changes the ID of any geometry without modifying the original. For <a href="glass.html#glass-touch-demo">touching transmissive materials</a>, join separate IDs with a hard union. In an overlap the later shape takes priority for contact tracing.</p>
+</section>
+
+<section id="transforms">
+    <h2>Transforms</h2>
+    <p>Each call transforms its entire input. The inner call happens first. Optional <code>pivot</code> is a point in the current coordinate system, defaulting to <code>[0, 0, 0]</code>.</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>sdf.translate(geometry, by)</code></td><td>Move by a vector <code>[x, y, z]</code>.</td></tr>
+            <tr><td><code>sdf.rotate(geometry, angles, {pivot})</code></td><td>Rotate about X, Y, then Z, in radians.</td></tr>
+            <tr><td><code>sdf.scale(geometry, factor, {pivot})</code></td><td>Scale all axes and distances by one positive number.</td></tr>
+        </tbody>
+    </table></div>
+    <div class="code"><pre>const twice = sdf.scale(geometry, 2);
+const moved = sdf.translate(twice, [3, 0, 0]);
+const turned = sdf.rotate(moved, [0, Math.PI / 2, 0], {pivot: [3, 0, 0]});</pre></div>
+</section>
+
+<section id="axis">
+    <h2>Choose an axis</h2>
+    <p>Both <code>mirror</code> and <code>repeat</code> take one axis per call. Nest calls to use several axes. Choose one of these forms:</p>
+    <div class="code"><pre>const vertical = {axis: 'y', offset: 2};
+const diagonal = {axis: {point: [0, 2, 0], normal: [1, 1, 0]}};</pre></div>
+    <p>Use <code>'x'</code>, <code>'y'</code> or <code>'z'</code> with an optional <code>offset</code> (default 0). For example, the first plane is <code>y = 2</code>. For a custom plane, give a point and a nonzero normal. The compiler normalizes the normal. Don’t add <code>offset</code> to this form.</p>
+</section>
+
+<section id="mirror">
+    <h2>Mirror</h2>
+    <p><code>sdf.mirror(geometry, options)</code> returns the source and its reflection together. Include an <a href="#axis">axis</a> in the options.</p>
+    <div class="code"><pre>const pair = sdf.mirror(geometry, {axis: 'x', clip: true, keep: 'negative', spacing: 0.2});</pre></div>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>clip</code></td><td><code>false</code></td><td>Keep the whole shape, even if it crosses the plane. Set to <code>true</code> to mirror just one side.</td></tr>
+            <tr><td><code>keep</code></td><td><code>'positive'</code></td><td>With clipping, keep the side the normal points toward, or <code>'negative'</code> for the opposite side.</td></tr>
+            <tr><td><code>spacing</code></td><td><code>0</code></td><td>Extra separation, zero or more. Each side shifts by half this amount. Without clipping the copies may still overlap.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="repeat">
+    <h2>Repeat</h2>
+    <p><code>sdf.repeat(geometry, options)</code> returns all copies as one geometry. Include an <a href="#axis">axis</a>. Copy zero is at the original position. The plane sets the center of cell zero for clipping and alternating reflections, not a translation of the source.</p>
+    <div class="code"><pre>const row = sdf.repeat(geometry, {axis: 'x', spacing: 3, range: [-2, 2]});
+const grid = sdf.repeat(row, {axis: 'z', spacing: 4, range: [0, 3]});</pre></div>
+    <div class="scroll"><table class="settings">
+        <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+            <tr><td><code>spacing</code></td><td>Required</td><td>Positive distance between cell centers along the normal.</td></tr>
+            <tr><td><code>range</code></td><td><code>[-Infinity, Infinity]</code></td><td>Inclusive indices, lowest first. Use integers with absolute value below 2²⁴, or leave either end open with the corresponding infinity. <code>[1, 3]</code> excludes the original.</td></tr>
+            <tr><td><code>mirror</code></td><td><code>false</code></td><td>Reflect odd-numbered copies across their cell centers.</td></tr>
+            <tr><td><code>clip</code></td><td><code>false</code></td><td>Keep whole copies, including overlaps. Set to <code>true</code> to cut each copy off halfway to the next cell center.</td></tr>
+        </tbody>
+    </table></div>
+    <p>A finite range works even for an unbounded field. An open range like <code>[0, Infinity]</code> requires a known extent along that axis or <code>clip: true</code>. An unbounded row can still repeat along a perpendicular principal axis if the original shape has bounds in that direction.</p>
+</section>
+
+<section id="define">
+    <h2>Definitions</h2>
+    <p><code>sdf.define(spec)</code> returns a function. Call that function to make geometry. For a single shape without parameters, <a href="sdf-custom.html#sdf-stone-demo"><code>sdf.shape.custom</code></a> returns geometry directly.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+            <tr><td><code>name</code></td><td>Required GLSL function name. Use a unique identifier, not <code>map</code>, a GLSL keyword or a built-in name. Avoid <code>gl_</code>, double underscores and the compiler’s <code>pm</code> prefix.</td></tr>
+            <tr><td><code>params</code></td><td>Required object mapping names to <code>'float'</code>, <code>'vec2'</code>, <code>'vec3'</code>, <code>'vec4'</code> or <code>'SDF'</code>. Pass numbers, arrays of the corresponding lengths or geometry. Names <code>position</code> and <code>rotation</code> are reserved.</td></tr>
+            <tr><td><code>glsl</code></td><td>Required GLSL source with the matching function. The compiler supplies the parameter struct, capitalizing the first letter of the name and appending <code>Params</code>.</td></tr>
+            <tr><td><code>type</code></td><td><code>'sdf'</code> by default, for shapes and operations. Use <code>'transform'</code> to change coordinates first.</td></tr>
+            <tr><td><code>bounds</code></td><td>Optional for <code>'sdf'</code> only. A <a href="#bounds">bounds object</a> or a function of the instance options returning bounds or <code>undefined</code>.</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Shapes and operations</h3>
+    <p>Call the result as <code>makeShape({...values, position, rotation})</code>. Placement is optional. An <code>'SDF'</code> parameter gets an evaluated distance and ID at the local point. See <a href="sdf-custom.html#operations">the shell example</a>.</p>
+    <div class="code"><pre>SDF myShape(vec3 p, MyShapeParams a);   <i>// with parameters</i>
+SDF myShape(vec3 p);                    <i>// params: {}</i></pre></div>
+    <h3>Coordinate transforms</h3>
+    <p>Call the result as <code>warp(geometry, params)</code>. Return <code>vec4(localPoint, distanceMultiplier)</code>. The positive multiplier must keep steps safe for this warp. The input’s known bounds are passed automatically. Check the flags before using the radii. See <a href="sdf-custom.html#transforms">the twist example</a>.</p>
+    <div class="code"><pre>vec4 warp(vec3 p, WarpParams a, SDFBounds b);
+vec4 warp(vec3 p, SDFBounds b);         <i>// params: {}</i></pre></div>
+    <p><code>b.hasOuterRadius</code> and <code>b.hasInnerRadius</code> are booleans. The corresponding <code>b.outerRadius</code> and <code>b.innerRadius</code> are floats measured from the transform’s origin. They describe the input, not the transformed result.</p>
+</section>
+
+<section id="bounds">
+    <h2>Custom shape bounds</h2>
+    <p>Bounds are optional. They constrain the value of the distance field at <strong>every</strong> local point <code>p</code>. Let <code>d</code> be the distance returned by the GLSL function.</p>
+    <div class="scroll"><table>
+        <thead><tr><th scope="col">Field</th><th scope="col">Allowed values</th><th scope="col">Required limit</th></tr></thead>
+        <tbody>
+            <tr><td><code>outerRadius</code></td><td>Positive, required if bounds are supplied.</td><td><code>length(p) - outerRadius ≤ d</code></td></tr>
+            <tr><td><code>innerRadius</code></td><td>Optional, from 0 to <code>outerRadius</code>.</td><td><code>d ≤ length(p) - innerRadius</code></td></tr>
+        </tbody>
+    </table></div>
+    <p><strong>Incorrect bounds can give an incorrect image.</strong> The compiler checks the numbers, not the GLSL proof. Leave out any limit you can’t guarantee. See <a href="sdf-custom.html#bounds">examples with holes and dents</a>.</p>
+    <p>These radii are unrelated to <a href="speed.html#bounds">scene bounds</a>, the optional world-space box passed to <code>sdf.compile</code> or a handwritten scene.</p>
+</section>
+
+<section id="optimization">
+    <h2>Map optimization</h2>
+    <p>Leave <code>optimizeMap</code> on for ordinary scenes, including glass. It controls whether a generated <code>map</code> may skip instances. It doesn’t switch off other compiler work, change the precision of shape parameters or control <a href="speed.html#touching-glass">contact tracing</a>.</p>
+    <h3>Override one part</h3>
+    <p>Wrap the geometry to change the setting for that part and its children. If wrappers nest, the one closest to the group being compiled wins. Enabling optimization allows it where safe. It doesn’t force a grid.</p>
+    <div class="code"><pre><i>// Default on, except for one group.</i>
+const scene = sdf.compile({
+    geometry: sdf.union(garden, sdf.disableMapOptimization(sculpture)),
+});
+
+<i>// Default off, except for the garden.</i>
+const comparison = sdf.compile({
+    geometry: sdf.union(sdf.enableMapOptimization(garden), sculpture),
+    optimizeMap: false,
+});</pre></div>
+    <p>A custom field that writes state another field reads can depend on the number and order of calls. Prefer returning everything in the result. Otherwise wrap the affected union in <code>sdf.disableMapOptimization</code>. Incorrect custom bounds should be fixed or removed, not hidden behind this switch.</p>
+    <h3 id="report">Inspect the decision</h3>
+    <div class="code"><pre>const scene = sdf.compile({
+    geometry,
+    onOptimizationReport: rows =&gt; console.table(rows),
+});</pre></div>
+    <p>The callback receives planning decisions, not GPU timings or a list of every object. A row has four fields:</p>
+    <div class="scroll"><table>
+        <tbody>
+            <tr><td><code>geometry</code></td><td>A contextual label based on the operation and shape names. JavaScript variable names aren’t available to the compiler.</td></tr>
+            <tr><td><code>instances</code></td><td>Number of items represented by this decision.</td></tr>
+            <tr><td><code>method</code></td><td><code>Spatial grid</code> checks a shorter ordered list where possible. <code>Direct</code> evaluates without a spatial index.</td></tr>
+            <tr><td><code>reason</code></td><td>Why the compiler used that method, such as a regular array or insufficient separation.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section>
+    <h2>Performance</h2>
+    <p>The compiler looks for long sequences of compatible, bounded shapes in hard unions or ordered smooth unions with the default material rule. Several kinds of shape can share a list. A cut, an individually rotated shape or an unknown bound can break a sequence without affecting the rest of the scene.</p>
+    <p>In a hard union, the compiler can skip an entire indexed group of built-in shapes when its enclosing box is farther away than a surface already checked. Otherwise the grid preserves order and falls back to the full list outside its cells.</p>
+    <p>Inside glass, when tracing material contacts, the full order matters even for shapes that can’t win the nearest-distance test. Those queries bypass the grid. The group shortcut is also omitted from shaders that track contacts. The compiler doesn’t need to interpret your <code>getMaterial</code>.</p>
+    <p>A direct evaluation can be the best choice, especially for small groups, dense overlaps and regular arrays. Compare <a href="speed.html#map">whole-image times</a> before changing the artwork.</p>
+</section>
+
+<section>
+    <h2>Troubleshooting</h2>
+    <p>If switching off optimization changes the image, first check the <a href="#bounds">custom bounds</a> and any state shared across distance evaluations. Compare with the same camera, samples and renderer settings. For errors in a generated function, check <code>scene.map</code> against the <a href="#define">GLSL signature</a>.</p>
+</section>
+
+<nav class="turn" aria-label="Previous and next page">
+    <a class="previous" href="glsl-helpers.html"><span class="label">Previous</span>GLSL</a>
+    <a class="next" href="settings.html"><span class="label">Next</span>Settings</a>
+</nav>
+
+<footer class="small"><span>Path Marcher 1.0.0</span><a href="https://github.com/owmo-studio/path-marcher">Code on GitHub</a><a href="https://github.com/owmo-studio/path-marcher/blob/main/CHANGELOG.md">What’s changed</a></footer>
+</main>
+</div>
+</body>
+</html>

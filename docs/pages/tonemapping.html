@@ -4,12 +4,12 @@ description: How light becomes the colors of the finished image: the display cur
 -->
 <header>
     <h1>Tonemapping</h1>
-    <p class="lead" style="margin-top:1.25rem">A render contains a wider range of brightness than a screen can show. Tonemapping compresses it, and sets the contrast and exposure of the finished image.</p>
+    <p class="lead" style="margin-top:1.25rem">A render contains a wider range of brightness than a screen can show. Exposure adjusts the light, then the display curve compresses that range to fit the screen.</p>
 </header>
 
 <section>
     <h2>Display curve</h2>
-    <p>The display curve decides how bright each amount of light looks. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES film look by Krzysztof Narkowicz</a>, which has more contrast. Its code is under <a href="#camera-exposure-demo">Exposure</a>.</p>
+    <p>The display curve decides how bright each amount of light looks. The default is the Reinhard curve, which has low contrast. The images in this documentation use the <a href="#film">ACES film look</a>, which has more contrast.</p>
     <div class="pair">
         <figure><shot-only name="camera-default"><figcaption>The default</figcaption></figure>
         <figure><shot-only name="camera-perspective"><figcaption>The ACES film look</figcaption></figure>
@@ -17,13 +17,30 @@ description: How light becomes the colors of the finished image: the display cur
 </section>
 
 <demo name="camera-exposure" title="Exposure">
-        <p>To change the exposure, multiply the light before the display curve. This code includes the exposure and the ACES film look.</p>
-        <p>Pass it to the renderer as <code>displayTransform</code>.</p>
+        <p>Set <code>exposure</code> in stops. The default is 0. One stop up doubles the light, one stop down halves it. Try <code>0.5</code> for a smaller change.</p>
+        <p>All lights keep their balance. The renderer multiplies the light by 2 to the power of <code>exposure</code> before the default curve or your own <code>displayTransform</code>. The slider shows the ACES film look.</p>
 </demo>
 
 <section>
+    <h2>Change exposure after rendering</h2>
+    <p>Keep the <a href="passes.html#present"><code>beauty</code> pass</a> to try another exposure without rendering again. Each call to <code>present()</code> starts from the original light.</p>
+    <js>
+const renderer = createRenderer(canvas, {scene, passes: ['beauty']});
+const {beauty} = await renderer.render();
+renderer.present(beauty, {exposure: 1});   // one stop brighter
+</js>
+    <p>Call <code>renderer.present(beauty)</code> to go back to the render’s exposure. Brightening a finished image can reveal noise. For the final render, set <code>exposure</code> in <code>createRenderer</code> so the noise check sees it too.</p>
+</section>
+
+<section id="film">
+    <h2>The ACES film look</h2>
+    <p>To use the <a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">curve by Krzysztof Narkowicz</a>, pass this GLSL function as a string in <code>displayTransform</code>.</p>
+    <helper name="film">
+</section>
+
+<section>
     <h2>Light without a curve</h2>
-    <p>For compositing or grading in another program, export the light itself as a <a href="passes.html">render pass</a>. Passes are linear and have no display curve.</p>
+    <p>For compositing or grading in another program, export the light itself as a <a href="passes.html">render pass</a>. Passes and <a href="passes.html#exr">EXR files</a> keep the linear light before exposure and the display curve.</p>
 </section>
 
 <section>

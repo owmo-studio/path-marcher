@@ -31,6 +31,12 @@
             <li><a href="light.html">Light</a></li>
             <li><a href="fog.html">Fog</a></li>
         </ul>
+        <p class="label">SDF Library</p>
+        <ul>
+            <li><a href="sdf.html">Introduction</a></li>
+            <li><a href="sdf-composition.html">Composition</a></li>
+            <li><a href="sdf-custom.html">Definitions</a></li>
+        </ul>
         <p class="label">Cameras</p>
         <ul>
             <li><a href="camera.html" aria-current="page">Camera</a></li>
@@ -56,21 +62,21 @@
         </ul>
         <p class="label">Reference</p>
         <ul>
-            <li><a href="settings.html">Settings</a></li>
             <li><a href="glsl-helpers.html">GLSL</a></li>
+            <li><a href="sdf-api.html">SDF API</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="units.html">Units</a></li>
         </ul>
-        <p class="label">Engine</p>
+        <p class="label">Adapters</p>
         <ul>
             <li><a href="engine.html">@owmo/engine</a></li>
-            <li><a href="url-parameters.html">URL parameters</a></li>
         </ul>
     </div>
 </nav>
 <main>
 <header>
     <h1>Camera</h1>
-    <p class="lead" style="margin:1.25rem 0 2rem">This is the base camera, and all other cameras are built from it. It uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
-    <figure class="wide"><img src="assets/img/camera-hero.webp" alt="Game pieces on a board. One is sharp, and the lamps behind blur into soft discs." width="1800" height="860"></figure>
+    <p class="lead" style="margin-top:1.25rem">This is the base camera, and all other cameras are built from it. It uses the settings of a photographic lens: focal length, sensor size, f-stop and focus distance.</p>
 </header>
 
 <section id="base">
@@ -201,14 +207,14 @@ createRenderer(canvas, {scene: {map, camera}, stereo: {layout: 'side-by-side'}})
             <tr><td><strong>There is no blur</strong></td><td><code>fStop</code> is 0, or <code>sceneUnit</code> is too large for the scene.</td></tr>
             <tr><td><strong>Everything is blurry</strong></td><td>The camera focuses on empty space. Place <code>focusAt</code> on the surface that should be sharp.</td></tr>
             <tr><td><strong>The image is black</strong></td><td>The camera may be inside a shape. Move it, or check the distance at its position.</td></tr>
-            <tr><td><strong>The image is too bright or too dark</strong></td><td>The camera has no exposure setting. Change the lights, or the <a href="tonemapping.html#camera-exposure-demo">exposure</a> of the finished image.</td></tr>
+            <tr><td><strong>The image is too bright or too dark</strong></td><td>Set <a href="tonemapping.html#camera-exposure-demo"><code>exposure</code></a> on the renderer, not in <code>camera</code>. <code>fStop</code> changes only the depth of field.</td></tr>
             <tr><td><strong>Shapes near the edge of the frame look stretched</strong></td><td>Low focal lengths have this effect. Move the camera back and use a higher <code>focalLength</code>.</td></tr>
         </tbody>
     </table></div>
 </section>
 
 <nav class="turn" aria-label="Previous and next page">
-    <a class="previous" href="fog.html"><span class="label">Previous</span>Fog</a>
+    <a class="previous" href="sdf-custom.html"><span class="label">Previous</span>Definitions</a>
     <a class="next" href="stereo.html"><span class="label">Next</span>Stereoscopy</a>
 </nav>
 

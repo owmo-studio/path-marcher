@@ -1,0 +1,11 @@
+import { type BooleanOptions, type SDF, type Vec3 } from './geometry.js';
+export declare function union(a: SDF, b: SDF, options: BooleanOptions): SDF;
+export declare function union(...items: SDF[]): SDF;
+export declare const subtract: (a: SDF, b: SDF, options?: BooleanOptions) => SDF;
+export declare const intersect: (a: SDF, b: SDF, options?: BooleanOptions) => SDF;
+export declare const smoothUnion: (a: SDF, b: SDF, width: number, options?: BooleanOptions) => SDF;
+export declare const smoothSubtract: (a: SDF, b: SDF, width: number, options?: BooleanOptions) => SDF;
+export declare const smoothIntersect: (a: SDF, b: SDF, width: number, options?: BooleanOptions) => SDF;
+export declare const withMaterial: (child: SDF, matID: Vec3) => SDF;
+export declare const enableMapOptimization: (child: SDF) => SDF;
+export declare const disableMapOptimization: (child: SDF) => SDF;

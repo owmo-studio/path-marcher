@@ -176,10 +176,12 @@ async function testCanvas(gl: WebGL2RenderingContext) {
     if (Number(canvas.width) !== 24) throw Error(`The canvas of a region is ${canvas.width} pixels wide`);
 }
 
-/** Names from version 0.6 and before stop the render and say what to use now. */
+/** Names from earlier versions stop the render and say what to use now. */
 async function testOldNames(canvas: HTMLCanvasElement) {
     const material = (line: string) => ({scene: {getMaterial: `Material getMaterial(Hit hit) { Material m = newMaterial(); ${line} return m; }`}});
     const cases: [object, RegExp][] = [
+        [{scene: {touchingGlass: false}}, /scene.touchingGlass.*disableContactTracing/],
+        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3(placeInImage(), 0.0); }'}, /is now imageUV/],
         [{samples: 8}, /^samples is now maxSamples/],
         [{bounceLimits: {rouletteDepth: 2}}, /bounceLimits.rouletteDepth is now minBounces/],
         [{marchLimits: {}}, /^marchLimits is now rayMarching/],
@@ -198,7 +200,7 @@ async function testOldNames(canvas: HTMLCanvasElement) {
         [material('m.albedo = m.matID;'), /Use hit.matID/],
         [{scene: {getMaterial: 'Material getMaterial(vec3 id, int steps, float facing, vec3 point, vec3 normal) { return newMaterial(); }'}}, /needs the form Material getMaterial\(Hit hit\)/],
         [{scene: {nextCellWall: 'float nextCutFace(vec3 p, vec3 d) { return 1.0; }'}}, /nextCutFace is now nextCellWall/],
-        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3((gl_FragCoord.xy + uRegionCorner) / uFullSize, 0.0); }'}, /placeInImage\(\)/],
+        [{displayTransform: 'vec3 displayTransform(vec4 hdr) { return vec3((gl_FragCoord.xy + uRegionCorner) / uFullSize, 0.0); }'}, /imageUV\(\)/],
     ];
     for (const [options, pattern] of cases) await expectError(() => createRenderer(canvas, options).dispose(), pattern);
     return cases.length;

@@ -50,8 +50,8 @@ export interface RenderOptions extends Bounces, Display {
     /**
      * How much noise may be left. Each part of the picture stops once it is this clean, and the render spends its time on the parts
      * that aren't. 1 leaves noise that is hardly visible, at about 1.5 brightness steps of 255 on screen. 0.5 leaves half as
-     * much, for up to four times the samples, and may need more `maxSamples` too. Higher values are faster. Noise counts as
-     * displayTransform shows it. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
+     * much, for up to four times the samples, and may need more `maxSamples` too. Higher values are faster. Noise counts after
+     * exposure and displayTransform. While hardly anything would stop, the picture is drawn as with 0. 0 turns this off: every
      * pixel gets all samples. Default: 1.
      */
     noiseThreshold?: number;
@@ -62,6 +62,11 @@ export interface RenderOptions extends Bounces, Display {
     /** Render every view of a lenticular print, a quilt or a side-by-side image at once. The canvas takes the size that it needs. */
     stereo?: StereoSettings;
     rayMarching?: RayMarching;
+    /**
+     * Brightness in stops, before displayTransform. 1 doubles the light, -1 halves it. Fractional stops work too.
+     * Does not scale render passes or debug views. Default: 0.
+     */
+    exposure?: number;
     /** GLSL macros and functions shared by the draw, view and post shaders, such as a host's shorthand. */
     glslLibrary?: string;
     /** GLSL constants for every shader, such as {TIME: 1.25}. false leaves one undefined. */
@@ -111,7 +116,7 @@ export interface RenderOptions extends Bounces, Display {
 
 const OPTION_NAMES = settingNames<RenderOptions>({
     scene: true, maxSamples: true, minSamples: true, noiseThreshold: true, tileSize: true, progressive: true, stereo: true, rayMarching: true,
-    minBounces: true, maxBounces: true, displayTransform: true, postShader: true, glslLibrary: true, defines: true, debugView: true,
+    minBounces: true, maxBounces: true, exposure: true, displayTransform: true, postShader: true, glslLibrary: true, defines: true, debugView: true,
     onProgress: true, passes: true, onTile: true, exportEvery: true, onExport: true, region: true,
 });
 
@@ -147,11 +152,11 @@ export interface Renderer {
      */
     readPasses(region?: Partial<PassRegion>): RenderPasses;
     /**
-     * Show a beauty pass that has been changed outside the renderer, with the artwork's own displayTransform and
-     * postShader. It takes the layout that readPasses() returns, including the fourth channel. Call it once
+     * Show a beauty pass with the artwork's displayTransform and postShader. Set exposure in stops to replace the
+     * render's exposure for this call only. Keep the layout that readPasses() returns, including the fourth channel. Call it once
      * for the whole canvas or once for each region of it. Later steps draw over it. After render(), it takes the whole canvas.
      */
-    present(beauty: Float32Array, region?: Partial<PassRegion>): void;
+    present(beauty: Float32Array, options?: Partial<PassRegion> & {exposure?: number}): void;
     /**
      * The samples that each block of pixels has, and the noise that's left in it, on the scale of noiseThreshold. Blocks
      * count from the lower left. Undefined if every pixel gets all samples.
@@ -162,6 +167,11 @@ export interface Renderer {
 }
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
+
+function scaleForExposure(exposure: number, debugView?: DebugView) {
+    if (!Number.isFinite(exposure)) throw Error(`exposure must be a finite number, received ${String(exposure)}`);
+    return debugView ? 1 : 2 ** exposure;
+}
 
 /** The canvas's WebGL context, made the way that rendering needs it. */
 function getContext(canvas: Canvas) {
@@ -253,7 +263,7 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     checkRayMarchingNames(options.rayMarching);
     const {
         maxSamples: samples = 1024, minSamples = 64, noiseThreshold = 1, tileSize = 512, progressive = true, region, stereo,
-        minBounces, maxBounces, rayMarching, displayTransform, postShader, glslLibrary, onProgress, passes = [], onTile, exportEvery, onExport,
+        minBounces, maxBounces, rayMarching, exposure = 0, displayTransform, postShader, glslLibrary, debugView, onProgress, passes = [], onTile, exportEvery, onExport,
     } = options;
     // uSample is a GLSL int.
     if (!Number.isSafeInteger(samples) || samples < 1 || samples > MAX_GLSL_INT) {
@@ -261,6 +271,7 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     }
     if (!Number.isSafeInteger(minSamples) || minSamples < 1) throw Error(`minSamples must be a positive integer, received ${minSamples}`);
     if (!(noiseThreshold >= 0 && Number.isFinite(noiseThreshold))) throw Error(`noiseThreshold must be 0 or more, received ${noiseThreshold}`);
+    const exposureScale = scaleForExposure(exposure, debugView);
     if (onTile && !passes.length) throw Error("onTile needs passes to hand over, such as passes: ['beauty']");
     if (exportEvery !== undefined && (!Number.isSafeInteger(exportEvery) || exportEvery < 1)) throw Error(`exportEvery must be a positive integer, received ${exportEvery}`);
     if (!exportEvery !== !onExport) throw Error('exportEvery and onExport need each other: one says how often to export, the other takes the passes');
@@ -304,14 +315,14 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
         const textures = loadTextures(resources, scene.textures, firstUnit);
         const sky = readsPhoto(scene.environment, glslLibrary)
             ? makeSkyLight(resources, firstUnit + Object.keys(scene.textures ?? {}).length, scene, glslLibrary, defines, textures) : undefined;
-        const lights = [...scene.lights, ...sky ? [] : findSkySuns(GL, scene, glslLibrary, defines, textures)];
-        SHADERS = makeShaders({...scene, lights}, {minBounces, maxBounces, ...rayMarching}, {displayTransform, postShader}, glslLibrary, defines, plan, sky?.light, stopsEarly ? BLOCK_SIZE : undefined);
+        const skySource = sky?.light ?? findSkySuns(GL, scene, glslLibrary, defines, textures);
+        SHADERS = makeShaders(scene, {minBounces, maxBounces, ...rayMarching}, {displayTransform, postShader}, glslLibrary, defines, plan, skySource, stopsEarly ? BLOCK_SIZE : undefined);
         draw = makeDrawPass({
             textures: sky ?? textures, resources, SHADERS, resolution, fullResolution, camera, stereo: stereoView, tileSize: buckets[0].size,
             keepSweepHistory: !stopsEarly && buckets.length > 1 && !takesOneSweep(samples, progressive, exportEvery), draws, keep, blockSize: stopsEarly ? BLOCK_SIZE : undefined, tileByTile,
         });
-        view = makeViewPass({resources, SHADERS, region: shown});
-        if (stopsEarly) blocks = makeBlocksPass({resources, SHADERS, region: shown, tileSize: buckets[0].size, blockSize: BLOCK_SIZE, largest, keepsBeauty: !!exportEvery});
+        view = makeViewPass({resources, SHADERS, region: shown, exposureScale});
+        if (stopsEarly) blocks = makeBlocksPass({resources, SHADERS, region: shown, exposureScale, tileSize: buckets[0].size, blockSize: BLOCK_SIZE, largest, keepsBeauty: !!exportEvery});
         const error = GL.getError();
         if (error !== GL.NO_ERROR) throw Error(`WebGL setup failed (0x${error.toString(16)})`);
     } catch (error) {
@@ -525,12 +536,12 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
     }
 
     /** Show a picture once render() has freed everything. This takes the shaders that turn light into display color again, just for that. */
-    function showAfterwards(beauty: Float32Array, area: PassRegion) {
+    function showAfterwards(beauty: Float32Array, area: PassRegion, scale: number) {
         if (area.width !== shown.width || area.height !== shown.height) throw Error('present: after render(), pass the light of the whole canvas');
         if (GL.isContextLost() || !hasInitialSize()) throw Error('present: the canvas has lost the picture, or has another size now');
         const own = new GLResources(GL);
         try {
-            makeViewPass({resources: own, SHADERS, region: shown}).showBeauty(beauty, onCanvas(area), buckets);
+            makeViewPass({resources: own, SHADERS, region: shown, exposureScale: scale}).showBeauty(beauty, onCanvas(area), buckets);
         } finally {
             own.dispose();
         }
@@ -561,15 +572,17 @@ export function createRenderer(canvas: Canvas, options: RenderOptions = {}): Ren
         readNoise() {
             return adaptive && {blockSize: BLOCK_SIZE, columns: adaptive.grid.width, rows: adaptive.grid.height, samples: adaptive.samples.slice(), noise: adaptive.noise.slice()};
         },
-        present(beauty, region) {
+        present(beauty, options = {}) {
             if (!rendered) assertUsable();
-            const area = resolveRegion('present', shown, region);
+            const {exposure: stops = exposure} = options;
+            const scale = scaleForExposure(stops, debugView);
+            const area = resolveRegion('present', shown, options);
             const expected = area.width * area.height * 4;
             if (!(beauty instanceof Float32Array) || beauty.length !== expected) {
                 throw Error(`present: ${area.width} × ${area.height} pixels need a Float32Array of ${expected} values, received ${beauty?.length}`);
             }
-            if (rendered) showAfterwards(beauty, area);
-            else view.showBeauty(beauty, onCanvas(area), buckets);
+            if (rendered) showAfterwards(beauty, area, scale);
+            else view.showBeauty(beauty, onCanvas(area), buckets, scale);
             adaptive?.cover();
             assertNoError('present the picture');
         },

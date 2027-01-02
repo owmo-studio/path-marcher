@@ -12,10 +12,10 @@ const settings: RenderOptions = {
         camera: {position: [0, 2, 8], lookAt: [0, 1, 0], focalLength: 35, sensorHeight: 24, fStop: 0.05},
     },
     // Both depend on the place in the whole picture.
-    displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb / (1.0 + hdr.rgb) * (1.0 - length(placeInImage() - 0.5)); }',
+    displayTransform: 'vec3 displayTransform(vec4 hdr) { return hdr.rgb / (1.0 + hdr.rgb) * (1.0 - length(imageUV() - 0.5)); }',
     postShader: `layout(location = 0) out vec4 out_rgba;
     void main() {
-        float line = step(0.5, fract(placeInImage().x * 8.0));
+        float line = step(0.5, fract(imageUV().x * 8.0));
         out_rgba = texelFetch(uTexture, ivec2(gl_FragCoord.xy), 0) * vec4(1.0, line, 1.0, 1.0);
     }`,
 };

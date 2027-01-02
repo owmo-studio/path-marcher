@@ -68,12 +68,34 @@ description: Sphere, rect, tube, spot and sun lights, their settings, the sky, a
         <figure><shot-only name="light-listed"><figcaption>The same source in <code>lights</code></figcaption></figure>
     </div>
     <p>Use a light for small, bright sources. Emissive shapes work well when they are large or dim. Don’t use both for the same source, because its light is then counted twice.</p>
-    <p>To reduce the noise from an emissive shape, add a light in the same place <strong>without</strong> <code>emission</code>. The renderer then directs some bounces toward it:</p>
+    <p>To reduce the noise from an emissive shape, put a sampling target in the same place:</p>
     <js>
-const lights = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
+const samplingTargets = [{type: 'sphere', position: [-0.6, 2.35, 0.9], radius: 0.09}];
 </js>
-    <p>If <code>map</code> repeats the shape, each copy needs its own entry. For more than a few copies, use larger, dimmer shapes.</p>
+    <p>If <code>map</code> repeats the shape, it doesn’t repeat the target. You can add a target for each copy or cover a group of nearby copies with one target.</p>
     <p>A light inside frosted glass causes a lot of noise, because its light only gets out by chance. For a glowing lantern, make the lantern itself a visible light. In a test scene with four lanterns in fog, that took about 15 times fewer samples.</p>
+</section>
+
+<section id="sampling-targets">
+    <h2>Sampling targets</h2>
+    <p>Use <code>scene.samplingTargets</code> to reduce noise when most of the light reaches a surface from a narrow range of directions. The renderer aims some bounces toward the targets and lets the material choose the rest. Targets add no light or geometry.</p>
+    <p>For example, in a room lit through a small window, most bounces from the floor miss the opening. Place a rectangle across the window, facing into the room. Match its width and height to the opening:</p>
+    <js>
+const scene = {
+    map, getMaterial, environment,  // the wall in map has an opening at z = 4
+    samplingTargets: [
+        {type: 'rect', position: [0, 1.5, 4], lookAt: [0, 1.5, 0], width: 1.2, height: 1},
+    ],
+};
+</js>
+    <p>The target only sets the direction to try. It doesn’t cut a hole in the wall. If you close the shutters, they still block the light.</p>
+    <p>Use <code>rect</code>, <code>sphere</code> or <code>tube</code> with just the position and size settings listed in <a href="settings.html#sampling-targets">Settings</a>. Leaving <code>emission</code> out of one of these shapes in <code>lights</code> works the same way. Setting it to <code>[0, 0, 0]</code> turns the light off instead.</p>
+    <h3>Choosing how many targets to use</h3>
+    <p>Start with one target. For two windows side by side, one rectangle may cover both well. If a wide strip of wall separates them, try two rectangles so fewer rays aim at the wall.</p>
+    <p>Each aimed bounce uses one target. The renderer still checks which other targets could have produced the same direction, so adding targets can slow each sample. Compare noise with and without targets at the same render time, not the same sample count.</p>
+    <h3 id="sampling-through-glass">Light through glass</h3>
+    <p>For a round lens, center a square on the clear opening and set both sides to its diameter. For several layers of glass, try one target across the opening nearest the light source, facing the surface that receives the light. Targets are alternatives, not a sequence. The glass still determines how the ray bends.</p>
+    <p>Each time a ray enters or leaves glass, it hits a surface. If light passing through several layers looks grainy, try raising <a href="settings.html#renderer-advanced"><code>minBounces</code></a> on the renderer from 4 to 8. This lets paths cross more surfaces before they can end by chance, but longer paths take more time.</p>
 </section>
 
 <section>
@@ -114,7 +136,7 @@ vec3 environment(vec3 direction) {
 
 <section class="after-part">
     <h2>Performance</h2>
-    <p>Each bounce samples one light. More lights therefore add noise, not time per sample. A narrow <code>spread</code> also adds noise.</p>
+    <p>The renderer picks one light for a direct check, but considers the whole list when choosing it. More lights can add noise and take more time per sample. A narrow <code>spread</code> also adds noise.</p>
     <p>For a sky that uses <code>readPanorama</code>, the renderer measures how bright each part is and checks the bright parts directly, as it does with <code>lights</code>. Photos of studios and rooms with many lamps work as well as photos taken outdoors.</p>
 </section>
 

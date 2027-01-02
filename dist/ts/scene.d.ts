@@ -1,19 +1,19 @@
 import type { Bounds } from './bounds.js';
 import { type Camera, type CameraSettings } from './camera.js';
 import type { Fog } from './fog.js';
-import type { Light } from './lights.js';
+import type { Light, SamplingTarget } from './lights.js';
 import type { SceneTextures } from './textures.js';
 /** What to render: GLSL functions, plus the camera, lights and data. Everything left out comes from the default scene, a gray ball under a plain sky. */
 export interface Scene {
     /** SDF map(vec3 point) returns signed distance and material ID. */
     map?: string;
     /**
-     * Whether glass shows what touches it, such as a floor it stands on or a drink inside it. This works for shapes
-     * that opUnion() joins. The second of two shapes wins where they overlap. With false, light inside glass goes on
+     * Disable tracing of material contacts through glass, such as a floor it stands on or a drink inside it. This works for shapes
+     * that opUnion() joins. The second of two shapes wins where they overlap. With true, light inside glass goes on
      * into what touches it as if that were glass too, which mostly leaves black areas but renders glass a bit
-     * faster. Default: true.
+     * faster. Default: false.
      */
-    touchingGlass?: boolean;
+    disableContactTracing?: boolean;
     /** Material getMaterial(Hit hit) returns the material where a ray lands, usually by hit.matID. */
     getMaterial?: string;
     /** vec3 environment(vec3 direction) returns linear RGB radiance on a miss. readPanorama(photo, direction) reads a 360° photo from `textures`. */
@@ -57,11 +57,16 @@ export interface Scene {
      * glowing shape does, and the entry only cuts grain by telling bounces where to aim.
      */
     lights?: Light[];
+    /**
+     * Aim some bounces toward a lens, opening or glowing shape to reduce noise. These shapes
+     * add no geometry or light. A rectangle's lookAt faces the surface that receives the light.
+     */
+    samplingTargets?: SamplingTarget[];
     /** Mist in the air. Left out, the air is clear. */
     fog?: Fog;
 }
 /** A scene with its defaults filled in. */
-export type FullScene = Scene & Required<Pick<Scene, 'map' | 'touchingGlass' | 'getMaterial' | 'environment' | 'lights'>> & {
+export type FullScene = Scene & Required<Pick<Scene, 'map' | 'disableContactTracing' | 'getMaterial' | 'environment' | 'lights'>> & {
     camera: Camera;
 };
 export declare function resolveScene(scene?: Scene): FullScene;

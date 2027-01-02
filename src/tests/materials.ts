@@ -1,3 +1,5 @@
+import {testSdfOptimization} from './sdf-optimization.js';
+import {testSdfComposition} from './sdf-composition.js';
 import {testUnitSphere} from './unit-sphere';
 import {testSmoothNoise} from './smooth-noise';
 import {testCameraRegistration} from './camera-registration';
@@ -5,6 +7,7 @@ import {testCameraLens} from './camera-lens';
 import {testStereo} from './stereo';
 import {testSceneDefaults} from './scene-defaults';
 import {testPresentation} from './presentation';
+import {testExposure} from './exposure';
 import {testGlslLibrary} from './glsl-library';
 import {testShaderDefines} from './shader-defines';
 import {testCameraJitter} from './camera-jitter';
@@ -57,6 +60,7 @@ import {testLamps} from './lamps';
 import {testFog} from './fog';
 import {testPhotoLight} from './photo-light';
 import {testSunAiming} from './sun-aiming';
+import {testSamplingTargets} from './sampling-targets';
 import {testSkySuns} from './sky-suns';
 import {testAdaptiveCombinations} from './adaptive-combinations';
 import {testAdaptiveSampling} from './adaptive-sampling';
@@ -125,6 +129,7 @@ async function testMaterials() {
             ['regions', () => testRegions()],
             ['scene-defaults', () => testSceneDefaults(gl)],
             ['presentation', () => testPresentation(gl)],
+            ['exposure', () => testExposure(gl)],
             ['passes', () => testPasses(gl)],
             ['regular-exports', () => testRegularExports(gl)],
             ['surface-passes', () => testSurfacePasses(gl)],
@@ -172,9 +177,12 @@ async function testMaterials() {
             ['rough-metal', () => testRoughMetal(gl)],
             ['rough-plastic', () => testRoughPlastic(gl)],
             ['rough-glass', () => testRoughGlass(gl)],
+            ['sdf-composition', () => testSdfComposition(gl)],
+            ['sdf-optimization', () => testSdfOptimization(gl)],
             ['touching-glass', () => testTouchingGlass(gl)],
             ['half-glass', () => testHalfGlass(gl)],
             ['sun-aiming', () => testSunAiming(gl)],
+            ['sampling-targets', () => testSamplingTargets(gl)],
             ['photo-light', () => testPhotoLight(gl)],
             ['sky-suns', () => testSkySuns(gl)],
             ['lamps', () => testLamps(gl)],

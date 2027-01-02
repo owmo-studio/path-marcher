@@ -12,6 +12,7 @@ export default defineConfig({
         lib: {
             entry: {
                 'path-marcher': source('path-marcher'),
+                sdf: source('sdf'),
                 'attach-to-engine': source('attach-to-engine'),
                 'load-textures': source('load-textures'),
                 'save-passes': source('save-passes'),
