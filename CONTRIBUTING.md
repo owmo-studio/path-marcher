@@ -3,9 +3,28 @@
 To use Path Marcher, read the [documentation](https://owmo-studio.github.io/path-marcher/). This file is
 for changing the renderer, its tests or the documentation itself.
 
+## Workflow
+
+- **Standalone change:** branch from `main` and open a pull request (PR) back to `main`.
+- **Coordinated release:** the release owner creates `release/<version>` from `main` before feature work starts.
+  Check the [milestone](https://github.com/owmo-studio/path-marcher/milestones) and any linked issue first.
+  The milestone names the owner, lists what ships (including work without issues) and gives the default PR target.
+  Branch from that release branch and open your PR back to it unless the issue says otherwise.
+
+Use a short branch name starting with `feature/`, `fix/`, `refactor/`, `experiment/`, `docs/` or `chore/`.
+Keep each PR focused. Link the issue if there is one, explain why the change is needed and say how you checked it.
+Review the diff against the target branch and check CI before and after merging.
+
+The release owner opens one draft PR from the release branch to `main` for combined checks. Once the planned
+work is in, stabilisation begins: only fixes, release preparation and documentation go into the release branch.
+The owner sets the version, finalises the changelog and accounts for any changes on `main`. Merging to `main`
+publishes the documentation, so get release approval before merging. Recheck the merged result if it differs
+from what was tested. The owner tags the exact verified revision, publishes the release, checks the published
+install and retires the release branch.
+
 ## Build and test
 
-Run `npm ci` first.
+Run `npm ci` first. Start with the smallest test that covers your change.
 
 | Command | What it does |
 | --- | --- |
@@ -14,11 +33,25 @@ Run `npm ci` first.
 | `npm run build` | Builds `dist/`. |
 | `npm run test:sdf` | Checks the built SDF package and its cell lists on the CPU. Build first. |
 
-Commit `dist/` along with source changes, because installs from Git use it as it is. CI checks that it's
-current. `/tests/lifecycle.html` checks teardown, cancellation and recovery on one WebGL context.
+CI runs on PRs and pushes to `main` and `release/*`. To repeat its checks after `npm ci`:
 
-Note changes that users can see in `CHANGELOG.md` before you tag a version. While it has a section called Unreleased, the
-documentation installs the newest code instead of a version. The command in `README.md` needs its tag by hand.
+```sh
+npm run build
+npm run test:sdf
+git diff --exit-code -- dist
+npx playwright install --with-deps chromium
+npm run test:browser
+```
+
+Commit `dist/` along with source changes, because installs from Git use it as it is.
+`/tests/lifecycle.html` checks teardown, cancellation and recovery on one WebGL context.
+
+Before a release that changes the renderer, build `dist/` and run the [hardware stress test](stress/README.md)
+separately from CI. For hardware WebGL checks, use a dedicated browser with an external timeout, release
+resources and close the browser when done.
+
+Record user-visible changes under Unreleased in `CHANGELOG.md`. Until that section gets a version number,
+the documentation installs the newest code instead of a version. The command in `README.md` needs its tag by hand.
 
 ## Documentation
 
