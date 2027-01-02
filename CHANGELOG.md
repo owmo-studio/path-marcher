@@ -20,6 +20,9 @@ Install a version with `npm install git+https://github.com/owmo-studio/path-marc
   `optimizeMap: false` to compare with exhaustive evaluation, `sdf.enableMapOptimization` or
   `sdf.disableMapOptimization` for local overrides, and `onOptimizationReport` for decisions.
   Large runs use a nearest-filtered 2D `rgba32f` texture in both modes to preserve single precision.
+  Hard unions can skip an entire indexed group of built-in shapes when its enclosing box
+  cannot beat the current surface. Packed smooth unions copy the winning distance and
+  material exactly outside the blend, avoiding small rounding differences when pruning.
 
 - **Added** optional scene composition: import `* as sdf` from `@owmo/path-marcher/sdf` and pass
   `sdf.compile({geometry, getMaterial, ...})` as the scene. Shapes, custom fields, Boolean operations,

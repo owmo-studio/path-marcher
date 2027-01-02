@@ -97,7 +97,13 @@ export function plans(textures: SceneTextures | undefined, register: (definition
         const tag = smooth ? 'int(v' + (stride-2) + '.w)' : 'int(pos.w)';
         const body = variants.map((v,i) => (i ? 'else ' : '') + (i === variants.length-1 ? '' : 'if (kind == ' + i + ') ') +
             'b = ' + evaluate(v) + ';').join('\n            ');
-        const combine = smooth ? 'opUnionSmooth(a, b, pos.w)' : 'opUnion(a, b)';
+        // Some GPUs implement mix(x,y,1) as x + (y-x), which can round
+        // differently from y. Outside the blend band copy the winner
+        // exactly, just as when the grid drops the losing operand.
+        const combine = smooth
+            ? `if (i == 0 || a.dist - b.dist >= pos.w) a = SDF(b.dist, b.matID);
+            else if (b.dist - a.dist < pos.w) a = opUnionSmooth(a, b, pos.w);`
+            : (prior ? '' : 'if (i == 0) a = b; else ') + 'a = opUnion(a, b);';
         // A skipped operand can be a glass boundary even when it cannot
         // win a minimum. Keep the original sequence on all interior reads.
         const retry = !smooth && rows.some(r => r.leaf.radii!.innerRadius === undefined);
@@ -130,7 +136,7 @@ export function plans(textures: SceneTextures | undefined, register: (definition
             ${mixed ? 'int kind = ' + tag + ';' : ''}
             SDF b;
             ${body}
-            ${prior ? '' : 'if (i == 0) a = b; else '}a = ${combine};
+            ${combine}
         }
         ${retry ? `if (span.w == 0.0 || a.dist <= span.z) break;
         start = ${header+3};

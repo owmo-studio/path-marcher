@@ -347,7 +347,8 @@ function Dt(t, n, e, i) {
       return et(D, "(p - pos.xyz)", W);
     }
     const H = Array.from({ length: o - 1 }, (D, U) => "vec4 v" + U + " = pmRead(base + " + (U + 1) + ");"), A = w ? "int(v" + (o - 2) + ".w)" : "int(pos.w)", X = a.map((D, U) => (U ? "else " : "") + (U === a.length - 1 ? "" : "if (kind == " + U + ") ") + "b = " + j(D) + ";").join(`
-            `), V = w ? "opUnionSmooth(a, b, pos.w)" : "opUnion(a, b)", L = !w && p.some((D) => D.leaf.radii.innerRadius === void 0), J = `SDF ${R}(vec3 p${I ? ", SDF previous" : ""}) {
+            `), V = w ? `if (i == 0 || a.dist - b.dist >= pos.w) a = SDF(b.dist, b.matID);
+            else if (b.dist - a.dist < pos.w) a = opUnionSmooth(a, b, pos.w);` : (F ? "" : "if (i == 0) a = b; else ") + "a = opUnion(a, b);", L = !w && p.some((D) => D.leaf.radii.innerRadius === void 0), J = `SDF ${R}(vec3 p${I ? ", SDF previous" : ""}) {
     vec4 dims = pmRead(${h});${b ? `
 #ifndef KEEPS_PIECES
     float lower = ${b};
@@ -373,7 +374,7 @@ function Dt(t, n, e, i) {
             ${m ? "int kind = " + A + ";" : ""}
             SDF b;
             ${X}
-            ${F ? "" : "if (i == 0) a = b; else "}a = ${V};
+            ${V}
         }
         ${L ? `if (span.w == 0.0 || a.dist <= span.z) break;
         start = ${h + 3};
